@@ -2,11 +2,29 @@
 // local Chromium executable. No browser downloads or external site requests.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
 const bundle = new URL('../web/editor.mjs', import.meta.url)
 const fixture = '<!doctype html><meta charset="UTF-8"><main style="width:640px;height:320px"></main>'
+
+test('the bundle and the standalone notices cover direct and transitive editor dependencies', () => {
+  const read = path => readFileSync(new URL(path, bundle), 'utf8').trim()
+  const editor = read('editor.mjs').replaceAll('\n// ', '\n')
+  const notices = read('licenses.txt')
+  const { dependencies } = JSON.parse(read('../package.json'))
+  for (const name of [...Object.keys(dependencies), '@lezer/common']) {
+    const { version } = JSON.parse(read('../node_modules/' + name + '/package.json'))
+    const license = read('../node_modules/' + name + '/LICENSE')
+    for (const file of [editor, notices]) {
+      assert.ok(file.includes(name + '@' + version), name)
+      assert.ok(file.includes(license), name)
+    }
+  }
+  assert.ok(notices.includes(read('../../LICENSE')))
+  assert.ok(notices.includes(read('OFL-JetBrainsMono.txt')))
+})
 
 test('the browser bundle exposes a working Luau editor', async t => {
   const browser = await chromium.launch(process.env.CHROME_BIN

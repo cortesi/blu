@@ -1,4 +1,5 @@
 /node_modules/
 /web/editor.mjs
+/web/licenses.txt
 /web/playground.mjs
 /web/blu.wasm

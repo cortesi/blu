@@ -18,8 +18,10 @@ Open [127.0.0.1:8731](http://127.0.0.1:8731/). Set `PORT` for another port.
 The first build installs the locked editor dependencies. To serve the page
 elsewhere, run `./sandbox/play.sh build --release` and serve just the contents of
 `sandbox/web/` over HTTP with JavaScript modules and WebAssembly enabled.
-Keep the font license with the assets. The compiled module and browser bundles
-are build products ignored by Git.
+Keep the license files with the assets. The build includes the CodeMirror and
+other editor notices in `editor.mjs` and collects the playground, editor and font
+licenses in [licenses.txt](https://cortesi.github.io/blu/licenses.txt). The compiled
+module, browser bundles and collected licenses are build products ignored by Git.
 
 ## Try the examples
 
