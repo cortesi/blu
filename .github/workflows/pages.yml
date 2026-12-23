@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,8 +29,8 @@ jobs:
         run: |
           version=$(sed -n 's/.*toolchain: "\([0-9.]*\)".*/\1/p' workspace.blood)
           archive="$RUNNER_TEMP/blood.tar.gz"
-          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v$version/blood-$version-macos-arm64.tar.gz" -o "$archive"
-          echo "37dc883a2d77a5331526331da3afc10ed796ebaae739c5d676e05614f3cd4d92  $archive" | shasum -a 256 -c -
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v$version/blood-$version-linux-x86_64.tar.gz" -o "$archive"
+          echo "84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7  $archive" | sha256sum -c -
           mkdir -p "$HOME/.blood/bin"
           tar -xzf "$archive" -C "$HOME/.blood/bin"
       - name: Build and test the optimized playground
