@@ -4,9 +4,9 @@ Embed [Luau](https://luau.org/) in [Blood](https://github.com/anomalyco/blood).
 blu is a port of [Ruau](https://github.com/cortesi/ruau) with a type checker, bytecode compiler
 and virtual machine. The same code runs natively and in the browser through WebAssembly.
 
-**[Open the playground](https://cortesi.github.io/blue/#welcome)** · [Embed blu](blu/README.md) · [Use the CLI](blu/README.md#the-command-line-tool) · [Build from source](docs/development.md)
+**[Open the playground](https://cortesi.github.io/blu/#welcome)** · [Embed blu](blu/README.md) · [Use the CLI](blu/README.md#the-command-line-tool) · [Build from source](docs/development.md)
 
-[![Open the sunflower example in the blu playground. Luau source on the left draws 700 colored seeds on the right.](docs/images/playground.png)](https://cortesi.github.io/blue/#welcome)
+[![Open the sunflower example in the blu playground. Luau source on the left draws 700 colored seeds on the right.](docs/images/playground.png)](https://cortesi.github.io/blu/#welcome)
 
 Change `700` to `300` in the call to `sunflower` and press **Run**. All [22 examples](sandbox/examples/) run in your browser.
 
@@ -21,11 +21,11 @@ Change `700` to `300` in the call to `sunflower` and press **Run**. All [22 exam
 
 ## Profile a script
 
-[Compare two Fibonacci functions](https://cortesi.github.io/blue/#gas-profile/gas).
+[Compare two Fibonacci functions](https://cortesi.github.io/blu/#gas-profile/gas).
 The **Gas** tab shows the work charged to each source line. Click the longest bar to jump
 to the recursive function, then compare it with the version that remembers earlier results.
 
-[![Open the Fibonacci example with the Gas tab selected. The profile ranks lines by VM work.](docs/images/gas-profile.png)](https://cortesi.github.io/blue/#gas-profile/gas)
+[![Open the Fibonacci example with the Gas tab selected. The profile ranks lines by VM work.](docs/images/gas-profile.png)](https://cortesi.github.io/blu/#gas-profile/gas)
 
 ## Run locally
 

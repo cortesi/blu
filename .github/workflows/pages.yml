@@ -35,7 +35,7 @@ jobs:
           tar -xzf "$archive" -C "$HOME/.blood/bin"
       - name: Build and test the optimized playground
         run: ./sandbox/play.sh test --release
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: sandbox/web
 
@@ -51,4 +51,4 @@ jobs:
     steps:
       - name: Deploy playground
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
