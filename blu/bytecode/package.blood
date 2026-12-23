@@ -1,6 +1,6 @@
 /// Turns syntax trees into bytecode.
 Package {
-    name: "blu_bytecode"
-    deps: [Dep { name: "blu_syntax" }]
+    name: "blu.bytecode"
+    deps: [Dep { name: "blu.syntax" }]
     caps: []
 }

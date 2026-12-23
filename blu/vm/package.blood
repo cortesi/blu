@@ -1,6 +1,6 @@
 /// Runs bytecode under limits that the host sets.
 Package {
-    name: "blu_vm"
-    deps: [Dep { name: "blu_bytecode" }]
+    name: "blu.vm"
+    deps: [Dep { name: "blu.bytecode" }]
     caps: []
 }

@@ -1,7 +1,7 @@
 /// The standard library. A function here gets the heap and its arguments, and can't call a script: those that
 /// must are written in Luau, in `prelude.luau`.
 Package {
-    name: "blu_lib"
-    deps: [Dep { name: "blu_vm" }, Dep { name: "blu_bytecode" }]
+    name: "blu.lib"
+    deps: [Dep { name: "blu.vm" }, Dep { name: "blu.bytecode" }]
     caps: []
 }

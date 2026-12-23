@@ -1,5 +1,5 @@
 /// Luau source text, tokens and syntax trees.
 Package {
-    name: "blu_syntax"
+    name: "blu.syntax"
     caps: []
 }

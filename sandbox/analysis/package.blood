@@ -2,12 +2,12 @@
 Package {
     name: "sandbox_analysis"
     deps: [
-        Dep { name: "blu_syntax" }
-        Dep { name: "blu_highlight" }
-        Dep { name: "blu_typecheck" }
-        Dep { name: "blu_bytecode" }
-        Dep { name: "blu_lib" }
-        Dep { name: "blu_vm" }
+        Dep { name: "blu.syntax" }
+        Dep { name: "blu.highlight" }
+        Dep { name: "blu.typecheck" }
+        Dep { name: "blu.bytecode" }
+        Dep { name: "blu.lib" }
+        Dep { name: "blu.vm" }
     ]
     caps: []
 }

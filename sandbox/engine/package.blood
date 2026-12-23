@@ -3,9 +3,9 @@ Package {
     name: "sandbox_engine"
     deps: [
         Dep { name: "blu" }
-        Dep { name: "blu_vm" }
-        Dep { name: "blu_lib" }
-        Dep { name: "blu_bytecode" }
+        Dep { name: "blu.vm" }
+        Dep { name: "blu.lib" }
+        Dep { name: "blu.bytecode" }
         Dep { name: "sandbox_canvas" }
         Dep { name: "sandbox_analysis" }
     ]

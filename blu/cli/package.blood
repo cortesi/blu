@@ -1,7 +1,7 @@
 /// The command line tool `blu`, after Ruau's `ru`. Only `main.blood` touches files, the terminal or the clock.
 Package {
-    name: "blu_cli"
+    name: "blu.cli"
     entry: "blu.cli.main"
-    deps: [Dep { name: "blu_syntax" }, Dep { name: "blu_vm" }, Dep { name: "blu_lib" }, Dep { name: "blu_typecheck" }, Dep { name: "blu" }, Dep { name: "blu_highlight" }]
+    deps: [Dep { name: "blu.syntax" }, Dep { name: "blu.vm" }, Dep { name: "blu.lib" }, Dep { name: "blu.typecheck" }, Dep { name: "blu" }, Dep { name: "blu.highlight" }]
     caps: [.Fs, .Stdio, .Env, .Clock]
 }
