@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:16-1:24 Cls
+1:16-1:22 () -> Cls

@@ -1,0 +1,638 @@
+/// Checks modules that require each other, and keeps what it finds until something changes.
+namespace blu.typecheck
+
+/// The modules of a program and what's known of them. The caller supplies the sources:
+///
+///     let checks = Checks.new(Config {})
+///     checks.add("main", main)
+///     while checks.check("main") is .Wants(names) {
+///         for n in names { if read(n) is .Some(source) { checks.add(n, source) } else { checks.add_missing(n) } }
+///     }
+///     let checked = checks.checked("main")
+///
+/// Names mean what they mean when the program runs, by the rules of `blu.lib.Modules`.
+pub struct Checks {
+    priv config: Config
+    priv environment: Environment
+    priv modules: blu.lib.Modules
+    priv missing: std.BTreeSet<str> = std.BTreeSet.new()
+    /// Why a missing module is missing, for those that the caller gave a reason for.
+    priv refused: std.BTreeMap<str, str> = std.BTreeMap.new()
+    priv trees: std.BTreeMap<str, Tree> = std.BTreeMap.new()
+    priv results: std.BTreeMap<(str, Round), ModuleResult> = std.BTreeMap.new()
+    priv views: std.BTreeMap<(str, Round), View> = std.BTreeMap.new()
+    /// Numbers for sources and interfaces. Two with the same number are the same.
+    priv last_revision: u64 = 0
+    priv fresh: Vec<str> = []
+    /// The chunk name of the script that `check_script` got.
+    priv script_name: str = ""
+    priv script_source: Vec<u8> = []
+    /// For `check`: what's left for the module that it was last asked for, until that's done.
+    priv budget: blu.syntax.Budget = blu.syntax.Budget.new(0)
+    priv unfinished: Option<str> = .None
+}
+
+pub enum Progress {
+    /// The module and all that it needs are checked.
+    Done
+    /// These modules are needed first. For each, call `add` or `add_missing`.
+    Wants(Vec<str>)
+}
+
+/// The types of modules in a cycle can depend on their values. Such modules are checked twice: first without those types.
+@derive(Copy, Eq, Ord)
+priv enum Round { First, Last }
+
+/// A source, once it's parsed.
+priv struct Tree {
+    revision: u64
+    source: Vec<u8>
+    parsed: blu.syntax.Parsed
+    uses: Vec<Require>
+}
+
+priv struct ModuleResult {
+    /// What the result depends on. It stays right while that's the same.
+    tree: u64
+    links: Vec<Link>
+    checked: Checked
+    /// Whether the module could be read at all. If not, its interface is empty.
+    is_usable: bool = true
+    interface: Interface
+    /// The aliases that depend on values, after the first round.
+    values: Interface
+    revision: u64
+    /// Whether nothing of it was checked, because the budget had run out before.
+    is_left_out: bool = false
+}
+
+/// The types that a module shows to those in cycle with it.
+priv struct View {
+    /// The links of the whole cycle, and what its other modules are.
+    links: Vec<Link>
+    interface: Interface
+    errors: Vec<(blu.syntax.Location, str)>
+    revision: u64
+    /// If not, the budget ran out, and the only error says where. This is of no use to the next check.
+    is_whole: bool
+}
+
+/// What a `require` leads to.
+@derive(Eq)
+priv enum Link {
+    /// Nowhere, for this reason.
+    Nowhere(str)
+    /// Back to the module itself. The other module's types are known by these names, or by the number of what it shows.
+    Cycle { path: str, types: Vec<str>, revision: u64 }
+    /// An interface, by its number.
+    Module { revision: u64, needs: Needs }
+    /// A module of the same cycle, by its name.
+    Inside(str)
+    /// One of the modules of a cycle, by the number of its source.
+    Source(u64)
+}
+
+pub fn Checks.new(move config: Config) -> Checks { Checks.with_environment(Environment.new(config.definitions, config.globals), config) }
+
+/// For a caller that has an `Environment` already. It must have been made with the definitions and globals of the `config`.
+pub fn Checks.with_environment(move environment: Environment, move config: Config) -> Checks { Checks { environment, config, modules: blu.lib.Modules.new() } }
+
+/// Adds a module, or replaces one.
+pub fn Checks.add(mut c: Checks, name: str, source: [u8]) {
+    let key = blu.lib.module_name(name)
+    let _ = c.missing.remove(key)
+    let _ = c.refused.remove(key)
+    if c.modules.source(key) is .Some(old) && old.view_of() == source { return }
+    c.modules.add(key, source)
+    let _ = c.trees.remove(key)
+}
+
+/// Another name for a module, such as `@tools`.
+pub fn Checks.add_alias(mut c: Checks, alias: str, name: str) { c.modules.add_alias(alias, name) }
+
+/// Says that there's no such module. A `require` of it is an error, and gives `any`.
+pub fn Checks.add_missing(mut c: Checks, name: str) {
+    let key = blu.lib.module_name(name)
+    c.forget(key)
+    let _ = c.missing.insert(key)
+}
+
+/// As `add_missing`, for a module that the caller won't give. A `require` of it says why.
+pub fn Checks.add_refused(mut c: Checks, name: str, why: str) {
+    c.add_missing(name)
+    c.refused.insert(blu.lib.module_name(name), why.clone())
+}
+
+/// Takes a module away. If something still needs it, `check` asks for it again.
+pub fn Checks.forget(mut c: Checks, name: str) {
+    let key = blu.lib.module_name(name)
+    c.modules.remove(key)
+    let _ = c.missing.remove(key)
+    let _ = c.refused.remove(key)
+    let _ = c.trees.remove(key)
+    for round in [Round.First, .Last] {
+        let _ = c.results.remove((key.clone(), round))
+        let _ = c.views.remove((key.clone(), round))
+    }
+}
+
+/// What the last check of a module found.
+pub fn Checks.checked(c: Checks, name: str) -> Option<view Checked> { checked_key(c, blu.lib.module_name(name)) }
+
+priv fn checked_key(c: Checks, key: str) -> Option<view Checked> {
+    let .Some(r) = c.results.get_view((key.clone(), .Last)) else { return .None }
+    .Some(r.checked)
+}
+
+/// What a module shows to others. There's none for a module that doesn't parse.
+pub fn Checks.interface(c: Checks, name: str) -> Option<view Interface> {
+    let .Some(r) = c.results.get_view((blu.lib.module_name(name), .Last)) else { return .None }
+    if r.is_usable { .Some(r.interface) } else { .None }
+}
+
+/// Whether the budget ran out before this module.
+fn Checks.is_left_out(c: Checks, key: str) -> bool { c.results.get_view((key.clone(), .Last)) is .Some(r) && r.is_left_out }
+
+/// Whether it ran out in this module.
+fn Checks.is_cut_off(c: Checks, key: str) -> bool { c.results.get_view((key.clone(), .Last)) is .Some(r) && r.tree == NO_TREE && !r.is_left_out }
+
+/// The modules that the last `check` had to look at, in that order. All others kept their results.
+pub fn Checks.last_checked(c: Checks) -> Vec<str> { c.fresh.clone() }
+
+/// Checks a module and all that it requires, unless nothing has changed. All of it together may take the work that the `Config`
+/// allows, however often this asks for modules on the way.
+pub fn Checks.check(mut c: Checks, name: str) -> Progress { check_key(mut c, blu.lib.module_name(name)) }
+
+priv fn check_key(mut c: Checks, key: str) -> Progress {
+    let is_next = c.unfinished is .Some(last) && last == key
+    if !is_next { c.budget = blu.syntax.Budget.new(c.config.max_work) }
+    let budget = c.budget
+    let progress = check_key_within(mut c, key, mut budget)
+    c.budget = budget
+    c.unfinished = if progress is .Wants(_) { .Some(key.clone()) } else { .None }
+    progress
+}
+
+/// The same with a budget from the caller, in place of the limit in the `Config`. What hasn't changed since the last check takes
+/// nothing from it. If it runs out, the module where that happened has the error "The code is too complex to check", and so has each
+/// that wasn't reached. The next check starts these again.
+pub fn Checks.check_within(mut c: Checks, name: str, mut budget: blu.syntax.Budget) -> Progress {
+    check_key_within(mut c, blu.lib.module_name(name), mut budget)
+}
+
+priv fn check_key_within(mut c: Checks, root: str, mut budget: blu.syntax.Budget) -> Progress {
+    c.fresh = []
+    for key in c.trees.keys_cloned() { if c.trees.get_view(key) is .Some(t) && t.is_cut_off() { let _ = c.trees.remove(key) } }
+    let graph = Graph { shares_types: c.config.type_only_requires }
+    let wants = c.explore(mut graph, root, mut budget)
+    if wants.len() > 0 { return .Wants(wants) }
+    graph.find_cycles(c, mut budget)
+    for group in components(graph.next_modules()) {
+        if group.len() == 1 && !graph.edges[group[0]].any(|e| graph.needed(e) is .Some(to) && to == group[0]) { c.check_module(graph, group[0], [], .Last, mut budget) }
+        else { c.check_cycle(graph, group, mut budget) }
+    }
+    .Done
+}
+
+// The graph
+
+priv struct Graph {
+    keys: Vec<str> = []
+    at: std.BTreeMap<str, u64> = std.BTreeMap.new()
+    /// What each `require` of each module leads to, in the order of `Tree.uses`.
+    edges: Vec<Vec<Edge>> = []
+    /// Whether modules that can't require each other still know each other's types.
+    shares_types: bool = false
+}
+
+priv struct Edge {
+    target: Target
+    needs: Needs
+}
+
+priv enum Target {
+    Module(u64)
+    Nowhere(str)
+    /// The module that's required needs this one to run. The path leads there.
+    Cycle { module: u64, path: str }
+}
+
+/// The module that must be checked first, or at the same time.
+priv fn Graph.needed(g: Graph, e: Edge) -> Option<u64> {
+    match e.target {
+        .Module(to) => .Some(to)
+        .Cycle { module, .. } if g.shares_types => .Some(module)
+        _ => .None
+    }
+}
+
+/// Follows every `require` from a module. Returns the names of those that nobody has supplied, unless the budget runs out.
+priv fn Checks.explore(mut c: Checks, mut graph: Graph, root: str, mut budget: blu.syntax.Budget) -> Vec<str> {
+    let wants: Vec<str> = []
+    graph.add(root)
+    let next: u64 = 0
+    while next < graph.keys.len() {
+        let key = graph.keys[next].clone()
+        next += 1
+        if !c.open_tree(key, mut budget) {
+            if !budget.is_spent() { wants.push(key) }
+            graph.edges.push([])
+            continue
+        }
+        let edges: Vec<Edge> = []
+        let from = if key == SCRIPT { c.script_name.clone() } else { "=$key" }
+        let uses: Vec<(str, Needs)> = if c.trees.get_view(key) is .Some(t) { [(r.name.clone(), r.needs) for r in t.uses] } else { [] }
+        for (name, needs) in uses {
+            let target = try {
+                let to = c.modules.resolve(from, name)?
+                if c.missing.contains(to) { Target.Nowhere(c.refused.get_cloned(to) ?? "module '$to' not found") } else { Target.Module(graph.add(to)) }
+            } catch {
+                blu.vm.Raise.Message(text) => Target.Nowhere(text)
+                blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) | blu.vm.Raise.Memory => .Nowhere("module '$name' not found")
+            }
+            edges.push(Edge { target, needs })
+        }
+        graph.edges.push(edges)
+    }
+    // The caller will come back, and then all this is done again.
+    if wants.len() > 0 { for edges in graph.edges { budget.spend(EDGE_WORK * (edges.len() + 1)) } }
+    if budget.is_spent() { [] } else { wants }
+}
+
+/// For following one `require`.
+priv const EDGE_WORK: u64 = 5
+
+/// All the modules that a module needs, and those that they need. Everything must have been checked.
+fn Checks.modules_under(mut c: Checks, name: str) -> Vec<str> {
+    let graph = Graph {}
+    // Nothing is left to parse, or else it was left out.
+    let nothing = blu.syntax.Budget.new(0)
+    let _ = c.explore(mut graph, name, mut nothing)
+    graph.keys[1..].to_vec()
+}
+
+priv fn Graph.add(mut g: Graph, key: str) -> u64 {
+    if g.at.get_cloned(key) is .Some(at) { return at }
+    let at = g.keys.len()
+    g.at.insert(key.clone(), at)
+    g.keys.push(key.clone())
+    at
+}
+
+/// Whether the budget ran out while this was parsed.
+priv fn Tree.is_cut_off(t: Tree) -> bool { t.parsed.errors.len() > 0 && t.parsed.errors[0].kind == .WorkLimit }
+
+/// Parses a module, unless that's done. Returns whether there's a tree: without one, the source is missing or the budget is spent.
+priv fn Checks.open_tree(mut c: Checks, key: str, mut budget: blu.syntax.Budget) -> bool {
+    if c.trees.contains(key) { return true }
+    if budget.is_spent() { return false }
+    let source = if key == SCRIPT { c.script_source.clone() } else { c.modules.source(key) ?? return false }
+    let parsed = parse_for(source, c.config, mut budget)
+    let uses = if parsed.is_ok() { find_requires(parsed.ast, c.config) } else { [] }
+    let revision = c.new_revision()
+    c.trees.insert(key.clone(), Tree { revision, source, parsed, uses })
+    true
+}
+
+priv fn Checks.new_revision(mut c: Checks) -> u64 {
+    c.last_revision += 1
+    c.last_revision
+}
+
+/// The modules that each module leads to.
+priv fn Graph.next_modules(g: Graph) -> Vec<Vec<u64>> {
+    let out: Vec<Vec<u64>> = []
+    for edges in g.edges {
+        let next: Vec<u64> = []
+        for e in edges { if g.needed(e) is .Some(to) { next.push(to) } }
+        out.push(next)
+    }
+    out
+}
+
+/// The same, without what a module only needs for its types.
+priv fn Graph.next_values(g: Graph) -> Vec<Vec<u64>> {
+    let out: Vec<Vec<u64>> = []
+    for edges in g.edges {
+        let next: Vec<u64> = []
+        for e in edges { if e.target is .Module(to) && e.needs == .Value { next.push(to) } }
+        out.push(next)
+    }
+    out
+}
+
+/// Marks each `require` that can't work, because the module needs this one to run.
+priv fn Graph.find_cycles(mut g: Graph, c: Checks, mut budget: blu.syntax.Budget) {
+    let next = g.next_values()
+    let group_of: Vec<u64> = [0 for _ in 0..next.len()]
+    let groups = components(next)
+    for i in 0..groups.len() { for m in groups[i] { group_of[m] = i } }
+    for from in 0..next.len() {
+        for i in 0..g.edges[from].len() {
+            let e = g.edges[from][i]
+            let .Module(to) = e.target else { continue }
+            if e.needs != .Value || group_of[to] != group_of[from] { continue }
+            let path = std.text.join([g.keys[m].clone() for m in shortest_path(next, to, from, mut budget)], " -> ")
+            g.edges[from][i].target = .Cycle { module: to, path }
+        }
+    }
+}
+
+/// The modules on the way from one to another, with both. There must be a way.
+priv fn shortest_path(next: [Vec<u64>], from: u64, to: u64, mut budget: blu.syntax.Budget) -> Vec<u64> {
+    let before: Vec<Option<u64>> = [.None for _ in 0..next.len()]
+    let waiting: Vec<u64> = [from]
+    let at: u64 = 0
+    while at < waiting.len() && waiting[at] != to && !budget.is_spent() {
+        budget.spend(1 + next[waiting[at]].len() / 8)
+        for n in next[waiting[at]] { if n != from && before[n] is .None { before[n] = .Some(waiting[at]); waiting.push(n) } }
+        at += 1
+    }
+    let path: Vec<u64> = [to]
+    let step = to
+    while step != from { step = before[step] ?? break; path.push(step) }
+    path.reverse()
+    path
+}
+
+/// Groups the points of a graph: two are together if each leads to the other. A group comes after those that it leads to.
+/// This is Tarjan's way, without recursion, because a chain of modules can be long.
+priv fn components(next: [Vec<u64>]) -> Vec<Vec<u64>> {
+    let out: Vec<Vec<u64>> = []
+    // When each point was found, counted from 1, and the first of those that it leads back to.
+    let found: Vec<u64> = [0 for _ in 0..next.len()]
+    let low: Vec<u64> = [0 for _ in 0..next.len()]
+    let grouped: Vec<bool> = [false for _ in 0..next.len()]
+    let open: Vec<u64> = []
+    let count: u64 = 0
+    for start in 0..next.len() {
+        if found[start] != 0 { continue }
+        let path: Vec<(u64, u64)> = [(start, 0)]
+        while path.len() > 0 {
+            let (at, step) = path[path.len() - 1]
+            if step == 0 {
+                count += 1
+                found[at] = count
+                low[at] = count
+                open.push(at)
+            }
+            if step < next[at].len() {
+                path[path.len() - 1] = (at, step + 1)
+                let to = next[at][step]
+                if found[to] == 0 { path.push((to, 0)) } else if !grouped[to] { low[at] = std.num.min(low[at], found[to]) }
+                // A point without its first step would be counted again.
+                continue
+            }
+            path.truncate(path.len() - 1)
+            if path.len() > 0 { let above = path[path.len() - 1].0; low[above] = std.num.min(low[above], low[at]) }
+            if low[at] != found[at] { continue }
+            let group: Vec<u64> = []
+            while open.len() > 0 {
+                let member = open[open.len() - 1]
+                open.truncate(open.len() - 1)
+                grouped[member] = true
+                group.push(member)
+                if member == at { break }
+            }
+            group.sort()
+            out.push(group)
+        }
+    }
+    out
+}
+
+// Checking
+
+/// What the requires of a module lead to, as far as its result depends on them. `cycle` has the modules that need its types.
+priv fn Checks.links_of(c: Checks, graph: Graph, module: u64, cycle: Vec<u64>, round: Round) -> Vec<Link> {
+    let out: Vec<Link> = []
+    for e in graph.edges[module] {
+        let link: Link = match e.target {
+            .Nowhere(why) => .Nowhere(why.clone())
+            .Cycle { module: to, path } => {
+                let types: Vec<str> = if c.trees.get_view(graph.keys[to]) is .Some(t) { exported_types(t.parsed.ast) } else { [] }
+                let revision: u64 = if cycle.contains(to) && c.views.get_view((graph.keys[to].clone(), round)) is .Some(v) { v.revision } else { 0 }
+                .Cycle { path: path.clone(), types, revision }
+            }
+            .Module(to) => {
+                let key = graph.keys[to].clone()
+                if cycle.contains(to) && e.needs == .Types {
+                    .Module { revision: if c.views.get_view((key, round)) is .Some(v) { v.revision } else { 0 }, needs: .Types }
+                } else {
+                    let at: Round = if cycle.contains(to) { round } else { .Last }
+                    match c.results.get_view((key.clone(), at)) {
+                        .Some(r) if r.is_usable => .Module { revision: r.revision, needs: e.needs }
+                        _ => .Nowhere("module '$key' has syntax errors")
+                    }
+                }
+            }
+        }
+        out.push(link)
+    }
+    out
+}
+
+/// Checks a module whose requires have their results, unless its own result still holds.
+priv fn Checks.check_module(mut c: Checks, graph: Graph, module: u64, cycle: Vec<u64>, round: Round, mut budget: blu.syntax.Budget) {
+    let key = graph.keys[module].clone()
+    let links = c.links_of(graph, module, cycle, round)
+    let tree: u64 = if c.trees.get_view(key) is .Some(t) { t.revision } else { NO_TREE }
+    let old_revision: Option<u64> = .None
+    if c.results.get_view((key.clone(), round)) is .Some(old) {
+        if old.tree == tree && old.links == links { return }
+        old_revision = .Some(old.revision)
+    }
+    let made = if budget.is_spent() { c.leave_out(graph, module, round) } else { c.run(graph, module, cycle, round, links, mut budget) }
+    // What isn't whole doesn't hold for the next check.
+    if budget.is_spent() { made.tree = NO_TREE }
+    if key != SCRIPT && !c.fresh.contains(key) { c.fresh.push(key.clone()) }
+    // If the module looks the same from outside, those that require it needn't be checked again.
+    let same = if c.results.get_view((key.clone(), round)) is .Some(old) { old.is_usable == made.is_usable && old.interface.is_same(made.interface) && old.values.is_same(made.values) } else { false }
+    made.revision = if same { old_revision ?? 0 } else { c.new_revision() }
+    c.results.insert((key, round), made)
+}
+
+/// Stands for the number of a tree that isn't there, or not whole. No tree has it.
+priv const NO_TREE: u64 = 0
+
+priv fn empty_result(links: [Link]) -> ModuleResult {
+    ModuleResult { tree: NO_TREE, links: links.to_vec(), checked: Checked { mode: .NoCheck, store: Store.new() }, is_usable: false, interface: empty_interface(), values: empty_interface(), revision: 0 }
+}
+
+/// The result of a module for which there's no work left. If that ran out right there, the error says where.
+priv fn Checks.leave_out(c: Checks, graph: Graph, module: u64, round: Round) -> ModuleResult {
+    let key = graph.keys[module].clone()
+    let made = empty_result([])
+    let start = blu.syntax.Position.new(0, 0)
+    let found = Diagnostic { location: blu.syntax.Location.new(start, start), problem: .Constraint(TOO_COMPLEX) }
+    if c.trees.get_view(key) is .Some(t) && t.is_cut_off() { found.location = t.parsed.errors[0].location }
+    else if c.views.get_view((key, round)) is .Some(v) && !v.is_whole { found.location = v.errors[0].0 }
+    else { made.is_left_out = true }
+    made.checked = Checked { mode: c.config.mode, errors: [found], store: Store.new() }
+    made
+}
+
+priv fn Checks.run(
+    c: Checks, graph: Graph, module: u64, cycle: Vec<u64>, round: Round, links: [Link], mut budget: blu.syntax.Budget
+) -> ModuleResult {
+    let made = empty_result(links)
+    let .Some(tree) = c.trees.get_view(graph.keys[module]) else { return made }
+    let mode = mode_of(tree.parsed, tree.source, c.config.mode)
+    made.tree = tree.revision
+    if !tree.parsed.is_ok() { made.checked = Checked { mode, errors: parse_errors(tree.parsed), store: Store.new() }; return made }
+    let k = c.environment.checker(mode, budget)
+    if cycle.len() > 0 && c.views.get_view((graph.keys[module].clone(), round)) is .Some(v) {
+        for (location, text) in v.errors { k.errors.push(Diagnostic { location, problem: .Generics(text.clone()) }) }
+    }
+    c.import_all(mut k, graph, module, cycle, round, links)
+    let ast = tree.parsed.ast
+    k.check_tree(ast, tree.source)
+    k.prepare_exported(ast)
+    let value = if mode == .NoCheck { k.unchecked_value(ast) } else { k.module_value() }
+    // Its `return` may be among what was left out.
+    if k.gave_up() { value = .Some(ANY) }
+    made.interface = k.export(value, exported_types(ast))
+    if round == .First { made.values = k.export(.None, types_of_values(ast)) }
+    // Nobody asked for the errors, but others can still use the types.
+    if mode == .NoCheck { k.errors = []; k.alias_errors = [] }
+    made.is_usable = true
+    made.checked = k.finish()
+    budget.spend(made.checked.store.work_used())
+    made
+}
+
+/// Brings what a module requires into its checker, and reports each `require` that doesn't work.
+priv fn Checks.import_all(c: Checks, mut k: Checker, graph: Graph, module: u64, cycle: Vec<u64>, round: Round, links: [Link]) {
+    let .Some(tree) = c.trees.get_view(graph.keys[module]) else { return }
+    let known: std.BTreeMap<(u64, bool), ImportId> = std.BTreeMap.new()
+    for i in 0..links.len() {
+        let r = tree.uses[i]
+        let shared: Option<(u64, bool)> = if graph.edges[module][i].target is .Module(to) { Option.Some((to, r.needs == .Types)) } else { .None }
+        if shared is .Some(s) && known.get_cloned(s) is .Some(id) { k.required.insert(r.argument, id); continue }
+        let import = match links[i] {
+            .Nowhere(why) => { k.errors.push(Diagnostic { location: r.location, problem: .Resolver(why.clone()) }); Import { value: .Some(ANY), others: .Some(ANY) } }
+            .Cycle { path, types, .. } => {
+                k.errors.push(Diagnostic { location: r.location, problem: .Resolver("Cyclic module dependency: $path") })
+                let made = if graph.needed(graph.edges[module][i]) is .Some(_) { c.import_module(mut k, graph, module, i, cycle, round) } else { k.unknown_types(types) }
+                made.value = .Some(ANY)
+                made
+            }
+            .Inside(_) | .Source(_) => Import { value: .Some(ANY) }
+            .Module { .. } => c.import_module(mut k, graph, module, i, cycle, round)
+        }
+        // A `require` for types doesn't run, so nothing sees its value.
+        if r.needs == .Types { import.value = .Some(ANY) }
+        if import.value is .None { k.errors.push(Diagnostic { location: r.location, problem: .Resolver("Required module does not export a value") }) }
+        let id = k.imports.alloc(import)
+        k.required.insert(r.argument, id)
+        if shared is .Some(s) { known.insert(s, id) }
+    }
+}
+
+priv fn Checks.import_module(c: Checks, mut k: Checker, graph: Graph, module: u64, at: u64, cycle: Vec<u64>, round: Round) -> Import {
+    let e = graph.edges[module][at]
+    let nothing = Import { value: .Some(ANY), others: .Some(ANY) }
+    let .Some(to) = graph.needed(e) else { return nothing }
+    let key = graph.keys[to].clone()
+    if cycle.contains(to) && (e.needs == .Types || e.target is .Cycle { .. }) {
+        let .Some(v) = c.views.get_view((key, round)) else { return nothing }
+        return k.import(v.interface)
+    }
+    let .Some(r) = c.results.get_view((key, if cycle.contains(to) { round } else { .Last })) else { return nothing }
+    k.import(r.interface)
+}
+
+/// A module whose types can't be known. Their names are still right or wrong.
+priv fn Checker.unknown_types(mut c: Checker, names: [str]) -> Import {
+    let i = Import { value: .Some(ANY) }
+    for n in names { i.types.insert(c.s.names.intern(n), .Known(ANY)) }
+    i
+}
+
+// Cycles that only exist for types
+
+/// Checks modules that need each other's types.
+priv fn Checks.check_cycle(mut c: Checks, graph: Graph, group: [u64], mut budget: blu.syntax.Budget) {
+    // The order mustn't depend on where the check started.
+    let cycle = group.to_vec()
+    cycle.sort_by(|a, b| graph.keys[a].cmp(graph.keys[b]))
+    let links: Vec<Link> = []
+    for m in cycle {
+        if c.trees.get_view(graph.keys[m]) is .Some(t) { links.push(.Source(t.revision)) }
+        for l in c.outer_links(graph, m, cycle) { links.push(l.clone()) }
+    }
+    // Those whose values are needed come first.
+    let order: Vec<u64> = []
+    for together in components(graph.next_values()) { for m in together { if cycle.contains(m) { order.push(m) } } }
+    let is_known = cycle.all(|m| c.views.get_view((graph.keys[m].clone(), .Last)) is .Some(v) && v.is_whole && v.links == links)
+    if !is_known {
+        let uses_values = cycle.any(|m| c.trees.get_view(graph.keys[m]) is .Some(t) && types_of_values(t.parsed.ast).len() > 0)
+        if uses_values {
+            c.link(graph, cycle, links, .First, mut budget)
+            for m in order { c.check_module(graph, m, cycle, .First, mut budget) }
+        }
+        c.link(graph, cycle, links, .Last, mut budget)
+    }
+    for m in order { c.check_module(graph, m, cycle, .Last, mut budget) }
+}
+
+/// The links of a module in a cycle, before anything is known about the others in it.
+priv fn Checks.outer_links(c: Checks, graph: Graph, module: u64, cycle: Vec<u64>) -> Vec<Link> {
+    let out = c.links_of(graph, module, cycle, .Last)
+    for i in 0..out.len() {
+        if graph.needed(graph.edges[module][i]) is .Some(to) && cycle.contains(to) { out[i] = .Inside(graph.keys[to].clone()) }
+    }
+    out
+}
+
+/// Finds out the types that the modules of a cycle show to each other, and the errors that only show when they're together.
+priv fn Checks.link(mut c: Checks, graph: Graph, cycle: Vec<u64>, links: [Link], round: Round, mut budget: blu.syntax.Budget) {
+    if budget.is_spent() { return }
+    let made = c.link_types(graph, cycle, round, mut budget)
+    let is_whole = !budget.is_spent()
+    for i in 0..cycle.len() {
+        let key = (graph.keys[cycle[i]].clone(), round)
+        let (interface, errors) = made[i].clone()
+        let old: Option<u64> = if c.views.get_view(key) is .Some(v) && v.interface.is_same(interface) && v.errors == errors { .Some(v.revision) } else { .None }
+        let revision = old ?? c.new_revision()
+        c.views.insert(key, View { links: links.to_vec(), interface, errors, revision, is_whole })
+    }
+}
+
+priv fn Checks.link_types(
+    c: Checks, graph: Graph, cycle: Vec<u64>, round: Round, mut budget: blu.syntax.Budget
+) -> Vec<(Interface, Vec<(blu.syntax.Location, str)>)> {
+    let k = c.environment.checker(.Strict, budget)
+    k.start_linking()
+    let own: Vec<ImportId> = []
+    for _ in cycle { own.push(k.imports.alloc(Import { value: .Some(ANY) })) }
+    let members: Vec<Member> = []
+    for i in 0..cycle.len() {
+        let .Some(tree) = c.trees.get_view(graph.keys[cycle[i]]) else { return [] }
+        k.open_tree(tree.parsed.ast, tree.source)
+        k.required = std.BTreeMap.new()
+        c.import_all(mut k, graph, cycle[i], [], round, c.outer_links(graph, cycle[i], cycle))
+        for at in 0..tree.uses.len() {
+            let .Some(to) = graph.needed(graph.edges[cycle[i]][at]) else { continue }
+            for n in 0..cycle.len() { if cycle[n] == to { k.required.insert(tree.uses[at].argument, own[n]) } }
+        }
+        let member = k.link_module(tree.parsed.ast, own[i])
+        if round == .Last && c.results.get_view((graph.keys[cycle[i]].clone(), .First)) is .Some(r) && r.tree == tree.revision {
+            let found = k.import(r.values)
+            for (name, what) in found.types.entries_cloned() { k.take_alias(member, name, what) }
+        }
+        members.push(member)
+    }
+    for pass in [Pass.Parameters, .Defaults, .Bodies] {
+        for i in 0..cycle.len() { if c.trees.get_view(graph.keys[cycle[i]]) is .Some(t) { k.read_linked(t.parsed.ast, members[i], pass) } }
+    }
+    k.end_linking()
+    let out: Vec<(Interface, Vec<(blu.syntax.Location, str)>)> = []
+    for i in 0..cycle.len() {
+        let .Some(tree) = c.trees.get_view(graph.keys[cycle[i]]) else { continue }
+        k.scope = members[i].scope
+        out.push((k.export(.Some(ANY), exported_types(tree.parsed.ast)), k.linking_errors(tree.parsed.ast, members[i])))
+    }
+    budget.spend(k.s.work_used())
+    out
+}

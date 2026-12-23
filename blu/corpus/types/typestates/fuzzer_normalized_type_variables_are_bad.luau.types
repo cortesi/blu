@@ -1,0 +1,33 @@
+mode strict
+errors
+2:16-2:18 type-mismatch Value of type 'nil' cannot be used where '{ [""]: *error-type* }' is required; guard the optional value before use
+4:18-4:22 type-mismatch Value of type 'nil' cannot be used where '{  }' is required; guard the optional value before use
+9:16-9:18 type-mismatch Value of type 'nil' cannot be used where '{ [""]: *error-type* }' is required; guard the optional value before use
+18:18-18:27 type-mismatch Value of type 'nil' cannot be used where '{  }' is required; guard the optional value before use
+types
+2:14-2:19 *error-type*
+2:14-2:15 nil
+2:16-2:18 ""
+3:19-3:22 nil
+4:18-4:22 *error-type*
+4:18-4:19 nil
+5:23-5:26 nil
+7:19-7:22 nil
+9:14-9:19 *error-type*
+9:14-9:15 nil
+9:16-9:18 ""
+10:18-10:55 ""
+10:21-10:22 never
+10:28-10:47 ""
+10:31-10:32 never
+10:38-10:39 never
+10:45-10:47 ""
+10:53-10:55 ""
+11:23-11:26 nil
+14:26-14:29 nil
+16:19-16:22 nil
+17:22-17:25 nil
+18:18-18:27 *error-type*
+18:18-18:19 nil
+19:23-19:26 nil
+21:19-21:22 nil

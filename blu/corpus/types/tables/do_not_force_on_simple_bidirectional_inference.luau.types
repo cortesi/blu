@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+3:8-5:11 () -> {"Citizen"}
+4:19-4:32 {"Citizen"}
+4:21-4:30 "Citizen"

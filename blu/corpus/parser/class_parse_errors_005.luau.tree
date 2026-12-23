@@ -1,0 +1,10 @@
+options declare
+ {0:0-0:30 end
+  (errorstat 0:1-0:6 [ (global 0:1-0:6 'class')])
+  (errorstat 0:7-0:12 [ (global 0:7-0:12 'Hello')])
+  (errorstat 0:13-0:19 [ (global 0:13-0:19 'public')])
+  (errorstat 0:20-0:30 [ (error 0:20-0:30 3 (indexname 0:20-0:29 : 'number'@0:23-0:29 (global 0:20-0:21 'x')))])}
+! ExpectedToken 0:1-0:6 Incomplete statement: expected assignment or a function call
+! ExpectedToken 0:7-0:12 Incomplete statement: expected assignment or a function call
+! ExpectedToken 0:13-0:19 Incomplete statement: expected assignment or a function call
+! ExpectedToken 0:20-0:30 Expected '(', '{' or <string> when parsing function call, got <eof>

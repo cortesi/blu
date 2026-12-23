@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+6:18-6:23 Vector
+6:18-6:19 Vector
+6:22-6:23 number
+7:18-7:23 Vector
+7:18-7:19 number
+7:22-7:23 Vector

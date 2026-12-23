@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+0:46-0:76 { [string]: nil | { [string]: {nil | string} } }
+0:48-0:51 "a"
+0:55-0:75 { [string]: {nil | string} }
+0:57-0:60 "b"
+0:64-0:74 {nil | string}
+0:65-0:68 "a"
+0:70-0:73 "b"

@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:15-1:32 { open: () -> Session }
+1:15-1:22 any
+1:23-1:31 "shared"
+2:0-8:3 (Session | nil) -> nil | string
+3:7-3:12 Session | nil
+4:8-4:21 nil
+4:8-4:19 (Session) -> ()
+4:8-4:13 Session
+5:15-5:23 string
+5:15-5:20 Session
+7:11-7:14 nil
+9:7-9:20 { run: (Session | nil) -> nil | string }
+9:15-9:18 (Session | nil) -> nil | string

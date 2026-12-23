@@ -1,0 +1,9 @@
+mode strict
+errors
+3:24-3:25 type-mismatch Value of type 'A | nil' cannot be used where '{free@0}' is required; guard the optional value before use
+types
+2:8-4:11 (A | nil) -> ()
+2:17-2:18 (A | nil) -> ()
+3:22-3:26 free@0
+3:22-3:23 A | nil
+3:24-3:25 number

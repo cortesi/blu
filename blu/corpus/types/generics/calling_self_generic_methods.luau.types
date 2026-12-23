@@ -1,0 +1,20 @@
+mode strict
+errors
+5:38-5:40 type-mismatch Value of type 'number' cannot be used where '"hi"' is required
+types
+1:18-1:20 x
+2:8-2:37 (x, "hi") -> "hi"
+2:17-2:21 (x, "hi") -> "hi"
+2:17-2:18 x
+2:32-2:33 "hi"
+3:8-6:11 (x) -> (table-function-return...)
+3:17-3:20 (x) -> (table-function-return...)
+3:17-3:18 x
+4:30-4:43 "hi"
+4:30-4:37 (x, "hi") -> "hi"
+4:30-4:34 x
+4:38-4:42 "hi"
+5:30-5:41 "hi"
+5:30-5:37 (x, "hi") -> "hi"
+5:30-5:34 x
+5:38-5:40 number

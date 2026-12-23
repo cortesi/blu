@@ -1,0 +1,17 @@
+mode strict
+errors
+6:8-6:18 call Expected 1 value, got 3
+types
+1:8-3:11 <K, V>({ [K]: V | nil }) -> V
+2:19-2:29 any
+2:19-2:22 nil
+5:18-5:35 t
+5:27-5:34 "world"
+6:8-6:36 string
+6:8-6:18 <K, V>({ [K]: V | nil }) -> V
+6:19-6:20 t
+6:22-6:29 "green"
+6:31-6:35 "42"
+8:18-8:24 nil | string
+8:18-8:19 t
+8:20-8:23 "h"

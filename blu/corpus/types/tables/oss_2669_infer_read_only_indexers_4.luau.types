@@ -1,0 +1,9 @@
+mode strict
+errors
+6:26-6:27 type-mismatch Property has incompatible read and write types (expected '{number}', got '{read number}'). Annotate the table literal or local with the expected type
+types
+1:8-3:11 <T>({T}) -> {T}
+2:19-2:21 {T}
+6:18-6:28 {number}
+6:18-6:25 <T>({T}) -> {T}
+6:26-6:27 {read number}

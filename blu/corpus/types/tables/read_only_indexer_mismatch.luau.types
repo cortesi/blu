@@ -1,0 +1,6 @@
+mode strict
+errors
+2:30-2:31 type-mismatch Property has incompatible read and write types (expected '{string}', got '{read string}'). Annotate the table literal or local with the expected type
+types
+1:35-1:37 {read string}
+2:30-2:31 {read string}

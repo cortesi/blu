@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+7:24-7:34 any
+7:24-7:27 nil

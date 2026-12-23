@@ -1,0 +1,13 @@
+mode strict
+errors
+3:24-3:36 type-mismatch Type '{ size: number }' is missing property 'name'; its properties are 'size'
+types
+1:0-5:3 () -> Entry
+2:15-2:28 {  }
+2:15-2:22 any
+2:23-2:27 "fs"
+3:24-3:36 { size: number }
+3:33-3:34 number
+4:11-4:12 Entry
+6:7-6:10 Entry
+6:7-6:8 () -> Entry

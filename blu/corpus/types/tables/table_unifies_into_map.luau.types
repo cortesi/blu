@@ -1,0 +1,47 @@
+mode strict
+errors
+types
+4:8-16:11 (free@0) -> (free@0) -> any
+4:17-4:23 (free@0) -> (free@0) -> any
+5:19-15:15 (free@0) -> any
+6:28-6:54 any
+6:28-6:40 any
+6:28-6:36 any
+6:41-6:53 free@0
+7:28-7:39 any
+7:28-7:33 any
+7:34-7:38 free@0
+8:23-8:42 boolean
+8:23-8:30 string
+8:23-8:27 <T>(T) -> string
+8:28-8:29 *error-type* | ~nil
+8:34-8:42 "number"
+11:24-11:30 any
+11:24-11:27 any
+11:28-11:29 *error-type* | ~nil
+11:33-11:34 *error-type* | ~nil
+14:23-14:26 any
+18:29-26:9 free@0
+18:29-18:47 ('b) -> any
+18:29-18:35 (free@0) -> (free@0) -> any
+18:35-18:47 "ImageLabel"
+18:47-26:9 { Active: boolean, BackgroundTransparency: number, Image: string, Name: string, Position: any, Size: any, Visible: boolean }
+19:19-19:33 "TopBarShadow"
+20:19-20:40 any
+20:19-20:28 any
+20:19-20:24 any
+20:29-20:30 number
+20:32-20:33 number
+20:35-20:36 number
+20:38-20:39 number
+21:23-21:44 any
+21:23-21:32 any
+21:23-21:28 any
+21:33-21:34 number
+21:36-21:37 number
+21:39-21:40 number
+21:42-21:43 number
+22:20-22:66 "rbxasset://textures/ui/TopBar/dropshadow.png"
+23:37-23:38 number
+24:21-24:26 false
+25:22-25:27 false

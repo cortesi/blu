@@ -1,0 +1,13 @@
+mode strict
+errors
+2:18-2:23 type-mismatch Value of type '{ x: number }' cannot be used where 'string' is required
+3:18-3:24 type-mismatch Value of type '{ @metatable mt, { x: number } }' cannot be used where 'string' is required
+types
+1:10-1:22 { meta: { @metatable mt, { x: number } }, obj: { x: number } }
+1:10-1:17 any
+1:18-1:21 "a"
+2:18-2:23 { x: number }
+2:18-2:19 { meta: { @metatable mt, { x: number } }, obj: { x: number } }
+3:18-3:24 { @metatable mt, { x: number } }
+3:18-3:19 { meta: { @metatable mt, { x: number } }, obj: { x: number } }
+4:7-4:10 nil

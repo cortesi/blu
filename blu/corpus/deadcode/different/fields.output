@@ -1,0 +1,5 @@
+worker:12: local `only_for_dead_method` is unreachable from live code [dead_local, 3]
+worker:16: local `only_for_dead_field` is unreachable from live code [dead_local, 3]
+worker:31: method `Handle.dead_method` is never called [dead_method, 3]
+worker:23: field `State.write_only` is written but never read [dead_field, 2]
+worker:24: method `State.pure_dead` is never called [dead_method, 1]

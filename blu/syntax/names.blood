@@ -1,0 +1,32 @@
+/// Identifiers, each stored once.
+namespace blu.syntax
+
+/// An identifier in a tree's `Names`. Two of them are equal exactly when their spellings are.
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct Name { priv raw: u32 }
+
+/// The identifiers of one tree. The map is ordered, not hashed, so a script can't pick names that
+/// make it slow.
+pub struct Names {
+    priv texts: std.arena.Arena<Name, str>
+    priv ids: std.BTreeMap<str, Name>
+}
+
+pub fn Names.new() -> Names {
+    Names { texts: std.arena.Arena.new(), ids: std.BTreeMap.new() }
+}
+
+/// The name spelled `text`, added if it's new.
+pub fn Names.intern(mut names: Names, text: view str) -> Name {
+    if names.ids.get_cloned(text) is .Some(name) { return name }
+    let name = names.texts.alloc(text.to_owned())
+    names.ids.insert(text.to_owned(), name)
+    name
+}
+
+pub fn Names.text(names: Names, name: Name) -> view str { names.texts.at_view(name) }
+
+pub fn Names.len(names: Names) -> u64 { names.texts.len() }
+
+/// What a missing identifier is called.
+pub const MISSING_NAME: str = "%error-id%"

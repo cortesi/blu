@@ -1,0 +1,10 @@
+mode strict
+errors
+1:76-1:101 type-mismatch Value of type '"this should be a number"' cannot be used where 'nil | number' is required
+types
+1:30-1:102 nil | number
+1:30-1:41 @checked (string, string, nil | number, boolean | nil) -> (nil | number, nil | number, ...string)
+1:30-1:36 typeof(string)
+1:42-1:60 "This is a string"
+1:62-1:74 "(.()(%a+))"
+1:76-1:101 "this should be a number"

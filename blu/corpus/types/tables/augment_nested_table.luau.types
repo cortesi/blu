@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:18-1:28 t
+1:24-1:26 { foo: string }
+2:8-2:15 "bar"
+2:8-2:11 { foo: string }
+2:8-2:9 t
+2:18-2:23 "bar"

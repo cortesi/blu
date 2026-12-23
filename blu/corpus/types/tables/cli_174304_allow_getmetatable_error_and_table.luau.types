@@ -1,0 +1,43 @@
+mode strict
+errors
+types
+1:8-21:11 (any, any) -> boolean
+2:15-2:37 boolean
+2:15-2:26 string
+2:15-2:21 <T>(T) -> string
+2:22-2:25 any
+2:30-2:37 "table"
+3:23-3:28 false
+6:31-8:16 boolean
+6:31-6:36 <A..., R...>((A...) -> (R...), A...) -> (boolean, R...)
+6:37-8:15 () -> boolean
+7:23-7:64 boolean
+7:23-7:39 boolean
+7:23-7:32 any
+7:23-7:28 any
+7:36-7:39 nil
+7:44-7:64 boolean
+7:44-7:51 any
+7:44-7:47 any
+7:55-7:64 any
+7:55-7:60 any
+9:15-9:28 boolean
+9:15-9:17 boolean
+9:22-9:28 boolean
+10:23-10:27 true
+13:18-13:40 boolean
+13:18-13:29 string
+13:18-13:24 <T>(T) -> string
+13:25-13:28 *error-type* | table
+13:33-13:40 "table"
+14:22-14:39 nil
+14:22-14:34 any
+14:35-14:38 table
+15:19-15:41 boolean
+15:19-15:30 string
+15:19-15:25 <T>(T) -> string
+15:26-15:29 *error-type* | nil
+15:34-15:41 "table"
+16:26-16:37 never
+16:26-16:29 never
+20:19-20:24 false

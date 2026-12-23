@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+11:19-11:35 IIOManager
+11:19-11:21 {  }
+12:8-12:18 IIOManager
+12:8-12:10 IIOManager
+12:21-12:23 IIOManager
+14:8-19:11 (IOManager, string, nil | string) -> number
+14:17-14:25 (IOManager, string, nil | string) -> number
+14:17-14:19 IIOManager
+15:22-15:26 IOManager
+16:22-16:26 string
+17:22-17:27 nil | string
+18:19-18:21 number
+21:15-21:17 IIOManager

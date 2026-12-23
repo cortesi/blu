@@ -1,0 +1,13 @@
+mode strict
+definitions instances
+errors
+types
+1:8-3:11 (nil | string) -> string
+1:17-1:18 (nil | string) -> string
+2:19-2:51 string
+2:22-2:27 boolean
+2:26-2:27 nil | string
+2:33-2:44 string
+2:33-2:41 <T>(T) -> string
+2:42-2:43 nil
+2:50-2:51 string

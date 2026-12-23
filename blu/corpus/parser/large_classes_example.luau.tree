@@ -1,0 +1,19 @@
+options declare classes
+ {0:0-28:4 end
+  (class 1:8-22:8 ['PlayerStats'#0 1:14-1:25 0 const]
+   (property 2:19-2:31 'name'@2:19-2:23 (ref 2:25-2:31 'string'@2:25-2:31))
+   (property 3:19-3:33 'health'@3:19-3:25 (ref 3:27-3:33 'number'@3:27-3:33))
+   (property 4:19-4:32 'level'@4:19-4:24 (ref 4:26-4:32 'number'@4:26-4:32))
+   (typefunction 6:12-10:15 '__init'@6:21-6:27 (function 6:12-10:15 1 '__init' ['self'#1 6:28-6:32 1] ['name'#2 6:34-6:38 1 (ref 6:40-6:46 'string'@6:40-6:46)] {6:47-10:12 end
+    (assign 7:16-7:32 [ (indexname 7:16-7:25 . 'name'@7:21-7:25 (local 7:16-7:20 'self'#1))] [ (local 7:28-7:32 'name'#2)])
+    (assign 8:16-8:33 [ (indexname 8:16-8:27 . 'health'@8:21-8:27 (local 8:16-8:20 'self'#1))] [ (number 8:30-8:33 100)])
+    (assign 9:16-9:30 [ (indexname 9:16-9:26 . 'level'@9:21-9:26 (local 9:16-9:20 'self'#1))] [ (number 9:29-9:30 1)])}))
+   (typefunction 13:12-16:15 'heal'@13:21-13:25 (function 13:12-16:15 1 'heal' ['self'#3 13:26-13:30 1] ['amount'#4 13:32-13:38 1 (ref 13:40-13:46 'number'@13:40-13:46)] {13:47-16:12 end
+    (assign 14:16-14:65 [ (indexname 14:16-14:27 . 'health'@14:21-14:27 (local 14:16-14:20 'self'#3))] [ (call 14:30-14:65 14:39-14:65 (indexname 14:30-14:38 . 'min'@14:35-14:38 (global 14:30-14:34 'math')) [ (number 14:39-14:42 100) (binary 14:44-14:64 Add (indexname 14:44-14:55 . 'health'@14:49-14:55 (local 14:44-14:48 'self'#3)) (local 14:58-14:64 'amount'#4))])])
+    (expr 15:16-15:64 (call 15:16-15:64 15:22-15:64 (global 15:16-15:21 'print') [ (binary 15:22-15:63 Concat (indexname 15:22-15:31 . 'name'@15:27-15:31 (local 15:22-15:26 'self'#3)) (binary 15:35-15:63 Concat (string 15:35-15:48 " healed to ") (indexname 15:52-15:63 . 'health'@15:57-15:63 (local 15:52-15:56 'self'#3))))]))}))
+   (typefunction 19:12-21:15 '__tostring'@19:21-19:31 (function 19:12-21:15 1 '__tostring' ['self'#5 19:32-19:36 1] {19:37-21:12 end
+    (return 20:16-20:93 [ (binary 20:23-20:93 Concat (indexname 20:23-20:32 . 'name'@20:28-20:32 (local 20:23-20:27 'self'#5)) (binary 20:36-20:93 Concat (string 20:36-20:46 " (Level ") (binary 20:50-20:93 Concat (indexname 20:50-20:60 . 'level'@20:55-20:60 (local 20:50-20:54 'self'#5)) (binary 20:64-20:93 Concat (string 20:64-20:78 ") - Health: ") (indexname 20:82-20:93 . 'health'@20:87-20:93 (local 20:82-20:86 'self'#5))))))])})))
+  (let 24:8-24:46 ['player'#6 24:14-24:20 0] [ (call 24:23-24:46 24:35-24:46 (local 24:23-24:34 'PlayerStats'#0) [ (string 24:35-24:45 "John Doe")])])
+  (expr 25:8-25:26 (call 25:8-25:26 25:14-25:26 (global 25:8-25:13 'print') [ (indexname 25:14-25:25 . 'name'@25:21-25:25 (local 25:14-25:20 'player'#6))]))
+  (expr 26:8-26:23 (call 26:8-26:23 self 26:20-26:23 (indexname 26:8-26:19 : 'heal'@26:15-26:19 (local 26:8-26:14 'player'#6)) [ (number 26:20-26:22 20)]))
+  (expr 27:8-27:26 (call 27:8-27:26 27:14-27:26 (global 27:8-27:13 'print') [ (indexname 27:14-27:25 . 'name'@27:21-27:25 (local 27:14-27:20 'player'#6))]))}

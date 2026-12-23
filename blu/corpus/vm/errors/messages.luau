@@ -1,0 +1,18 @@
+-- What the usual mistakes say, and where
+local function try(f, ...) print(pcall(f, ...)) end
+try(function() local x = nil return x.y end)
+try(function() local x = nil x.y = 1 end)
+try(function() return (5)[1] end)
+try(function() return ({})[1][2] end)
+try(function() return ({}).a.b end)
+try(function() local t = {} t[nil] = 1 end)
+try(function() local t = {} t[0 / 0] = 1 end)
+try(function() return {} + 1 end) try(function() return 1 - {} end) try(function() return "a" * 2 end) try(function() return -{} end)
+try(function() return nil .. "x" end) try(function() return "x" .. {} end) try(function() return #nil end)
+try(function() return {} < {} end) try(function() return 1 < "2" end) try(function() return nil <= 1 end) try(function() return {} >= 1 end)
+try(function() for i = 1, {} do end end) try(function() for i = "x", 2 do end end) try(function() for i = 1, 2, {} do end end)
+try(function() for x in nil do end end) try(function() for x in 5 do end end)
+try(function() local f f() end) try(function() missing() end) try(function() local t = {} t.f() end) try(function() local t = {} t:f() end)
+try(function() missing.x.y() end) try(function() next({}, "nokey") end)
+try(nil) try(5) try({})
+try(setmetatable, 1) try(setmetatable, {}) try(getmetatable) try(rawget, 1, 2) try(rawset, {}, 1) try(select, 0) try(select, "x") try(ipairs) try(pairs, 1) try(tonumber) try(tonumber, "1", 99) try(type) try(rawequal, 1) try(rawlen, 5) try(next, 5)

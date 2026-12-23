@@ -1,0 +1,4 @@
+mode strict
+errors
+1:17-1:18 generic Recursive type alias 'A' cannot be resolved
+types

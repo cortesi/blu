@@ -1,0 +1,14 @@
+namespace sandbox.analysis
+
+/// Compile one tab without running it. Level 1 is basic, 2 enables full optimization.
+pub fn bytecode(source: str, optimization: u64) -> Result<str, str> {
+    let level: blu.bytecode.OptimizationLevel = match optimization {
+        1 => .Basic
+        2 => .Full
+        _ => return .Err("Expected optimization level 1 or 2")
+    }
+    try {
+        let chunk = blu.bytecode.compile_bytes_with_config(source, blu.bytecode.Config { optimization_level: level })?
+        .Ok(chunk.listing())
+    } catch { e => .Err(blu.vm.describe("=source", e)) }
+}

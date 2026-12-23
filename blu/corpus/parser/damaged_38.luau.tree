@@ -1,0 +1,20 @@
+options declare export classes comments noinline nolimit
+ {0:0-16:50 end
+  (expr 0:4-16:50 (call 0:4-16:50 0:11-16:50 (global 0:4-0:10 'xpcall') [ (global 0:11-0:22 'triggerfunc') (function 0:24-16:50 1 '' ['e'#0 0:33-0:34 1] {0:35-16:50
+   (expr 1:4-1:48 (call 1:4-1:48 1:13-1:48 (global 1:4-1:12 'ehassert') [ (call 1:13-1:47 1:25-1:47 (indexname 1:13-1:24 . 'find'@1:20-1:24 (global 1:13-1:19 'string')) [ (local 1:25-1:26 'e'#0) (string 1:28-1:46 "C stack overflow")])]))
+   (expr 2:4-2:53 (call 2:4-2:53 2:10-2:53 (global 2:4-2:9 'print') [ (string 2:10-2:45 "after __tostring C stack overflow") (global 2:47-2:52 'count')]))
+   (expr 3:4-3:28 (call 3:4-3:28 3:13-3:28 (global 3:4-3:12 'ehassert') [ (binary 3:13-3:27 CompareGt (global 3:13-3:18 'count') (global 3:20-3:27 'return1'))]))
+   (let 5:4-5:16 ['ps'#1 5:10-5:12 1] ['pe'#2 5:14-5:16 1] [])
+   (assign 8:4-8:13 [ (global 8:4-8:9 'count')] [ (number 8:12-8:13 1)])
+   (assign 9:4-9:33 [ (local 9:4-9:6 'ps'#1) (local 9:8-9:10 'pe'#2)] [ (call 9:13-9:33 9:19-9:33 (global 9:13-9:18 'pcall') [ (global 9:19-9:27 'tostring') (global 9:29-9:32 'cso')])])
+   (expr 10:4-10:56 (call 10:4-10:56 10:10-10:56 (global 10:4-10:9 'print') [ (string 10:10-10:48 "after __tostring overflow in handler") (global 10:50-10:55 'count')]))
+   (expr 11:4-11:67 (call 11:4-11:67 11:13-11:67 (global 11:4-11:12 'ehassert') [ (binary 11:13-11:66 And (unary 11:13-11:19 Not (local 11:17-11:19 'ps'#1)) (call 11:24-11:66 11:36-11:66 (indexname 11:24-11:35 . 'find'@11:31-11:35 (global 11:24-11:30 'string')) [ (local 11:36-11:38 'pe'#2) (string 11:40-11:65 "error in error handling")]))]))
+   (expr 12:4-12:23 (call 12:4-12:23 12:13-12:23 (global 12:4-12:12 'ehassert') [ (binary 12:13-12:22 CompareGt (global 12:13-12:18 'count') (number 12:21-12:22 1))]))
+   (assign 15:4-15:13 [ (global 15:4-15:9 'count')] [ (number 15:12-15:13 1)])
+   (assign 16:4-16:50 [ (local 16:4-16:6 'ps'#1) (local 16:8-16:10 'pe'#2)] [ (call 16:13-16:50 16:19-16:50 (global 16:13-16:18 'pcall') [ (function 16:19-16:49 2 '' {16:29-16:46 end
+    (return 16:30-16:45 [ (indexexpr 16:37-16:45 (global 16:37-16:40 'cso') (global 16:41-16:44 'cso'))])})])])})]))}
+! ExpectedToken 16:50-16:50 Expected 'end' (to close 'function' at column 25), got <eof>
+-- Line 2:54-2:188  198: 1 resume + 1 xpcall + 198 luaB_tostring calls (which runs our __tostring successfully 197 times, erroring on the last attempt)
+-- Line 7:4-7:37  __tostring overflow (lua_call)
+-- Line 10:57-10:117  23: xpcall error handler + pcall + 23 luaB_tostring calls
+-- Line 14:4-14:35  __index overflow (callTMres)

@@ -1,0 +1,9 @@
+mode strict
+errors
+3:38-3:45 type-mismatch Value of type '"uh oh"' cannot be used where 'number' is required
+types
+1:8-1:39 (number) -> ()
+3:28-3:48 string
+3:36-3:46 nil
+3:36-3:37 (number) -> ()
+3:38-3:45 "uh oh"

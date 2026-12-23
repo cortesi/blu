@@ -1,0 +1,346 @@
+/// The type functions that a script writes. They run in blu's own VM, with `types.luau` between them and the checker.
+namespace blu.typecheck
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct ScriptFunctionId { priv raw: u32 }
+
+/// A `type function` of the script.
+priv struct ScriptFunction {
+    name: blu.syntax.Name
+    scope: ScopeId
+    /// The function on its own, and the line where the script has it.
+    source: str
+    line: u32
+    /// The globals that it uses.
+    globals: Vec<GlobalUse> = []
+    ready: bool = false
+}
+
+@derive(Copy)
+priv struct GlobalUse { name: blu.syntax.Name, location: blu.syntax.Location, called_at: Option<blu.syntax.Location> = .None }
+
+/// Uses recorded while the tree is still available. Only the globals travel with an exported function.
+priv struct TypeFunctionBody {
+    globals: Vec<GlobalUse> = []
+    singletons: Vec<blu.syntax.ExprId> = []
+}
+
+/// A VM for type functions. It lasts as long as the check, because it takes much longer to make one than to run most functions.
+priv struct Runner {
+    vm: blu.vm.Vm
+    // The values that this holds are also in the VM's own globals, so they're never freed. No type function sees those globals.
+    /// The metatable that finds globals.
+    global_meta: blu.vm.TableId
+    run: blu.vm.Value
+    /// The globals of each scope that a function came from.
+    globals: std.BTreeMap<ScopeId, blu.vm.TableId> = std.BTreeMap.new()
+    scopes: std.BTreeMap<blu.vm.TableId, ScopeId> = std.BTreeMap.new()
+}
+
+/// What it takes to open the library for type functions.
+priv const RUNNER_WORK: u64 = 25_000
+/// How many steps all the type functions of a check can take, and how much memory they can have.
+priv const MOST_STEPS: u64 = 5_000_000
+priv const STEPS_PER_QUESTION: u64 = 50
+priv const MOST_BYTES: u64 = 32_000_000
+/// A type function can use an alias that uses a type function.
+priv const DEEPEST_RUN: u32 = 8
+
+/// What `types.luau` asks the checker.
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Question { Describe, Fits, Show, Find, Apply }
+
+priv const SERVICE: u16 = 1
+
+/// Notes what each type function of a tree uses, before any of them runs.
+fn Checker.look_at_functions(mut c: Checker, ast: blu.syntax.Ast) {
+    let at: Vec<(blu.syntax.Location, blu.syntax.StatId)> = []
+    for i in 0..ast.stat_count() {
+        let id = blu.syntax.StatId.of(i)
+        if ast.stat(id).kind is .TypeFunction(_) { at.push((ast.stat(id).location, id)) }
+    }
+    c.function_bodies = std.BTreeMap.new()
+    if at.len() == 0 { return }
+    c.line_starts = blu.syntax.source_line_starts(c.source)
+    at.sort_by(|a, b| a.0.begin.cmp(b.0.begin))
+    let called: std.BTreeMap<blu.syntax.ExprId, blu.syntax.Location> = std.BTreeMap.new()
+    for i in 0..ast.expr_count() {
+        let node = ast.expr(blu.syntax.ExprId.of(i))
+        if node.kind is .Call { func, .. } { called.insert(func, node.location) }
+    }
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        let node = ast.expr(id)
+        if !(node.kind is .Global(_) | .Call { .. }) { continue }
+        // The last function that starts before it.
+        let low: u64 = 0
+        let high = at.len()
+        while low < high {
+            let middle = (low + high) / 2
+            if at[middle].0.begin < node.location.begin { low = middle + 1 } else { high = middle }
+        }
+        if low == 0 || at[low - 1].0.end < node.location.end { continue }
+        let stat = at[low - 1].1
+        let body = c.function_bodies.remove(stat) ?? TypeFunctionBody {}
+        match node.kind {
+            .Global(name) => body.globals.push(GlobalUse { name: c.name(name), location: node.location, called_at: called.get_cloned(id) })
+            .Call { func, args, is_self: false, .. } if args.len() == 1 && singleton_constructor(ast, func) => body.singletons.push(args[0])
+            _ => {}
+        }
+        c.function_bodies.insert(stat, body)
+    }
+}
+
+/// Makes a type function known. What it uses is looked up when it first runs.
+fn Checker.new_script_function(mut c: Checker, ast: blu.syntax.Ast, stat: blu.syntax.StatId, f: blu.syntax.NamedFunction) -> ScriptFunctionId {
+    let source = c.function_source(f.name_location.end, ast.stat(stat).location.end)
+    let globals = if c.function_bodies.get_view(stat) is .Some(body) { body.globals.clone() } else { [] }
+    c.functions.alloc(ScriptFunction { name: c.name(f.name), scope: c.scope, source, line: f.name_location.end.line, globals })
+}
+
+/// Cuts a function out of the script.
+priv fn Checker.function_source(c: Checker, from: blu.syntax.Position, to: blu.syntax.Position) -> str {
+    let begin = c.offset_of(from)
+    let end = std.num.max(begin, c.offset_of(to))
+    "return function${std.text.from_utf8_lossy(c.source[begin..end])}"
+}
+
+priv fn Checker.offset_of(c: Checker, p: blu.syntax.Position) -> u64 {
+    let line = p.line.to_u64()
+    if line >= c.line_starts.len() { return c.source.len() }
+    std.num.min(c.line_starts[line] + p.column.to_u64(), c.source.len())
+}
+
+/// Check the body at its declaration, even if the script never applies this type function.
+fn Checker.check_script_function(mut c: Checker, ast: blu.syntax.Ast, stat: blu.syntax.StatId, id: ScriptFunctionId) {
+    let (scope, globals) = { let f = c.functions.at_view(id); (f.scope, f.globals.clone()) }
+    let outer = c.scope
+    c.scope = scope
+    for g in globals {
+        if c.find_type(g.name) is .Some(.Alias(_)) | .Some(.Function(_)) || is_shared(c.text(g.name)) { continue }
+        c.report(g.location, .UnknownSymbol(c.text(g.name)))
+    }
+    c.scope = outer
+    let .Some(body) = c.function_bodies.get_view(stat) else { return }
+    let singletons = body.singletons.clone()
+    for arg in singletons {
+        let actual = c.invalid_singleton_literal(ast, arg) ?? continue
+        c.report(ast.expr(arg).location, .Other(.TypeMismatch, "Expected type '(boolean | string)?', got '$actual'"))
+    }
+}
+
+priv fn ungroup(ast: blu.syntax.Ast, expr: blu.syntax.ExprId) -> blu.syntax.ExprId {
+    let at = expr
+    while ast.expr(at).kind is .Group(inner) { at = inner }
+    at
+}
+
+priv fn singleton_constructor(ast: blu.syntax.Ast, func: blu.syntax.ExprId) -> bool {
+    let .IndexName { expr, index, .. } = ast.expr(ungroup(ast, func)).kind else { return false }
+    ast.names.text(index) == "singleton" && ast.expr(ungroup(ast, expr)).kind is .Global(g) && ast.names.text(g) == "types"
+}
+
+/// Only a literal that cannot be a string, boolean or nil is certainly wrong.
+/// The type function runs later in a separate VM, with its own variables.
+priv fn Checker.invalid_singleton_literal(mut c: Checker, ast: blu.syntax.Ast, expr: blu.syntax.ExprId) -> Option<str> {
+    if c.too_much() { return .None }
+    match ast.expr(ungroup(ast, expr)).kind {
+        .Number(_) => .Some("number")
+        .Table(items) => {
+            let level = c.enter()
+            let name = c.literal_table_name(ast, items)
+            c.leave(level)
+            .Some(name)
+        }
+        _ => .None
+    }
+}
+
+priv fn Checker.literal_table_name(mut c: Checker, ast: blu.syntax.Ast, items: [blu.syntax.TableItem]) -> str {
+    if items.is_empty() { return "{}" }
+    let element = ""
+    for item in items {
+        let .Item(value) = item else { return "table" }
+        let name = c.invalid_singleton_literal(ast, value) ?? return "table"
+        if !element.is_empty() && element != name { return "table" }
+        element = name
+    }
+    c.s.spend(element.len())
+    "{$element}"
+}
+
+/// Whether every type function has this global. `types.luau` puts them there.
+priv fn is_shared(name: str) -> bool {
+    match name {
+        "types" | "type" | "typeof" | "assert" | "error" | "getmetatable" | "ipairs" | "next" | "pairs" | "pcall" | "print" => true
+        "rawequal" | "rawget" | "rawlen" | "rawset" | "select" | "setmetatable" | "tonumber" | "tostring" | "unpack" | "xpcall" => true
+        "bit32" | "buffer" | "math" | "string" | "table" | "utf8" | "vector" => true
+        _ => false
+    }
+}
+
+/// Reads the aliases that a type function can reach. That needs the tree, which isn't there any more when it runs.
+fn Checker.prepare_function(mut c: Checker, ast: blu.syntax.Ast, first: ScriptFunctionId) {
+    let waiting: Vec<ScriptFunctionId> = [first]
+    let outer = c.scope
+    while waiting.len() > 0 {
+        let id = waiting.pop() ?? break
+        if c.functions.at_view(id).ready { continue }
+        c.functions.update_at(id, |f| { f.ready = true })
+        for g in c.functions.at(id).globals {
+            c.scope = c.functions.at_view(id).scope
+            match c.find_type(g.name) {
+                .Some(.Function(next)) => waiting.push(next)
+                .Some(.Alias(alias)) => c.read_alias(ast, alias)
+                _ => {}
+            }
+        }
+    }
+    c.scope = outer
+}
+
+/// Runs a type function. Its errors are reported where the function is used.
+fn Checker.run_function(mut c: Checker, id: ScriptFunctionId, args: [TypeId]) -> Reduced {
+    if c.running >= DEEPEST_RUN { c.report(c.here, .TypeFunction("type functions that use each other are nested too deep")); return .Refused("") }
+    c.running += 1
+    let result = try { .Done(c.run_in_vm(id, args)?) } catch {
+        blu.vm.Raise.Message(text) => { c.report(c.here, .TypeFunction(text)); Reduced.Refused("") }
+        blu.vm.Raise.Memory => { c.report(c.here, .TypeFunction("not enough memory")); Reduced.Refused("") }
+        blu.vm.Raise.Text { bytes, .. } => { c.report(c.here, .TypeFunction(std.text.from_utf8_lossy(bytes))); Reduced.Refused("") }
+        blu.vm.Raise.Thrown(value) => { c.report(c.here, .TypeFunction("the error is a ${value.type_name()}")); Reduced.Refused("") }
+    }
+    c.running -= 1
+    result
+}
+
+priv fn Checker.run_in_vm(mut c: Checker, id: ScriptFunctionId, args: [TypeId]) -> TypeId fails { blu.vm.Raise } {
+    // One that's busy stays with whoever took it, and a function inside a function gets its own.
+    if c.runner is .None { c.s.spend(RUNNER_WORK) }
+    let runner = std.mem.take(mut c.runner) ?? new_runner()?
+    let chunk = c.load_function(mut runner, id)?
+    let values: Vec<blu.vm.Value> = [chunk]
+    for a in args { values.push(number_of(c.s.follow(a))) }
+    runner.vm.start(runner.run, values)
+    let result = c.drive(mut runner)?
+    let build = Build {}
+    let ty = c.build(mut build, runner.vm.heap, result)?
+    c.runner = .Some(runner)
+    ty
+}
+
+/// Goes on until the function is done, and answers its questions on the way.
+priv fn Checker.drive(mut c: Checker, mut runner: Runner) -> blu.vm.Value fails { blu.vm.Raise } {
+    loop {
+        // The steps change hands, because answering a question can run another function. Each is also work of the check.
+        let given = std.num.min(c.steps, c.s.work_left())
+        let step = runner.vm.resume(given, blu.lib.call)
+        let taken = given - runner.vm.take_steps()
+        c.steps -= taken
+        c.s.spend(taken)
+        match step {
+            .Done(values) => return if values.len() > 0 { values[0] } else { .Nil }
+            .OutOfSteps => fail .Message("the type functions of this script take too long")
+            .Failed(value) => {
+                let text: Vec<u8> = []
+                blu.vm.push_text(mut text, runner.vm.heap, value)
+                if !(value is .String(_) | .Number(_)) { text.push_str("the error is a ${value.type_name()}") }
+                fail .Message(std.text.from_utf8_lossy(text))
+            }
+            .HostCall { function, args } => {
+                c.steps -= std.num.min(c.steps, STEPS_PER_QUESTION)
+                if function == blu.lib.PRINT { c.report_print(mut runner, args); runner.vm.answer([]) }
+                else if function.service == SERVICE {
+                    try {
+                        let answer = c.answer(mut runner, Question.of(function.index.to_u64()), args)?
+                        runner.vm.answer(answer)
+                    } catch { e => runner.vm.refuse(e) }
+                }
+                else { runner.vm.refuse(blu.vm.no_function()) }
+            }
+        }
+    }
+}
+
+/// `print` in a type function has nowhere to print to, so its text is a message of the check.
+priv fn Checker.report_print(mut c: Checker, mut runner: Runner, args: [blu.vm.Value]) {
+    let text: Vec<u8> = []
+    blu.vm.push_text(mut text, runner.vm.heap, args[0])
+    let place = c.here
+    if runner.vm.caller_position() is .Some((source, line)) {
+        for id in c.functions.ids() {
+            let f = c.functions.at_view(id)
+            if c.s.names.text(f.name) != source { continue }
+            for g in f.globals {
+                if c.s.names.text(g.name) == "print" && g.location.begin.line + 1 == line && g.called_at is .Some(call) { place = call; break }
+            }
+        }
+    }
+    c.report(place, .Printed(std.text.from_utf8_lossy(text)))
+}
+
+priv fn number_of(id: TypeId) -> blu.vm.Value { .Number(id.index().to_f64()) }
+/// Packs have numbers below zero.
+priv fn number_of_pack(id: PackId) -> blu.vm.Value { .Number(-1.0 - id.index().to_f64()) }
+
+priv fn new_runner() -> Runner fails { blu.vm.Raise } {
+    let vm = blu.lib.new_vm(blu.vm.Limits { max_memory_bytes: MOST_BYTES }, blu.vm.Ambient {})?
+    let host = vm.heap.new_table(0, 8)?
+    for (name, q) in [("describe", Question.Describe), ("fits", .Fits), ("show", .Show), ("find", .Find), ("apply", .Apply)] {
+        let f = vm.heap.new_function(name, .Host(blu.vm.HostFunction { service: SERVICE, index: q.index().to_u16() }))
+        put(mut vm, host, name, .Function(f))?
+    }
+    let constants = vm.heap.new_table(0, 16)?
+    for (name, id) in [
+        ("nil", NIL), ("boolean", BOOLEAN), ("number", NUMBER), ("string", STRING), ("thread", THREAD), ("buffer", BUFFER), ("vector", VECTOR)
+        ("any", ANY), ("unknown", UNKNOWN), ("never", NEVER), ("true", TRUE), ("false", FALSE)
+    ] { put(mut vm, constants, name, number_of(id))? }
+    let chunk = try { blu.bytecode.compile_source(TYPES)? } catch { _ => fail .Message("types.luau doesn't compile") }
+    let main = vm.load_library(chunk, "=types")
+    let globals = vm.globals()
+    vm.start(main, [.Table(host), .Table(globals), .Table(constants)])
+    match vm.resume(100_000, blu.lib.call) {
+        .Done(values) => {
+            let .Table(global_meta) = values[0] else { fail .Message("types.luau gave no globals") }
+            let run = values[1]
+            put(mut vm, globals, "=meta", values[0])?
+            put(mut vm, globals, "=run", run)?
+            Runner { vm, global_meta, run }
+        }
+        .Failed(error) => fail .Thrown(error)
+        _ => fail .Message("types.luau doesn't finish")
+    }
+}
+
+priv fn put(mut vm: blu.vm.Vm, t: blu.vm.TableId, name: str, v: blu.vm.Value) -> () fails { blu.vm.Raise } {
+    let key: blu.vm.Value = .String(vm.heap.name(name))
+    vm.heap.set(t, key, v)?
+}
+
+/// Compiles a type function, with the globals of its scope. The chunk returns the function.
+fn Checker.load_function(mut c: Checker, mut runner: Runner, id: ScriptFunctionId) -> blu.vm.Value fails { blu.vm.Raise } {
+    let f = c.functions.at(id)
+    let (name, scope) = (c.text(f.name), f.scope)
+    // Errors tell the line in the script.
+    let source: str = ""
+    for _ in 0..f.line { source.push("\n") }
+    source.push(f.source)
+    let budget = blu.syntax.Budget.new(c.s.work_left())
+    let chunk = try { blu.bytecode.compile_bytes_within(std.bytes.of_str(source), blu.bytecode.Config {}, mut budget)? } catch {
+        e => { c.s.spend(budget.used()); fail .Message(blu.vm.describe("=$name", e)) }
+    }
+    c.s.spend(budget.used())
+    let globals = c.scope_globals(mut runner, scope)?
+    runner.vm.load_with_globals(chunk, "=$name", globals)
+}
+
+/// The table of globals for the type functions of a scope.
+priv fn Checker.scope_globals(mut c: Checker, mut runner: Runner, scope: ScopeId) -> blu.vm.TableId fails { blu.vm.Raise } {
+    if runner.globals.get_cloned(scope) is .Some(t) { return t }
+    let t = runner.vm.heap.new_table(0, 0)?
+    runner.vm.heap.set_metatable(t, .Some(runner.global_meta))
+    let own = runner.vm.globals()
+    put(mut runner.vm, own, "=${scope.index()}", .Table(t))?
+    runner.globals.insert(scope, t)
+    runner.scopes.insert(t, scope)
+    t
+}

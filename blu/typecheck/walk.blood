@@ -1,0 +1,157 @@
+/// Going through everything that a type contains, once each.
+namespace blu.typecheck
+
+@derive(Copy, Eq)
+priv enum Step { Type(TypeId), Pack(PackId) }
+
+/// What a walk is for.
+@derive(Copy, Eq)
+priv enum Search {
+    Everything
+    /// Free types, free packs, and tables that the script still fills. Most types have none, and then the walk ends at once.
+    Open
+}
+
+struct Walk {
+    search: Search = .Everything
+    /// Whether it has met something that can still change.
+    priv met_open: bool = false
+    priv waiting: Vec<Step> = []
+    priv seen: Seen = Seen {}
+}
+
+fn Walk.add(mut w: Walk, s: Store, any_id: TypeId) {
+    let id = s.follow(any_id)
+    if w.search == .Open && s.is_closed(id) { return }
+    if insert_seen(mut w.seen, id.index().to_u32() * 2) { w.waiting.push(.Type(id)) }
+}
+
+fn Walk.add_pack(mut w: Walk, s: Store, any_id: PackId) {
+    let id = s.follow_pack(any_id)
+    if insert_seen(mut w.seen, id.index().to_u32() * 2 + 1) { w.waiting.push(.Pack(id)) }
+}
+
+/// Numbers that a walk has met: types are even and packs are odd. Most walks are short, and then a list is quicker than a
+/// tree or a table.
+priv struct Seen {
+    list: Vec<u32> = []
+    /// Where a number may be, from the place that its last bits say. It's empty while the list is short.
+    slots: Vec<u32> = []
+}
+
+priv const SHORT: u64 = 16
+/// No type or pack has a number as large as this.
+priv const FREE_SLOT: u32 = 4_294_967_295
+
+/// Adds a number. False if it was there.
+priv fn insert_seen(mut seen: Seen, n: u32) -> bool {
+    if seen.list.len() < SHORT {
+        for m in seen.list { if m == n { return false } }
+        seen.list.push(n)
+        return true
+    }
+    if seen.list.len() * 2 >= seen.slots.len() {
+        seen.slots = [FREE_SLOT for _ in 0..seen.list.len() * 8]
+        for m in seen.list { let at = slot_of(seen.slots, m); seen.slots[at] = m }
+    }
+    let at = slot_of(seen.slots, n)
+    if seen.slots[at] == n { return false }
+    seen.slots[at] = n
+    seen.list.push(n)
+    true
+}
+
+/// The slot that has the number, or else the one where it goes.
+priv fn slot_of(slots: [u32], n: u32) -> u64 {
+    let at = n.to_u64() % slots.len()
+    while slots[at] != n && slots[at] != FREE_SLOT { at = if at + 1 == slots.len() { 0 } else { at + 1 } }
+    at
+}
+
+/// What it has cost, in the units of `Limits.max_work`.
+fn Walk.work(w: Walk) -> u64 { w.seen.list.len() * 2 }
+
+fn Walk.next(mut w: Walk) -> Option<Step> {
+    if w.waiting.len() == 0 { return .None }
+    let last = w.waiting[w.waiting.len() - 1]
+    w.waiting.truncate(w.waiting.len() - 1)
+    .Some(last)
+}
+
+/// Remembers that what a finished walk went through is closed, unless it met something open. Every type that it met must
+/// have had its parts added.
+fn Walk.finish(w: Walk, mut s: Store) {
+    s.spend(w.work())
+    if w.met_open { return }
+    for n in w.seen.list { if n % 2 == 0 { s.close(TypeId.of((n / 2).to_u64())) } }
+}
+
+/// A type that's noted as closed though something in it can still change. There must be none: tests ask after a check.
+pub fn Store.find_wrongly_closed(s: Store) -> Option<TypeId> {
+    for i in 0..s.len() {
+        let id = TypeId.of(i)
+        if !s.is_closed(id) { continue }
+        let walk = Walk {}
+        walk.add(s, id)
+        while walk.next() is .Some(step) { match step { .Type(t) => walk.add_parts(s, t), .Pack(p) => walk.add_pack_parts(s, p) } }
+        if walk.met_open { return .Some(id) }
+    }
+    .None
+}
+
+/// Adds what a type is made of.
+fn Walk.add_parts(mut w: Walk, s: Store, id: TypeId) {
+    match s.get(id) {
+        .Function(f) => {
+            let function = s.function(f)
+            w.add_pack(s, function.args)
+            w.add_pack(s, function.returns)
+        }
+        .Table(t) => {
+            let table = s.table(t)
+            if table.state != .Sealed { w.met_open = true }
+            table.props.for_each(|_, p| {
+                if p.read is .Some(r) { w.add(s, r) }
+                if p.write is .Some(r) { w.add(s, r) }
+            })
+            if table.indexer is .Some(i) { w.add(s, i.key); w.add(s, i.value) }
+            for a in table.type_args { w.add(s, a) }
+            for a in table.pack_args { w.add_pack(s, a) }
+        }
+        .Metatable { table, metatable, .. } => { w.add(s, table); w.add(s, metatable) }
+        .Union(types) | .Intersection(types) | .Reduction { args: types, .. } => {
+            if s.get(id) is .Reduction { .. } { w.met_open = true }
+            for i in 0..types.len() { w.add(s, s.member(types, i)) }
+        }
+        .Negation(t) => w.add(s, t)
+        .Free(f) => {
+            w.met_open = true
+            let free = s.free(f)
+            if free.lower is .Some(t) { w.add(s, t) }
+            if free.upper is .Some(t) { w.add(s, t) }
+        }
+        // A class stands for itself. What's inside it belongs to the host.
+        .Class(_) | .Primitive(_) | .Text(_) | .Bool(_) | .AnyFunction | .Bound(_) | .Generic(_) | .Error | .Unknown | .Never | .Any => {}
+        .Blocked => w.met_open = true
+    }
+}
+
+fn Walk.add_pack_parts(mut w: Walk, s: Store, id: PackId) {
+    match s.pack(id) {
+        .List { types, tail } => {
+            for i in 0..types.len() { w.add(s, s.member(types, i)) }
+            if tail is .Some(t) { w.add_pack(s, t) }
+        }
+        .Variadic(t) => w.add(s, t)
+        .Free => w.met_open = true
+        .Generic(_) | .Bound(_) | .Error => {}
+    }
+}
+
+test "a walk meets each number once" {
+    let seen = Seen {}
+    for round in 0..3 {
+        for i in 0..200 { assert insert_seen(mut seen, (i * 7919 % 211).to_u32()) == (round == 0) }
+    }
+    assert seen.list.len() == 200
+}

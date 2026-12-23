@@ -1,0 +1,4 @@
+mode strict
+errors
+5:12-5:24 parse cannot have more than one table indexer
+types

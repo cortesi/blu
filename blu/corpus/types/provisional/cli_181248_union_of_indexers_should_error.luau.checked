@@ -1,0 +1,8 @@
+mode strict
+errors
+3:24-3:27 type-mismatch Type '{ good: boolean }' has no indexer, so it takes no key of type 'string'
+3:24-3:27 type-mismatch Type '{ bad: boolean }' has no indexer, so it takes no key of type 'string'
+types
+3:20-3:28 *error-type*
+3:20-3:23 { bad: boolean } | { good: boolean }
+3:24-3:27 string

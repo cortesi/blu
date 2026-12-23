@@ -1,0 +1,10 @@
+mode strict
+types only
+errors
+2:27-2:32 type-mismatch Value of type '"one"' cannot be used where 'number' is required
+types
+1:14-1:30 any
+1:14-1:21 any
+1:22-1:29 "types"
+2:27-2:32 "one"
+3:7-3:12 number

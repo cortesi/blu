@@ -1,0 +1,9 @@
+/// Runs blu over the Luau files in this folder and compares with saved results. These tests read
+/// files, so Blood reruns them each time. Tests that can hold their input belong in `syntax`.
+Package {
+    name: "blu_corpus"
+    entry: "blu.corpus.main"
+    deps: [Dep { name: "blu_syntax" }, Dep { name: "blu_bytecode" }, Dep { name: "blu_vm" }, Dep { name: "blu_lib" }, Dep { name: "blu" }, Dep { name: "blu_typecheck" }, Dep { name: "blu_highlight" }, Dep { name: "blu_script_api" }, Dep { name: "blu_deadcode" }]
+    test_deps: [Dep { name: "blu_cli", caps: [.Fs, .Stdio, .Env, .Clock] }]
+    test_caps: [.Fs, .Stdio, .Env, .Clock]
+}

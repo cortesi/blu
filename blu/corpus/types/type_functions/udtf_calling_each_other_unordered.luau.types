@@ -1,0 +1,6 @@
+mode strict
+errors
+7:50-7:53 type-mismatch Value of type '"hi"' cannot be used where 'nil' is required
+types
+7:8-7:57 ("hi") -> nil
+7:50-7:53 "hi"

@@ -1,0 +1,21 @@
+mode strict
+errors
+1:14-1:15 unknown-symbol Unknown symbol '_'
+2:31-2:38 unknown-symbol Unknown symbol 'module0'
+3:12-3:13 unknown-symbol Unknown symbol '_'
+9:12-9:14 unknown-symbol Unknown symbol 'l0'
+types
+1:11-1:31 (unknown & ~(false?))?
+1:14-1:15 *error-type*
+1:21-1:22 unknown & ~(false?)
+1:28-1:31 nil
+2:23-2:39 any
+2:23-2:30 any
+2:31-2:38 *error-type*
+3:12-3:13 any
+3:16-3:18 any
+4:15-4:16 unknown
+5:12-6:15 (true, ...any) -> ()
+5:21-5:22 (true, ...any) -> ()
+9:8-9:9 *error-type*
+9:12-9:14 *error-type*

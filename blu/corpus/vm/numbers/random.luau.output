@@ -1,0 +1,17 @@
+0	0.5514556904749074	2	-5	717644572	3	0.9209483679665256
+1	0.9484344206192203	2	-5	2063083254	3	0.6984932786048916
+42	0.22072993115387124	1	5	1157569660	3	0.5235603366883349
+-7	0.39925569783795833	10	-2	52565831	3	0.6439731179294865
+2147483648	0.002662719010272965	2	2	1896081593	3	0.29923470495292354
+1099511627781	0.8340724058465834	1	-4	462379683	3	0.22273320116094544
+3.9	0.18063660386662542	1	5	1421453737	3	0.22627412180907827
+6
+false	invalid argument #1 to 'random' (interval is empty)
+false	invalid argument #2 to 'random' (interval is empty)
+false	invalid argument #2 to 'random' (interval is too large)
+false	wrong number of arguments
+false	invalid argument #1 to 'random' (number expected, got string)
+false	missing argument #1 to 'randomseed' (number expected)
+false	invalid argument #1 to 'random' (number expected, got table)
+false	invalid argument #2 to 'random' (number expected, got nil)
+true	1193012074

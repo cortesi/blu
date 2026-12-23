@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+0:41-0:55 { [string]: {number | string} }
+0:46-0:54 {number | string}
+0:47-0:48 number
+0:50-0:53 "s"

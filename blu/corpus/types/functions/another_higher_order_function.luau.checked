@@ -1,0 +1,25 @@
+mode strict
+errors
+types
+2:8-4:11 <a>(a) -> ()
+2:17-2:24 <a>(a) -> ()
+3:12-3:25 any
+3:12-3:19 (free) -> ()
+3:20-3:24 free
+6:8-10:11 <A..., B...>(t1) -> () where t1 = {- read IsA: (t1, string) -> (A...), read Parent: t2 -} ; t2 = {- read FindFirstChild: (t2, string) -> (B...) -}
+7:12-7:29 any
+7:12-7:17 t1 where t1 = ({- read IsA: t1, read Parent: t2 -}, string) -> (free...) ; t2 = {- read FindFirstChild: (t2, string) -> (free...) -}
+7:12-7:13 t1 where t1 = {- read IsA: (t1, string) -> (free...), read Parent: t2 -} ; t2 = {- read FindFirstChild: (t2, string) -> (free...) -}
+7:18-7:28 "BasePart"
+8:12-8:47 any
+8:12-8:35 t1 where t1 = ({- read FindFirstChild: t1 -}, string) -> (free...)
+8:12-8:20 t1 where t1 = {- read FindFirstChild: (t1, string) -> (free...) -}
+8:12-8:13 t1 where t1 = {- read IsA: (t1, string) -> (free...), read Parent: t2 -} ; t2 = {- read FindFirstChild: (t2, string) -> (free...) -}
+8:36-8:46 "Humanoid"
+9:12-9:26 any
+9:12-9:17 t1 where t1 = ({- read IsA: t1, read Parent: t2 -}, string) -> (free...) ; t2 = {- read FindFirstChild: (t2, string) -> (free...) -}
+9:12-9:13 t1 where t1 = {- read IsA: (t1, string) -> (free...), read Parent: t2 -} ; t2 = {- read FindFirstChild: (t2, string) -> (free...) -}
+9:18-9:25 "Decal"
+11:8-11:18 nil
+11:8-11:15 <a>(a) -> ()
+11:16-11:17 <A..., B...>(t1) -> () where t1 = {- read IsA: (t1, string) -> (A...), read Parent: t2 -} ; t2 = {- read FindFirstChild: (t2, string) -> (B...) -}

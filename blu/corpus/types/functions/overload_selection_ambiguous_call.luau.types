@@ -1,0 +1,7 @@
+mode strict
+errors
+2:18-2:19 call Call is ambiguous between 2 overload candidates
+types
+2:18-2:23 *error-type*
+2:18-2:19 ((boolean | number) -> "two") & ((number | string) -> "one")
+2:20-2:22 number

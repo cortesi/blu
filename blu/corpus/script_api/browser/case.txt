@@ -1,0 +1,30 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source browser/dom
+description browser/dom API.
+require browser/dom
+declaration dom.luau
+source browser/network
+description browser/network API.
+require browser/network
+declaration network.luau
+query
+list
+query network
+query network.capture
+query browser/network
+query browser.network
+query  dom 
+query unknown
+both network
+query \s
+query Node.id
+query id
+query etwork
+ready network.capture
+json
+json {"list":true}
+json {"filter":"network.capture","list":false}
+json {"filter":"nope"}
+json {"filter":null}
+json {"unknown":true}

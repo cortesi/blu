@@ -1,0 +1,10 @@
+mode strict
+errors
+1:18-1:25 unknown-symbol Unknown symbol 'Utility'
+types
+1:18-1:41 any
+1:18-1:38 any
+1:18-1:32 *error-type*
+1:18-1:25 *error-type*
+1:33-1:38 "Foo"
+1:39-1:41 {  }

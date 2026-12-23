@@ -1,0 +1,7 @@
+mode strict
+errors
+2:19-2:23 type-mismatch Type '{ x: number }' is missing properties 'y', 'z'
+types
+1:8-3:11 ({ x: number }) -> { x: number, y: number, z: number }
+1:17-1:18 ({ x: number }) -> { x: number, y: number, z: number }
+2:19-2:23 { x: number }

@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+1:8-11:11 ({number}) -> number
+2:32-2:33 number
+3:40-3:41 number
+4:28-4:34 {number}
+5:26-5:45 number
+5:26-5:31 number
+5:34-5:45 number
+6:26-6:33 number
+6:26-6:29 number
+6:32-6:33 number
+7:30-7:43 number
+7:30-7:39 number
+7:31-7:38 number
+7:31-7:32 number
+7:35-7:38 number
+7:42-7:43 number
+8:22-8:23 number
+10:19-10:22 number

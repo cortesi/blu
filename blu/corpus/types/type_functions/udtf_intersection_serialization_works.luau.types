@@ -1,0 +1,6 @@
+mode strict
+errors
+6:90-6:93 type-mismatch Value of type '{ boolean: boolean, number: number } & { boolean: boolean, string: string }' cannot be used where 'nil' is required
+types
+6:8-6:97 ({ boolean: boolean, number: number } & { boolean: boolean, string: string }) -> nil
+6:90-6:93 { boolean: boolean, number: number } & { boolean: boolean, string: string }

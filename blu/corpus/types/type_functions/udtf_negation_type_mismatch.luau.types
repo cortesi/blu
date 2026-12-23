@@ -1,0 +1,5 @@
+mode strict
+errors
+5:34-5:35 type-mismatch Value of type 'number' cannot be used where '~number' is required
+types
+5:34-5:35 number

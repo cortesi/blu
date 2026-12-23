@@ -1,0 +1,4 @@
+mode strict
+errors
+1:26-1:27 parse expected default type after type name
+types

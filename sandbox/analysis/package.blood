@@ -1,0 +1,13 @@
+/// In-memory type analysis, source colors and bytecode for the Luau playground.
+Package {
+    name: "sandbox_analysis"
+    deps: [
+        Dep { name: "blu_syntax" }
+        Dep { name: "blu_highlight" }
+        Dep { name: "blu_typecheck" }
+        Dep { name: "blu_bytecode" }
+        Dep { name: "blu_lib" }
+        Dep { name: "blu_vm" }
+    ]
+    caps: []
+}

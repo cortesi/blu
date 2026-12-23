@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+2:12-2:13 number
+3:8-7:11 () -> ()
+3:17-3:18 number
+4:15-4:34 boolean
+4:15-4:28 number
+4:15-4:26 @checked (nil | number, nil | number) -> number
+4:15-4:19 typeof(math)
+4:31-4:34 number
+5:16-5:19 nil
+5:16-5:17 () -> ()

@@ -1,0 +1,36 @@
+mode strict
+errors
+3:23-3:25 type-mismatch Property 'y' has incompatible read and write types (expected 'number', got 'string'). Annotate the table literal or local with the expected type
+types
+1:11-1:71 a1
+1:11-1:23 any
+1:24-1:40 { x: number, y: number }
+1:30-1:31 number
+1:37-1:38 number
+1:42-1:70 { __call: (free@0) -> () }
+1:53-1:68 (free@0) -> ()
+2:11-2:77 b1
+2:11-2:23 any
+2:24-2:46 { x: number, y: string }
+2:30-2:31 number
+2:37-2:44 "hello"
+2:48-2:76 { __call: (free@0) -> () }
+2:59-2:74 (free@0) -> ()
+3:17-3:19 a1
+3:23-3:25 b1
+5:11-5:71 a2
+5:11-5:23 any
+5:24-5:40 { x: number, y: number }
+5:30-5:31 number
+5:37-5:38 number
+5:42-5:70 { __call: (free@0) -> () }
+5:53-5:68 (free@0) -> ()
+6:11-6:74 b2
+6:11-6:23 any
+6:24-6:40 { x: number, y: number }
+6:30-6:31 number
+6:37-6:38 number
+6:42-6:73 { __call: (free@0, free@0) -> () }
+6:53-6:71 (free@0, free@0) -> ()
+7:17-7:19 a2
+7:23-7:25 b2

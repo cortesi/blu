@@ -1,0 +1,82 @@
+namespace blu.typecheck
+
+/// A module that requires some of six modules, itself perhaps, in ways that make cycles of each kind.
+priv fn some_module(modules: u64, mut t: std.Tape) -> str {
+    let out: str = ""
+    let fields: str = ""
+    let count: u64 = 0
+    while t.pick(3) > 0 {
+        let to = t.pick(modules)
+        out.push("local m$count = require(\"m$to\")\n")
+        match t.pick(7) {
+            0 => out.push("export type T = m$count.T\n")
+            1 => out.push("export type T = { next: m$count.T?, own: m$count.U<string> }\n")
+            2 => out.push("export type U<A> = { value: A, next: m$count.U<A> }\n")
+            3 => out.push("export type U<A> = m$count.U<{ A }> | m$count.T\n")
+            4 => out.push("local v$count = m$count.v\nexport type T = typeof(v$count)\n")
+            5 => fields.push("f$count = m$count, ")
+            _ => fields.push("v = m$count.v, ")
+        }
+        count += 1
+    }
+    "${out}return { ${fields}n = $count }\n"
+}
+
+priv fn finish(mut c: Checks, name: str) {
+    while c.check(name) is .Wants(names) { for n in names { c.add_missing(n) } }
+}
+
+priv fn all_errors(c: Checks) -> str {
+    let out: str = ""
+    for i in 0..6u64 {
+        let .Some(checked) = c.checked("m$i") else { continue }
+        for e in checked.errors { out.push("m$i ${e.location.begin.line}:${e.location.begin.column} ${checked.message(e)}\n") }
+    }
+    out
+}
+
+priv fn checks_of(environment: Environment, sources: [str]) -> Checks {
+    let c = Checks.with_environment(environment.clone(), Config { mode: .Strict, type_only_requires: true })
+    for i in 0..sources.len() { c.add("m$i", std.bytes.of_str(sources[i])) }
+    c
+}
+
+priv fn expect_same(a: str, b: str, sources: [str]) needs { std.test.Asserts } {
+    if a == b { return }
+    let all: str = ""
+    for i in 0..sources.len() { all.push("m$i\n${sources[i]}") }
+    std.test.fail_msg("${all}one way\n${a}another way\n$b")
+}
+
+/// Checks one choice of modules in several orders, and again after a change.
+priv fn check_some_modules(environment: Environment, count: u64, mut t: std.Tape) needs { std.test.Asserts } {
+    let sources: Vec<str> = [some_module(count, mut t) for _ in 0..count]
+    let upward = checks_of(environment, sources)
+    for i in 0..count { finish(mut upward, "m$i") }
+    let downward = checks_of(environment, sources)
+    for i in 0..count { finish(mut downward, "m${count - 1 - i}") }
+    expect_same(all_errors(upward), all_errors(downward), sources)
+    for i in 0..count {
+        finish(mut upward, "m$i")
+        assert upward.last_checked().len() == 0
+    }
+    let changed = t.pick(count)
+    sources[changed] = some_module(count, mut t)
+    upward.add("m$changed", std.bytes.of_str(sources[changed]))
+    let fresh = checks_of(environment, sources)
+    for i in 0..count { finish(mut upward, "m$i"); finish(mut fresh, "m$i") }
+    expect_same(all_errors(upward), all_errors(fresh), sources)
+}
+
+test "any modules are checked to the end, with the same errors wherever it starts and whatever changed before" {
+    let environment = Environment.new([], [])
+    for seed in 0..60u64 {
+        let t = std.tape.fresh(seed)
+        check_some_modules(environment, 6, mut t)
+    }
+}
+
+// Blood makes these up, and shortens one that fails. It gives such a test little memory, so there are only a few modules.
+test "a few modules have the same errors in any order" (seed: u64, mut t: std.Tape) {
+    check_some_modules(Environment.new([], []), 3, mut t)
+}

@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+5:0-12:3 () -> Session
+7:8-10:5 { close: (Session) -> (), id: string }
+8:13-8:17 "s1"
+9:16-9:44 (Session) -> ()
+11:11-11:12 { close: (Session) -> (), id: string }
+13:7-13:22 { open: () -> Session }
+13:16-13:20 () -> Session

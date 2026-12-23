@@ -1,0 +1,8 @@
+options declare classes
+ {0:0-6:4 end
+  (let 1:8-1:19 ['Outer'#0 1:14-1:19 0] [])
+  (localfunc 2:8-5:11 ['f'#1 2:23-2:24 0] (function 2:8-5:11 1 'f' ['Param'#2 2:25-2:30 1] {2:31-5:8 end
+   (errorstat 3:18-3:23 [])
+   (errorstat 4:18-4:23 [])}))}
+! MalformedSyntax 3:18-3:23 Cannot declare class 'Param' inside another statement or expression
+! MalformedSyntax 4:18-4:23 Cannot declare class 'Outer' inside another statement or expression

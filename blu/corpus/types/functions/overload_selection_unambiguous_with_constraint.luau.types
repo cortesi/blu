@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+2:8-7:11 ((free@0 <: string)) -> ()
+6:12-6:20 free@0
+6:12-6:13 ((number, boolean) -> number) & ((string, number) -> string)
+6:14-6:15 (free@0 <: string)
+6:17-6:19 number

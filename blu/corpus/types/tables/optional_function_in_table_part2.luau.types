@@ -1,0 +1,6 @@
+mode strict
+errors
+2:12-2:35 type-mismatch Value of type '(string) -> ()' cannot be used where '((number) -> ())?' is required
+types
+1:41-3:9 {((number) -> ())?}
+2:12-2:35 (string) -> ()

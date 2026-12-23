@@ -1,0 +1,9 @@
+mode strict
+errors
+7:21-7:24 type-pack Expected 2 values, got 1
+types
+3:8-5:11 () -> number
+3:17-3:18 () -> number
+4:19-4:21 number
+7:21-7:24 number
+7:21-7:22 () -> number

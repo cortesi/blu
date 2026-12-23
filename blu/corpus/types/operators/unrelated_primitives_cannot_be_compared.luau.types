@@ -1,0 +1,7 @@
+mode strict
+errors
+1:18-1:27 operator Operator '==' could not be applied to operands of types number and true; there is no corresponding overload for equality
+types
+1:18-1:27 boolean
+1:18-1:19 number
+1:23-1:27 true

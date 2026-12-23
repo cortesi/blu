@@ -1,0 +1,10 @@
+mode strict
+errors
+1:18-1:25 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+0:10-0:22 { value: string }
+0:10-0:17 any
+0:18-0:21 "a"
+1:18-1:25 string
+1:18-1:19 { value: string }
+2:7-2:8 number

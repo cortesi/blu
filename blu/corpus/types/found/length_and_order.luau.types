@@ -1,0 +1,15 @@
+mode strict
+errors
+1:31-1:32 operator Operator '#' could not be applied to operand of type nil; there is no corresponding overload for __len
+11:23-11:24 type-mismatch Value of type '"a"' cannot be used where 'number' is required
+11:28-11:29 type-mismatch Value of type '"b"' cannot be used where 'number' is required
+12:5-12:7 type-mismatch Value of type '{  }' cannot be used where 'number' is required
+12:9-12:11 type-mismatch Value of type '{  }' cannot be used where 'number' is required
+17:52-17:56 type-mismatch Value of type 'nil | string' cannot be used where 'nil' is required
+18:58-18:64 operator Operator '#' could not be applied to operand of type T; there is no corresponding overload for __len
+22:6-22:7 type-mismatch Value of type 'sized' cannot be used where 'nil' is required
+23:5-23:6 type-mismatch Value of type 'sized' cannot be used where 'number' is required
+23:12-23:13 type-mismatch Value of type 'sized' cannot be used where 'number' is required
+24:38-24:43 type-mismatch Value of type '(nil) -> number' cannot be used where '(number) -> number' is required
+25:38-25:39 type-mismatch Value of type '(nil) -> number' cannot be used where '(string) -> number' is required
+types

@@ -1,0 +1,30 @@
+mode strict
+errors
+types
+8:8-8:40 { @metatable Vector3MT, { new: (nil | number, nil | number, nil | number) -> Vector3MT } }
+8:8-8:20 any
+8:21-8:28 { new: (nil | number, nil | number, nil | number) -> Vector3MT }
+8:30-8:39 Vector3MT
+18:8-18:38 { @metatable CFrameMT, { Angles: (number, number, number) -> CFrameMT } }
+18:8-18:20 any
+18:21-18:27 { Angles: (number, number, number) -> CFrameMT }
+18:29-18:37 CFrameMT
+21:18-21:79 any
+21:18-21:46 any
+21:19-21:45 any
+21:19-21:20 any
+21:23-21:45 Vector3MT
+21:23-21:34 (nil | number, nil | number, nil | number) -> Vector3MT
+21:23-21:30 { @metatable Vector3MT, { new: (nil | number, nil | number, nil | number) -> Vector3MT } }
+21:35-21:36 number
+21:38-21:41 number
+21:43-21:44 number
+21:49-21:79 CFrameMT
+21:49-21:62 (number, number, number) -> CFrameMT
+21:49-21:55 { @metatable CFrameMT, { Angles: (number, number, number) -> CFrameMT } }
+21:63-21:64 number
+21:66-21:75 number
+21:66-21:73 number
+21:66-21:70 typeof(math)
+21:74-21:75 number
+21:77-21:78 number

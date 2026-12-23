@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+8:8-8:53 (number) -> ()
+11:8-17:11 (CatalogPage) -> ()
+12:34-12:45 CatalogPage
+13:19-13:47 nil
+13:19-13:31 (number) -> ()
+13:32-13:46 number
+13:32-13:43 (ItemDetails & {  })

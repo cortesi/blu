@@ -1,0 +1,10 @@
+mode strict
+errors
+3:20-3:26 type-mismatch Expected type '{number}', got 'nil | {number}'
+types
+1:0-6:3 (nil | {number}) -> ()
+1:9-1:12 (nil | {number}) -> ()
+2:14-2:15 number
+3:20-3:26 nil | {number}
+4:8-4:9 number
+4:13-4:18 number

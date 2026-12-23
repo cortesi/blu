@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:12-7:15 (free@0) -> number
+1:21-1:40 (free@0) -> number
+3:23-3:24 free@0
+3:37-3:39 number
+4:22-4:27 false
+8:12-8:34 number
+8:12-8:31 (free@0) -> number
+8:32-8:33 number

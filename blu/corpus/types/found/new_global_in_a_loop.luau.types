@@ -1,0 +1,6 @@
+mode strict
+errors
+2:11-2:15 unknown-symbol Unknown symbol 'typo'
+4:26-4:31 unknown-symbol Unknown symbol 'count'
+4:33-4:38 unknown-symbol Unknown symbol 'count'
+types

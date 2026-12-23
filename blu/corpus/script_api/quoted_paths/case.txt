@@ -1,0 +1,17 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source browser/network
+description Plain.
+require browser/network
+availability materializable
+source odd
+description Odd.
+require quoted/"path"\\with\nnewline
+availability materializable
+source odder
+description Odder.
+require a/tab\tand\r\rλ
+availability blocked
+query
+list
+json

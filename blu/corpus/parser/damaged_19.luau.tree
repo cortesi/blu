@@ -1,0 +1,5 @@
+options export comments
+ {0:0-2:4 end
+  (localfunc 1:8-1:45 [''#0 1:24-1:27 0 const] (function 1:8-1:45 1 '' {1:31-1:42 end
+   (return 1:32-1:41 [ (number 1:39-1:41 42)])}))}
+! ExpectedToken 1:24-1:27 expected const function name

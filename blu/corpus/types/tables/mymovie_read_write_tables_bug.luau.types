@@ -1,0 +1,20 @@
+mode strict
+errors
+types
+4:8-10:11 ({ body: t1, type: "body" } | { type: "error" }) -> *error-type* where t1 = (() -> t1) | string
+5:12-5:82 true
+5:12-5:18 any
+5:19-5:48 boolean
+5:19-5:38 "body" | "error"
+5:19-5:33 { body: t1, type: "body" } | { type: "error" } where t1 = (() -> t1) | string
+5:42-5:48 "body"
+5:50-5:81 "Mocked response is not a body"
+6:15-6:54 boolean
+6:15-6:42 string
+6:15-6:21 <T>(T) -> string
+6:22-6:41 t1 where t1 = (() -> t1) | string
+6:22-6:36 { body: t1, type: "body" } where t1 = (() -> t1) | string
+6:46-6:54 "string"
+8:23-8:67 free@0
+8:23-8:51 ({ body: t1, type: "body" } | { type: "error" }) -> *error-type* where t1 = (() -> t1) | string
+8:52-8:66 { body: t1, type: "body" } where t1 = () -> string | t1

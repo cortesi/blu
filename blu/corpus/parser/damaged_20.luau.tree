@@ -1,0 +1,5 @@
+options declare export classes
+ {0:0-2:4 end
+  (typealias 1:8-2:4 '%error-id%' (errortype 2:4-2:4 0))}
+! ExpectedToken 2:4-2:4 Expected identifier when parsing type name, got <eof>
+# body 1:13-1:48 strict  t  extern = (number) in

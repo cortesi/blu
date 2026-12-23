@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+1:21-1:22 number
+3:8-5:11 () -> ()
+3:17-3:18 () -> ()
+4:19-4:33 number
+4:19-4:29 number
+4:20-4:28 number
+4:20-4:24 number
+4:27-4:28 number
+4:32-4:33 number
+7:8-9:11 () -> ()
+7:17-7:18 () -> ()
+8:19-8:40 number
+8:19-8:27 @checked (number, ...number) -> number
+8:19-8:23 typeof(math)
+8:28-8:36 number
+8:28-8:32 number
+8:35-8:36 number
+8:38-8:39 number

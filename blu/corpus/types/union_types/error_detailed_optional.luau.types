@@ -1,0 +1,6 @@
+mode strict
+errors
+3:14-3:23 type-mismatch Type '{ w: number }' is missing property 'x'; its properties are 'w'
+types
+3:14-3:23 { w: number }
+3:20-3:21 number

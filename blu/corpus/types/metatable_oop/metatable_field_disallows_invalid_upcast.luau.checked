@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+1:23-1:25 Foobar
+2:8-2:22 Foobar
+2:8-2:14 Foobar
+2:25-2:31 Foobar
+3:8-3:20 number
+3:8-3:14 Foobar
+3:23-3:25 number
+5:23-5:47 foobar
+5:23-5:35 any
+5:36-5:38 {  }
+5:40-5:46 Foobar
+7:37-7:43 foobar

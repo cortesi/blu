@@ -1,0 +1,9 @@
+mode strict
+errors
+2:8-2:26 call Only a table can be frozen
+types
+2:8-2:26 nil
+2:8-2:20 <T>(T) -> T
+2:8-2:13 typeof(table)
+2:21-2:22 nil
+2:24-2:25 nil

@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+3:0-5:3 ("A" | "B" | "C") -> number
+4:11-4:12 number
+6:10-6:16 number
+6:10-6:11 ("A" | "B" | "C") -> number
+6:12-6:15 "B"

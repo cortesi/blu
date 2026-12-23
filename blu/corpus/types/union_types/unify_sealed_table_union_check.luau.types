@@ -1,0 +1,15 @@
+mode strict
+errors
+8:4-8:5 type-mismatch Type '{ x: number }' is missing property 'y'; its properties are 'x'
+10:0-10:3 type-mismatch Type '{ x: number }' is missing property 'y'; its properties are 'x'
+types
+2:10-2:29 t
+2:16-2:17 number
+2:23-2:27 true
+3:25-3:26 t
+8:4-8:5 { x: number }
+10:0-10:3 free@0
+10:0-10:1 { x: number }
+10:6-10:7 number
+11:21-11:24 boolean
+11:21-11:22 t

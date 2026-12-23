@@ -1,0 +1,12 @@
+mode strict
+errors
+6:33-6:36 type-mismatch Value of type '"a"' cannot be used where 'boolean | number' is required
+types
+2:8-4:11 <T>(T, T) -> any
+3:19-3:29 any
+3:19-3:22 nil
+6:8-6:37 any
+6:8-6:29 (boolean | number, boolean | number) -> any
+6:8-6:9 <T>(T, T) -> any
+6:30-6:31 number
+6:33-6:36 "a"

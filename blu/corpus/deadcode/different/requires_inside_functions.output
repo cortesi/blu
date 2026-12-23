@@ -1,0 +1,4 @@
+a:1: export `y` is never referenced [unused_export, 1]
+b:1: export `y` is never referenced [unused_export, 1]
+c:1: module `c` is unreachable from all roots [unreachable_module, 1]
+main:6: local `dead` is unreachable from live code [dead_local, 1]

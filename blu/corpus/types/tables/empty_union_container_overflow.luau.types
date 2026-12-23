@@ -1,0 +1,42 @@
+mode strict
+errors
+types
+2:29-2:31 CellRenderer
+3:8-14:11 ({- _separators: { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }, read props: {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -} -}, free@0) -> ()
+3:17-3:34 ({- _separators: { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }, read props: {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -} -}, free@0) -> ()
+3:17-3:29 CellRenderer
+4:12-4:28 { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }
+4:12-4:16 {- _separators: { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }, read props: {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -} -}
+4:31-13:13 { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }
+5:30-8:19 () -> ()
+6:49-6:67 free@0
+6:49-6:59 {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -}
+6:49-6:53 {- _separators: { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }, read props: {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -} -}
+6:69-6:91 free@0
+6:69-6:79 {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -}
+6:69-6:73 {- _separators: { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }, read props: {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -} -}
+7:20-7:75 free@0
+7:20-7:49 ({free@0}) -> (free-callee-returns...)
+7:20-7:30 {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -}
+7:20-7:24 {- _separators: { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }, read props: {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -} -}
+7:50-7:74 {free@0}
+7:52-7:59 free@0
+7:61-7:72 free@0
+9:30-12:19 (free@0, free@0) -> ()
+10:49-10:67 free@0
+10:49-10:59 {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -}
+10:49-10:53 {- _separators: { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }, read props: {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -} -}
+10:69-10:91 free@0
+10:69-10:79 {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -}
+10:69-10:73 {- _separators: { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }, read props: {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -} -}
+11:20-11:107 free@0
+11:20-11:49 ({free@0}) -> (free-callee-returns...)
+11:20-11:30 {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -}
+11:20-11:24 {- _separators: { unhighlight: () -> (), updateProps: (free@0, free@0) -> () }, read props: {- read cellKey: free@0, read onUpdateSeparators: ({free@0}) -> (free-callee-returns...), read prevCellKey: free@0 -} -}
+11:50-11:106 {free@0}
+11:52-11:104 free@0
+11:55-11:74 boolean
+11:55-11:61 free@0
+11:65-11:74 "leading"
+11:80-11:91 free@0
+11:97-11:104 free@0

@@ -1,0 +1,25 @@
+mode strict
+errors
+9:12-9:21 type-mismatch Value of type 'nil | {  }' cannot be used where '{ [free@0]: free@0 }' is required; guard the optional value before use
+types
+1:8-10:11 (free@0, free@0) -> ()
+2:28-2:30 t1 where t1 = { new: (nil) -> { @metatable t1, nil | {  } } }
+3:12-7:15 t1 where t1 = (nil) -> { @metatable { new: t1 }, nil | {  } }
+3:21-3:32 t1 where t1 = (nil) -> { @metatable { new: t1 }, nil | {  } }
+3:21-3:28 t1 where t1 = { new: (nil) -> { @metatable t1, nil | {  } } }
+4:29-4:42 nil | {  }
+4:29-4:36 nil
+4:40-4:42 {  }
+5:16-5:43 t1 where t1 = { @metatable { new: (nil) -> t1 }, nil | {  } }
+5:16-5:28 any
+5:29-5:33 nil | {  }
+5:35-5:42 t1 where t1 = { new: (nil) -> { @metatable t1, nil | {  } } }
+6:23-6:27 t1 where t1 = { @metatable { new: (nil) -> t1 }, nil | {  } }
+8:25-8:41 t1 where t1 = { @metatable { new: (nil) -> t1 }, nil | {  } }
+8:25-8:36 t1 where t1 = (nil) -> { @metatable { new: t1 }, nil | {  } }
+8:25-8:32 t1 where t1 = { new: (nil) -> { @metatable t1, nil | {  } } }
+8:37-8:40 nil
+9:12-9:21 free@0
+9:12-9:16 t1 where t1 = { @metatable { new: (nil) -> t1 }, nil | {  } }
+9:17-9:20 free@0
+9:24-9:29 free@0

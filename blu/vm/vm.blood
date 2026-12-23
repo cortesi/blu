@@ -1,0 +1,452 @@
+/// The virtual machine as a host sees it, and the driver that does what the loop can't.
+namespace blu.vm
+
+/// Runs scripts. The library is passed in, so tests of the loop don't depend on it.
+///
+///     let vm = Vm.new(Limits {}, Ambient {})
+///     let main = vm.load(blu.bytecode.compile_source(source)?, "=example")
+///     vm.start(main, [])
+///     match vm.resume(1_000_000, library) { … }
+pub struct Vm {
+    pub heap: Heap
+    priv codes: Vec<Code> = []
+    /// The running coroutine. Its place in the heap is empty meanwhile.
+    priv regs: Vec<Value> = []
+    priv flow: Flow
+    /// What to do when the host lets the VM go on.
+    priv after: After = After.Stop(Stop.Done)
+    /// How many steps were done when memory last ran out, to tell a second failure of the same instruction.
+    priv retried_at: Option<u64> = Option.None
+    /// All the steps that the host has allowed since `Vm.start`.
+    priv granted: u64 = 0
+    priv results: Vec<Value> = []
+    /// How many times the host has called `Vm.start`.
+    priv runs: u64 = 0
+    /// How `loadstring` and `require` compile. `max_work` is the most that they do for one source, on top of the steps that are left.
+    pub load_config: blu.bytecode.Config = blu.bytecode.Config {}
+    /// How many steps the host may still allow this run after those that it has allowed already. A source that takes more than all
+    /// of them isn't compiled to its end. A host that gives no second slice sets 0.
+    pub steps_to_come: u64 = std.u64.MAX
+    /// The types of what the host installs, for a host that checks scripts.
+    priv declarations: Option<Declarations> = Option.None
+    /// Set while the host is only asked for the source of a module. See `ask_for_source`.
+    priv asked: Option<SourceAnswer> = Option.None
+}
+
+/// Why the VM stopped.
+pub enum Step {
+    /// The function returned these.
+    Done(Vec<Value>)
+    /// An error that no script caught.
+    Failed(Value)
+    /// The script called a function of the host. Go on with `Vm.answer` or `Vm.refuse`.
+    HostCall { function: HostFunction, args: Vec<Value> }
+    /// The budget is spent. `Vm.resume` goes on where it stopped, or the host drops the VM.
+    OutOfSteps
+}
+
+pub fn Vm.new(move limits: Limits, ambient: Ambient) -> Vm {
+    let heap = Heap.new(limits, ambient)
+    let main = heap.add_thread(.None)
+    heap.threads.items[main.index()].status = .Running
+    let globals = TableId.of(pool_put(mut heap.tables, Table {}))
+    heap.used += TABLE_BYTES
+    heap.known.globals = globals
+    Vm { heap, flow: new_flow(main) }
+}
+
+pub fn Vm.globals(vm: Vm) -> TableId { vm.heap.known.globals }
+
+/// Tells the VM which functions `next` and the iterator of `ipairs` are, so loops can go without calling them.
+pub fn Heap.set_iterators(mut h: Heap, next: ClosureId, inext: ClosureId) {
+    h.known.next = next
+    h.known.inext = inext
+}
+
+pub fn Heap.next_function(h: Heap) -> ClosureId { h.known.next }
+
+pub fn Heap.inext_function(h: Heap) -> ClosureId { h.known.inext }
+
+/// Marks a table of the library, or the globals, so that replacing a function in it turns off fast calls.
+pub fn Heap.set_library(mut h: Heap, t: TableId) {
+    let at = t.index()
+    for e in h.tables.items[at].entries.clone() {
+        if key_value(e.key) is .String(name) && (e.value is .Function(_) || e.value is .Table(_)) { h.texts.items[name.index()].fast = true }
+    }
+    h.tables.items[at].library = true
+    h.watch(t)
+}
+
+/// Loads a chunk, and gives its main function. The name is `=name`, `@file`, or the source itself.
+pub fn Vm.load(mut vm: Vm, chunk: blu.bytecode.Chunk, name: str) -> Value {
+    let function = load_code(mut vm.codes, mut vm.heap, chunk, name, name, .Script, 0)
+    .Function(vm.heap.add_closure(function, vm.heap.known.globals))
+}
+
+/// Like `Vm.load`, but the chunk and the functions in it have globals of their own.
+pub fn Vm.load_with_globals(mut vm: Vm, chunk: blu.bytecode.Chunk, name: str, globals: TableId) -> Value {
+    let function = load_code(mut vm.codes, mut vm.heap, chunk, name, name, .Script, 0)
+    .Function(vm.heap.add_closure(function, globals))
+}
+
+/// Loads a chunk of the library. Errors and tracebacks leave out its functions.
+pub fn Vm.load_library(mut vm: Vm, chunk: blu.bytecode.Chunk, name: str) -> Value {
+    let function = load_code(mut vm.codes, mut vm.heap, chunk, name, name, .Library, 0)
+    .Function(vm.heap.add_closure(function, vm.heap.known.globals))
+}
+
+fn Heap.add_closure(mut h: Heap, function: FunctionId, env: TableId) -> ClosureId {
+    h.used += CLOSURE_BYTES
+    ClosureId.of(pool_put(mut h.closures, Closure { callee: .Luau(function), env }))
+}
+
+/// Gets ready to call a function. Whatever ran before is dropped.
+pub fn Vm.start(mut vm: Vm, function: Value, args: [Value]) {
+    vm.runs += 1
+    vm.granted = 0
+    vm.heap.work = 0
+    vm.retried_at = .None
+    let main = ThreadId { raw: 0 }
+    if vm.flow.id != main { vm.drop_coroutines() }
+    close_cells(vm.regs, mut vm.flow, mut vm.heap, 0)
+    vm.flow = new_flow(main)
+    ensure(mut vm.regs, 1 + args.len())
+    vm.regs[0] = function
+    for i in 0..args.len() { vm.regs[i + 1] = args[i] }
+    vm.flow.call = Call { at: 0, args: args.len().to_u32(), then: .Finish }
+    vm.after = .Stop(.Start)
+}
+
+/// One line for each function that was running when the last run failed, the innermost first.
+pub fn Vm.last_traceback(mut vm: Vm) -> str { traceback(vm.codes, vm.regs, vm.flow, mut vm.heap, 1) }
+
+/// What's left of the steps that the host allowed this run.
+pub fn Vm.steps_left(vm: Vm) -> u64 { vm.flow.steps }
+
+/// How many steps the script must still pay before it goes on. See `Vm.resume`.
+pub fn Vm.steps_owed(vm: Vm) -> u64 { vm.heap.work }
+
+/// How many steps this run has taken since `Vm.start`, with those that it still owes. That can be more than the host allowed.
+pub fn Vm.steps_used(vm: Vm) -> u64 { vm.granted - vm.flow.steps + vm.heap.work }
+
+/// Takes back the steps that are left. The run goes on with those of the next `resume`.
+pub fn Vm.take_steps(mut vm: Vm) -> u64 {
+    let left = vm.flow.steps
+    vm.flow.steps = 0
+    vm.granted -= left
+    left
+}
+
+pub fn Vm.runs(vm: Vm) -> u64 { vm.runs }
+
+/// Goes back to the main thread. The coroutines that were running can't go on.
+fn Vm.drop_coroutines(mut vm: Vm) {
+    while vm.heap.threads.items[vm.flow.id.index()].resumer is .Some(next) {
+        close_cells(vm.regs, mut vm.flow, mut vm.heap, 0)
+        vm.switch_to(next, .Dead)
+    }
+}
+
+/// Runs until the function is done, fails, calls the host, or has taken this many more steps.
+///
+/// One thing that a script asks for, such as sorting a table or compiling a source, isn't cut in two, so it may take more than
+/// what's left. The script owes the rest, and only goes on, or ends, once it has paid.
+///
+/// `library` does pure functions: it gets the number of one, the heap and the arguments. It adds the results, or
+/// gives an error.
+pub fn Vm.resume(mut vm: Vm, steps: u64, library: |u16, mut Heap, [Value], mut Vec<Value>| -> Option<Raise>) -> Step {
+    let meter = ()
+    vm.drive(steps, mut meter, library)
+}
+
+/// As resume, with instruction counts for the registered source lines.
+pub fn Vm.resume_profiled(
+    mut vm: Vm, steps: u64, mut profile: LineProfile, library: |u16, mut Heap, [Value], mut Vec<Value>| -> Option<Raise>
+) -> Step {
+    vm.drive(steps, mut profile, library)
+}
+
+priv fn Vm.drive<M: Meter>(
+    mut vm: Vm, steps: u64, mut meter: M, library: |u16, mut Heap, [Value], mut Vec<Value>| -> Option<Raise>
+) -> Step {
+    // A host without a limit may allow `u64.MAX` steps, more than once.
+    let more = std.num.min(steps, std.u64.MAX - vm.granted)
+    vm.flow.steps += more
+    vm.granted += more
+    loop {
+        Meter.paid(mut meter, vm.pay())
+        if vm.heap.work > 0 { return .OutOfSteps }
+        if vm.after is .Stop(why) {
+            if why is .OutOfSteps {
+                if vm.flow.steps == 0 { return .OutOfSteps }
+                vm.after = .Moved
+            }
+            if why is .Done && vm.flow.id.raw == 0 { return .Done(vm.regs[..vm.flow.top.to_u64()].to_vec()) }
+            if why is .Host(function) { return .HostCall { function, args: vm.pending_args() } }
+            if why is .Failed(error) { return .Failed(error) }
+        }
+        vm.advance(mut meter, library)
+    }
+}
+
+/// One turn of the driver: runs the loop, or does what the loop stopped for.
+fn Vm.advance<M: Meter>(mut vm: Vm, mut meter: M, library: |u16, mut Heap, [Value], mut Vec<Value>| -> Option<Raise>) {
+    try {
+        vm.after = match vm.after {
+            .Next | .Moved => .Stop(run(vm.codes, mut vm.regs, mut vm.flow, mut vm.heap, mut meter)?)
+            .Stop(why) => vm.serve(why, library)?
+        }
+        if vm.heap.used > vm.heap.collect_at && !vm.heap.paused { vm.collect_keeping([]) }
+    } catch { e => vm.fail_with(e) }
+}
+
+/// Takes the steps that library functions used from the script's budget, as far as there are any.
+fn Vm.pay(mut vm: Vm) -> u64 {
+    let paid = std.num.min(vm.flow.steps, vm.heap.work)
+    vm.flow.steps -= paid
+    vm.heap.work -= paid
+    paid
+}
+
+/// What it takes to load a source, however short it is.
+priv const LOAD_STEPS: u64 = 60
+
+/// Compiles a source for the running script, which pays for it even if this fails. With `.None` it can't pay. Then leave its
+/// call without an answer: the run is out of steps, and asks again if the host goes on after all.
+pub fn Vm.compile(mut vm: Vm, source: [u8]) -> Option<blu.bytecode.Chunk> fails { blu.bytecode.CompileError } {
+    let left = vm.flow.steps - std.num.min(vm.flow.steps, vm.heap.work)
+    let affordable = left + std.num.min(vm.steps_to_come, std.u64.MAX - left)
+    let budget = blu.syntax.Budget.new(std.num.min(affordable, vm.load_config.max_work))
+    try {
+        let chunk = blu.bytecode.compile_bytes_within(source, vm.load_config, mut budget)?
+        vm.heap.work += LOAD_STEPS + budget.used()
+        .Some(chunk)
+    } catch {
+        e => {
+            vm.heap.work += budget.used()
+            if !(e is .TooComplex(_)) || affordable >= vm.load_config.max_work { vm.heap.work += LOAD_STEPS; fail e }
+            // It owes more than it can ever get.
+            vm.heap.work += 1
+            .None
+        }
+    }
+}
+
+fn Vm.serve(mut vm: Vm, why: Stop, library: |u16, mut Heap, [Value], mut Vec<Value>| -> Option<Raise>) -> After fails { Raise } {
+    match why {
+        .Library(function) => {
+            let from = vm.flow.call.at.to_u64() + 1
+            vm.results.truncate(0)
+            let args: [Value] = vm.regs[from..from + vm.flow.call.args.to_u64()]
+            if library(function, mut vm.heap, args, mut vm.results) is .Some(e) { fail e }
+            vm.finish_call()?
+        }
+        .Control(what) => vm.control(what)?
+        .Start => {
+            let c: Call = vm.flow.call
+            call(vm.codes, mut vm.regs, mut vm.flow, mut vm.heap, c.at, c.args, c.then)?
+        }
+        .Done => vm.finish_coroutine()?
+        .Collect => {
+            vm.collect_keeping([])
+            .Moved
+        }
+        .OutOfSteps | .Host(_) | .Failed(_) => .Stop(why)
+    }
+}
+
+/// Gives `Vm.results` to whatever waits for the pending call.
+fn Vm.finish_call(mut vm: Vm) -> After fails { Raise } {
+    let call: Call = vm.flow.call
+    let n = vm.results.len()
+    let at = call.at.to_u64()
+    make_room(mut vm.regs, mut vm.heap, at + n + 1)?
+    for i in 0..n { let v: Value = vm.results[i]; vm.regs[at + i] = v }
+    deliver(vm.codes, mut vm.regs, mut vm.flow, mut vm.heap, call.then, call.at, call.at, n.to_u32())?
+}
+
+fn Vm.pending_args(vm: Vm) -> Vec<Value> {
+    let from = vm.flow.call.at.to_u64() + 1
+    vm.regs[from..from + vm.flow.call.args.to_u64()].to_vec()
+}
+
+/// The results of the function that the host was asked for.
+pub fn Vm.answer(mut vm: Vm, results: [Value]) {
+    if vm.asked is .Some(_) { vm.asked = .Some(.Unknown); return }
+    let tries: u64 = 0
+    loop {
+        vm.results.truncate(0)
+        for v in results { vm.results.push(v) }
+        try { vm.after = vm.finish_call()?; return } catch {
+            e => {
+                if !(e is .Memory) || tries == 1 || vm.heap.paused { vm.refuse(e); return }
+                tries += 1
+                vm.collect_keeping(results)
+            }
+        }
+    }
+}
+
+/// Makes the call that the host was asked for fail. A script can catch the error.
+pub fn Vm.refuse(mut vm: Vm, move error: Raise) {
+    if vm.asked is .Some(_) { vm.asked = .Some(.Missing); return }
+    // The VM does a thing again when memory ran out, but the host must not be asked twice.
+    vm.heap.refused = false
+    vm.fail_with(error)
+}
+
+/// Answers a call for a module's source with why the host won't give it. A check of the script then says `why`, where
+/// `Vm.refuse` only tells it that there's no module. A running script gets the error either way.
+pub fn Vm.withhold_source(mut vm: Vm, why: str) {
+    if vm.asked is .Some(_) { vm.asked = .Some(.Refused(why.clone())); return }
+    vm.refuse(.Message(why.clone()))
+}
+
+/// What a host says when it's asked for the source of a module that nothing runs yet.
+pub enum SourceAnswer {
+    Missing
+    Source(Vec<u8>)
+    /// It gave the module itself, and nobody knows what's in it.
+    Unknown
+    /// It said with `Vm.withhold_source` why there's none.
+    Refused(str)
+}
+
+/// Asks the host for a module as a running script would, but nothing is compiled or loaded. This needs a VM of its own.
+pub fn ask_for_source(function: HostFunction, name: str, host: |HostFunction, [Value], mut Vm| -> ()) -> SourceAnswer {
+    let vm = Vm.new(Limits {}, Ambient {})
+    vm.asked = .Some(.Missing)
+    let args: [Value; 1] = [.String(vm.heap.name(name))]
+    host(function, args, mut vm)
+    vm.asked ?? .Missing
+}
+
+/// Takes a source for `ask_for_source`. Returns whether somebody asked.
+pub fn Vm.take_source(mut vm: Vm, source: Option<Vec<u8>>) -> bool {
+    if vm.asked is .None { return false }
+    vm.asked = .Some(if source is .Some(bytes) { .Source(bytes.clone()) } else { .Missing })
+    true
+}
+
+/// The name of the chunk whose code called the host, as given to `Vm.load`, or nothing if that was the source itself. Code from
+/// `loadstring` counts as part of the chunk that made it.
+pub fn Vm.caller(vm: Vm) -> str {
+    if caller_in(vm.codes, vm.flow) is .Some(name) { return name }
+    let id = vm.flow.id
+    while vm.heap.thread(id).resumer is .Some(next) {
+        if caller_in(vm.codes, vm.heap.thread(next).flow) is .Some(name) { return name }
+        id = next
+    }
+    ""
+}
+
+priv fn caller_in(codes: [Code], f: Flow) -> Option<str> {
+    let i = f.frames.len() + 1
+    while i > 1 {
+        i -= 1
+        let frame: Frame = frame_at(f, i)
+        if is_script(codes, frame) { return .Some(codes[frame.function.index()].home.clone()) }
+    }
+    .None
+}
+
+/// Collects garbage because the host wants it, so the script pays nothing.
+pub fn Vm.collect_garbage(mut vm: Vm) {
+    let owed = vm.heap.work
+    vm.collect_keeping([])
+    vm.heap.work = owed
+}
+
+/// Collects garbage, but not these values.
+fn Vm.collect_keeping(mut vm: Vm, held: [Value]) {
+    let waits = if vm.after is .Stop(why) { why is .Library(_) | .Host(_) | .Control(_) | .Start } else { false }
+    let extra: Vec<Value> = held.to_vec()
+    if vm.after is .Stop(why) && why is .Failed(v) { extra.push(v) }
+    if vm.after is .Stop(why) && why is .Done { for v in vm.regs[..vm.flow.top.to_u64()] { extra.push(v) } }
+    collect(mut vm.codes, mut vm.regs, mut vm.flow, mut vm.heap, extra, if waits { .Waits } else { .Nothing })
+}
+
+// Errors
+
+/// How many frames the handler of `xpcall` gets on top of a full stack.
+priv const HANDLER_FRAMES: u64 = 200
+
+/// Finds out who handles an error. Doing so may fail in turn, which is an error like any other.
+fn Vm.fail_with(mut vm: Vm, move error: Raise) {
+    if error is .Memory && vm.retry_after_collecting() { return }
+    let e = error
+    loop {
+        try {
+            vm.after = vm.catch_error(e)?
+            return
+        } catch { next => e = next }
+    }
+}
+
+/// After an allocation was refused, collects garbage and says whether to do the same thing once more. What was
+/// refused has changed nothing yet.
+fn Vm.retry_after_collecting(mut vm: Vm) -> bool {
+    if !vm.heap.refused || vm.heap.paused { return false }
+    // Without what this try took.
+    let done = vm.granted - vm.flow.steps
+    if vm.retried_at is .Some(last) { if done <= last + 1 { return false } }
+    let in_code = vm.after is .Next || vm.after is .Moved
+    vm.collect_keeping([])
+    vm.retried_at = .Some(vm.steps_used())
+    if in_code { vm.flow.frame.pc -= 1 }
+    true
+}
+
+/// Whose turn it is when a function fails.
+@derive(Copy)
+priv enum Catcher {
+    Pcall(u64)
+    Xpcall(u64)
+    /// The handler of the `xpcall` at this place was running, because of an error or because memory ran out.
+    Handler { at: u64, ran_out: bool }
+    Nobody
+}
+
+fn Vm.catcher(vm: Vm) -> Catcher {
+    if vm.after is .Stop(why) && why is .Library(_) | .Host(_) | .Control(_) && vm.flow.call.then is .Handled { at, ran_out } { return .Handler { at: at.to_u64(), ran_out } }
+    let i = vm.flow.frames.len() + 1
+    while i > 1 {
+        i -= 1
+        let frame: Frame = frame_at(vm.flow, i)
+        match frame.role {
+            .Pcall => return .Pcall(i)
+            .Xpcall => return .Xpcall(i)
+            .Luau | .Bottom => {}
+        }
+        if frame.then is .Handled { at, ran_out } { return .Handler { at: at.to_u64(), ran_out } }
+    }
+    .Nobody
+}
+
+fn Vm.catch_error(mut vm: Vm, move error: Raise) -> After fails { Raise } {
+    let ran_out = error is .Memory
+    let v = error_value(vm.codes, vm.flow, mut vm.heap, error)
+    match vm.catcher() {
+        .Pcall(at) => catch_at(vm.codes, mut vm.regs, mut vm.flow, mut vm.heap, at, v)?
+        .Xpcall(at) => {
+            let handler: Value = vm.regs[frame_at(vm.flow, at).at.to_u64()]
+            // The handler runs on top of everything, so it can look at what failed.
+            let top = vm.flow.frame.limit.to_u64()
+            if vm.after is .Stop(why) && why is .Library(_) | .Host(_) | .Control(_) { top = std.num.max(top, (vm.flow.call.at + vm.flow.call.args + 1).to_u64()) }
+            ensure(mut vm.regs, top + 2)
+            vm.regs[top] = handler
+            vm.regs[top + 1] = v
+            vm.after = .Moved
+            vm.flow.spare = HANDLER_FRAMES
+            call(vm.codes, mut vm.regs, mut vm.flow, mut vm.heap, top.to_u32(), 1, .Handled { at: at.to_u32(), ran_out })?
+        }
+        .Handler { at, ran_out: again } => {
+            let result: Value = if ran_out && again { v } else { .String(vm.heap.name("error in error handling")) }
+            catch_at(vm.codes, mut vm.regs, mut vm.flow, mut vm.heap, at, result)?
+        }
+        .Nobody => {
+            if vm.flow.id.raw == 0 { return .Stop(.Failed(v)) }
+            vm.kill(v)?
+        }
+    }
+}

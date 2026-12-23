@@ -1,0 +1,43 @@
+$ blu check clean.luau
+OK
+exit 0
+$ blu check wrong.luau
+! wrong.luau:2:19 error type-mismatch Value of type '"two"' cannot be used where 'number' is required
+! wrong.luau:3:7 error unknown-symbol Unknown symbol 'missing'
+exit 1
+$ blu check uses_bad.luau
+! lib/bad.luau:1:19 error type-mismatch Value of type '"a"' cannot be used where 'number' is required
+exit 1
+$ blu check outside.luau
+! outside.luau:1:11 error resolver module `../secret` escapes filesystem root
+! outside.luau:2:11 error resolver module `/etc/passwd` escapes filesystem root
+! outside.luau:3:11 error resolver module `../secret` escapes filesystem root
+! outside.luau:4:11 error resolver module `dir/init` requires an init file directly
+! outside.luau:5:11 error resolver module 'nothing' not found
+exit 1
+$ blu check ./lib/shapes.luau
+OK
+exit 0
+$ blu check -e 'local x: number = "a"'
+! 1:19 error type-mismatch Value of type '"a"' cannot be used where 'number' is required
+exit 1
+$ blu check -e 'return require("./anything").x'
+OK
+exit 0
+$ blu check -e 'local ='
+! 1:7 error parse Expected identifier when parsing variable name, got '='
+! 1:8 error parse Expected identifier when parsing expression, got <eof>
+exit 1
+$ blu parse clean.luau
+OK
+exit 0
+$ blu parse -e 'local ='
+! 1:7 ExpectedToken Expected identifier when parsing variable name, got '='
+! 1:8 ExpectedToken Expected identifier when parsing expression, got <eof>
+exit 1
+$ blu check -e 'return require("(script)")'
+OK
+exit 0
+$ blu run named.luau
+42
+exit 0

@@ -1,0 +1,7 @@
+options declare classes
+ {0:0-7:4 end
+  (return 1:8-6:11 [ (function 1:15-6:11 1 '' {1:26-6:8 end
+   (class 2:12-4:12 ['DynamicPlayer'#0 2:18-2:31 1 const]
+    (property 3:23-3:36 'level'@3:23-3:28 (ref 3:30-3:36 'number'@3:30-3:36)))
+   (return 5:12-5:32 [ (local 5:19-5:32 'DynamicPlayer'#0)])})])}
+! MalformedSyntax 2:18-2:31 Cannot declare class 'DynamicPlayer' inside another statement or expression

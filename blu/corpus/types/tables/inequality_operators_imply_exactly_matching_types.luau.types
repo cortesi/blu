@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-7:11 ((free@0 <: number)) -> number
+1:17-1:20 ((free@0 <: number)) -> number
+2:15-2:20 boolean
+2:15-2:16 (free@0 <: number)
+2:19-2:20 number
+3:23-3:25 number
+3:24-3:25 (free@0 <: number)
+5:23-5:24 (free@0 <: number)

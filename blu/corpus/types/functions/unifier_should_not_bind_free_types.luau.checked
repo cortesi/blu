@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:8-10:11 <a, b, A...>(t1) -> (b & ~(false?)) | boolean | string where t1 = {- read thing: (t1) -> (a, b, A...) -}
+1:17-1:20 <a, b, A...>(t1) -> (b & ~(false?)) | boolean | string where t1 = {- read thing: (t1) -> (a, b, A...) -}
+2:35-2:49 any
+2:35-2:47 t1 where t1 = ({- read thing: t1 -}) -> (free, free, free...)
+2:35-2:41 t1 where t1 = {- read thing: (t1) -> (free, free, free...) -}
+3:14-3:23 free
+3:15-3:22 free
+4:23-4:53 "Successfully posted message."
+5:18-5:30 boolean
+5:19-5:29 boolean
+5:23-5:29 free
+6:23-6:28 false
+8:23-8:29 free & ~(false?)

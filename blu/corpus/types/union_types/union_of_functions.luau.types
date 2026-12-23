@@ -1,0 +1,7 @@
+mode strict
+errors
+2:70-2:71 type-mismatch Value of type '(number) -> nil | number' cannot be used where '((nil | number) -> nil | number) | ((number) -> number)' is required
+types
+1:8-3:11 ((number) -> nil | number) -> ()
+1:17-1:18 ((number) -> nil | number) -> ()
+2:70-2:71 (number) -> nil | number

@@ -1,0 +1,91 @@
+/// Which types a type names. Each is `Name` or `prefix.Name`, once, in the order of first use.
+namespace blu.script_api
+
+struct References {
+    priv list: Vec<str> = []
+    priv seen: std.BTreeSet<str> = std.BTreeSet.new()
+    /// The type parameters in scope, which aren't references.
+    bound: Vec<blu.syntax.Name> = []
+}
+
+fn References.push(mut r: References, move name: str) { if r.seen.insert(name.clone()) { r.list.push(name) } }
+
+fn References.into_list(move r: References) -> Vec<str> {
+    let References { list, .. } = move r
+    list
+}
+
+/// A property of a table or a class, for the order that references are met in.
+@derive(Copy)
+struct Member {
+    at: blu.syntax.Position
+    ty: blu.syntax.TypeId
+}
+
+fn walk_type(ast: blu.syntax.Ast, id: blu.syntax.TypeId, mut out: References) {
+    match ast.type_node(id).kind {
+        .Reference { prefix, name, parameters, .. } => {
+            if prefix is .Some(p) {
+                out.push("${ast.names.text(p.name)}.${ast.names.text(name)}")
+            } else if !out.bound.contains(name) {
+                out.push(ast.names.text(name).to_owned())
+            }
+            for argument in parameters {
+                match argument {
+                    .Type(ty) => walk_type(ast, ty, mut out)
+                    .Pack(pack) => walk_pack(ast, pack, mut out)
+                }
+            }
+        }
+        .Table { props, indexer } => {
+            let members: Vec<Member> = [Member { at: p.location.begin, ty: p.prop_type } for p in props]
+            walk_members(ast, members, indexer, mut out)
+        }
+        .Function(f) => {
+            let outer = out.bound.len()
+            for g in f.view().generics.types { out.bound.push(g.name) }
+            walk_defaults(ast, f.view().generics, mut out)
+            walk_list(ast, f.view().arg_types, mut out)
+            walk_pack(ast, f.view().return_types, mut out)
+            out.bound.truncate(outer)
+        }
+        .Group(inner) => walk_type(ast, inner, mut out)
+        .Union(types) | .Intersection(types) => {
+            for t in types { walk_type(ast, t, mut out) }
+        }
+        // What's in `typeof` is an expression, not a type.
+        .Typeof(_) | .Optional | .SingletonString(_) | .SingletonBool(_) | .Error { .. } => {}
+    }
+}
+
+fn walk_pack(ast: blu.syntax.Ast, id: blu.syntax.PackId, mut out: References) {
+    match ast.pack(id).kind {
+        .Explicit(list) => walk_list(ast, list, mut out)
+        .Variadic(ty) => walk_type(ast, ty, mut out)
+        .Generic(_) => {}
+    }
+}
+
+fn walk_list(ast: blu.syntax.Ast, list: blu.syntax.TypeList, mut out: References) {
+    for ty in list.types { walk_type(ast, ty, mut out) }
+    if list.tail_type is .Some(tail) { walk_pack(ast, tail, mut out) }
+}
+
+fn walk_defaults(ast: blu.syntax.Ast, generics: blu.syntax.Generics, mut out: References) {
+    for g in generics.types { if g.default_type is .Some(ty) { walk_type(ast, ty, mut out) } }
+    for g in generics.packs { if g.default_type is .Some(pack) { walk_pack(ast, pack, mut out) } }
+}
+
+/// The tree keeps an indexer apart, even when fields follow it in the source.
+fn walk_members(ast: blu.syntax.Ast, members: [Member], indexer: Option<blu.syntax.TableIndexer>, mut out: References) {
+    let next: u64 = 0
+    if indexer is .Some(i) {
+        while next < members.len() && members[next].at < i.location.begin {
+            walk_type(ast, members[next].ty, mut out)
+            next += 1
+        }
+        walk_type(ast, i.index_type, mut out)
+        walk_type(ast, i.result_type, mut out)
+    }
+    for at in next..members.len() { walk_type(ast, members[at].ty, mut out) }
+}

@@ -1,0 +1,25 @@
+namespace blu.cli
+
+priv fn on(term: str, color_term: str) -> Terminal {
+    Terminal { is_tty: true, term: .Some(term.clone()), color_term: .Some(color_term.clone()) }
+}
+
+test "color is only for a terminal that hasn't refused it" {
+    assert color_depth(on("xterm", "truecolor")) == .Some(.TrueColor)
+    assert color_depth(on("xterm", "24bit")) == .Some(.TrueColor)
+    assert color_depth(on("xterm-256color", "")) == .Some(.Ansi256)
+    assert color_depth(on("xterm", "")) == .Some(.Ansi16)
+    assert color_depth(on("dumb", "truecolor")) == .None
+    assert color_depth(Terminal { term: .Some("xterm") }) == .None
+    for set in ["1", ""] {
+        assert color_depth(Terminal { is_tty: true, no_color: .Some(set.clone()) }) == .None
+    }
+}
+
+test "without color the source comes out as it is, and with it each part has its style" {
+    assert highlight_report("local x = 1", "a.luau", .None).out == "local x = 1\n"
+    let colored = highlight_report("local x = 1", "a.luau", .Some(.Ansi16)).out
+    assert colored.contains("\x1b[") && colored.contains("local") && colored.ends_with("\x1b[0m\n")
+    // A word of Luau is no keyword in JSON.
+    assert highlight_report("local", "a.luau", .Some(.Ansi16)).out != highlight_report("local", "a.json", .Some(.Ansi16)).out
+}

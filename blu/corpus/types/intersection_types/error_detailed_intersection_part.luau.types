@@ -1,0 +1,5 @@
+mode strict
+errors
+5:15-5:16 type-mismatch Value of type 'number' cannot be used where 'X & Y & Z' is required
+types
+5:15-5:16 number

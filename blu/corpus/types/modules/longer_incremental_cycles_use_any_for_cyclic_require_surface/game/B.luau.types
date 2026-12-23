@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:11-1:28 { mod_a: number }
+1:11-1:18 any
+1:19-1:27 "game/A"
+2:7-2:20 { mod_b: number }
+2:17-2:18 number

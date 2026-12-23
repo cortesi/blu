@@ -1,0 +1,17 @@
+mode strict
+definitions instances
+errors
+types
+1:8-9:11 (free@0) -> ()
+1:17-1:18 (free@0) -> ()
+2:14-2:34 boolean
+2:14-2:21 string
+2:14-2:18 <T>(T) -> string
+2:19-2:20 free@0
+2:25-2:34 "boolean"
+3:27-3:28 boolean & free@0
+4:19-4:25 free@0
+4:19-4:23 () -> (free@0, free-callee-returns...)
+4:19-4:20 (buffer | function | nil | number | string | table | thread | vector) & free@0
+5:27-5:28 (buffer | function | nil | number | string | table | thread | vector) & free@0
+7:27-7:28 (buffer | function | nil | number | string | table | thread | vector) & free@0

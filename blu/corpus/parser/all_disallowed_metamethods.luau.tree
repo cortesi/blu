@@ -1,0 +1,15 @@
+options declare classes
+ {0:0-9:4 end
+  (class 1:8-8:8 ['Foo'#0 1:14-1:17 0 const]
+   (typefunction 2:12-2:34 '__index'@2:21-2:28 (function 2:12-2:34 1 '__index' {2:30-2:31 end}))
+   (typefunction 3:12-3:37 '__newindex'@3:21-3:31 (function 3:12-3:37 1 '__newindex' {3:33-3:34 end}))
+   (typefunction 4:12-4:33 '__mode'@4:21-4:27 (function 4:12-4:33 1 '__mode' {4:29-4:30 end}))
+   (typefunction 5:12-5:38 '__metatable'@5:21-5:32 (function 5:12-5:38 1 '__metatable' {5:34-5:35 end}))
+   (typefunction 6:12-6:33 '__type'@6:21-6:27 (function 6:12-6:33 1 '__type' {6:29-6:30 end}))
+   (typefunction 7:12-7:41 '__doesnotexist'@7:21-7:35 (function 7:12-7:41 1 '__doesnotexist' {7:37-7:38 end})))}
+! MalformedSyntax 2:21-2:28 Classes cannot define '__index' as a metamethod
+! MalformedSyntax 3:21-3:31 Classes cannot define '__newindex' as a metamethod
+! MalformedSyntax 4:21-4:27 Classes cannot define '__mode' as a metamethod
+! MalformedSyntax 5:21-5:32 Classes cannot define '__metatable' as a metamethod
+! MalformedSyntax 6:21-6:27 Classes cannot define '__type' as a metamethod
+! MalformedSyntax 7:21-7:35 Cannot use '__doesnotexist' as a method name: names starting with '__' are reserved

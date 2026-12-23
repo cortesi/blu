@@ -1,0 +1,439 @@
+/// What a module shows to those that require it: the type that it returns, and the types that it exports. Everything is
+/// copied from store to store, so nothing refers to a check that's over.
+namespace blu.typecheck
+
+/// Types and the names that lead to them. A checker has the same parts, so a copy goes the same way in both directions.
+priv struct World {
+    s: Store
+    /// The first scope has the names of the host's classes.
+    scopes: std.arena.Arena<ScopeId, Scope>
+    aliases: std.arena.Arena<AliasId, Alias> = std.arena.Arena.new()
+    functions: std.arena.Arena<ScriptFunctionId, ScriptFunction> = std.arena.Arena.new()
+}
+
+pub struct Interface {
+    priv world: World
+    /// What the module returns. It's missing when the module returns nothing.
+    pub value: Option<TypeId> = .None
+    priv types: std.BTreeMap<str, TypeName> = std.BTreeMap.new()
+}
+
+/// The store that has the types of the interface. A class of the host has only its name there.
+pub fn Interface.store(i: Interface) -> view Store { i.world.s }
+
+pub fn Interface.type_names(i: Interface) -> Vec<str> { i.types.keys_cloned() }
+
+/// What an exported type stands for. A type function stands for no type.
+pub fn Interface.type_named(i: Interface, name: str) -> Option<TypeId> {
+    match i.types.get_cloned(name) {
+        .Some(.Alias(id)) => .Some(i.world.aliases.at_view(id).ty)
+        .Some(.Known(ty)) => .Some(ty)
+        .Some(.Function(_)) | .None => .None
+    }
+}
+
+priv fn empty_interface() -> Interface { Interface { world: new_world() } }
+
+priv fn new_world() -> World {
+    let scopes: std.arena.Arena<ScopeId, Scope> = std.arena.Arena.new()
+    let _ = scopes.alloc(Scope { parent: .None })
+    World { s: Store.new(), scopes }
+}
+
+/// Lends the checker's types to a copy. `give_back` must follow.
+priv fn Checker.lend_world(mut c: Checker) -> World {
+    World {
+        s: std.mem.replace(mut c.s, Store.new()), scopes: std.mem.replace(mut c.scopes, std.arena.Arena.new())
+        aliases: std.mem.replace(mut c.aliases, std.arena.Arena.new()), functions: std.mem.replace(mut c.functions, std.arena.Arena.new())
+    }
+}
+
+priv fn Checker.give_back(mut c: Checker, move w: World) {
+    let World { s, scopes, aliases, functions } = move w
+    c.s = s
+    c.scopes = scopes
+    c.aliases = aliases
+    c.functions = functions
+}
+
+/// Makes the interface of a module that has been checked. The names of the types are looked up in the current scope.
+fn Checker.export(mut c: Checker, value: Option<TypeId>, names: Vec<str>) -> Interface {
+    let from = c.lend_world()
+    let to = new_world()
+    let copying = Copying {}
+    // The order of the names mustn't depend on the rest of the module, or interfaces couldn't be compared.
+    let sorted = names.clone()
+    sorted.sort()
+    let new_value: Option<TypeId> = if value is .Some(v) { Option.Some(copying.copy_type(from, mut to, v)) } else { .None }
+    let types: std.BTreeMap<str, TypeName> = std.BTreeMap.new()
+    for text in sorted {
+        let found = find_type_from(from.scopes, c.scope, from.s.names.intern(text))
+        if found is .Some(what) { types.insert(text.clone(), copying.copy_name(from, mut to, what)) }
+    }
+    copying.fill(from, mut to)
+    c.give_back(move from)
+    Interface { world: to, value: new_value, types }
+}
+
+/// An interface in the store of a module that requires it.
+priv struct Import {
+    value: Option<TypeId>
+    types: std.BTreeMap<blu.syntax.Name, TypeName> = std.BTreeMap.new()
+    /// What any other name stands for. It's missing when there are no others.
+    others: Option<TypeId> = .None
+}
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+priv struct ImportId { priv raw: u32 }
+
+fn Checker.import(mut c: Checker, i: Interface) -> Import {
+    let to = c.lend_world()
+    let copying = Copying {}
+    let value: Option<TypeId> = if i.value is .Some(v) { Option.Some(copying.copy_type(i.world, mut to, v)) } else { .None }
+    let types: std.BTreeMap<blu.syntax.Name, TypeName> = std.BTreeMap.new()
+    for (name, what) in i.types.entries_cloned() {
+        let made = copying.copy_name(i.world, mut to, what)
+        types.insert(to.s.names.intern(name), made)
+    }
+    copying.fill(i.world, mut to)
+    c.give_back(move to)
+    copying.types.for_each(|_, made| { let _ = c.imported.insert(made) })
+    Import { value, types }
+}
+
+/// The module that a prefix such as the `M` of `M.Thing` stands for here.
+fn Checker.find_module(c: Checker, name: blu.syntax.Name) -> Option<ImportId> {
+    let at: Option<ScopeId> = .Some(c.scope)
+    while at is .Some(id) {
+        let scope = c.scopes.at_view(id)
+        if scope.modules.get_cloned(name) is .Some(found) { return .Some(found) }
+        at = scope.parent
+    }
+    .None
+}
+
+fn Checker.imported_type(c: Checker, id: ImportId, name: blu.syntax.Name) -> Option<TypeName> {
+    let i = c.imports.at_view(id)
+    if i.types.get_cloned(name) is .Some(found) { return .Some(found) }
+    if i.others is .Some(ty) { .Some(.Known(ty)) } else { .None }
+}
+
+/// `local M = require("m")` makes `M.Thing` a type in the whole block. If two have the same name, the last one counts.
+fn Checker.bind_modules(mut c: Checker, ast: blu.syntax.Ast, vars: [blu.syntax.LocalId], values: [blu.syntax.ExprId]) {
+    for i in 0..std.num.min(vars.len(), values.len()) {
+        let .Call { args, .. } = ast.expr(values[i]).kind else { continue }
+        if args.len() == 0 { continue }
+        let .Some(module) = c.required.get_cloned(args[0]) else { continue }
+        let name = c.name(ast.local(vars[i]).name)
+        c.scopes.update_at(c.scope, |s| { s.modules.insert(name, module) })
+    }
+}
+
+// Copying
+
+/// What was copied so far. A type that's reached twice is copied once, so types that contain themselves still do.
+priv struct Copying {
+    types: std.BTreeMap<TypeId, TypeId> = std.BTreeMap.new()
+    packs: std.BTreeMap<PackId, PackId> = std.BTreeMap.new()
+    aliases: std.BTreeMap<AliasId, AliasId> = std.BTreeMap.new()
+    functions: std.BTreeMap<ScriptFunctionId, ScriptFunctionId> = std.BTreeMap.new()
+    /// What has a place in the copy already, but no parts yet. Types can be nested deeper than calls can.
+    waiting: Vec<Unfilled> = []
+    /// Types that each call of a function fills in. All others that aren't known by now never will be.
+    open: std.BTreeSet<TypeId> = std.BTreeSet.new()
+    open_packs: std.BTreeSet<PackId> = std.BTreeSet.new()
+    /// Empty tables that each call makes anew. Whoever calls can still fill them.
+    made: std.BTreeSet<TypeId> = std.BTreeSet.new()
+}
+
+/// The original and its copy.
+@derive(Copy)
+priv enum Unfilled {
+    Type(TypeId, TypeId)
+    Function(ScriptFunctionId, ScriptFunctionId)
+}
+
+/// How deep the functions are that open types belong to, in a copy: deeper than any function of the module that gets it. A call
+/// then makes them its own, as it does with those of a function next to it.
+priv const IMPORTED_LEVEL: u32 = std.u32.MAX
+
+priv fn Copying.copy_type(mut k: Copying, from: World, mut to: World, any_id: TypeId) -> TypeId {
+    let id = from.s.follow(any_id)
+    // Every store starts with the same types.
+    if id <= OPERAND { return id }
+    if k.types.get_cloned(id) is .Some(done) { return done }
+    let made = to.s.add(.Blocked)
+    k.types.insert(id, made)
+    k.waiting.push(.Type(id, made))
+    made
+}
+
+/// Copies the parts of all that was reached. Until then, the copies are empty.
+priv fn Copying.fill(mut k: Copying, from: World, mut to: World) {
+    while k.waiting.len() > 0 {
+        let next = k.waiting[k.waiting.len() - 1]
+        k.waiting.truncate(k.waiting.len() - 1)
+        let before = k.waiting.len()
+        match next {
+            .Type(id, made) => {
+                let parts = k.copy_parts(from, mut to, id)
+                // A type that's only itself says nothing.
+                to.s.set(made, if parts is .Bound(t) && to.s.follow(t) == made { .Error } else { parts })
+            }
+            .Function(id, made) => k.copy_globals(from, mut to, id, made)
+        }
+        // The first part comes next, with all that's inside it. A function must come before the types that it leaves open.
+        let parts = k.waiting[before..].to_vec()
+        for i in 0..parts.len() { k.waiting[before + i] = parts[parts.len() - 1 - i] }
+    }
+}
+
+priv fn Copying.copy_parts(mut k: Copying, from: World, mut to: World, id: TypeId) -> Type {
+    match from.s.get(id) {
+        .Primitive(p) => .Primitive(p)
+        .Text(name) => .Text(k.copy_text(from, mut to, name))
+        .Bool(b) => .Bool(b)
+        .Generic(name) => .Generic(k.copy_text(from, mut to, name))
+        .Function(f) => k.copy_function(from, mut to, f)
+        .Table(t) => k.copy_table(from, mut to, id, t)
+        .Class(class) => .Bound(class_named(mut to, from.s.names.text(from.s.class(class).name).to_owned()))
+        .Metatable { table, metatable, name } => {
+            let new_table = k.copy_type(from, mut to, table)
+            let new_meta = k.copy_type(from, mut to, metatable)
+            .Metatable { table: new_table, metatable: new_meta, name: if name is .Some(n) { .Some(k.copy_text(from, mut to, n)) } else { .None } }
+        }
+        .Union(types) => .Union(k.copy_list(from, mut to, types))
+        .Intersection(types) => .Intersection(k.copy_list(from, mut to, types))
+        .Negation(t) => .Negation(k.copy_type(from, mut to, t))
+        .Reduction { name, function, args } => {
+            let new_function: Option<ScriptFunctionId> = if function is .Some(f) { Option.Some(k.copy_script_function(from, mut to, f)) } else { .None }
+            .Reduction { name: k.copy_text(from, mut to, name), function: new_function, args: k.copy_list(from, mut to, args) }
+        }
+        .Free(f) => k.copy_free(from, mut to, id, f)
+        .Bound(_) | .Blocked | .Error => .Error
+        .AnyFunction => .AnyFunction
+        .Unknown => .Unknown
+        .Never => .Never
+        .Any => .Any
+    }
+}
+
+priv fn Copying.copy_text(k: Copying, from: World, mut to: World, name: blu.syntax.Name) -> blu.syntax.Name { to.s.names.intern(from.s.names.text(name)) }
+
+priv fn Copying.copy_all(mut k: Copying, from: World, mut to: World, types: [TypeId]) -> Vec<TypeId> {
+    let out: Vec<TypeId> = []
+    for t in types { out.push(k.copy_type(from, mut to, t)) }
+    out
+}
+
+priv fn Copying.copy_list(mut k: Copying, from: World, mut to: World, types: Types) -> Types {
+    let parts = k.copy_all(from, mut to, from.s.items(types))
+    to.s.list(parts)
+}
+
+priv fn Copying.copy_maybe(mut k: Copying, from: World, mut to: World, ty: Option<TypeId>) -> Option<TypeId> {
+    if ty is .Some(t) { .Some(k.copy_type(from, mut to, t)) } else { .None }
+}
+
+priv fn Copying.copy_free(mut k: Copying, from: World, mut to: World, id: TypeId, free: FreeId) -> Type {
+    let f = from.s.free(free)
+    if k.open.contains(id) {
+        let lower = k.copy_maybe(from, mut to, f.lower)
+        let upper = k.copy_maybe(from, mut to, f.upper)
+        let fresh = to.s.new_free(IMPORTED_LEVEL)
+        if to.s.get(fresh) is .Free(new) { to.s.set_free(new, FreeType { lower, upper, level: IMPORTED_LEVEL }) }
+        return to.s.get(fresh)
+    }
+    let bound = if f.lower is .Some(_) { f.lower } else { f.upper }
+    let .Some(known) = bound else { return .Error }
+    .Bound(k.copy_type(from, mut to, known))
+}
+
+priv fn Copying.copy_function(mut k: Copying, from: World, mut to: World, id: FunctionId) -> Type {
+    let f = from.s.functions.at(id)
+    // What has got a type since isn't open any more.
+    let open: Vec<TypeId> = []
+    for t in f.open {
+        let is_open = match from.s.get(t) { .Free(_) => true, .Table(table) => from.s.table(table).state == .Free, _ => false }
+        if is_open { open.push(from.s.follow(t)); let _ = k.open.insert(from.s.follow(t)) }
+    }
+    let open_packs: Vec<PackId> = []
+    for p in f.open_packs { if from.s.pack(p) is .Free { open_packs.push(from.s.follow_pack(p)); let _ = k.open_packs.insert(from.s.follow_pack(p)) } }
+    // A table that was filled in the meantime is like any other.
+    let empty: Vec<TypeId> = []
+    for t in f.made { if is_unfilled(from.s, t) { empty.push(from.s.follow(t)); let _ = k.made.insert(from.s.follow(t)) } }
+    let made = FunctionType { args: EMPTY_PACK, returns: EMPTY_PACK, has_self: f.has_self, is_checked: f.is_checked }
+    made.generics = k.copy_all(from, mut to, f.generics)
+    for p in f.generic_packs { made.generic_packs.push(k.copy_pack(from, mut to, p)) }
+    made.open = k.copy_all(from, mut to, open)
+    for p in open_packs { made.open_packs.push(k.copy_pack(from, mut to, p)) }
+    for (t, what) in f.demands {
+        if !(from.s.get(t) is .Free(_)) || !open.contains(from.s.follow(t)) { continue }
+        let copied = match what {
+            .Length | .Order => what
+            .OrderWith(other) => { if !open.contains(from.s.follow(other)) { continue }; Demand.OrderWith(k.copy_type(from, mut to, other)) }
+        }
+        made.demands.push((k.copy_type(from, mut to, t), copied))
+    }
+    made.made = k.copy_all(from, mut to, empty)
+    if empty.len() > 0 { made.shared = k.copy_all(from, mut to, f.shared) }
+    made.args = k.copy_pack(from, mut to, f.args)
+    made.returns = k.copy_pack(from, mut to, f.returns)
+    for n in f.arg_names { made.arg_names.push(if n is .Some(a) { .Some(k.copy_text(from, mut to, a)) } else { .None }) }
+    .Function(to.s.functions.alloc(made))
+}
+
+priv fn is_unfilled(s: Store, id: TypeId) -> bool {
+    let .Table(t) = s.get(id) else { return false }
+    s.table(t).state == .Unsealed && s.table(t).props.len() == 0 && s.table(t).indexer is .None
+}
+
+/// A table that the module was still filling has all its fields now. Which test narrowed it is no longer of interest, so
+/// `origin` stays behind.
+priv fn Copying.copy_table(mut k: Copying, from: World, mut to: World, id: TypeId, table: TableId) -> Type {
+    let old = from.s.tables.at(table)
+    let made = TableType {}
+    if k.open.contains(id) { made.state = .Free; made.level = IMPORTED_LEVEL }
+    if k.made.contains(id) { made.state = .Unsealed; made.level = IMPORTED_LEVEL }
+    for name in from.s.sorted_names(old.props) {
+        let .Some(p) = old.props.get_cloned(name) else { continue }
+        let read = k.copy_maybe(from, mut to, p.read)
+        let write = k.copy_maybe(from, mut to, p.write)
+        made.props.insert(k.copy_text(from, mut to, name), Property { read, write })
+    }
+    if old.indexer is .Some(i) {
+        let key = k.copy_type(from, mut to, i.key)
+        let value = k.copy_type(from, mut to, i.value)
+        made.indexer = .Some(Indexer { key, value, read_only: i.read_only })
+    }
+    if old.name is .Some(n) { made.name = .Some(k.copy_text(from, mut to, n)) }
+    made.type_args = k.copy_all(from, mut to, old.type_args)
+    for p in old.pack_args { made.pack_args.push(k.copy_pack(from, mut to, p)) }
+    .Table(to.s.tables.alloc(made))
+}
+
+priv fn Copying.copy_pack(mut k: Copying, from: World, mut to: World, any_id: PackId) -> PackId {
+    let id = from.s.follow_pack(any_id)
+    if id <= ANY_PACK { return id }
+    if k.packs.get_cloned(id) is .Some(done) { return done }
+    let made = match from.s.pack(id) {
+        .List { .. } => {
+            let flat = from.s.flatten(id)
+            let parts = k.copy_all(from, mut to, flat.types)
+            let new_tail: Option<PackId> = if flat.tail is .Some(t) { Option.Some(k.copy_pack(from, mut to, t)) } else { .None }
+            to.s.new_pack(parts, new_tail)
+        }
+        .Variadic(t) => { let inner = k.copy_type(from, mut to, t); to.s.add_pack(.Variadic(inner)) }
+        .Generic(name) => { let text = k.copy_text(from, mut to, name); to.s.add_pack(.Generic(text)) }
+        .Free => if k.open_packs.contains(id) { to.s.add_pack(.Free) } else { ERROR_PACK }
+        .Bound(_) | .Error => ERROR_PACK
+    }
+    k.packs.insert(id, made)
+    made
+}
+
+/// The host declares the same classes for every module, so a class is known by its name.
+priv fn class_named(mut to: World, text: str) -> TypeId {
+    let first = ScopeId.of(0)
+    let name = to.s.names.intern(text)
+    if to.scopes.at_view(first).types.get_cloned(name) is .Some(.Known(ty)) { return ty }
+    let ty = to.s.new_class(ClassType { name })
+    to.scopes.update_at(first, |s| { s.types.insert(name, .Known(ty)) })
+    ty
+}
+
+// Names
+
+priv fn Copying.copy_name(mut k: Copying, from: World, mut to: World, what: TypeName) -> TypeName {
+    match what {
+        .Known(ty) => .Known(k.copy_type(from, mut to, ty))
+        .Alias(id) => .Alias(k.copy_alias(from, mut to, id))
+        .Function(id) => .Function(k.copy_script_function(from, mut to, id))
+    }
+}
+
+priv fn Copying.copy_alias(mut k: Copying, from: World, mut to: World, id: AliasId) -> AliasId {
+    if k.aliases.get_cloned(id) is .Some(done) { return done }
+    let old = from.aliases.at(id)
+    let made = to.aliases.alloc(Alias { name: k.copy_text(from, mut to, old.name), scope: ScopeId.of(0), stat: blu.syntax.StatId.of(0), state: .Done, ty: ERROR })
+    k.aliases.insert(id, made)
+    let generics = k.copy_all(from, mut to, old.generics)
+    let generic_packs: Vec<PackId> = []
+    for p in old.generic_packs { generic_packs.push(k.copy_pack(from, mut to, p)) }
+    let defaults: Vec<Option<TypeId>> = []
+    for d in old.defaults { defaults.push(k.copy_maybe(from, mut to, d)) }
+    let pack_defaults: Vec<Option<PackId>> = []
+    for d in old.pack_defaults { pack_defaults.push(if d is .Some(p) { Option.Some(k.copy_pack(from, mut to, p)) } else { .None }) }
+    let ty = k.copy_type(from, mut to, old.ty)
+    let name = to.aliases.at_view(made).name
+    to.aliases.set_at(made, Alias { name, scope: ScopeId.of(0), stat: blu.syntax.StatId.of(0), state: .Done, generics, generic_packs, defaults, pack_defaults, ty })
+    made
+}
+
+/// Copies a type function with the functions and aliases that it uses. They get a scope of their own, so no other module
+/// can name them.
+priv fn Copying.copy_script_function(mut k: Copying, from: World, mut to: World, id: ScriptFunctionId) -> ScriptFunctionId {
+    if k.functions.get_cloned(id) is .Some(done) { return done }
+    let old = from.functions.at(id)
+    let scope = to.scopes.alloc(Scope { parent: .Some(ScopeId.of(0)) })
+    let name = k.copy_text(from, mut to, old.name)
+    let made = to.functions.alloc(ScriptFunction { name, scope, source: old.source.clone(), line: old.line, ready: true })
+    k.functions.insert(id, made)
+    k.waiting.push(.Function(id, made))
+    made
+}
+
+priv fn Copying.copy_globals(mut k: Copying, from: World, mut to: World, id: ScriptFunctionId, made: ScriptFunctionId) {
+    let old = from.functions.at(id)
+    let scope = to.functions.at_view(made).scope
+    let globals: Vec<GlobalUse> = []
+    for g in old.globals {
+        let used = k.copy_text(from, mut to, g.name)
+        globals.push(GlobalUse { name: used, location: g.location, called_at: g.called_at })
+        match find_type_from(from.scopes, old.scope, g.name) {
+            .Some(.Known(_)) | .None => {}
+            .Some(what) => {
+                let copied = k.copy_name(from, mut to, what)
+                to.scopes.update_at(scope, |s| { s.types.insert(used, copied) })
+            }
+        }
+    }
+    to.functions.update_at(made, |f| { f.globals = globals.clone() })
+}
+
+// Comparing
+
+/// Whether two interfaces are the same, down to the order of what's in them. Equal modules always make equal interfaces.
+fn Interface.is_same(a: Interface, b: Interface) -> bool {
+    let (x, y) = (a.world.s.names.len(), b.world.s.names.len())
+    if x != y || a.value != b.value { return false }
+    for i in 0..x {
+        let name = blu.syntax.Name.of(i)
+        if a.world.s.names.text(name) != b.world.s.names.text(name) { return false }
+    }
+    same_names(a.types.entries_cloned(), b.types.entries_cloned()) && a.world.s.is_same(b.world.s) && same_scripts(a.world, b.world)
+}
+
+priv fn same_names(a: [(str, TypeName)], b: [(str, TypeName)]) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() { if a[i].0 != b[i].0 || a[i].1 != b[i].1 { return false } }
+    true
+}
+
+/// Compares the aliases and type functions. Where a script has them doesn't matter, only what they are.
+priv fn same_scripts(a: World, b: World) -> bool {
+    if a.aliases.len() != b.aliases.len() || a.functions.len() != b.functions.len() || a.scopes.len() != b.scopes.len() { return false }
+    for id in a.aliases.ids() {
+        let (x, y) = (a.aliases.at(id), b.aliases.at(id))
+        if x.name != y.name || x.ty != y.ty || x.generics != y.generics || x.generic_packs != y.generic_packs { return false }
+        if x.defaults != y.defaults || x.pack_defaults != y.pack_defaults { return false }
+    }
+    for id in a.functions.ids() {
+        let (x, y) = (a.functions.at(id), b.functions.at(id))
+        if x.name != y.name || x.scope != y.scope || x.source != y.source || x.line != y.line { return false }
+    }
+    for id in a.scopes.ids() {
+        if a.scopes.at_view(id).types.entries_cloned() != b.scopes.at_view(id).types.entries_cloned() { return false }
+    }
+    true
+}

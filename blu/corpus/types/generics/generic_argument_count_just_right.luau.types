@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:0-3:3 (number, string) -> number
+1:9-1:14 (number, string) -> number
+2:11-2:12 number
+5:0-6:3 <A...>((A...) -> number, A...) -> ()
+5:9-5:16 <A...>((A...) -> number, A...) -> ()
+8:0-8:21 nil
+8:0-8:7 <A...>((A...) -> number, A...) -> ()
+8:8-8:13 (number, string) -> number
+8:15-8:16 number
+8:18-8:20 ""

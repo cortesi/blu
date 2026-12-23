@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-1:75 (number, nil | string, nil | string, nil | string) -> ()
+3:8-5:11 (number) -> ()
+4:12-4:16 nil
+4:12-4:13 (number, nil | string, nil | string, nil | string) -> ()
+4:14-4:15 number

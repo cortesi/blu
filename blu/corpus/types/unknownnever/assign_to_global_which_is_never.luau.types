@@ -1,0 +1,8 @@
+mode nonstrict
+errors
+types
+2:8-2:9 never
+2:12-2:22 never
+2:12-2:13 number
+3:8-3:9 never
+3:12-3:14 ""

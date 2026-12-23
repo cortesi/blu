@@ -1,0 +1,118 @@
+/// Checking a source and reading its declaration.
+namespace blu.script_api
+
+struct IndexedSource {
+    input: ScriptApiSource
+    /// The name that the lists show it by.
+    root: str
+    declaration: Option<IndexedDeclaration> = .None
+    /// Every name that a query may call this source by.
+    aliases: Vec<str>
+}
+
+struct IndexedDeclaration {
+    document: DeclarationDocument
+    /// The items at the top of the source by name, private aliases too, each name's in source order.
+    top_level: std.BTreeMap<str, Vec<u64>>
+}
+
+fn index_source(move source: ScriptApiSource) -> IndexedSource fails { ScriptApiError } {
+    let declaration: Option<IndexedDeclaration> = match source.availability {
+        .Ready => {
+            let .Some(text) = source.declaration else { fail invalid("ready script API source has no declaration: ${source.id}") }
+            .Some(parse_source_declaration(source.id, text)?)
+        }
+        .Materializable | .Blocked => {
+            if source.declaration.is_some() { fail invalid("non-ready script API source carries a declaration: ${source.id}") }
+            .None
+        }
+    }
+    let root = source_root(source)?
+    let aliases = source_aliases(source, root)
+    IndexedSource { input: source, root, declaration, aliases }
+}
+
+fn parse_source_declaration(id: str, text: str) -> IndexedDeclaration fails { ScriptApiError } {
+    let document = try { parse_declaration_document(text)? } catch {
+        e => fail invalid("$id declaration is invalid: ${e.describe()}")
+    }
+    let top_level: std.BTreeMap<str, Vec<u64>> = std.BTreeMap.new()
+    for i in 0..document.items.len() {
+        if document.items[i].local_path.len() != 1 { continue }
+        let name = document.items[i].local_path[0].clone()
+        let found = top_level.get_cloned(name) ?? []
+        found.push(i)
+        top_level.insert(name, found)
+    }
+    IndexedDeclaration { document, top_level }
+}
+
+priv fn is_trimmed(text: str) -> bool { text != "" && text.trim() == text }
+
+fn validate_source(source: ScriptApiSource) -> () fails { ScriptApiError } {
+    if !is_trimmed(source.id) || source.description.trim() == "" { fail invalid("script API source id and description must not be empty") }
+    if source.example is .Some(example) && example.trim() == "" { fail invalid("script API source example must not be empty: ${source.id}") }
+    match source.load {
+        .Global { roots } => {
+            if roots.len() == 0 { fail invalid("global script API source has no valid roots: ${source.id}") }
+            for root in roots { if !is_trimmed(root) { fail invalid("global script API source has no valid roots: ${source.id}") } }
+        }
+        .Require { path } => { if !is_trimmed(path) { fail invalid("require script API source has an empty path: ${source.id}") } }
+    }
+}
+
+priv fn source_root(source: ScriptApiSource) -> str fails { ScriptApiError } {
+    match source.load {
+        .Global { roots } => roots[0].clone()
+        .Require { path } => {
+            let segments = path.split("/")
+            let last = segments[segments.len() - 1].clone()
+            if !is_trimmed(last) { fail invalid("require script API path has no final segment") }
+            last
+        }
+    }
+}
+
+priv fn source_aliases(source: ScriptApiSource, root: str) -> Vec<str> {
+    let aliases: Vec<str> = [source.id.clone(), root.clone()]
+    match source.load {
+        .Global { roots } => for r in roots { aliases.push(r.clone()) }
+        .Require { path } => {
+            aliases.push(path.clone())
+            aliases.push(path.replace("/", "."))
+        }
+    }
+    sorted_unique(move aliases)
+}
+
+fn sorted_unique(move names: Vec<str>) -> Vec<str> {
+    names.sort()
+    let out: Vec<str> = []
+    for name in names { if out.len() == 0 || out[out.len() - 1] != name { out.push(name.clone()) } }
+    out
+}
+
+/// Whether `path` names the source itself, not a symbol in it.
+fn is_source_root(source: IndexedSource, path: str) -> bool {
+    if path == source.root { return true }
+    match source.input.load {
+        .Global { roots } => {
+            for root in roots { if root == path { return true } }
+            false
+        }
+        .Require { .. } => false
+    }
+}
+
+/// The path of an item for a query. A module's members are named after the module, not after `Module`.
+fn canonical_item_path(source: IndexedSource, item: DeclarationItem) -> str {
+    match source.input.load {
+        .Global { .. } => std.text.join([p.clone() for p in item.local_path], ".")
+        .Require { .. } => {
+            let path = source.root.clone()
+            let skipped: u64 = if item.local_path[0] == "Module" { 1 } else { 0 }
+            for i in skipped..item.local_path.len() { path.push("."); path.push(item.local_path[i]) }
+            path
+        }
+    }
+}

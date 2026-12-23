@@ -1,0 +1,161 @@
+/// Puts together what the modules of a program define and use, and reports the rest.
+namespace blu.deadcode
+
+/// Finds what a program never uses. It checks all its modules first, and asks for those that are missing as `Checks.check` does:
+///
+///     let program = Program { entries: [Entry { module: "main" }], modules: ["main", "shapes", "old_shapes"] }
+///     while true {
+///         match analyze(mut checks, program) {
+///             .Wants(names) => for n in names { checks.add(n, read(n)) }
+///             .Done(report) => { for f in report.findings { show(f.text()) }; break }
+///         }
+///     }
+///
+/// It would rather miss something than report what's used. So it says nothing about a module that doesn't parse: look for its
+/// errors in `checks`.
+pub fn analyze(mut checks: blu.typecheck.Checks, program: Program) -> Progress {
+    let names = [e.module.clone() for e in program.entries]
+    for e in program.tests { names.push(e.module.clone()) }
+    for m in program.modules { names.push(m.clone()) }
+    let wants: Vec<str> = []
+    for n in names { if checks.check(n) is .Wants(more) { for w in more { if !wants.contains(w) { wants.push(w.clone()) } } } }
+    if wants.len() > 0 { return .Wants(wants) }
+    let g = Graph {}
+    let every_module = g.add()
+    let p = load(checks, mut g, names, [blu.lib.module_name(o) for o in program.outside])
+    find_loud(checks, mut p)
+    let f = Fields { every: g.add() }
+    let sees_fields = settle(checks, mut p, mut g, mut f)
+    if sees_fields { link_fields(checks, p, mut g, mut f, program) } else { g.link(every_module, f.every) }
+    for id in p.ids() {
+        let m = p.modules.at_view(id)
+        for n in [m.runs, m.escaped, m.all_types] { g.link(every_module, n) }
+        if m.kind == .Own && checks.parsed(m.key) is .Some(parsed) { link_uses(p, mut g, id, parsed.ast, every_module) }
+    }
+    .Done(report(checks, p, mut g, if sees_fields { .Some(f) } else { .None }, program))
+}
+
+fn Loaded.ids(p: Loaded) -> Vec<ModuleId> { [ModuleId.of(i) for i in 0..p.modules.len()] }
+
+/// Reads the modules with these names, and all that they require.
+priv fn load(checks: blu.typecheck.Checks, mut g: Graph, names: [str], outside: Vec<str>) -> Loaded {
+    let p = Loaded {}
+    for n in names { let _ = p.id_of(mut g, blu.lib.module_name(n)) }
+    let at: u64 = 0
+    while at < p.modules.len() {
+        let id = ModuleId.of(at)
+        at += 1
+        let key = p.modules.at_view(id).key.clone()
+        let .Some(parsed) = checks.parsed(key) else { continue }
+        if !parsed.is_ok() || outside.contains(key) { continue }
+        let requirements: std.BTreeMap<blu.syntax.ExprId, Option<ModuleId>> = std.BTreeMap.new()
+        for r in checks.requirements(key) {
+            let target: Option<ModuleId> = if r.module is .Some(name) { .Some(p.id_of(mut g, name)) } else { .None }
+            requirements.insert(r.call, target)
+        }
+        p.modules.update_at(id) { m =>
+            m.kind = .Own
+            m.is_open = false
+            m.requirements = requirements.clone()
+            m.read_bindings(parsed.ast)
+            m.read_exports(mut g, parsed.ast)
+            m.read_items(mut g, parsed.ast)
+        }
+    }
+    p
+}
+
+priv fn Loaded.id_of(mut p: Loaded, mut g: Graph, key: str) -> ModuleId {
+    if p.by_key.get_cloned(key) is .Some(id) { return id }
+    let id = p.modules.alloc(Module { id: ModuleId.of(p.modules.len()), key: key.clone(), kind: .Closed, runs: g.add(), escaped: g.add(), all_types: g.add(), is_open: true })
+    p.by_key.insert(key.clone(), id)
+    id
+}
+
+/// Finds which modules do something when they run.
+priv fn find_loud(checks: blu.typecheck.Checks, mut p: Loaded) {
+    // First as if no `require` did anything. Then a module does something if one that it requires does.
+    for id in p.ids() {
+        let is_loud = true
+        let m = p.modules.at_view(id)
+        if m.kind == .Own && checks.parsed(m.key) is .Some(parsed) { is_loud = runs_code(m, parsed.ast, effects(p, m, parsed.ast)) }
+        p.modules.update_at(id) { m => m.is_loud = is_loud }
+    }
+    // A cycle is an error, so its modules are loud too: only those that need nothing else are quiet.
+    let quiet: std.BTreeSet<ModuleId> = std.BTreeSet.new()
+    loop {
+        let before = quiet.len()
+        for id in p.ids() {
+            let m = p.modules.at_view(id)
+            if m.is_loud || quiet.contains(id) { continue }
+            let needs = [r for (_, r) in m.requirements.entries_cloned()]
+            if needs.all({ r => r is .Some(t) && quiet.contains(t) }) { let _ = quiet.insert(id) }
+        }
+        if quiet.len() == before { break }
+    }
+    for id in p.ids() { p.modules.update_at(id) { m => m.is_loud = !quiet.contains(id) } }
+}
+
+/// Settles what can be taken out of each module, and which code belongs to what. Fields are only looked at when the whole program
+/// has types without errors, and it says whether that's so.
+priv fn settle(checks: blu.typecheck.Checks, mut p: Loaded, mut g: Graph, mut f: Fields) -> bool {
+    let is_sound = true
+    let closed: std.BTreeSet<ModuleId> = std.BTreeSet.new()
+    for id in p.ids() {
+        let m = p.modules.at_view(id)
+        if m.kind != .Own { let _ = closed.insert(id); continue }
+        if !(checks.checked(m.key) is .Some(checked) && checked.mode != .NoCheck && is_free_of_errors(checked)) { is_sound = false }
+    }
+    if is_sound { f.read_types(mut g, checks, p) }
+    for id in p.ids() {
+        let m = p.modules.at_view(id)
+        if m.kind != .Own { continue }
+        let (.Some(parsed), .Some(checked)) = (checks.parsed(m.key), checks.checked(m.key)) else { continue }
+        let known = effects(p, m, parsed.ast)
+        p.modules.update_at(id) { m =>
+            m.close_imports(closed)
+            m.settle(mut g, known)
+            if is_sound { f.read_definitions(mut g, id, mut m, parsed.ast, checked, known) }
+            m.parts.sort()
+        }
+    }
+    is_sound
+}
+
+/// Links what reads fields to them.
+priv fn link_fields(checks: blu.typecheck.Checks, p: Loaded, mut g: Graph, mut f: Fields, program: Program) {
+    for id in p.ids() {
+        let m = p.modules.at_view(id)
+        if m.kind != .Own { continue }
+        let (.Some(parsed), .Some(checked)) = (checks.parsed(m.key), checks.checked(m.key)) else { continue }
+        f.link_definitions(mut g, id, m)
+        f.link_reads(mut g, id, m, parsed.ast)
+        link_exposures(mut f, mut g, m, parsed.ast, checked)
+    }
+    let entries = program.entries.clone()
+    for e in program.tests { entries.push(e.clone()) }
+    for e in entries {
+        let .Some(id) = p.by_key.get_cloned(blu.lib.module_name(e.module)) else { continue }
+        if checks.interface(e.module) is .Some(interface) { link_entry(f, mut g, p.modules.at_view(id), interface, e.visible) }
+    }
+}
+
+/// Whether anyone can tell that a module runs, apart from what it returns.
+priv fn runs_code(m: Module, ast: blu.syntax.Ast, effects: [Effect]) -> bool {
+    let body = ast.block(ast.root).body
+    if body.len() == 0 { return true }
+    for i in 0..body.len() {
+        let is_quiet = match ast.stat(body[i]).kind {
+            .Local { values, .. } => values.all({ v => effects[v.index()].is_quiet() })
+            .LocalFunction { .. } | .TypeAlias { .. } | .TypeFunction(_) => true
+            .Function { name, .. } => m.targets.contains(name)
+            .Assign { vars, values } => vars.all({ v => m.targets.contains(v) }) && values.all({ v => effects[v.index()].is_quiet() })
+            // A module must return something.
+            .Return(values) => values.len() == 1 && effects[values[0].index()].is_quiet() && !(ast.expr(plain_value(ast, values[0])).kind is .Nil)
+            _ => false
+        }
+        if !is_quiet { return true }
+        if i + 1 == body.len() && !(ast.stat(body[i]).kind is .Return(_)) && m.exports.len() == 0 { return true }
+    }
+    false
+}

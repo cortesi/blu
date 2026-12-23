@@ -1,0 +1,235 @@
+/// The collector: marks what can still be reached, and frees the rest. It runs between instructions, when every
+/// live value is in a register or in the heap.
+namespace blu.vm
+
+/// Objects that are marked, but not yet what they hold.
+priv struct Marking {
+    waiting: Vec<Value> = []
+    /// Reached tables that don't keep their keys or values alive.
+    weak: Vec<TableId> = []
+}
+
+/// Whether the call in a `Flow` still waits for its results, so that its arguments must stay.
+@derive(Copy, Eq)
+priv enum PendingCall { Nothing, Waits }
+
+/// Collects garbage.
+priv fn collect(mut codes: Vec<Code>, mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, extra: [Value], pending: PendingCall) {
+    let m = Marking {}
+    let roots = roots_of(heap)
+    for v in roots { m.reach(mut heap, v) }
+    for v in extra { m.reach(mut heap, v) }
+    m.reach(mut heap, .Thread(f.id))
+    m.registers(codes, mut regs, f, mut heap, pending)
+    m.frames(mut heap, f)
+    m.follow(codes, mut heap)
+    for t in m.weak { clear_weak(mut heap, t) }
+    forget_dead_keys(mut heap)
+    heap.note_dropped()
+    free_code(mut codes, mut heap)
+    sweep(mut heap)
+    // The heap doesn't have the registers of the running coroutine.
+    heap.used += regs.len() * VALUE_BYTES
+    let next = std.num.max(FIRST_COLLECTION, heap.used * 2)
+    heap.collect_at = std.num.min(next, heap.limits.max_memory_bytes)
+    heap.refused = false
+}
+
+priv fn roots_of(heap: Heap) -> Vec<Value> {
+    let out: Vec<Value> = [.Table(heap.known.globals), .Thread(ThreadId { raw: 0 })]
+    // Until the library says what they are, these name the first function, and there may be none.
+    if heap.closures.items.len() > 0 { out.push(.Function(heap.known.next)); out.push(.Function(heap.known.inext)) }
+    if heap.string_metatable is .Some(t) { out.push(.Table(t)) }
+    if heap.vector_metatable is .Some(t) { out.push(.Table(t)) }
+    if heap.given_modules is .Some(t) { out.push(.Table(t)) }
+    for v in heap.kept { out.push(v) }
+    for t in heap.object_types { out.push(.Table(t.metatable)); out.push(.Table(t.methods)); out.push(.Table(t.getters)) }
+    for i in heap.imports { if i.epoch == heap.imports_epoch { out.push(i.value) } }
+    out
+}
+
+/// Marks a value, and notes it if it holds others.
+priv fn Marking.reach(mut m: Marking, mut heap: Heap, v: Value) {
+    match v {
+        .String(id) => { let _ = pool_mark(mut heap.texts, id.index()) }
+        .Table(id) => { if pool_mark(mut heap.tables, id.index()) { m.waiting.push(v) } }
+        .Function(id) => { if pool_mark(mut heap.closures, id.index()) { m.waiting.push(v) } }
+        .Thread(id) => { if pool_mark(mut heap.threads, id.index()) { m.waiting.push(v) } }
+        .Buffer(id) => { let _ = pool_mark(mut heap.buffers, id.index()) }
+        .Object(id) => { let _ = pool_mark(mut heap.objects, id.index()) }
+        .Nil | .Bool(_) | .Number(_) | .Vector { .. } => {}
+    }
+}
+
+/// Marks the registers in use, and clears the others: what they hold may be freed now.
+priv fn Marking.registers(mut m: Marking, codes: [Code], mut regs: Vec<Value>, f: Flow, mut heap: Heap, pending: PendingCall) {
+    let used = f.frame.limit
+    if pending == .Waits { used = std.num.max(used, f.call.at + f.call.args + 1) }
+    if takes_rest(codes, f.frame) { used = std.num.max(used, f.top) }
+    for i in 0..regs.len() {
+        if i < used.to_u64() { let v: Value = regs[i]; m.reach(mut heap, v) } else { regs[i] = .Nil }
+    }
+}
+
+priv fn Marking.follow(mut m: Marking, codes: [Code], mut heap: Heap) {
+    while m.waiting.try_pop() is .Some(v) {
+        heap.work += 1
+        match v {
+            .Table(id) => m.table(mut heap, id)
+            .Function(id) => m.closure(codes, mut heap, id)
+            .Thread(id) => m.thread(codes, mut heap, id)
+            // These hold nothing.
+            .Nil | .Bool(_) | .Number(_) | .Vector { .. } | .String(_) | .Buffer(_) | .Object(_) => {}
+        }
+    }
+}
+
+/// Which parts of a table are weak, by its metatable's `__mode`.
+priv fn weakness(heap: Heap, id: TableId) -> (bool, bool) {
+    if heap.handler(.Table(id), .Mode) is .String(mode) {
+        let bytes = heap.bytes(mode)
+        return (std.bytes.find_byte_opt(bytes, 'k') is .Some(_), std.bytes.find_byte_opt(bytes, 'v') is .Some(_))
+    }
+    (false, false)
+}
+
+priv fn Marking.table(mut m: Marking, mut heap: Heap, id: TableId) {
+    let weak = weakness(heap, id)
+    if weak.0 || weak.1 { m.weak.push(id) }
+    if heap.table(id).metatable is .Some(meta) { m.reach(mut heap, .Table(meta)) }
+    let count = heap.table(id).array.len()
+    heap.spend(count)
+    for i in 0..count {
+        let v: Value = heap.tables.items[id.index()].array[i]
+        if !weak.1 || v is .String(_) { m.reach(mut heap, v) }
+    }
+    for i in 0..heap.table(id).entries.len() {
+        let e: Entry = heap.tables.items[id.index()].entries[i]
+        if e.value.is_nil() { continue }
+        let k = key_value(e.key)
+        if !weak.0 || k is .String(_) { m.reach(mut heap, k) }
+        if !weak.1 || e.value is .String(_) { m.reach(mut heap, e.value) }
+    }
+}
+
+priv fn Marking.closure(mut m: Marking, codes: [Code], mut heap: Heap, id: ClosureId) {
+    if heap.closure(id).callee is .Luau(function) {
+        let chunk = codes[function.index()].chunk.to_u64()
+        if pool_mark(mut heap.chunks, chunk) {
+            heap.spend(heap.chunks.items[chunk].texts.len())
+            for text in heap.chunks.items[chunk].texts { let _ = pool_mark(mut heap.texts, text.index()) }
+        }
+    }
+    m.reach(mut heap, .Table(heap.closure(id).env))
+    for i in 0..heap.closure(id).cells.len() {
+        let cell: CellId = heap.closures.items[id.index()].cells[i]
+        if pool_mark(mut heap.cells, cell.index()) {
+            let held: Cell = heap.cells.items[cell.index()]
+            match held {
+                .Closed(v) => m.reach(mut heap, v)
+                .Open { thread, .. } => m.reach(mut heap, .Thread(thread))
+            }
+        }
+    }
+}
+
+priv fn Marking.thread(mut m: Marking, codes: [Code], mut heap: Heap, id: ThreadId) {
+    if heap.thread(id).entry is .Some(v) { m.reach(mut heap, v) }
+    if heap.thread(id).death is .Some(v) { m.reach(mut heap, v) }
+    if heap.thread(id).globals is .Some(t) { m.reach(mut heap, .Table(t)) }
+    if heap.thread(id).resumer is .Some(t) { m.reach(mut heap, .Thread(t)) }
+    // Out of the heap for a moment, so that marking can change the rest of it.
+    let regs = std.mem.take(mut heap.threads.items[id.index()].regs)
+    let flow = std.mem.replace(mut heap.threads.items[id.index()].flow, new_flow(id))
+    m.registers(codes, mut regs, flow, mut heap, .Nothing)
+    m.frames(mut heap, flow)
+    heap.threads.items[id.index()].regs = regs
+    heap.threads.items[id.index()].flow = flow
+}
+
+/// The functions that run are in registers too, unless a loop or a handler has written over them.
+priv fn Marking.frames(mut m: Marking, mut heap: Heap, f: Flow) {
+    for i in 1..=f.frames.len() {
+        let frame: Frame = frame_at(f, i)
+        m.reach(mut heap, .Function(frame.closure))
+    }
+    for o in f.open { let _ = pool_mark(mut heap.cells, o.cell.index()) }
+}
+
+priv fn is_dead(heap: Heap, v: Value) -> bool {
+    match v {
+        .Table(id) => heap.tables.marks[id.index()] == .White
+        .Function(id) => heap.closures.marks[id.index()] == .White
+        .Thread(id) => heap.threads.marks[id.index()] == .White
+        .Buffer(id) => heap.buffers.marks[id.index()] == .White
+        .Object(id) => heap.objects.marks[id.index()] == .White
+        .String(id) => heap.texts.marks[id.index()] == .White
+        .Nil | .Bool(_) | .Number(_) | .Vector { .. } => false
+    }
+}
+
+/// Clears the entries of a weak table whose key or value is gone.
+priv fn clear_weak(mut heap: Heap, id: TableId) {
+    for i in 0..heap.table(id).array.len() {
+        let v: Value = heap.tables.items[id.index()].array[i]
+        if is_dead(heap, v) { heap.tables.items[id.index()].array[i] = .Nil }
+    }
+    for i in 0..heap.table(id).entries.len() {
+        let e: Entry = heap.tables.items[id.index()].entries[i]
+        if !e.value.is_nil() && (is_dead(heap, key_value(e.key)) || is_dead(heap, e.value)) {
+            heap.tables.items[id.index()].replace_entry(i, .Nil)
+        }
+    }
+}
+
+/// A cleared entry keeps its key, for a loop that is at it. If the key itself is freed, its id may come back
+/// as another object, so the entry gets a key that nothing equals.
+priv fn forget_dead_keys(mut heap: Heap) {
+    for t in 0..heap.tables.items.len() {
+        if heap.tables.marks[t] != .Black || heap.tables.items[t].cleared == 0 { continue }
+        for i in 0..heap.tables.items[t].entries.len() {
+            let e: Entry = heap.tables.items[t].entries[i]
+            if e.value.is_nil() && e.key != DEAD_KEY && is_dead(heap, key_value(e.key)) { heap.tables.items[t].entries[i].key = DEAD_KEY }
+        }
+    }
+}
+
+priv const DEAD_KEY: Key = Key { bits: 0xffff_0000_ffff_ffff }
+
+priv fn sweep(mut heap: Heap) {
+    let imports_gone = false
+    for i in 0..heap.tables.items.len() { if heap.tables.marks[i] == .White && heap.tables.items[i].watched { imports_gone = true } }
+    if imports_gone { heap.imports_epoch += 1 }
+    let used: u64 = 0
+    let texts = pool_live(heap.texts)
+    used += pool_sweep(mut heap.texts, live_text, bury_text)
+    used += pool_sweep(mut heap.tables, live_table, bury_table)
+    used += pool_sweep(mut heap.closures, live_closure, bury_closure)
+    used += pool_sweep(mut heap.cells, live_cell, bury_cell)
+    used += pool_sweep(mut heap.buffers, live_buffer, bury_buffer)
+    used += pool_sweep(mut heap.threads, live_thread, bury_thread)
+    used += pool_sweep(mut heap.objects, live_object, bury_object)
+    used += pool_sweep(mut heap.chunks, live_chunk, bury_chunk)
+    used += heap.dropped.len() * OBJECT_BYTES
+    if pool_live(heap.texts) != texts { heap.index_texts(heap.text_index.len()) }
+    heap.used = used
+}
+
+// How much each kind of object holds, and what's left in the place of a dead one.
+
+priv fn live_text(t: Text) -> u64 { TEXT_BYTES + t.bytes.len() }
+priv fn bury_text(mut t: Text) { t = Text { bytes: [], hash: 0 } }
+priv fn live_table(t: Table) -> u64 { t.bytes() }
+priv fn bury_table(mut t: Table) { t = Table {} }
+priv fn live_closure(c: Closure) -> u64 { CLOSURE_BYTES + c.cells.len() * 4 }
+priv fn bury_closure(mut c: Closure) { c = Closure { callee: .Library(0), env: TableId { raw: 0 } } }
+priv fn live_cell(c: Cell) -> u64 { let _ = c; CELL_BYTES }
+priv fn bury_cell(mut c: Cell) { c = .Closed(.Nil) }
+priv fn live_buffer(b: Vec<u8>) -> u64 { BUFFER_BYTES + b.len() }
+priv fn bury_buffer(mut b: Vec<u8>) { b = [] }
+priv fn live_object(o: Object) -> u64 { let _ = o; OBJECT_BYTES }
+priv fn bury_object(mut o: Object) { o.number = 0 }
+priv fn live_chunk(c: Loaded) -> u64 { c.bytes }
+priv fn bury_chunk(mut c: Loaded) { c = Loaded { first: 0, count: 0, texts: [], imports: [], bytes: 0 } }
+priv fn live_thread(t: Thread) -> u64 { THREAD_BYTES + t.regs.len() * VALUE_BYTES }
+priv fn bury_thread(mut t: Thread) { t = Thread { flow: new_flow(ThreadId { raw: 0 }) } }

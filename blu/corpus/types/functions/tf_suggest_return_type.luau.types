@@ -1,0 +1,23 @@
+mode strict
+errors
+2:12-2:53 generic Add explicit function annotation for return type add<*error-type*, *error-type*> | number
+types
+1:8-3:11 (number) -> t1 where t1 = add<t1, t1> | number
+1:17-1:20 (number) -> t1 where t1 = add<t1, t1> | number
+2:19-2:53 number | t1 where t1 = add<number | t1, number | t1>
+2:19-2:30 false | number
+2:19-2:24 boolean
+2:19-2:20 number
+2:23-2:24 number
+2:29-2:30 number
+2:34-2:53 t1 where t1 = add<number | t1, number | t1>
+2:34-2:42 t1 where t1 = add<t1, t1> | number
+2:34-2:37 (number) -> t1 where t1 = add<t1, t1> | number
+2:38-2:41 number
+2:38-2:39 number
+2:40-2:41 number
+2:45-2:53 t1 where t1 = add<t1, t1> | number
+2:45-2:48 (number) -> t1 where t1 = add<t1, t1> | number
+2:49-2:52 number
+2:49-2:50 number
+2:51-2:52 number

@@ -1,0 +1,39 @@
+> query tool
+source required session/tool
+> complete tool.luau tool
+detail tool
+  entry tool (session/tool) [ready] require session/tool
+| -- Source: session/tool
+| -- Purpose: Session tool API.
+| -- Load: require("session/tool")
+| 
+| export type Module = { run: () -> string }
+| return {} :: Module
+| 
+> query tool
+source required session/tool
+> query tool
+source required app/tool
+> complete uses.luau tool
+detail tool
+  entry tool (app/tool) [ready] require app/tool
+| -- Source: app/tool
+| -- Purpose: Tool API.
+| -- Load: require("app/tool")
+| 
+| local types = require("dep/types")
+| export type Module = { run: (value: types.Value) -> () }
+| return {} :: Module
+| 
+> complete uses.luau tool.run
+error not_found: script API source or symbol was not found: tool.run
+  candidate tool
+  candidate types
+  candidate types.Value
+> query tool
+source required app/tool
+> query types.Value
+detail types.Value
+  entry types.Value (dep/types) [ready] require dep/types
+| -- types.Value (dep/types)
+| export type Value = string

@@ -1,0 +1,14 @@
+options 
+ {0:0-18:8 end
+  (localfunc 1:0-18:8 ['BottomUpTree'#0 1:15-1:27 0] (function 1:0-18:8 1 'BottomUpTree' ['item'#1 1:28-1:32 1] ['depth'#2 1:34-1:39 1] {1:40-18:8
+   (if 2:2-9:3 then (binary 2:5-2:14 CompareGt (local 2:5-2:10 'depth'#2) (number 2:13-2:14 0)) {2:19-7:2 end
+    (let 3:4-3:25 ['i'#3 3:10-3:11 1] [ (binary 3:14-3:25 Add (local 3:14-3:18 'item'#1) (local 3:21-3:25 'item'#1))])
+    (assign 4:4-4:21 [ (local 4:4-4:9 'depth'#2)] [ (binary 4:12-4:21 Sub (local 4:12-4:17 'depth'#2) (number 4:20-4:21 1))])
+    (let 5:4-5:72 ['left'#4 5:10-5:14 1] ['right'#5 5:16-5:21 1] [ (call 5:24-5:48 5:37-5:48 (local 5:24-5:36 'BottomUpTree'#0) [ (binary 5:37-5:40 Sub (local 5:37-5:38 'i'#3) (number 5:39-5:40 1)) (local 5:42-5:47 'depth'#2)]) (call 5:50-5:72 5:63-5:72 (local 5:50-5:62 'BottomUpTree'#0) [ (local 5:63-5:64 'i'#3) (local 5:66-5:71 'depth'#2)])])
+    (return 6:4-6:32 [ (table 6:11-6:32 (local 6:13-6:17 'item'#1) (local 6:19-6:23 'left'#4) (local 6:25-6:30 'right'#5))])} else {7:6-9:0 end
+    (return 8:4-8:19 [ (table 8:11-8:19 (local 8:13-8:17 'item'#1))])})
+   (localfunc 11:0-17:3 ['ItemCheck'#6 11:15-11:24 1] (function 11:0-17:3 2 'ItemCheck' ['tree'#7 11:25-11:29 2] {11:30-17:0 end
+    (if 12:2-16:5 then (indexexpr 12:5-12:12 (local 12:5-12:9 'tree'#7) (number 12:10-12:11 2)) {12:17-14:2 end
+     (return 13:4-13:60 [ (binary 13:11-13:60 Sub (binary 13:11-13:39 Add (indexexpr 13:11-13:18 (local 13:11-13:15 'tree'#7) (number 13:16-13:17 1)) (call 13:21-13:39 13:31-13:39 (local 13:21-13:30 'ItemCheck'#6) [ (indexexpr 13:31-13:38 (local 13:31-13:35 'tree'#7) (number 13:36-13:37 2))])) (call 13:42-13:60 13:52-13:60 (local 13:42-13:51 'ItemCheck'#6) [ (indexexpr 13:52-13:59 (local 13:52-13:56 'tree'#7) (number 13:57-13:58 3))]))])} else {14:6-16:2 end
+     (return 15:4-15:18 [ (indexexpr 15:11-15:18 (local 15:11-15:15 'tree'#7) (number 15:16-15:17 1))])})}))}))}
+! ExpectedToken 18:8-18:8 Expected 'end' (to close 'function' at line 2), got <eof>; did you forget to close 'else' at line 8?

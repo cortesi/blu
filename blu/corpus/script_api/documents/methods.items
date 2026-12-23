@@ -1,0 +1,28 @@
+item TypeAlias public Container
+  refs string number
+  | export type Container = {
+  |     callback: ((((value: string) -> number))),
+  |     label: ((((string)))),
+  | }
+item Method public Container.callback
+  refs string number
+  | callback: ((((value: string) -> number)))
+item Field public Container.label
+  refs string
+  | label: ((((string))))
+item Class public Widget
+  refs string number
+  | declare class Widget
+  |     callback: ((((value: string) -> number)))
+  |     label: ((((string))))
+  |     function explicit(self, value: string): number
+  | end
+item Method public Widget.callback
+  refs string number
+  | callback: ((((value: string) -> number)))
+item Field public Widget.label
+  refs string
+  | label: ((((string))))
+item Method public Widget.explicit
+  refs string number
+  | function explicit(self, value: string): number

@@ -1,0 +1,596 @@
+/// Expressions.
+namespace blu.syntax
+
+/// How tightly a unary operator holds its operand: more than `*`, less than `^`.
+priv const UNARY_PRECEDENCE: u8 = 7
+
+@derive(Copy)
+priv struct OperatorRule {
+    op: BinaryOp
+    /// Operators with a higher number bind tighter.
+    precedence: u8
+    right_associative: bool = false
+}
+
+priv fn binary_rule(kind: TokenKind) -> Option<OperatorRule> {
+    match kind {
+        .ReservedOr => .Some(OperatorRule { op: .Or, precedence: 1 })
+        .ReservedAnd => .Some(OperatorRule { op: .And, precedence: 2 })
+        .Equal => .Some(OperatorRule { op: .CompareEq, precedence: 3 })
+        .NotEqual => .Some(OperatorRule { op: .CompareNe, precedence: 3 })
+        .Char('<') => .Some(OperatorRule { op: .CompareLt, precedence: 3 })
+        .LessEqual => .Some(OperatorRule { op: .CompareLe, precedence: 3 })
+        .Char('>') => .Some(OperatorRule { op: .CompareGt, precedence: 3 })
+        .GreaterEqual => .Some(OperatorRule { op: .CompareGe, precedence: 3 })
+        .Dot2 => .Some(OperatorRule { op: .Concat, precedence: 4, right_associative: true })
+        .Char('+') => .Some(OperatorRule { op: .Add, precedence: 5 })
+        .Char('-') => .Some(OperatorRule { op: .Sub, precedence: 5 })
+        .Char('*') => .Some(OperatorRule { op: .Mul, precedence: 6 })
+        .Char('/') => .Some(OperatorRule { op: .Div, precedence: 6 })
+        .FloorDiv => .Some(OperatorRule { op: .FloorDiv, precedence: 6 })
+        .Char('%') => .Some(OperatorRule { op: .Mod, precedence: 6 })
+        .Char('^') => .Some(OperatorRule { op: .Pow, precedence: 8, right_associative: true })
+        _ => .None
+    }
+}
+
+priv fn parse_expression(mut p: Parser) -> ExprId { parse_binary(mut p, 0) }
+
+/// Parses an expression at the start of a statement, where a `(` on a new line is ambiguous.
+priv fn parse_expression_statement_start(mut p: Parser) -> ExprId {
+    let saved = p.allow_newline_call
+    p.allow_newline_call = true
+    let expr = parse_expression(mut p)
+    p.allow_newline_call = saved
+    expr
+}
+
+/// Parses expressions separated by commas onto the end of `list`.
+priv fn parse_expressions(mut p: Parser, mut list: Vec<ExprId>) {
+    list.push(parse_expression(mut p))
+    while consume_char(mut p, ',') is .Some(_) { list.push(parse_expression(mut p)) }
+}
+
+/// Parses operators that bind at least as tightly as `minimum`.
+priv fn parse_binary(mut p: Parser, minimum: u8) -> ExprId {
+    let level = enter(mut p)
+    let expr = if too_deep(p) { give_up_expression(mut p) } else { parse_operand_and_rest(mut p, minimum) }
+    leave(mut p, move level)
+    expr
+}
+
+priv fn parse_operand_and_rest(mut p: Parser, minimum: u8) -> ExprId {
+    let start = p.current.location.begin
+    let first = match consume_unary(mut p) {
+        .Some(op) => {
+            let expr = parse_binary(mut p, UNARY_PRECEDENCE)
+            add_expr(mut p.ast, Location.new(start, expr_end(p, expr)), .Unary { op, expr })
+        }
+        .None => parse_primary(mut p)
+    }
+    parse_after_primary(mut p, first, minimum)
+}
+
+/// Parses what follows a primary expression: calls, indexing and binary operators.
+priv fn parse_after_primary(mut p: Parser, primary: ExprId, minimum: u8) -> ExprId {
+    let left = parse_suffixes(mut p, primary)
+    while consume_binary(mut p, minimum) is .Some(rule) {
+        let right = parse_binary(mut p, if rule.right_associative { rule.precedence } else { rule.precedence + 1 })
+        let location = Location.new(expr_location(p, left).begin, expr_end(p, right))
+        left = add_expr(mut p.ast, location, .Binary { op: rule.op, left, right })
+        if grows_too_high(mut p) { return give_up_expression(mut p) }
+    }
+    left
+}
+
+priv fn consume_unary(mut p: Parser) -> Option<UnaryOp> {
+    let op: UnaryOp = match p.current.kind {
+        .ReservedNot => .Not
+        .Char('#') => .Len
+        .Char('-') => .Minus
+        .Char('!') => {
+            expected(mut p, p.current.location, "unexpected '!'; did you mean 'not'?")
+            .Not
+        }
+        _ => { return .None }
+    }
+    advance(mut p)
+    .Some(op)
+}
+
+priv fn consume_binary(mut p: Parser, minimum: u8) -> Option<OperatorRule> {
+    if foreign_operator(p) is .Some((op, precedence, message)) {
+        if precedence < minimum { return .None }
+        let location = Location.new(p.current.location.begin, raw_token(p, 0).location.end)
+        expected(mut p, location, message)
+        advance(mut p)
+        advance(mut p)
+        return .Some(OperatorRule { op, precedence })
+    }
+    let .Some(rule) = binary_rule(p.current.kind) else { return .None }
+    if rule.precedence < minimum { return .None }
+    advance(mut p)
+    .Some(rule)
+}
+
+/// An operator from another language, such as `!=`. Luau reads it as two tokens.
+priv fn foreign_operator(p: Parser) -> Option<(BinaryOp, u8, str)> {
+    if !(p.current.kind is .Char('!') | .Char('&') | .Char('|')) { return .None }
+    let next = raw_token(p, 0)
+    if p.current.location.end != next.location.begin { return .None }
+    match (p.current.kind, next.kind) {
+        (.Char('!'), .Char('=')) => .Some((.CompareNe, 3, "Unexpected '!='; did you mean '~='?"))
+        (.Char('&'), .Char('&')) => .Some((.And, 2, "Unexpected '&&'; did you mean 'and'?"))
+        (.Char('|'), .Char('|')) => .Some((.Or, 1, "Unexpected '||'; did you mean 'or'?"))
+        _ => .None
+    }
+}
+
+// Suffixes
+
+priv fn parse_suffixes(mut p: Parser, primary: ExprId) -> ExprId {
+    let expr = primary
+    while parse_suffix(mut p, expr) is .Some((next, more)) {
+        expr = next
+        if !more { break }
+        if grows_too_high(mut p) { return give_up_expression(mut p) }
+    }
+    expr
+}
+
+/// Parses one suffix of `expr`, if one follows, and says whether another may come after it.
+priv fn parse_suffix(mut p: Parser, expr: ExprId) -> Option<(ExprId, bool)> {
+    let on_new_line = p.current.location.begin.line > expr_end(p, expr).line
+    match p.current.kind {
+        .Char('(') => {
+            if !can_be_called(p, expr) || (on_new_line && !p.allow_newline_call) { return .None }
+            if on_new_line { report_ambiguous_call(mut p) }
+            .Some((parse_call(mut p, expr, .Plain, []), true))
+        }
+        .Char('{') => if can_be_called(p, expr) { .Some((parse_table_call(mut p, expr, .Plain, []), true)) } else { .None }
+        .QuotedString | .RawString | .InterpStringSimple => {
+            if !can_be_called(p, expr) || (on_new_line && p.current.kind == .InterpStringSimple) { return .None }
+            .Some((parse_string_call(mut p, expr, .Plain, []), true))
+        }
+        // Luau takes one assertion and nothing after it: `x :: A :: B` needs parentheses.
+        .DoubleColon => .Some((parse_assertion(mut p, expr), false))
+        .Char('.') => .Some((parse_index_name(mut p, expr, .Dot), true))
+        .Char(':') => .Some((parse_method_call(mut p, expr), true))
+        .Char('[') => {
+            if p.stop_at_general_item && is_plain_constant(p, expr) && starts_general_item(p) { return .None }
+            .Some((parse_index_expr(mut p, expr), true))
+        }
+        .Char('<') => {
+            if !starts_instantiation(p) { return .None }
+            let type_arguments: Vec<TypeArgument> = []
+            let end = parse_instantiation(mut p, mut type_arguments)
+            let location = Location.new(expr_location(p, expr).begin, end)
+            .Some((add_expr(mut p.ast, location, .Instantiate { expr, type_arguments }), true))
+        }
+        _ => .None
+    }
+}
+
+priv fn can_be_called(p: Parser, expr: ExprId) -> bool {
+    p.ast.expr(expr).kind is .Global(_) | .Local(_) | .Call { .. } | .Function(_) | .IndexName { .. } | .IndexExpr { .. } | .Group(_) | .Instantiate { .. } | .Error { .. }
+}
+
+priv fn is_plain_constant(p: Parser, expr: ExprId) -> bool {
+    p.ast.expr(expr).kind is .Nil | .Bool(_) | .Number(_) | .String(_)
+}
+
+/// Whether the `[` here starts `[key] = value`, for a key of one token.
+priv fn starts_general_item(p: Parser) -> bool {
+    raw_token(p, 0).kind is .Name | .Number | .QuotedString | .RawString | .ReservedTrue | .ReservedFalse
+        && raw_token(p, 1).kind == .Char(']') && raw_token(p, 2).kind == .Char('=')
+}
+
+priv fn starts_instantiation(p: Parser) -> bool {
+    p.current.kind == .Char('<') && peek_kind(p) == .Char('<')
+}
+
+priv fn report_ambiguous_call(mut p: Parser) {
+    let _ = malformed(mut p, p.current.location, "Ambiguous syntax: this looks like an argument list for a function call, but could also be a start of new statement; use ';' to separate statements")
+}
+
+/// Parses `:name` and the call that must follow it.
+priv fn parse_method_call(mut p: Parser, expr: ExprId) -> ExprId {
+    let method = parse_index_name(mut p, expr, .Colon)
+    let end = expr_end(p, method)
+    let type_arguments: Vec<TypeArgument> = []
+    let type_end = if starts_instantiation(p) { parse_instantiation(mut p, mut type_arguments) } else { end }
+    match p.current.kind {
+        .Char('(') => {
+            if p.current.location.begin.line > end.line { report_ambiguous_call(mut p) }
+            return parse_call(mut p, method, .Method, move type_arguments)
+        }
+        .Char('{') => { return parse_table_call(mut p, method, .Method, move type_arguments) }
+        .QuotedString | .RawString => { return parse_string_call(mut p, method, .Method, move type_arguments) }
+        _ => {}
+    }
+    let begin = expr_location(p, method).begin
+    let message = missing_call_arguments(p)
+    let location = Location.new(begin, type_end)
+    if type_arguments.len() == 0 {
+        location.end = end
+        let here = p.current.location
+        if here.begin.line == end.line { location.end = if p.current.kind == .Eof { here.end } else { here.begin } }
+        let has_name = p.ast.expr(method).kind is .IndexName { index_location, .. } && index_location.end > index_location.begin
+        if has_name && (here.begin.line > end.line || (p.current.kind == .Eof && begin.line > 0)) {
+            message = "Expected function call arguments after '('"
+        }
+    }
+    let index = expected(mut p, location, move message)
+    error_around(mut p, location, method, index)
+}
+
+/// `f()` or `a:f()`.
+@derive(Copy, Eq)
+priv enum CallForm { Plain, Method }
+
+/// Parses `(args)` after `func`.
+priv fn parse_call(mut p: Parser, func: ExprId, form: CallForm, move type_arguments: Vec<TypeArgument>) -> ExprId {
+    let begin = expr_location(p, func).begin
+    let open = advance(mut p).location
+    let args = parse_arguments(mut p)
+    let end = match expect_close(mut p, ')', "'('", open.begin) {
+        .Some(close) => {
+            // An error where the last argument should be runs up to the `)`.
+            let last_is_error = args.len() > 0 && p.ast.expr(args[args.len() - 1]).kind is .Error { .. }
+            if last_is_error && expr_location(p, args[args.len() - 1]) != close.location { close.location.begin } else { close.location.end }
+        }
+        .None => {
+            if p.current.kind == .Eof {
+                p.current.location.begin
+            } else if form == .Method {
+                last_end(p, args, open.end)
+            } else {
+                p.current.location.end
+            }
+        }
+    }
+    let arg_location = Location.new(open.end, end)
+    add_expr(mut p.ast, Location.new(begin, end), .Call { func, type_arguments, args, is_self: form == .Method, arg_location })
+}
+
+priv fn parse_arguments(mut p: Parser) -> Vec<ExprId> {
+    let args: Vec<ExprId> = []
+    if p.current.kind == .Char(')') { return args }
+    args.push(parse_expression(mut p))
+    while consume_char(mut p, ',') is .Some(_) {
+        if p.current.kind == .Char(')') {
+            expected(mut p, p.current.location, missing_after_comma(p, "expression"))
+            break
+        }
+        args.push(parse_expression(mut p))
+    }
+    args
+}
+
+/// Parses `{…}` after `func`, as its only argument.
+priv fn parse_table_call(mut p: Parser, func: ExprId, form: CallForm, move type_arguments: Vec<TypeArgument>) -> ExprId {
+    let begin = expr_location(p, func).begin
+    let open = advance(mut p).location.begin
+    let table = parse_table(mut p, open)
+    let location = expr_location(p, table)
+    let arg_location = Location.new(Position.new(location.begin.line, location.begin.column + 1), location.end)
+    add_expr(mut p.ast, Location.new(begin, location.end), .Call { func, type_arguments, args: [table], is_self: form == .Method, arg_location })
+}
+
+/// Parses a string after `func`, as its only argument.
+priv fn parse_string_call(mut p: Parser, func: ExprId, form: CallForm, move type_arguments: Vec<TypeArgument>) -> ExprId {
+    let begin = expr_location(p, func).begin
+    let arg = parse_primary(mut p)
+    let arg_location = expr_location(p, arg)
+    add_expr(mut p.ast, Location.new(begin, arg_location.end), .Call { func, type_arguments, args: [arg], is_self: form == .Method, arg_location })
+}
+
+/// Parses `<<types>>`, and returns where it ends.
+priv fn parse_instantiation(mut p: Parser, mut arguments: Vec<TypeArgument>) -> Position {
+    expect_char(mut p, '<')
+    expect_char(mut p, '<')
+    if p.current.kind != .Char('>') { parse_type_arguments(mut p, mut arguments) }
+    expect_char(mut p, '>')
+    match expect_char(mut p, '>') {
+        .Some(close) => close.location.end
+        .None => type_arguments_end(p, arguments) ?? p.current.location.begin
+    }
+}
+
+priv fn parse_assertion(mut p: Parser, expr: ExprId) -> ExprId {
+    advance(mut p)
+    let annotation = parse_type_expression(mut p)
+    let location = Location.new(expr_location(p, expr).begin, type_location(p, annotation).end)
+    add_expr(mut p.ast, location, .TypeAssertion { expr, annotation })
+}
+
+/// Parses `.name` or `:name`.
+priv fn parse_index_name(mut p: Parser, expr: ExprId, op: IndexOp) -> ExprId {
+    let begin = expr_location(p, expr).begin
+    let operator = advance(mut p)
+    let token = p.current
+    let usable = true
+    if token.kind != .Name {
+        let shown = token.display(p.source)
+        expected(mut p, token.location, if op is .Colon { missing_identifier(p, token, "method name") } else { "Expected identifier, got $shown" })
+        let on_new_line = token.location.begin.line > operator.location.begin.line
+        usable = !(token.kind == .Eof || (op is .Colon && token.kind == .Char('-')) || on_new_line)
+    }
+    let index_location = token.location
+    let index = if usable {
+        advance(mut p)
+        token_name(mut p, token)
+    } else {
+        index_location.end = index_location.begin
+        p.ast.names.intern(MISSING_NAME)
+    }
+    add_expr(mut p.ast, Location.new(begin, index_location.end), .IndexName { expr, op, index, index_location })
+}
+
+priv fn parse_index_expr(mut p: Parser, expr: ExprId) -> ExprId {
+    let begin = expr_location(p, expr).begin
+    let open = advance(mut p).location.begin
+    let index = parse_expression(mut p)
+    let end = match expect_close(mut p, ']', "'['", open) {
+        .Some(close) => close.location.end
+        .None => expr_end(p, index)
+    }
+    add_expr(mut p.ast, Location.new(begin, end), .IndexExpr { expr, index })
+}
+
+// Primary expressions
+
+priv fn parse_primary(mut p: Parser) -> ExprId {
+    match p.current.kind {
+        .InterpStringBegin => { return parse_interpolation(mut p) }
+        .Attribute | .AttributeOpen => { return parse_attributed_function(mut p) }
+        .ReservedReturn => { return missing_primary(mut p, p.current) }
+        _ => {}
+    }
+    let token = advance(mut p)
+    let location = token.location
+    match token.kind {
+        .Name => name_expression(mut p, token)
+        .ReservedNil => add_expr(mut p.ast, location, .Nil)
+        .ReservedTrue => add_expr(mut p.ast, location, .Bool(true))
+        .ReservedFalse => add_expr(mut p.ast, location, .Bool(false))
+        .Number => match number_value(token.text(p.source) ?? "") {
+            .Some(value) => add_expr(mut p.ast, location, .Number(value))
+            .None => malformed_expr(mut p, location, "Malformed number")
+        }
+        .QuotedString | .RawString | .InterpStringSimple => match string_value(p, token) {
+            .Some(value) => add_expr(mut p.ast, location, .String(value.clone()))
+            .None => malformed_expr(mut p, location, "string literal contains malformed escape sequence")
+        }
+        .BrokenString => malformed_expr(mut p, location, "Malformed string; did you forget to finish it?")
+        .BrokenInterpDoubleBrace => malformed_expr(mut p, location, DOUBLE_BRACE.clone())
+        .BrokenComment => {
+            keep_comment(mut p, token)
+            missing_primary(mut p, token)
+        }
+        .ReservedFunction => {
+            let unnamed = p.ast.names.intern("")
+            let func = parse_function_tail(mut p, location.begin, unnamed, [], .None)
+            function_expr(mut p, func)
+        }
+        .ReservedIf => parse_if_else(mut p, location.begin)
+        .Dot3 => {
+            if p.function_varargs[p.function_varargs.len() - 1] {
+                add_expr(mut p.ast, location, .Varargs)
+            } else {
+                malformed_expr(mut p, location, "Cannot use '...' outside of a vararg function")
+            }
+        }
+        .Char('(') => parse_group(mut p, token)
+        .Char('{') => parse_table(mut p, location.begin)
+        _ => {
+            let message = report_once(mut p, .ExpectedToken, location, missing_expression(p, token))
+            error_expr(mut p, location, message)
+        }
+    }
+}
+
+priv const DOUBLE_BRACE: str = "Double braces are not permitted within interpolated strings; did you mean '\\{'?"
+
+priv fn malformed_expr(mut p: Parser, location: Location, move message: str) -> ExprId {
+    let index = malformed(mut p, location, move message)
+    error_expr(mut p, location, index)
+}
+
+priv fn missing_primary(mut p: Parser, token: Lexeme) -> ExprId {
+    let index = expected(mut p, token.location, missing_expression(p, token))
+    error_expr(mut p, token.location, index)
+}
+
+priv fn function_expr(mut p: Parser, func: FunctionId) -> ExprId {
+    let location = p.ast.function(func).location
+    add_expr(mut p.ast, location, .Function(func))
+}
+
+priv fn name_expression(mut p: Parser, token: Lexeme) -> ExprId {
+    let name = token_name(mut p, token)
+    let .Some(local) = resolve(p, name) else { return add_expr(mut p.ast, token.location, .Global(name)) }
+    if p.ast.local(local).function_depth < p.type_function_depth {
+        let message: str = "type function cannot reference outer local '${p.ast.names.text(name)}'"
+        let location = p.current.location
+        return malformed_expr(mut p, location, message)
+    }
+    add_expr(mut p.ast, token.location, .Local(local))
+}
+
+priv fn parse_group(mut p: Parser, open: Lexeme) -> ExprId {
+    let expr = parse_expression(mut p)
+    let end = open.location.end
+    if p.current.kind != .ReservedReturn {
+        let hint: view str = if p.current.kind == .Char('=') { "; did you mean to use '{' when defining a table?" } else { "" }
+        let close = expect_close_with_hint(mut p, ')', "'('", open.location.begin, hint)
+        end = if close is .Some(token) { token.location.end } else { expr_end(p, expr) }
+    }
+    add_expr(mut p.ast, Location.new(open.location.begin, end), .Group(expr))
+}
+
+/// Parses `if a then b else c` from after its `if` or `elseif`.
+priv fn parse_if_else(mut p: Parser, start: Position) -> ExprId {
+    let level = enter(mut p)
+    let expr = if too_deep(p) { give_up_expression(mut p) } else { parse_if_else_inner(mut p, start) }
+    leave(mut p, move level)
+    expr
+}
+
+priv fn parse_if_else_inner(mut p: Parser, start: Position) -> ExprId {
+    let condition = parse_expression(mut p)
+    let has_then = expect(mut p, .ReservedThen) is .Some(_)
+    let true_expr = parse_expression(mut p)
+    let has_else = true
+    let false_expr = if p.current.kind == .ReservedElseif {
+        let begin = advance(mut p).location.begin
+        parse_if_else(mut p, begin)
+    } else {
+        has_else = expect(mut p, .ReservedElse) is .Some(_)
+        parse_expression(mut p)
+    }
+    let location = Location.new(start, expr_end(p, false_expr))
+    add_expr(mut p.ast, location, .IfElse { condition, true_expr, false_expr, has_then, has_else })
+}
+
+/// Parses an interpolated string that has expressions in it.
+priv fn parse_interpolation(mut p: Parser) -> ExprId {
+    let start = p.current.location.begin
+    let end = p.current.location.end
+    let strings: Vec<Vec<u8>> = []
+    let expressions: Vec<ExprId> = []
+    while p.current.kind is .InterpStringBegin | .InterpStringMid | .InterpStringEnd | .InterpStringSimple {
+        let token = p.current
+        end = token.location.end
+        let .Some(value) = string_value(p, token) else {
+            let location = Location.new(start, end)
+            let message = malformed(mut p, location, "interpolated string literal contains malformed escape sequence")
+            advance(mut p)
+            return error_expr(mut p, location, message)
+        }
+        strings.push(value.clone())
+        advance(mut p)
+        if token.kind is .InterpStringEnd | .InterpStringSimple { break }
+
+        let location = token.location
+        match p.current.kind {
+            .InterpStringMid | .InterpStringEnd => {
+                let message = expected(mut p, location, "Malformed interpolated string, expected expression inside '{}'")
+                expressions.push(error_expr(mut p, location, message))
+                advance(mut p)
+                break
+            }
+            .BrokenString => {
+                let message = malformed(mut p, location, MISSING_BACKTICK.clone())
+                advance(mut p)
+                return error_expr(mut p, location, message)
+            }
+            _ => {}
+        }
+        let expr = parse_expression(mut p)
+        expressions.push(expr)
+
+        match p.current.kind {
+            .InterpStringBegin | .InterpStringMid | .InterpStringEnd => {}
+            .BrokenInterpDoubleBrace => {
+                let message = malformed(mut p, location, DOUBLE_BRACE.clone())
+                advance(mut p)
+                return error_expr(mut p, location, message)
+            }
+            .BrokenString | .Eof => {
+                let missing = missing_brace_location(mut p, expr_end(p, expr))
+                end = missing.end
+                malformed(mut p, missing, if byte_at(mut p, missing.begin) == '}' { MISSING_BACKTICK.clone() } else { MISSING_BRACE.clone() })
+                if p.current.kind == .BrokenString { advance(mut p) }
+                break
+            }
+            _ => {
+                let message = malformed(mut p, location, "Malformed interpolated string, got ${got(p)}")
+                return error_expr(mut p, location, message)
+            }
+        }
+    }
+    add_expr(mut p.ast, Location.new(start, end), .InterpString { strings, expressions })
+}
+
+priv const MISSING_BACKTICK: str = "Malformed interpolated string; did you forget to add a '`'?"
+priv const MISSING_BRACE: str = "Malformed interpolated string; did you forget to add a '}'?"
+
+/// Where the `}` after an expression that ends at `end` should be.
+priv fn missing_brace_location(mut p: Parser, end: Position) -> Location {
+    let here = p.current.location
+    if p.current.kind == .Eof || here.begin.line > end.line {
+        return byte_before(mut p, here.begin, "\r\n") ?? here
+    }
+    let after = Position.new(end.line, end.column + 1)
+    if here.begin == after { Location.new(end, after) } else { here }
+}
+
+/// The byte at `position`, or 0 when there is none.
+priv fn byte_at(mut p: Parser, position: Position) -> u8 {
+    let at = line_start(mut p, position.line) + position.column.to_u64()
+    if at < p.bytes.len() { p.bytes[at] } else { 0 }
+}
+
+// Tables
+
+/// Parses a table from after its `{`.
+priv fn parse_table(mut p: Parser, start: Position) -> ExprId {
+    let items: Vec<TableItem> = []
+    let items_end = start
+    while !(p.current.kind is .Eof | .Char('}')) {
+        skip_comments(mut p)
+        if p.current.kind == .Char('}') { break }
+        let (item, value) = parse_table_item(mut p)
+        items.push(item)
+        items_end = expr_end(p, value)
+        if p.current.kind is .Char(',') | .Char(';') {
+            advance(mut p)
+        } else if starts_table_item(p.current.kind) {
+            expected(mut p, p.current.location, "expected ',' after table constructor element")
+        } else {
+            break
+        }
+    }
+    let end = match expect_close(mut p, '}', "'{'", start) {
+        .Some(close) => close.location.end
+        .None => items_end
+    }
+    add_expr(mut p.ast, Location.new(start, end), .Table(items))
+}
+
+priv fn starts_table_item(kind: TokenKind) -> bool {
+    kind is .Name | .Char('[') | .Char('{') | .Char('(') | .ReservedFunction | .ReservedIf | .ReservedNil | .ReservedTrue | .ReservedFalse | .Dot3 | .Number | .QuotedString | .RawString | .InterpStringSimple | .InterpStringBegin
+}
+
+/// Parses one item of a table, and returns its value too.
+priv fn parse_table_item(mut p: Parser) -> (TableItem, ExprId) {
+    if p.current.kind == .Char('[') {
+        advance(mut p)
+        let key = parse_expression(mut p)
+        expect_char(mut p, ']')
+        expect_char(mut p, '=')
+        let value = parse_expression(mut p)
+        return (.General { key, value }, value)
+    }
+    if p.current.kind != .Name {
+        let value = parse_expression(mut p)
+        return (.Item(value), value)
+    }
+    let token = advance(mut p)
+    if consume_char(mut p, '=') is .None {
+        // This name is already consumed, so it can't go through `parse_binary` and its depth check.
+        let name = name_expression(mut p, token)
+        let level = enter(mut p)
+        let value = if too_deep(p) { give_up_expression(mut p) } else { parse_after_primary(mut p, name, 0) }
+        leave(mut p, move level)
+        return (.Item(value), value)
+    }
+    let key = token_name(mut p, token)
+    let saved = p.stop_at_general_item
+    p.stop_at_general_item = true
+    let value = parse_expression(mut p)
+    p.stop_at_general_item = saved
+    if p.ast.expr(value).kind is .Function(func) { p.ast.functions.update_at(func) { f => f.debug_name = key } }
+    (.Record { key, key_location: token.location, value }, value)
+}

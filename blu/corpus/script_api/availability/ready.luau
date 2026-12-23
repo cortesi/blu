@@ -1,0 +1,1 @@
+declare ready: { value: string }

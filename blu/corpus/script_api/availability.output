@@ -1,0 +1,64 @@
+> query
+overview
+  entry blocked (blocked) [blocked] global blocked
+  entry lazy (lazy) [materializable] global lazy
+  entry ready (ready) [ready] global ready
+| Discover the checked API before you write a script.
+| 
+| Tasks:
+| - Network: Request network.capture, then load browser/network.
+| 
+| Sources:
+| - blocked [blocked]: blocked API. Load: global blocked
+| - lazy [materializable]: lazy API. Load: global lazy
+| - ready [ready]: ready API. Load: global ready
+> list
+list
+  entry blocked (blocked) [blocked] global blocked
+  entry lazy (lazy) [materializable] global lazy
+  entry ready (ready) [ready] global ready
+  entry ready.value (ready) [ready] global ready
+| blocked:
+| lazy:
+| ready:
+| - ready.value
+> query ready.value
+detail ready.value
+  entry ready.value (ready) [ready] global ready
+| -- ready.value (ready)
+| value: string
+> ready ready.value
+detail ready.value
+  entry ready.value (ready) [ready] global ready
+| -- ready.value (ready)
+| value: string
+> query blocked
+error unavailable: script API source is not available: blocked
+  remediation Satisfy the product authorization or readiness requirement and retry.
+> ready blocked
+error unavailable: script API source is not available: blocked
+  remediation Satisfy the product authorization or readiness requirement and retry.
+> query missing
+error not_found: script API source or symbol was not found: missing
+  candidate blocked
+  candidate lazy
+  candidate ready
+  candidate ready.value
+> ready missing
+error not_found: script API source or symbol was not found: missing
+  candidate blocked
+  candidate lazy
+  candidate ready
+  candidate ready.value
+> query \s
+error invalid_input: script API filter must not be empty
+> ready \s
+error invalid_input: script API filter must not be empty
+> query lazy
+source required lazy
+> ready lazy
+error unavailable: script API source requires materialization: lazy
+> json {"filter":"blocked"}
+{"kind":"unavailable","message":"script API source is not available: blocked","candidates":[],"remediation":"Satisfy the product authorization or readiness requirement and retry.","actual_bytes":null,"limit_bytes":null}
+> json {"filter":"lazy"}
+source required lazy

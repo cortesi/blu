@@ -1,0 +1,9 @@
+mode strict
+errors
+2:22-2:25 type-pack Recursive type would be infinite
+types
+1:8-3:11 () -> *error-type*
+1:17-1:18 () -> *error-type*
+2:19-2:20 number
+2:22-2:25 free@0
+2:22-2:23 () -> *error-type*

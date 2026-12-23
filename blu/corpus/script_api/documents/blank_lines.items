@@ -1,0 +1,13 @@
+item TypeAlias public Value
+  refs string
+  | export type Value = string
+item TypeAlias public Next
+  refs string
+  doc -- Attached.
+  | export type Next = string
+item TypeAlias public Third
+  refs string
+  | export type Third = string
+item TypeAlias public Fourth
+  refs string
+  | export type Fourth = string

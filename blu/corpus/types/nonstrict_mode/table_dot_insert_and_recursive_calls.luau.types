@@ -1,0 +1,30 @@
+mode nonstrict
+errors
+types
+2:8-14:11 ({'V}, { [*error-type* | ~table]: free@0 }) -> {  }
+2:17-2:36 ({'V}, { [*error-type* | ~table]: free@0 }) -> {  }
+3:28-3:30 {  }
+5:28-5:40 free@0
+5:28-5:34 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+5:35-5:39 {'V}
+6:19-6:41 boolean
+6:19-6:30 string
+6:19-6:23 <T>(T) -> string
+6:24-6:29 any
+6:34-6:41 "table"
+7:20-7:85 free@0
+7:20-7:32 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+7:20-7:25 typeof(table)
+7:33-7:40 {  }
+7:42-7:84 *error-type*
+7:42-7:61 ({'V}, { [*error-type* | ~table]: free@0 }) -> {  }
+7:62-7:67 *error-type* | table
+7:69-7:83 { [*error-type* | ~table]: free@0 }
+9:20-9:64 free@0
+9:20-9:32 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+9:20-9:25 typeof(table)
+9:33-9:40 {  }
+9:42-9:63 free@0
+9:42-9:56 { [*error-type* | ~table]: free@0 }
+9:57-9:62 *error-type* | ~table
+13:19-13:26 {  }

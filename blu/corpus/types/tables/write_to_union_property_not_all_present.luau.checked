@@ -1,0 +1,9 @@
+mode strict
+errors
+3:20-3:25 type-mismatch Value of type '"Dog"' cannot be used where 'never' is required
+types
+2:8-4:11 ({ meow: boolean, tag: "Cat" } | { tag: "Dog", woof: boolean }) -> ()
+2:17-2:18 ({ meow: boolean, tag: "Cat" } | { tag: "Dog", woof: boolean }) -> ()
+3:12-3:17 "Dog"
+3:12-3:13 { meow: boolean, tag: "Cat" } | { tag: "Dog", woof: boolean }
+3:20-3:25 "Dog"

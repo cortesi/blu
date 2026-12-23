@@ -1,0 +1,9 @@
+mode nonstrict
+errors
+types
+3:8-3:57 (nil | number, () -> ()) -> ()
+3:17-3:22 (nil | number, () -> ()) -> ()
+5:8-5:33 nil
+5:8-5:13 (nil | number, () -> ()) -> ()
+5:14-5:16 number
+5:18-5:32 () -> ()

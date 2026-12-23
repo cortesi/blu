@@ -1,0 +1,27 @@
+/// The end of a check: whatever is still undecided gets the type that's known best.
+namespace blu.typecheck
+
+/// Decides the free types that no function leaves open for its callers. One that nothing says anything about is `unknown`.
+fn Checker.decide_rest(mut c: Checker) {
+    let (open, open_packs) = c.s.left_open()
+    for i in 0..c.s.len() {
+        let id = TypeId.of(i)
+        if !(c.s.types.at(id) is .Free(_)) || open.contains(id) { continue }
+        let decided = c.settle(id)
+        // Its bound can contain the type itself.
+        if c.s.get(decided) is .Free(_) && !open.contains(decided) { c.s.bind(decided, UNKNOWN) }
+    }
+    let rest = c.s.add_pack(.Variadic(UNKNOWN))
+    for id in c.s.packs.ids() { if c.s.packs.at(id) is .Free && !open_packs.contains(id) { c.s.bind_pack(id, rest) } }
+}
+
+/// The free types and packs that functions leave open for their callers.
+fn Store.left_open(s: Store) -> (std.BTreeSet<TypeId>, std.BTreeSet<PackId>) {
+    let open: std.BTreeSet<TypeId> = std.BTreeSet.new()
+    let open_packs: std.BTreeSet<PackId> = std.BTreeSet.new()
+    for id in s.functions.ids() {
+        for t in s.function(id).open { let _ = open.insert(s.follow(t)) }
+        for p in s.function(id).open_packs { let _ = open_packs.insert(s.follow_pack(p)) }
+    }
+    (open, open_packs)
+}

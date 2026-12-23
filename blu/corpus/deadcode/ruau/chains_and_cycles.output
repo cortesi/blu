@@ -1,0 +1,4 @@
+init:17: local `cycle_b` is unreachable from live code [dead_local, 5]
+init:19: local `cycle_a` is unreachable from live code [dead_local, 4]
+init:9: local `dead_chain_leaf` is unreachable from live code [dead_local, 3]
+init:13: local `dead_chain_mid` is unreachable from live code [dead_local, 3]

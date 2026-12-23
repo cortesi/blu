@@ -1,0 +1,9 @@
+options declare export classes
+ {0:0-3:0 end
+  (assign 0:0-2:13 [ (global 0:0-0:1 'x')] [ (table 0:2-2:13 (error 0:3-0:17 0) (error 0:18-0:24 1) (error 0:25-0:37 2) (error 0:38-0:44 3) (string 0:45-0:94 "A\c3\a9\e2\82\ac\f0\9f\98\80\ed\a0\80\f4\8f\bf\bf") (error 0:95-0:100 4) (error 0:101-0:107 5) (string 0:108-1:5 "a") (string 1:6-2:2 "\0ab") (string 2:3-2:7 "q") (string 2:8-2:12 "\00"))])}
+! MalformedSyntax 0:3-0:17 string literal contains malformed escape sequence
+! MalformedSyntax 0:18-0:24 string literal contains malformed escape sequence
+! MalformedSyntax 0:25-0:37 string literal contains malformed escape sequence
+! MalformedSyntax 0:38-0:44 string literal contains malformed escape sequence
+! MalformedSyntax 0:95-0:100 string literal contains malformed escape sequence
+! MalformedSyntax 0:101-0:107 string literal contains malformed escape sequence

@@ -1,0 +1,80 @@
+namespace blu.vm
+
+/// The objects that a table still reaches, found by looking at every key and value.
+priv fn seen_in(heap: Heap, tables: [TableId], shown: ObjectType) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for t in tables {
+        for (key, value) in heap.pairs(t) {
+            for v in [key, value] { if v is .Object(_) { out.push((try heap.object_number(v, shown)).ok() ?? 0) } }
+        }
+    }
+    out.sort()
+    out.dedup()
+    out
+}
+
+test "the host hears of each dropped object once, and only when no script holds it" (seed: u64, mut t: std.Tape) {
+    let shown = ObjectType { path: "test.Thing", name: "Thing" }
+    let vm = Vm.new(Limits {}, Ambient {})
+    vm.report_dropped(shown)?
+    let globals = vm.globals()
+    let inner = vm.heap.new_table(0, 0)?
+    vm.heap.set(globals, .Number(0.5), .Table(inner))?
+    // What the host has given out and not heard back about.
+    let open: Vec<u64> = []
+    while t.pick(8) != 0 {
+        let home = if t.pick(2) == 0 { globals } else { inner }
+        let place: Value = .Number((t.pick(4) + 1).to_f64())
+        match t.pick(4) {
+            0 => {
+                let number = t.pick(6)
+                let object = vm.heap.new_object(shown, number)?
+                if !open.contains(number) { open.push(number) }
+                if t.pick(2) == 0 { vm.heap.set(home, place, object)? } else { vm.heap.set(home, object, .Bool(true))? }
+            }
+            1 => vm.heap.set(home, place, .Nil)?
+            2 => vm.collect_garbage()
+            _ => {
+                let object = vm.heap.new_object(shown, t.pick(6))?
+                // Asking for an object also makes it, as when a host returns it and the script ignores it.
+                let number = vm.heap.object_number(object, shown)?
+                if !open.contains(number) { open.push(number) }
+                vm.heap.set(home, object, .Nil)?
+            }
+        }
+        if t.pick(3) == 0 {
+            for gone in vm.dropped(shown) {
+                assert !seen_in(vm.heap, [globals, inner], shown).contains(gone)
+                assert open.contains(gone)
+                open.retain({ n => n != gone })
+            }
+        }
+    }
+    open.sort()
+    assert vm.held(shown) == open
+    vm.collect_garbage()
+    for gone in vm.dropped(shown) { open.retain({ n => n != gone }) }
+    assert open == seen_in(vm.heap, [globals, inner], shown)
+    assert vm.held(shown) == open
+    assert vm.dropped(shown) == []
+}
+
+test "two types never share an object" {
+    let a = ObjectType { path: "one.Thing", name: "Thing" }
+    let b = ObjectType { path: "two.Thing", name: "Thing" }
+    let heap = Heap.new(Limits {}, Ambient {})
+    let first = heap.new_object(a, 1)?
+    assert !raw_equal(first, heap.new_object(b, 1)?)
+    assert raw_equal(first, heap.new_object(a, 1)?)
+    assert (try heap.object_number(first, b)).ok() is .None
+}
+
+priv fn describe_nothing(mut d: Declarations) {}
+
+test "a type gets its methods from one service" {
+    let vm = Vm.new(Limits {}, Ambient {})
+    let functions = [host_entry("go", 1, "test.Thing", "Thing")]
+    install_service(1, .Library("a"), mut vm, functions, describe_nothing)?
+    assert (try install_service(2, .Library("b"), mut vm, functions, describe_nothing)).ok() is .None
+    assert (try install_service(0, .Library("c"), mut vm, functions, describe_nothing)).ok() is .None
+}

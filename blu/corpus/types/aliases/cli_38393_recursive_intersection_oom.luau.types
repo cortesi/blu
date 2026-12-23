@@ -1,0 +1,13 @@
+mode strict
+errors
+1:23-1:25 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+1:29-1:31 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+1:36-1:38 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+1:42-1:44 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+4:10-4:11 type-mismatch Value of type 'any' cannot be used where 't1 where t1 = <a>(((((any) -> ()) & any) -> (t1, number)) & any & any, a, ...any) -> any' is required
+types
+1:8-2:11 t1 where t1 = (((((any) -> ()) & any) -> (t1, number)) & any & any, nil, ...any) -> any
+1:17-1:18 t1 where t1 = (((((any) -> ()) & any) -> (t1, number)) & any & any, nil, ...any) -> any
+4:8-4:12 any
+4:8-4:9 t1 where t1 = (((((any) -> ()) & any) -> (t1, number)) & any & any, nil, ...any) -> any
+4:10-4:11 t1 where t1 = (((((any) -> ()) & any) -> (t1, number)) & any & any, nil, ...any) -> any

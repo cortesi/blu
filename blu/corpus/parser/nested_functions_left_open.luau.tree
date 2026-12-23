@@ -1,0 +1,10 @@
+options declare export classes
+ {0:0-10:0 end
+  (localfunc 0:0-10:0 ['a'#0 0:15-0:16 0] (function 0:0-10:0 1 'a' {0:18-10:0
+   (if 1:2-5:3 then (global 1:5-1:6 'x') {1:11-3:2 end
+    (expr 2:4-2:7 (call 2:4-2:7 2:6-2:7 (global 2:4-2:5 'y') []))} else {3:6-5:0 end
+    (expr 4:4-4:7 (call 4:4-4:7 4:6-4:7 (global 4:4-4:5 'z') []))})
+   (func 7:0-10:0 (global 7:9-7:10 'b') (function 7:0-10:0 2 'b' {7:12-10:0
+    (repeat 8:2-10:0 (error 10:0-10:0 0) {8:8-10:0
+     (let 9:4-9:15 ['q'#1 9:10-9:11 2] [ (number 9:14-9:15 1)])})}))}))}
+! ExpectedToken 10:0-10:0 Expected 'until' (to close 'repeat' at line 9), got <eof>; did you forget to close 'repeat' at line 9?

@@ -1,0 +1,7 @@
+mode strict
+errors
+4:8-4:66 generic Type function failed during evaluation: invalid-type-access
+4:31-4:35 generic Type function failed during evaluation: invalid-type-access
+types
+4:8-4:66 (never) -> never
+4:59-4:62 never

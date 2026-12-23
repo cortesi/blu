@@ -1,0 +1,25 @@
+mode strict
+errors
+4:6-4:11 type-mismatch Value of type 'number | string' cannot be used where 'number' is required
+10:4-10:5 type-mismatch Value of type '(() -> ())?' cannot be used where 'function' is required; guard the optional value before use
+types
+1:10-1:11 number
+2:0-2:35 () -> ()
+2:28-2:31 "a"
+3:0-3:8 nil
+3:0-3:6 () -> ()
+4:0-4:12 nil
+4:0-4:5 <T...>(T...) -> ()
+4:6-4:11 number
+4:6-4:7 number | string
+4:10-4:11 number
+5:23-5:37 () -> ()
+6:0-6:34 () -> ()
+6:27-6:30 nil
+7:3-7:4 (() -> ())?
+8:4-8:7 nil
+8:4-8:5 () -> ()
+9:4-9:11 nil
+9:4-9:9 () -> ()
+10:4-10:7 nil
+10:4-10:5 (() -> ())?

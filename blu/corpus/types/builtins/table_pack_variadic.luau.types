@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+2:0-4:3 () -> (string, ...number)
+2:9-2:10 () -> (string, ...number)
+3:11-3:16 "str"
+3:18-3:19 number
+3:21-3:22 number
+3:24-3:25 number
+6:10-6:25 { [number]: unknown, n: number }
+6:10-6:20 <V>(...V) -> { [number]: V, n: number }
+6:10-6:15 typeof(table)
+6:21-6:24 string
+6:21-6:22 () -> (string, ...number)

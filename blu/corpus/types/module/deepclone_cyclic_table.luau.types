@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:23-1:25 Cyclic
+2:8-4:11 () -> Cyclic
+2:17-2:27 () -> Cyclic
+2:17-2:23 Cyclic
+3:19-3:25 Cyclic

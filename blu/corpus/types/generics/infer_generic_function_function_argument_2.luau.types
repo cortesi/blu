@@ -1,0 +1,29 @@
+mode strict
+errors
+types
+1:8-7:11 <a, b>({a}, (a) -> b) -> {b}
+2:22-2:24 {b}
+3:23-3:34 ({a}, number) -> (nil | number, a)
+3:23-3:29 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+3:30-3:33 {a}
+4:16-4:37 free@0
+4:16-4:28 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+4:16-4:21 typeof(table)
+4:29-4:30 {b}
+4:32-4:36 b
+4:32-4:33 (a) -> b
+4:34-4:35 a
+6:19-6:20 {b}
+8:18-8:27 a
+8:19-8:20 number
+8:22-8:23 number
+8:25-8:26 number
+9:18-9:68 {boolean}
+9:18-9:21 <a, b>({a}, (a) -> b) -> {b}
+9:22-9:23 a
+9:25-9:67 (number) -> boolean
+9:52-9:63 boolean
+9:52-9:57 number
+9:52-9:53 number
+9:56-9:57 number
+9:60-9:63 number

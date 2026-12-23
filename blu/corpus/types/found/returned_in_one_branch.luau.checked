@@ -1,0 +1,26 @@
+mode strict
+errors
+2:18-2:32 type-mismatch Value of type 'nil | number' cannot be used where 'number' is required; guard the optional value before use
+3:0-3:9 type-mismatch Value of type 'nil | unknown' is not always a table; guard the optional value before use
+types
+1:0-1:52 <a>(false | nil | {- read x: a -}) -> a | nil
+1:27-1:28 false | nil | {- read x: free -}
+1:41-1:44 free
+1:41-1:42 (false | nil | {- read x: free -}) & ~(false?)
+2:18-2:32 nil | number
+2:18-2:23 <a>(false | nil | {- read x: a -}) -> a | nil
+2:24-2:31 { x: number }
+2:29-2:30 number
+3:0-3:9 number
+3:0-3:7 nil | unknown
+3:0-3:5 <a>(false | nil | {- read x: a -}) -> a | nil
+3:12-3:13 number
+4:0-4:62 <a>(false | nil | {- read x: a -}) -> a | nil
+4:26-4:27 false | nil | {- read x: free -}
+4:40-4:43 free
+4:40-4:41 (false | nil | {- read x: free -}) & ~(false?)
+4:55-4:58 nil
+5:19-5:32 nil | number
+5:19-5:23 <a>(false | nil | {- read x: a -}) -> a | nil
+5:24-5:31 { x: number }
+5:29-5:30 number

@@ -1,0 +1,18 @@
+mode strict
+definitions instances
+errors
+types
+1:8-7:11 (Folder | Part | string) -> ()
+2:15-2:59 boolean
+2:15-2:38 boolean
+2:15-2:24 string
+2:15-2:21 <T>(T) -> string
+2:22-2:23 Folder | Part | string
+2:28-2:38 "Instance"
+2:42-2:59 boolean
+2:46-2:59 never
+2:46-2:51 never
+2:46-2:47 never
+2:52-2:58 "Part"
+3:28-3:29 Folder | Part | string
+5:28-5:29 never

@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+2:8-2:26 () -> ()
+2:17-2:20 any
+2:17-2:18 any
+3:8-3:13 any
+3:8-3:11 any
+3:8-3:9 any

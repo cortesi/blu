@@ -1,0 +1,2 @@
+a:1: export `y` is never referenced [unused_export, 1]
+b:4: export `y` is never referenced [unused_export, 1]

@@ -1,0 +1,22 @@
+mode strict
+errors
+types
+1:8-1:53 (string) -> ()
+2:8-2:53 (number) -> ()
+4:8-4:41 () -> (...number)
+6:32-6:35 "a"
+6:37-6:38 number
+6:40-6:43 number
+6:40-6:41 () -> (...number)
+7:8-7:24 nil
+7:8-7:21 (string) -> ()
+7:22-7:23 "a"
+8:8-8:24 nil
+8:8-8:21 (number) -> ()
+8:22-8:23 number
+9:8-9:24 nil
+9:8-9:21 (number) -> ()
+9:22-9:23 number
+10:8-10:24 nil
+10:8-10:21 (number) -> ()
+10:22-10:23 number

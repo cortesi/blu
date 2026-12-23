@@ -1,0 +1,17 @@
+mode strict
+errors
+5:8-7:11 generic Function exits without returning the annotated values
+9:8-11:11 generic Function exits without returning the annotated values
+types
+2:22-2:45 (string) -> ()
+3:23-3:47 (boolean) -> ()
+5:8-7:11 () -> never
+6:12-6:27 nil
+6:12-6:19 (string) -> ()
+6:13-6:18 (string) -> ()
+6:20-6:26 "oops"
+9:8-11:11 () -> never
+10:12-10:27 nil
+10:12-10:20 (boolean) -> ()
+10:13-10:19 (boolean) -> ()
+10:21-10:26 false

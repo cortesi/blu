@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-1:37 (string) -> ()
+1:17-1:20 (string) -> ()
+3:8-3:14 nil
+3:8-3:11 (string) -> ()
+3:12-3:13 string & ~"Hello"

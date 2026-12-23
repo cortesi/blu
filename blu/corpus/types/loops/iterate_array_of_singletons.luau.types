@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+3:44-3:62 {"Down" | "Left" | "Right" | "Up"}
+3:46-3:52 "Left"
+3:54-3:60 "Down"
+5:23-5:35 {"Down" | "Left" | "Right" | "Up"}
+6:35-6:39 "Down" | "Left" | "Right" | "Up"
+7:12-7:22 nil
+7:12-7:17 <T...>(T...) -> ()
+7:18-7:21 "Down" | "Left" | "Right" | "Up"

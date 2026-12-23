@@ -1,0 +1,33 @@
+mode strict
+types only
+errors
+5:42-5:43 type-mismatch Value of type 'Node<number>' cannot be used where 'Node<string>' is required
+5:50-5:51 type-mismatch Value of type 'Node<number>' cannot be used where 'Node<string>' is required
+types
+0:13-0:28 { first: (Node<number>) -> Node<number> }
+0:13-0:20 any
+0:21-0:27 "node"
+1:13-1:28 any
+1:13-1:20 any
+1:21-1:27 "edge"
+2:29-2:54 { edges: {Edge<number>}, value: number }
+2:39-2:40 number
+2:50-2:52 {Edge<number>}
+3:29-3:61 { from: Node<number>, label: string, to: Node<number> }
+3:38-3:39 Node<number>
+3:46-3:47 Node<number>
+3:57-3:59 ""
+4:0-4:24 nil
+4:0-4:12 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+4:0-4:5 typeof(table)
+4:13-4:20 {Edge<number>}
+4:13-4:14 Node<number>
+4:22-4:23 Edge<number>
+5:33-5:65 { from: Node<string>, label: string, to: Node<string> }
+5:42-5:43 Node<number>
+5:50-5:51 Node<number>
+5:61-5:63 ""
+6:7-6:20 Node<number>
+6:7-6:17 (Node<number>) -> Node<number>
+6:7-6:11 { first: (Node<number>) -> Node<number> }
+6:18-6:19 Node<number>

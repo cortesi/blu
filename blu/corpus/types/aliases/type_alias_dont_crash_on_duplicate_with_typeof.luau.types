@@ -1,0 +1,4 @@
+mode strict
+errors
+2:8-2:35 resolver Redefinition of type 'A'
+types

@@ -1,0 +1,2 @@
+main:3: type `spare` is never referenced [unused_type, 1]
+main:6: type `Unused` is never referenced [unused_type, 1]

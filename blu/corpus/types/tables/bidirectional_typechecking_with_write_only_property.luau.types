@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:8-3:11 ({ write x: number }) -> ()
+1:17-1:18 ({ write x: number }) -> ()
+2:12-2:15 number
+2:12-2:13 { write x: number }
+2:18-2:19 number
+5:8-5:20 nil
+5:8-5:9 ({ write x: number }) -> ()
+5:10-5:19 { x: number }
+5:16-5:17 number

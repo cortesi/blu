@@ -1,0 +1,4 @@
+options 
+ {0:0-2:4 end
+  (func 1:8-1:44 (global 1:17-1:20 'foo') (function 1:8-1:44 1 'foo' -> (pack 1:24-1:30 [ (ref 1:24-1:30 'number'@1:24-1:30)]) {1:30-1:41 end
+   (return 1:31-1:40 [ (number 1:38-1:40 55)])}))}

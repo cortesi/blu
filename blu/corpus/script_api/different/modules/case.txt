@@ -1,0 +1,18 @@
+guide Modules that the host made, as `Vm.modules` writes them.
+source globals
+description Globals.
+global doors
+declaration globals.luau
+source host/shop
+description The shop.
+require host/shop
+declaration shop.luau
+source host/plain
+description No types.
+require host/plain
+declaration plain.luau
+list
+query shop.find
+query shop.lock
+query odd name
+query plain

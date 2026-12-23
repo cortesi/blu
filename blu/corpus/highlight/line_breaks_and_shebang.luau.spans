@@ -1,0 +1,14 @@
+0..1 Operator #
+1..2 Invalid !
+2..3 Operator /
+3..6 Name usr
+6..7 Operator /
+7..10 Name bin
+10..11 Operator /
+11..14 Name env
+15..17 Name ru
+19..24 Keyword local
+25..26 Name x
+27..28 Operator =
+29..30 Number 1
+34..42 Comment --[[\r\n]]

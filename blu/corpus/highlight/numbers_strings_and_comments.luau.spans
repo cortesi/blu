@@ -1,0 +1,32 @@
+0..17 Comment -- a line comment
+18..41 Comment --[[ a block\ncomment ]]
+42..47 Keyword local
+48..49 Name a
+49..50 Punctuation ,
+51..52 Name b
+52..53 Punctuation ,
+54..55 Name c
+56..57 Operator =
+58..60 Number 42
+60..61 Punctuation ,
+62..66 Number 0xFF
+66..67 Punctuation ,
+68..72 Number 1e-5
+73..78 Keyword local
+79..80 Name d
+80..81 Punctuation ,
+82..83 Name e
+84..85 Operator =
+86..100 String "hi \\"there\\""
+100..101 Punctuation ,
+102..106 String 'hi'
+107..112 Keyword local
+113..114 Name f
+115..116 Operator =
+117..128 String [[one\ntwo]]
+129..131 Operator ..
+132..144 String [==[ ]] ]==]
+145..163 Comment --[==[ closed ]==]
+164..170 Keyword return
+171..172 Name a
+173..186 Comment -- at the end

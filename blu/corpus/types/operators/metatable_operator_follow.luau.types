@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+1:11-1:13 t1
+2:11-2:13 t2
+3:11-3:13 mt
+5:0-5:7 (free@0, free@0) -> boolean
+5:0-5:2 mt
+5:10-7:3 (free@0, free@0) -> boolean
+6:11-6:16 false
+9:0-9:20 { @metatable mt, t1 }
+9:0-9:12 any
+9:13-9:15 t1
+9:17-9:19 mt
+10:0-10:20 { @metatable mt, t2 }
+10:0-10:12 any
+10:13-10:15 t2
+10:17-10:19 mt
+12:3-12:11 boolean
+12:3-12:5 { @metatable mt, t1 }
+12:9-12:11 { @metatable mt, t2 }

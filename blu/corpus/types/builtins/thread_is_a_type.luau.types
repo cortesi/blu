@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:19-1:51 thread
+1:19-1:35 <A..., R...>((A...) -> (R...)) -> thread
+1:19-1:28 typeof(coroutine)
+1:36-1:50 () -> (R...)

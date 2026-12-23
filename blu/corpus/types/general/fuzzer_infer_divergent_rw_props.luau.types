@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+1:15-2:11 ({ write _: any }) -> ()

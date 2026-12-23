@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+7:4-7:14 any
+7:4-7:7 nil
+9:7-9:12 { handler: <T>((T) -> ()) -> QueueHandler<T> }

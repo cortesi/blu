@@ -1,0 +1,6 @@
+mode strict
+errors
+10:23-10:26 generic Type function failed: no function declares the type parameter 'U'
+types
+10:0-10:51 (*error-type*) -> false
+10:44-10:47 *error-type*

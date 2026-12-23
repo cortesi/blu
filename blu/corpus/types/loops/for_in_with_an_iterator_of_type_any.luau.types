@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+3:20-3:22 any
+4:19-4:20 *error-type* | ~nil
+4:22-4:23 *error-type* | ~nil

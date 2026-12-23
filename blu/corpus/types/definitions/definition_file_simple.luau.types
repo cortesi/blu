@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:26-1:33 number
+1:26-1:29 number
+1:32-1:33 number
+2:26-2:32 string
+2:26-2:29 (number) -> string
+2:30-2:31 number
+3:35-3:36 number
+4:12-4:13 string

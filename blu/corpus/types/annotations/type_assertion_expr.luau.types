@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+0:10-0:19 any
+0:10-0:12 number

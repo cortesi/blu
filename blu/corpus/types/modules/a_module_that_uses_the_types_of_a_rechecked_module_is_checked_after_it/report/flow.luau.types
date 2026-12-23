@@ -1,0 +1,19 @@
+mode strict
+types only
+errors
+types
+1:14-1:37 { count: (Store, Item | nil) -> number }
+1:14-1:21 any
+1:22-1:36 "report/count"
+2:14-2:37 { new: () -> Store }
+2:14-2:21 any
+2:22-2:36 "report/store"
+3:0-5:3 () -> number
+4:11-4:35 number
+4:11-4:22 (Store, Item | nil) -> number
+4:11-4:16 { count: (Store, Item | nil) -> number }
+4:23-4:34 Store
+4:23-4:32 () -> Store
+4:23-4:28 { new: () -> Store }
+6:7-6:20 { run: () -> number }
+6:15-6:18 () -> number

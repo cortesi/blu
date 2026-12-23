@@ -1,0 +1,79 @@
+P0 "f" line 1, params 2, upvalues 0, stack 12
+  @0 2: GetImport { dst: R2, path: K1 }
+  @1 2: Move { dst: R3, src: R0 }
+  @2 2: Call { func: R2, args: 1, results: 3 }
+  @3 2: ForGPrepNext { base: R2, target: @8 }
+  @4 2: GetImport { dst: R7, path: K3 }
+  @5 2: Move { dst: R8, src: R5 }
+  @6 2: Move { dst: R9, src: R6 }
+  @7 2: Call { func: R7, args: 2, results: 0 }
+  @8 2: ForGLoop { base: R2, vars: 2, inext: false, target: @4 }
+  @9 2: LoadNil { dst: R5 }
+  @10 2: LoadNil { dst: R6 }
+  @11 3: GetImport { dst: R2, path: K5 }
+  @12 3: Move { dst: R3, src: R0 }
+  @13 3: Call { func: R2, args: 1, results: 3 }
+  @14 3: ForGPrepInext { base: R2, target: @19 }
+  @15 3: GetImport { dst: R7, path: K3 }
+  @16 3: Move { dst: R8, src: R5 }
+  @17 3: Move { dst: R9, src: R6 }
+  @18 3: Call { func: R7, args: 2, results: 0 }
+  @19 3: ForGLoop { base: R2, vars: 2, inext: true, target: @15 }
+  @20 3: LoadNil { dst: R5 }
+  @21 3: LoadNil { dst: R6 }
+  @22 4: GetImport { dst: R2, path: K7 }
+  @23 4: Move { dst: R3, src: R0 }
+  @24 4: LoadNil { dst: R4 }
+  @25 4: ForGPrepNext { base: R2, target: @29 }
+  @26 4: GetImport { dst: R7, path: K3 }
+  @27 4: Move { dst: R8, src: R5 }
+  @28 4: Call { func: R7, args: 1, results: 0 }
+  @29 4: ForGLoop { base: R2, vars: 1, inext: false, target: @26 }
+  @30 4: LoadNil { dst: R5 }
+  @31 5: Move { dst: R2, src: R0 }
+  @32 5: LoadNil { dst: R3 }
+  @33 5: LoadNil { dst: R4 }
+  @34 5: ForGPrep { base: R2, target: @40 }
+  @35 5: GetImport { dst: R8, path: K3 }
+  @36 5: Move { dst: R9, src: R5 }
+  @37 5: Move { dst: R10, src: R6 }
+  @38 5: Move { dst: R11, src: R7 }
+  @39 5: Call { func: R8, args: 3, results: 0 }
+  @40 5: ForGLoop { base: R2, vars: 3, inext: false, target: @35 }
+  @41 5: LoadNil { dst: R5 }
+  @42 5: LoadNil { dst: R6 }
+  @43 5: LoadNil { dst: R7 }
+  @44 6: Move { dst: R2, src: R1 }
+  @45 6: Move { dst: R3, src: R0 }
+  @46 6: Call { func: R2, args: 1, results: 1 }
+  @47 6: Move { dst: R3, src: R0 }
+  @48 6: LoadNil { dst: R4 }
+  @49 6: ForGPrep { base: R2, target: @53 }
+  @50 6: GetImport { dst: R7, path: K3 }
+  @51 6: Move { dst: R8, src: R5 }
+  @52 6: Call { func: R7, args: 1, results: 0 }
+  @53 6: ForGLoop { base: R2, vars: 1, inext: false, target: @50 }
+  @54 6: LoadNil { dst: R5 }
+  @55 7: NameCall { dst: R2, object: R0, key: K8 }
+  @56 7: Call { func: R2, args: 1, results: 3 }
+  @57 7: ForGPrep { base: R2, target: @61 }
+  @58 7: GetImport { dst: R7, path: K3 }
+  @59 7: Move { dst: R8, src: R5 }
+  @60 7: Call { func: R7, args: 1, results: 0 }
+  @61 7: ForGLoop { base: R2, vars: 1, inext: false, target: @58 }
+  @62 7: LoadNil { dst: R5 }
+  @63 8: Return { from: R0, count: 0 }
+  K0 "pairs"
+  K1 import K0
+  K2 "print"
+  K3 import K2
+  K4 "ipairs"
+  K5 import K4
+  K6 "next"
+  K7 import K6
+  K8 "each"
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 9: Return { from: R0, count: 0 }
+  K0 closure P0

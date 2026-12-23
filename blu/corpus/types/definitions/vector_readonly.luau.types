@@ -1,0 +1,23 @@
+mode strict
+errors
+8:4-8:9 type-mismatch Cannot write to property 'x' because it is read-only
+9:4-9:9 type-mismatch Cannot write to property 'x' because it is read-only
+types
+2:0-3:3 (boolean | number) -> ()
+5:0-10:3 (vector) -> ()
+6:4-6:15 nil
+6:4-6:8 (boolean | number) -> ()
+6:9-6:14 number
+6:9-6:12 vector
+7:4-7:20 nil
+7:4-7:8 (boolean | number) -> ()
+7:9-7:19 boolean
+7:9-7:14 number
+7:9-7:12 vector
+7:17-7:19 number
+8:4-8:9 number
+8:4-8:7 vector
+8:12-8:14 number
+9:4-9:9 number
+9:4-9:7 vector
+9:13-9:15 number

@@ -1,0 +1,12 @@
+options declare export classes
+ {0:0-4:0 end
+  (assign 0:0-0:3 [ (global 0:0-0:1 'x')] [ (error 0:2-0:3 0)])
+  (let 1:0-1:0 [])
+  (errorstat 1:6-1:7 [ (error 1:6-1:7 1)])
+  (assign 1:8-1:11 [ (error 1:8-1:9 2 (error 1:8-1:9 2))] [ (number 1:10-1:11 1)])
+  (if 2:0-4:0 then (global 2:3-2:4 'a') {2:9-4:0
+   (func 3:2-4:0 (global 3:11-3:12 'f') (function 3:2-4:0 1 'f' {3:14-4:0}))})}
+! ExpectedToken 0:2-0:3 Expected identifier when parsing expression, got ''
+! ExpectedToken 1:6-1:7 Expected identifier when parsing variable name, got ''
+! ExpectedToken 1:8-1:9 Expected identifier when parsing expression, got '='
+! ExpectedToken 4:0-4:0 Expected 'end' (to close 'function' at line 4), got <eof>

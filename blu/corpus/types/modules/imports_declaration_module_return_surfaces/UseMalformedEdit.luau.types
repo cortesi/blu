@@ -1,0 +1,13 @@
+mode strict
+errors
+3:0-3:16 type-mismatch Type '{ old: string }' is missing property 'new'; its properties are 'old'
+types
+1:13-1:33 { apply: (string, {Edit}) -> () }
+1:13-1:20 any
+1:21-1:32 "core/edit"
+2:7-2:17 (string, {Edit}) -> ()
+2:7-2:11 { apply: (string, {Edit}) -> () }
+2:18-2:29 "notes.txt"
+2:31-4:1 {Edit}
+3:0-3:16 { old: string }
+3:8-3:14 "TODO"

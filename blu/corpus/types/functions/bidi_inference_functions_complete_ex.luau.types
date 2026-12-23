@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+8:8-10:11 <T...>(string, boolean | nil) -> RemoteEventWrapper<T...>
+9:19-9:29 any
+9:19-9:22 nil
+18:24-18:70 RemoteEventWrapper<Payload>
+18:24-18:51 (string, boolean | nil) -> RemoteEventWrapper<Payload>
+18:24-18:38 <T...>(string, boolean | nil) -> RemoteEventWrapper<T...>
+18:52-18:69 "initial-payload"
+22:8-25:12 () -> ()
+22:8-22:23 (any, ((Payload) -> ()) | ((Player, Payload) -> ())) -> () -> ()
+22:8-22:15 RemoteEventWrapper<Payload>
+22:24-25:11 (Player, Payload) -> ()
+23:22-23:28 Player
+24:22-24:29 Payload
+27:15-27:29 <T...>(string, boolean | nil) -> RemoteEventWrapper<T...>

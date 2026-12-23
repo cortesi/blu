@@ -1,0 +1,11 @@
+mode strict
+definitions instances
+errors
+types
+1:8-9:11 ("cat" | "dog") -> ()
+2:25-2:28 "cat" | "dog"
+4:15-4:28 boolean
+4:15-4:19 "cat" | "dog"
+4:23-4:28 "cat"
+5:28-5:31 "cat" | "dog"
+7:28-7:31 "cat" | "dog"

@@ -1,0 +1,144 @@
+P0 "f" line 2, params 3 and ..., upvalues 2, stack 12
+  @0 2: PrepVarargs { params: 3 }
+  @1 3: FastCall2 { builtin: MathMax, arg: R0, arg2: R1, skip: 3 }
+  @2 3: Move { dst: R6, src: R0 }
+  @3 3: Move { dst: R7, src: R1 }
+  @4 3: GetImport { dst: R5, path: K2 }
+  @5 3: Call { func: R5, args: 2, results: 1 }
+  @6 3: FastCall1 { builtin: MathFloor, arg: R0, skip: 2 }
+  @7 3: Move { dst: R7, src: R0 }
+  @8 3: GetImport { dst: R6, path: K4 }
+  @9 3: Call { func: R6, args: 1, results: 1 }
+  @10 3: Add { dst: R4, lhs: R5, rhs: R6 }
+  @11 3: FastCall1 { builtin: MathFloor, arg: R1, skip: 2 }
+  @12 3: Move { dst: R6, src: R1 }
+  @13 3: GetUpval { dst: R5, upvalue: U0 }
+  @14 3: Call { func: R5, args: 1, results: 1 }
+  @15 3: Add { dst: R3, lhs: R4, rhs: R5 }
+  @16 4: FastCall2K { builtin: MathMin, arg: R0, skip: 3, arg2: K5 }
+  @17 4: Move { dst: R6, src: R0 }
+  @18 4: LoadK { dst: R7, value: K5 }
+  @19 4: GetImport { dst: R5, path: K7 }
+  @20 4: Call { func: R5, args: 2, results: 1 }
+  @21 4: Move { dst: R4, src: R5 }
+  @22 4: FastCall2K { builtin: Bit32ExtractK, arg: R0, skip: 4, arg2: K8 }
+  @23 4: Move { dst: R6, src: R0 }
+  @24 4: LoadK { dst: R7, value: K9 }
+  @25 4: LoadK { dst: R8, value: K10 }
+  @26 4: GetImport { dst: R5, path: K13 }
+  @27 4: Call { func: R5, args: 3, results: 1 }
+  @28 4: LoadNil { dst: R5 }
+  @29 4: FastCall3 { builtin: Bit32Extract, arg: R0, arg2: R1, arg3: R2, skip: 4 }
+  @30 4: Move { dst: R6, src: R0 }
+  @31 4: Move { dst: R7, src: R1 }
+  @32 4: Move { dst: R8, src: R2 }
+  @33 4: GetImport { dst: R5, path: K13 }
+  @34 4: Call { func: R5, args: 3, results: 1 }
+  @35 4: LoadNil { dst: R5 }
+  @36 5: JumpIfEq { lhs: R0, rhs: R1, target: @38 }
+  @37 5: LoadB { dst: R6, value: false, skip: true }
+  @38 5: LoadB { dst: R6, value: true, skip: false }
+  @39 5: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @40 5: GetImport { dst: R5, path: K15 }
+  @41 5: Call { func: R5, args: 1, results: 0 }
+  @42 6: FastCall2 { builtin: TableInsert, arg: R0, arg2: R1, skip: 3 }
+  @43 6: Move { dst: R6, src: R0 }
+  @44 6: Move { dst: R7, src: R1 }
+  @45 6: GetImport { dst: R5, path: K18 }
+  @46 6: Call { func: R5, args: 2, results: 0 }
+  @47 7: LoadN { dst: R7, value: 1 }
+  @48 7: LoadN { dst: R8, value: -2 }
+  @49 7: FastCall3 { builtin: StringSub, arg: R0, arg2: R7, arg3: R8, skip: 2 }
+  @50 7: Move { dst: R6, src: R0 }
+  @51 7: GetImport { dst: R5, path: K21 }
+  @52 7: Call { func: R5, args: 3, results: 0 }
+  @53 8: GetImport { dst: R5, path: K23 }
+  @54 8: LoadK { dst: R7, value: K24 }
+  @55 8: FastCall1 { builtin: SelectVararg, arg: R7, skip: 2 }
+  @56 8: GetImport { dst: R6, path: K26 }
+  @57 8: GetVarargs { dst: R8, count: rest }
+  @58 8: Call { func: R6, args: rest, results: 1 }
+  @59 8: LoadN { dst: R8, value: 2 }
+  @60 8: FastCall1 { builtin: SelectVararg, arg: R8, skip: 2 }
+  @61 8: GetImport { dst: R7, path: K26 }
+  @62 8: GetVarargs { dst: R9, count: rest }
+  @63 8: Call { func: R7, args: rest, results: 1 }
+  @64 8: GetImport { dst: R8, path: K26 }
+  @65 8: Move { dst: R9, src: R0 }
+  @66 8: GetVarargs { dst: R10, count: rest }
+  @67 8: Call { func: R8, args: rest, results: rest }
+  @68 8: Call { func: R5, args: rest, results: 0 }
+  @69 9: GetImport { dst: R5, path: K23 }
+  @70 9: FastCall3 { builtin: MathMax, arg: R0, arg2: R1, arg3: R2, skip: 4 }
+  @71 9: Move { dst: R7, src: R0 }
+  @72 9: Move { dst: R8, src: R1 }
+  @73 9: Move { dst: R9, src: R2 }
+  @74 9: GetImport { dst: R6, path: K2 }
+  @75 9: Call { func: R6, args: 3, results: 1 }
+  @76 9: Move { dst: R8, src: R0 }
+  @77 9: Move { dst: R9, src: R1 }
+  @78 9: Move { dst: R10, src: R2 }
+  @79 9: LoadN { dst: R11, value: 4 }
+  @80 9: FastCall { builtin: MathMax, skip: 1 }
+  @81 9: GetImport { dst: R7, path: K2 }
+  @82 9: Call { func: R7, args: 4, results: 1 }
+  @83 9: GetUpval { dst: R9, upvalue: U1 }
+  @84 9: Call { func: R9, args: 0, results: rest }
+  @85 9: FastCall { builtin: MathMax, skip: 1 }
+  @86 9: GetImport { dst: R8, path: K2 }
+  @87 9: Call { func: R8, args: rest, results: 1 }
+  @88 9: FastCall1 { builtin: Type, arg: R0, skip: 2 }
+  @89 9: Move { dst: R11, src: R0 }
+  @90 9: GetImport { dst: R10, path: K28 }
+  @91 9: Call { func: R10, args: 1, results: 1 }
+  @92 9: JumpIfEqS { lhs: R10, negate: false, value: K19, target: @94 }
+  @93 9: LoadB { dst: R9, value: false, skip: true }
+  @94 9: LoadB { dst: R9, value: true, skip: false }
+  @95 9: Call { func: R5, args: 4, results: 0 }
+  @96 10: FastCall1 { builtin: MathAbs, arg: R3, skip: 2 }
+  @97 10: Move { dst: R6, src: R3 }
+  @98 10: GetImport { dst: R5, path: K30 }
+  @99 10: Call { func: R5, args: 1, results: rest }
+  @100 10: Return { from: R5, count: rest }
+  K0 "math"
+  K1 "max"
+  K2 import K0 K1
+  K3 "floor"
+  K4 import K0 K3
+  K5 1
+  K6 "min"
+  K7 import K0 K6
+  K8 228
+  K9 4
+  K10 8
+  K11 "bit32"
+  K12 "extract"
+  K13 import K11 K12
+  K14 "assert"
+  K15 import K14
+  K16 "table"
+  K17 "insert"
+  K18 import K16 K17
+  K19 "string"
+  K20 "sub"
+  K21 import K19 K20
+  K22 "print"
+  K23 import K22
+  K24 "#"
+  K25 "select"
+  K26 import K25
+  K27 "type"
+  K28 import K27
+  K29 "abs"
+  K30 import K0 K29
+P1 "" line 1, params 0 and ..., upvalues 0, stack 2
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: GetImport { dst: R0, path: K2 }
+  @2 2: DupClosure { dst: R1, closure: K3 }
+  @3 2: CaptureVal { src: R0 }
+  @4 2: CaptureVal { src: R1 }
+  @5 12: Return { from: R0, count: 0 }
+  K0 "math"
+  K1 "floor"
+  K2 import K0 K1
+  K3 closure P0

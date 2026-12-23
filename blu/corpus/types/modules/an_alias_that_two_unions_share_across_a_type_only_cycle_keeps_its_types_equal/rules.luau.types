@@ -1,0 +1,8 @@
+mode strict
+types only
+errors
+types
+1:14-1:30 any
+1:14-1:21 any
+1:22-1:29 "reads"
+6:7-6:9 {  }

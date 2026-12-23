@@ -1,0 +1,22 @@
+mode strict
+errors
+1:28-1:30 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+1:56-1:59 unknown-symbol Unknown type 't96'
+1:60-1:62 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+1:67-1:70 unknown-symbol Unknown type 't13'
+1:74-1:77 unknown-symbol Unknown type 't96'
+1:78-1:80 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+5:24-5:57 generic Recursive type alias 't0' cannot be resolved
+5:47-5:49 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+5:54-5:56 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+8:23-8:25 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+types
+1:8-3:11 (any | {  }) -> (((<E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)) | *error-type*) & *error-type*, () -> any)
+1:17-1:18 (any | {  }) -> (((<E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)) | *error-type*) & *error-type*, () -> any)
+1:44-1:52 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+1:45-1:51 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+2:19-2:20 number
+2:21-2:22 (any | {  }) -> (((<E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)) | *error-type*) & *error-type*, () -> any)
+6:8-6:14 ((<E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)) | *error-type*) & *error-type*
+6:8-6:9 (any | {  }) -> (((<E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)) | *error-type*) & *error-type*, () -> any)
+6:10-6:13 nil

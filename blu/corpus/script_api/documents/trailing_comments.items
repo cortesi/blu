@@ -1,0 +1,48 @@
+item TypeAlias public First
+  refs string
+  | export type First = string
+item TypeAlias public Second
+  refs number
+  | export type Second = number
+item TypeAlias public Third
+  refs string
+  | export type Third = string
+item TypeAlias public Fourth
+  refs number
+  | export type Fourth = number
+item TypeAlias public Object
+  refs string number
+  | export type Object = {
+  | first: string, -- First only.
+  | second: number,
+  | }
+item Field public Object.first
+  refs string
+  | first: string
+item Field public Object.second
+  refs number
+  | second: number
+item TypeAlias public Fifth
+  refs string
+  | export type Fifth = string
+item TypeAlias public Sixth
+  refs number
+  doc -- Sixth docs.
+  doc -- More detail.
+  | export type Sixth = number
+item TypeAlias public Value
+  refs string
+  doc --[[ One. ]]
+  doc --[[ Two. ]]
+  | export type Value = string
+item TypeAlias public Other
+  refs string
+  doc --[[ One. ]]
+  doc --[[ Two. ]]
+  | export type Other = string
+item TypeAlias public Blocky
+  refs string
+  doc --[==[ A block
+  doc over lines. ]==]
+  doc --
+  | export type Blocky = string

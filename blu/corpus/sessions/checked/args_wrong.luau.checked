@@ -1,0 +1,2 @@
+main:1: Value of type 'nil | string' cannot be used where 'number | string' is required; guard the optional value before use
+main:1: Type 'Visitor' is missing property 'visit'

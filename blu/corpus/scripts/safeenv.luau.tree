@@ -1,0 +1,14 @@
+options export
+ {0:0-23:0 end
+  (expr 1:0-1:22 (call 1:0-1:22 1:6-1:22 (global 1:0-1:5 'print') [ (string 1:6-1:21 "safeenv reset")]))
+  (localfunc 3:0-18:3 ['envChangeInMetamethod'#0 3:15-3:36 0] (function 3:0-18:3 1 'envChangeInMetamethod' {3:38-18:0 end
+   (let 5:1-5:10 ['ten'#1 5:7-5:10 1] [])
+   (assign 6:1-6:9 [ (local 6:1-6:4 'ten'#1)] [ (number 6:7-6:9 10)])
+   (let 8:1-13:3 ['a'#2 8:7-8:8 1] [ (call 8:11-13:3 8:24-13:3 (global 8:11-8:23 'setmetatable') [ (table 8:24-8:26) (table 8:28-13:2 (record '__index'@9:2-9:9 (function 9:12-12:5 2 '__index' {9:22-12:2 end
+    (assign 10:3-10:56 [ (indexname 10:3-10:17 . 'math'@10:13-10:17 (call 10:3-10:12 10:11-10:12 (global 10:3-10:10 'getfenv') []))] [ (table 10:20-10:56 (record 'abs'@10:22-10:25 (function 10:28-10:54 3 'abs' ['n'#3 10:37-10:38 3] {10:39-10:51 end
+     (return 10:40-10:50 [ (binary 10:47-10:50 Mul (local 10:47-10:48 'n'#3) (local 10:49-10:50 'n'#3))])})))])
+    (return 11:3-11:11 [ (number 11:10-11:11 2)])})))])])
+   (let 15:1-15:14 ['b'#4 15:7-15:8 1] [ (indexname 15:11-15:14 . 'x'@15:13-15:14 (local 15:11-15:12 'a'#2))])
+   (expr 17:1-17:29 (call 17:1-17:29 17:8-17:29 (global 17:1-17:7 'assert') [ (binary 17:8-17:28 CompareEq (call 17:8-17:21 17:17-17:21 (indexname 17:8-17:16 . 'abs'@17:13-17:16 (global 17:8-17:12 'math')) [ (local 17:17-17:20 'ten'#1)]) (number 17:25-17:28 100))]))}))
+  (expr 20:0-20:23 (call 20:0-20:23 20:22-20:23 (local 20:0-20:21 'envChangeInMetamethod'#0) []))
+  (return 22:0-22:10 [ (string 22:6-22:10 "OK")])}

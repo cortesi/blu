@@ -1,0 +1,120 @@
+options export
+ {0:0-164:0 end
+  (expr 1:0-1:50 (call 1:0-1:50 1:6-1:50 (global 1:0-1:5 'print') [ (string 1:6-1:50 "testing coroutines with host finalizer API")]))
+  (do 3:0-26:3 {3:0-26:3 end
+   (let 4:4-4:65 ['co'#0 4:10-4:12 0] [ (call 4:15-4:65 4:32-4:65 (indexname 4:15-4:31 . 'create'@4:25-4:31 (global 4:15-4:24 'coroutine')) [ (function 4:32-4:64 1 '' {4:42-4:61 end
+    (return 4:43-4:60 [ (number 4:50-4:53 123) (string 4:55-4:60 "yay")])})])])
+   (let 6:4-6:24 ['finalized'#1 6:10-6:19 0] [ (table 6:22-6:24)])
+   (expr 7:4-13:8 (call 7:4-13:8 7:22-13:8 (indexname 7:4-7:21 . 'finally'@7:14-7:21 (global 7:4-7:13 'coroutine')) [ (local 7:22-7:24 'co'#0) (function 7:26-13:7 1 '' ['status'#2 7:35-7:41 1] ['value'#3 7:43-7:48 1] ['message'#4 7:50-7:57 1] {7:58-13:4 end
+    (expr 8:8-8:41 (call 8:8-8:41 8:15-8:41 (global 8:8-8:14 'assert') [ (binary 8:15-8:40 CompareNe (call 8:15-8:34 8:33-8:34 (indexname 8:15-8:32 . 'running'@8:25-8:32 (global 8:15-8:24 'coroutine')) []) (local 8:38-8:40 'co'#0))]))
+    (expr 9:8-9:36 (call 9:8-9:36 9:15-9:36 (global 9:8-9:14 'assert') [ (binary 9:15-9:35 CompareEq (local 9:15-9:21 'status'#2) (string 9:25-9:35 "finished"))]))
+    (expr 10:8-10:28 (call 10:8-10:28 10:15-10:28 (global 10:8-10:14 'assert') [ (binary 10:15-10:27 CompareEq (local 10:15-10:20 'value'#3) (number 10:24-10:27 123))]))
+    (expr 11:8-11:32 (call 11:8-11:32 11:15-11:32 (global 11:8-11:14 'assert') [ (binary 11:15-11:31 CompareEq (local 11:15-11:22 'message'#4) (string 11:26-11:31 "yay"))]))
+    (expr 12:8-12:40 (call 12:8-12:40 12:21-12:40 (indexname 12:8-12:20 . 'insert'@12:14-12:20 (global 12:8-12:13 'table')) [ (local 12:21-12:30 'finalized'#1) (string 12:32-12:39 "first")]))})]))
+   (expr 14:4-19:8 (call 14:4-19:8 14:22-19:8 (indexname 14:4-14:21 . 'finally'@14:14-14:21 (global 14:4-14:13 'coroutine')) [ (local 14:22-14:24 'co'#0) (function 14:26-19:7 1 '' ['status'#5 14:35-14:41 1] ['value'#6 14:43-14:48 1] ['message'#7 14:50-14:57 1] {14:58-19:4 end
+    (expr 15:8-15:36 (call 15:8-15:36 15:15-15:36 (global 15:8-15:14 'assert') [ (binary 15:15-15:35 CompareEq (local 15:15-15:21 'status'#5) (string 15:25-15:35 "finished"))]))
+    (expr 16:8-16:28 (call 16:8-16:28 16:15-16:28 (global 16:8-16:14 'assert') [ (binary 16:15-16:27 CompareEq (local 16:15-16:20 'value'#6) (number 16:24-16:27 123))]))
+    (expr 17:8-17:32 (call 17:8-17:32 17:15-17:32 (global 17:8-17:14 'assert') [ (binary 17:15-17:31 CompareEq (local 17:15-17:22 'message'#7) (string 17:26-17:31 "yay"))]))
+    (expr 18:8-18:41 (call 18:8-18:41 18:21-18:41 (indexname 18:8-18:20 . 'insert'@18:14-18:20 (global 18:8-18:13 'table')) [ (local 18:21-18:30 'finalized'#1) (string 18:32-18:40 "second")]))})]))
+   (let 21:4-21:36 ['s'#8 21:10-21:11 0] ['r1'#9 21:13-21:15 0] ['r2'#10 21:17-21:19 0] [ (call 21:22-21:36 21:33-21:36 (global 21:22-21:32 'hostresume') [ (local 21:33-21:35 'co'#0)])])
+   (expr 22:4-22:13 (call 22:4-22:13 22:11-22:13 (global 22:4-22:10 'assert') [ (local 22:11-22:12 's'#8)]))
+   (expr 23:4-23:37 (call 23:4-23:37 23:11-23:37 (global 23:4-23:10 'assert') [ (binary 23:11-23:36 And (binary 23:11-23:20 CompareEq (local 23:11-23:13 'r1'#9) (number 23:17-23:20 123)) (binary 23:25-23:36 CompareEq (local 23:25-23:27 'r2'#10) (string 23:31-23:36 "yay")))]))
+   (expr 24:4-24:36 (call 24:4-24:36 24:11-24:36 (global 24:4-24:10 'assert') [ (binary 24:11-24:35 CompareEq (indexexpr 24:11-24:23 (local 24:11-24:20 'finalized'#1) (number 24:21-24:22 1)) (string 24:27-24:35 "second"))]))
+   (expr 25:4-25:35 (call 25:4-25:35 25:11-25:35 (global 25:4-25:10 'assert') [ (binary 25:11-25:34 CompareEq (indexexpr 25:11-25:23 (local 25:11-25:20 'finalized'#1) (number 25:21-25:22 2)) (string 25:27-25:34 "first"))]))})
+  (do 28:0-42:3 {28:0-42:3 end
+   (let 29:4-29:72 ['co'#11 29:10-29:12 0] [ (call 29:15-29:72 29:32-29:72 (indexname 29:15-29:31 . 'create'@29:25-29:31 (global 29:15-29:24 'coroutine')) [ (function 29:32-29:71 1 '' {29:42-29:68 end
+    (expr 29:43-29:67 (call 29:43-29:67 29:49-29:67 (global 29:43-29:48 'error') [ (string 29:49-29:66 "coroutine error")]))})])])
+   (let 31:4-31:27 ['finalized'#12 31:10-31:19 0] [ (false 31:22-31:27)])
+   (expr 32:4-36:8 (call 32:4-36:8 32:22-36:8 (indexname 32:4-32:21 . 'finally'@32:14-32:21 (global 32:4-32:13 'coroutine')) [ (local 32:22-32:24 'co'#11) (function 32:26-36:7 1 '' ['status'#13 32:35-32:41 1] ['message'#14 32:43-32:50 1] {32:51-36:4 end
+    (expr 33:8-33:33 (call 33:8-33:33 33:15-33:33 (global 33:8-33:14 'assert') [ (binary 33:15-33:32 CompareEq (local 33:15-33:21 'status'#13) (string 33:25-33:32 "error"))]))
+    (expr 34:8-34:55 (call 34:8-34:55 34:15-34:55 (global 34:8-34:14 'assert') [ (call 34:15-34:54 34:27-34:54 (indexname 34:15-34:26 . 'find'@34:22-34:26 (global 34:15-34:21 'string')) [ (local 34:27-34:34 'message'#14) (string 34:36-34:53 "coroutine error")])]))
+    (assign 35:8-35:24 [ (local 35:8-35:17 'finalized'#12)] [ (true 35:20-35:24)])})]))
+   (let 38:4-38:31 ['s'#15 38:10-38:11 0] ['r'#16 38:13-38:14 0] [ (call 38:17-38:31 38:28-38:31 (global 38:17-38:27 'hostresume') [ (local 38:28-38:30 'co'#11)])])
+   (expr 39:4-39:17 (call 39:4-39:17 39:11-39:17 (global 39:4-39:10 'assert') [ (unary 39:11-39:16 Not (local 39:15-39:16 's'#15))]))
+   (expr 40:4-40:45 (call 40:4-40:45 40:11-40:45 (global 40:4-40:10 'assert') [ (call 40:11-40:44 40:23-40:44 (indexname 40:11-40:22 . 'find'@40:18-40:22 (global 40:11-40:17 'string')) [ (local 40:23-40:24 'r'#16) (string 40:26-40:43 "coroutine error")])]))
+   (expr 41:4-41:21 (call 41:4-41:21 41:11-41:21 (global 41:4-41:10 'assert') [ (local 41:11-41:20 'finalized'#12)]))})
+  (do 44:0-60:3 {44:0-60:3 end
+   (let 45:4-45:19 ['count'#17 45:10-45:15 0] [ (number 45:18-45:19 0)])
+   (let 46:4-46:65 ['co'#18 46:10-46:12 0] [ (call 46:15-46:65 46:32-46:65 (indexname 46:15-46:31 . 'create'@46:25-46:31 (global 46:15-46:24 'coroutine')) [ (function 46:32-46:64 1 '' {46:42-46:61 end
+    (expr 46:43-46:60 (call 46:43-46:60 46:59-46:60 (indexname 46:43-46:58 . 'yield'@46:53-46:58 (global 46:43-46:52 'coroutine')) []))})])])
+   (expr 48:4-51:8 (call 48:4-51:8 48:22-51:8 (indexname 48:4-48:21 . 'finally'@48:14-48:21 (global 48:4-48:13 'coroutine')) [ (local 48:22-48:24 'co'#18) (function 48:26-51:7 1 '' ['status'#19 48:35-48:41 1] {48:42-51:4 end
+    (expr 49:8-49:36 (call 49:8-49:36 49:15-49:36 (global 49:8-49:14 'assert') [ (binary 49:15-49:35 CompareEq (local 49:15-49:21 'status'#19) (string 49:25-49:35 "finished"))]))
+    (compound 50:8-50:18 Add (local 50:8-50:13 'count'#17) (number 50:17-50:18 1))})]))
+   (expr 53:4-53:18 (call 53:4-53:18 53:15-53:18 (global 53:4-53:14 'hostresume') [ (local 53:15-53:17 'co'#18)]))
+   (expr 54:4-54:22 (call 54:4-54:22 54:11-54:22 (global 54:4-54:10 'assert') [ (binary 54:11-54:21 CompareEq (local 54:11-54:16 'count'#17) (number 54:20-54:21 0))]))
+   (let 56:4-56:31 ['s'#20 56:10-56:11 0] ['r'#21 56:13-56:14 0] [ (call 56:17-56:31 56:28-56:31 (global 56:17-56:27 'hostresume') [ (local 56:28-56:30 'co'#18)])])
+   (expr 57:4-57:13 (call 57:4-57:13 57:11-57:13 (global 57:4-57:10 'assert') [ (local 57:11-57:12 's'#20)]))
+   (expr 58:4-58:20 (call 58:4-58:20 58:11-58:20 (global 58:4-58:10 'assert') [ (binary 58:11-58:19 CompareEq (local 58:11-58:12 'r'#21) (nil 58:16-58:19))]))
+   (expr 59:4-59:22 (call 59:4-59:22 59:11-59:22 (global 59:4-59:10 'assert') [ (binary 59:11-59:21 CompareEq (local 59:11-59:16 'count'#17) (number 59:20-59:21 1))]))})
+  (do 62:0-79:3 {62:0-79:3 end
+   (let 63:4-63:58 ['co'#22 63:10-63:12 0] [ (call 63:15-63:58 63:32-63:58 (indexname 63:15-63:31 . 'create'@63:25-63:31 (global 63:15-63:24 'coroutine')) [ (function 63:32-63:57 1 '' {63:42-63:54 end
+    (return 63:43-63:53 [ (number 63:50-63:53 123)])})])])
+   (let 65:4-65:46 ['ran_first'#23 65:10-65:19 0] ['ran_second'#24 65:21-65:31 0] [ (false 65:34-65:39) (false 65:41-65:46)])
+   (expr 66:4-68:8 (call 66:4-68:8 66:22-68:8 (indexname 66:4-66:21 . 'finally'@66:14-66:21 (global 66:4-66:13 'coroutine')) [ (local 66:22-66:24 'co'#22) (function 66:26-68:7 1 '' {66:36-68:4 end
+    (assign 67:8-67:24 [ (local 67:8-67:17 'ran_first'#23)] [ (true 67:20-67:24)])})]))
+   (expr 69:4-72:8 (call 69:4-72:8 69:22-72:8 (indexname 69:4-69:21 . 'finally'@69:14-69:21 (global 69:4-69:13 'coroutine')) [ (local 69:22-69:24 'co'#22) (function 69:26-72:7 1 '' {69:36-72:4 end
+    (assign 70:8-70:25 [ (local 70:8-70:18 'ran_second'#24)] [ (true 70:21-70:25)])
+    (expr 71:8-71:31 (call 71:8-71:31 71:14-71:31 (global 71:8-71:13 'error') [ (string 71:14-71:30 "callback error")]))})]))
+   (let 74:4-74:31 ['s'#25 74:10-74:11 0] ['r'#26 74:13-74:14 0] [ (call 74:17-74:31 74:28-74:31 (global 74:17-74:27 'hostresume') [ (local 74:28-74:30 'co'#22)])])
+   (expr 75:4-75:17 (call 75:4-75:17 75:11-75:17 (global 75:4-75:10 'assert') [ (unary 75:11-75:16 Not (local 75:15-75:16 's'#25))]))
+   (expr 76:4-76:44 (call 76:4-76:44 76:11-76:44 (global 76:4-76:10 'assert') [ (call 76:11-76:43 76:23-76:43 (indexname 76:11-76:22 . 'find'@76:18-76:22 (global 76:11-76:17 'string')) [ (local 76:23-76:24 'r'#26) (string 76:26-76:42 "callback error")])]))
+   (expr 77:4-77:22 (call 77:4-77:22 77:11-77:22 (global 77:4-77:10 'assert') [ (local 77:11-77:21 'ran_second'#24)]))
+   (expr 78:4-78:25 (call 78:4-78:25 78:11-78:25 (global 78:4-78:10 'assert') [ (unary 78:11-78:24 Not (local 78:15-78:24 'ran_first'#23))]))})
+  (do 81:0-101:3 {81:0-101:3 end
+   (let 82:4-85:8 ['co'#27 82:10-82:12 0] [ (call 82:15-85:8 82:32-85:8 (indexname 82:15-82:31 . 'create'@82:25-82:31 (global 82:15-82:24 'coroutine')) [ (function 82:32-85:7 1 '' {82:42-85:4 end
+    (expr 83:8-83:34 (call 83:8-83:34 83:24-83:34 (indexname 83:8-83:23 . 'yield'@83:18-83:23 (global 83:8-83:17 'coroutine')) [ (string 83:24-83:33 "ignored")]))
+    (expr 84:8-84:28 (call 84:8-84:28 84:14-84:28 (global 84:8-84:13 'error') [ (string 84:14-84:27 "unreachable")]))})])])
+   (let 87:4-87:24 ['called'#28 87:10-87:16 0] [ (false 87:19-87:24)])
+   (expr 88:4-93:8 (call 88:4-93:8 88:22-93:8 (indexname 88:4-88:21 . 'finally'@88:14-88:21 (global 88:4-88:13 'coroutine')) [ (local 88:22-88:24 'co'#27) (function 88:26-93:7 1 '' ['status'#29 88:35-88:41 1] ...88:43-88:46 {88:47-93:4 end
+    (expr 89:8-89:37 (call 89:8-89:37 89:15-89:37 (global 89:8-89:14 'assert') [ (binary 89:15-89:36 CompareEq (local 89:15-89:21 'status'#29) (string 89:25-89:36 "cancelled"))]))
+    (expr 90:8-90:37 (call 90:8-90:37 90:15-90:37 (global 90:8-90:14 'assert') [ (binary 90:15-90:36 CompareEq (call 90:15-90:31 90:22-90:31 (global 90:15-90:21 'select') [ (string 90:22-90:25 "#") (varargs 90:27-90:30)]) (number 90:35-90:36 0))]))
+    (expr 91:8-91:46 (call 91:8-91:46 91:15-91:46 (global 91:8-91:14 'assert') [ (binary 91:15-91:45 CompareEq (call 91:15-91:35 91:32-91:35 (indexname 91:15-91:31 . 'status'@91:25-91:31 (global 91:15-91:24 'coroutine')) [ (local 91:32-91:34 'co'#27)]) (string 91:39-91:45 "dead"))]))
+    (assign 92:8-92:21 [ (local 92:8-92:14 'called'#28)] [ (true 92:17-92:21)])})]))
+   (expr 95:4-95:18 (call 95:4-95:18 95:15-95:18 (global 95:4-95:14 'hostresume') [ (local 95:15-95:17 'co'#27)]))
+   (let 97:4-97:31 ['s'#30 97:10-97:11 0] ['r'#31 97:13-97:14 0] [ (call 97:17-97:31 97:28-97:31 (global 97:17-97:27 'hostcancel') [ (local 97:28-97:30 'co'#27)])])
+   (expr 98:4-98:13 (call 98:4-98:13 98:11-98:13 (global 98:4-98:10 'assert') [ (local 98:11-98:12 's'#30)]))
+   (expr 99:4-99:20 (call 99:4-99:20 99:11-99:20 (global 99:4-99:10 'assert') [ (binary 99:11-99:19 CompareEq (local 99:11-99:12 'r'#31) (nil 99:16-99:19))]))
+   (expr 100:4-100:18 (call 100:4-100:18 100:11-100:18 (global 100:4-100:10 'assert') [ (local 100:11-100:17 'called'#28)]))})
+  (do 103:0-118:3 {103:0-118:3 end
+   (let 104:4-104:68 ['co'#32 104:10-104:12 0] [ (call 104:15-104:68 104:32-104:68 (indexname 104:15-104:31 . 'create'@104:25-104:31 (global 104:15-104:24 'coroutine')) [ (function 104:32-104:67 1 '' {104:42-104:64 end
+    (expr 104:43-104:63 (call 104:43-104:63 104:49-104:63 (global 104:43-104:48 'error') [ (string 104:49-104:62 "unreachable")]))})])])
+   (let 106:4-106:24 ['called'#33 106:10-106:16 0] [ (false 106:19-106:24)])
+   (expr 107:4-112:8 (call 107:4-112:8 107:22-112:8 (indexname 107:4-107:21 . 'finally'@107:14-107:21 (global 107:4-107:13 'coroutine')) [ (local 107:22-107:24 'co'#32) (function 107:26-112:7 1 '' ['status'#34 107:35-107:41 1] ...107:43-107:46 {107:47-112:4 end
+    (expr 108:8-108:37 (call 108:8-108:37 108:15-108:37 (global 108:8-108:14 'assert') [ (binary 108:15-108:36 CompareEq (local 108:15-108:21 'status'#34) (string 108:25-108:36 "cancelled"))]))
+    (expr 109:8-109:37 (call 109:8-109:37 109:15-109:37 (global 109:8-109:14 'assert') [ (binary 109:15-109:36 CompareEq (call 109:15-109:31 109:22-109:31 (global 109:15-109:21 'select') [ (string 109:22-109:25 "#") (varargs 109:27-109:30)]) (number 109:35-109:36 0))]))
+    (expr 110:8-110:46 (call 110:8-110:46 110:15-110:46 (global 110:8-110:14 'assert') [ (binary 110:15-110:45 CompareEq (call 110:15-110:35 110:32-110:35 (indexname 110:15-110:31 . 'status'@110:25-110:31 (global 110:15-110:24 'coroutine')) [ (local 110:32-110:34 'co'#32)]) (string 110:39-110:45 "dead"))]))
+    (assign 111:8-111:21 [ (local 111:8-111:14 'called'#33)] [ (true 111:17-111:21)])})]))
+   (let 114:4-114:31 ['s'#35 114:10-114:11 0] ['r'#36 114:13-114:14 0] [ (call 114:17-114:31 114:28-114:31 (global 114:17-114:27 'hostcancel') [ (local 114:28-114:30 'co'#32)])])
+   (expr 115:4-115:13 (call 115:4-115:13 115:11-115:13 (global 115:4-115:10 'assert') [ (local 115:11-115:12 's'#35)]))
+   (expr 116:4-116:20 (call 116:4-116:20 116:11-116:20 (global 116:4-116:10 'assert') [ (binary 116:11-116:19 CompareEq (local 116:11-116:12 'r'#36) (nil 116:16-116:19))]))
+   (expr 117:4-117:18 (call 117:4-117:18 117:11-117:18 (global 117:4-117:10 'assert') [ (local 117:11-117:17 'called'#33)]))})
+  (do 120:0-139:3 {120:0-139:3 end
+   (let 121:4-121:47 ['co'#37 121:10-121:12 0] [ (call 121:15-121:47 121:32-121:47 (indexname 121:15-121:31 . 'create'@121:25-121:31 (global 121:15-121:24 'coroutine')) [ (function 121:32-121:46 1 '' {121:42-121:43 end})])])
+   (let 123:4-123:46 ['ran_first'#38 123:10-123:19 0] ['ran_second'#39 123:21-123:31 0] [ (false 123:34-123:39) (false 123:41-123:46)])
+   (expr 124:4-126:8 (call 124:4-126:8 124:22-126:8 (indexname 124:4-124:21 . 'finally'@124:14-124:21 (global 124:4-124:13 'coroutine')) [ (local 124:22-124:24 'co'#37) (function 124:26-126:7 1 '' {124:36-126:4 end
+    (assign 125:8-125:24 [ (local 125:8-125:17 'ran_first'#38)] [ (true 125:20-125:24)])})]))
+   (expr 127:4-132:8 (call 127:4-132:8 127:22-132:8 (indexname 127:4-127:21 . 'finally'@127:14-127:21 (global 127:4-127:13 'coroutine')) [ (local 127:22-127:24 'co'#37) (function 127:26-132:7 1 '' ['status'#40 127:35-127:41 1] ...127:43-127:46 {127:47-132:4 end
+    (expr 128:8-128:37 (call 128:8-128:37 128:15-128:37 (global 128:8-128:14 'assert') [ (binary 128:15-128:36 CompareEq (local 128:15-128:21 'status'#40) (string 128:25-128:36 "cancelled"))]))
+    (expr 129:8-129:37 (call 129:8-129:37 129:15-129:37 (global 129:8-129:14 'assert') [ (binary 129:15-129:36 CompareEq (call 129:15-129:31 129:22-129:31 (global 129:15-129:21 'select') [ (string 129:22-129:25 "#") (varargs 129:27-129:30)]) (number 129:35-129:36 0))]))
+    (assign 130:8-130:25 [ (local 130:8-130:18 'ran_second'#39)] [ (true 130:21-130:25)])
+    (expr 131:8-131:38 (call 131:8-131:38 131:14-131:38 (global 131:8-131:13 'error') [ (string 131:14-131:37 "cancel callback error")]))})]))
+   (let 134:4-134:31 ['s'#41 134:10-134:11 0] ['r'#42 134:13-134:14 0] [ (call 134:17-134:31 134:28-134:31 (global 134:17-134:27 'hostcancel') [ (local 134:28-134:30 'co'#37)])])
+   (expr 135:4-135:17 (call 135:4-135:17 135:11-135:17 (global 135:4-135:10 'assert') [ (unary 135:11-135:16 Not (local 135:15-135:16 's'#41))]))
+   (expr 136:4-136:51 (call 136:4-136:51 136:11-136:51 (global 136:4-136:10 'assert') [ (call 136:11-136:50 136:23-136:50 (indexname 136:11-136:22 . 'find'@136:18-136:22 (global 136:11-136:17 'string')) [ (local 136:23-136:24 'r'#42) (string 136:26-136:49 "cancel callback error")])]))
+   (expr 137:4-137:22 (call 137:4-137:22 137:11-137:22 (global 137:4-137:10 'assert') [ (local 137:11-137:21 'ran_second'#39)]))
+   (expr 138:4-138:25 (call 138:4-138:25 138:11-138:25 (global 138:4-138:10 'assert') [ (unary 138:11-138:24 Not (local 138:15-138:24 'ran_first'#38))]))})
+  (do 142:0-161:3 {142:0-161:3 end
+   (let 143:4-145:8 ['co'#43 143:10-143:12 0] [ (call 143:15-145:8 143:32-145:8 (indexname 143:15-143:31 . 'create'@143:25-143:31 (global 143:15-143:24 'coroutine')) [ (function 143:32-145:7 1 '' {143:42-145:4 end
+    (return 144:8-144:16 [ (number 144:15-144:16 2)])})])])
+   (let 147:4-147:17 ['checked'#44 147:10-147:17 0] [])
+   (expr 148:4-154:8 (call 148:4-154:8 148:22-154:8 (indexname 148:4-148:21 . 'finally'@148:14-148:21 (global 148:4-148:13 'coroutine')) [ (local 148:22-148:24 'co'#43) (function 148:26-154:7 1 '' ['status'#45 148:35-148:41 1] ['value'#46 148:43-148:48 1] {148:49-154:4 end
+    (let 149:8-149:44 ['finalizer'#47 149:14-149:23 1] [ (call 149:26-149:44 149:37-149:44 (indexname 149:26-149:36 . 'info'@149:32-149:36 (global 149:26-149:31 'debug')) [ (number 149:37-149:38 2) (string 149:40-149:43 "f")])])
+    (let 150:8-150:37 ['s'#48 150:14-150:15 1] ['r'#49 150:17-150:18 1] [ (call 150:21-150:37 150:27-150:37 (global 150:21-150:26 'pcall') [ (local 150:27-150:36 'finalizer'#47)])])
+    (expr 151:8-151:21 (call 151:8-151:21 151:15-151:21 (global 151:8-151:14 'assert') [ (unary 151:15-151:20 Not (local 151:19-151:20 's'#48))]))
+    (expr 152:8-152:65 (call 152:8-152:65 152:15-152:65 (global 152:8-152:14 'assert') [ (binary 152:15-152:64 CompareEq (local 152:15-152:16 'r'#49) (string 152:20-152:64 "finalizer function has already been called"))]))
+    (assign 153:8-153:22 [ (local 153:8-153:15 'checked'#44)] [ (true 153:18-153:22)])})]))
+   (let 156:4-156:31 ['s'#50 156:10-156:11 0] ['r'#51 156:13-156:14 0] [ (call 156:17-156:31 156:28-156:31 (global 156:17-156:27 'hostresume') [ (local 156:28-156:30 'co'#43)])])
+   (expr 157:4-157:13 (call 157:4-157:13 157:11-157:13 (global 157:4-157:10 'assert') [ (local 157:11-157:12 's'#50)]))
+   (expr 158:4-158:18 (call 158:4-158:18 158:11-158:18 (global 158:4-158:10 'assert') [ (binary 158:11-158:17 CompareEq (local 158:11-158:12 'r'#51) (number 158:16-158:17 2))]))
+   (expr 160:4-160:19 (call 160:4-160:19 160:11-160:19 (global 160:4-160:10 'assert') [ (local 160:11-160:18 'checked'#44)]))})
+  (return 163:0-163:11 [ (string 163:7-163:11 "OK")])}

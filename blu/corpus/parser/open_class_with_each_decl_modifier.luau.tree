@@ -1,0 +1,9 @@
+options declare export classes
+ {0:0-5:4 end
+  (class 1:8-1:24 open ['Bare'#0 1:19-1:23 0 const])
+  (let 2:8-2:18 ['open'#1 2:14-2:18 0] [])
+  (class 2:19-2:31 ['Local'#2 2:25-2:30 0 const])
+  (errorstat 3:8-3:18 [])
+  (class 3:19-3:31 ['Const'#4 3:25-3:30 0 const])
+  (class 4:15-4:35 export open ['Exported'#5 4:26-4:34 0 const])}
+! MalformedSyntax 3:8-3:18 missing initializer in const declaration

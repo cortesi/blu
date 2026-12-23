@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+3:34-3:74 { [string]: X }
+3:42-3:72 {{ x: boolean | nil, y: boolean | nil }}
+3:44-3:56 { x: boolean | nil }
+3:50-3:54 true
+3:58-3:70 { y: boolean | nil }
+3:64-3:68 true
+4:31-4:71 { [any]: X }
+4:39-4:69 {{ x: boolean | nil, y: boolean | nil }}
+4:41-4:53 { x: boolean | nil }
+4:47-4:51 true
+4:55-4:67 { y: boolean | nil }
+4:61-4:65 true

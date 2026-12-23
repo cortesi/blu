@@ -1,0 +1,5 @@
+Comment|0:0-0:4||comment|= c
+BlockComment|1:0-1:19|2|<unknown>|= a ]=] b 
+RawString|1:20-2:4|1|"\nq"|=\nq
+BrokenString|2:5-2:12||malformed string|
+Eof|2:12-2:12||<eof>|

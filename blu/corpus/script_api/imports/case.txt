@@ -1,0 +1,32 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source plain
+description plain API.
+require plain
+declaration plain.luau
+query plain.run
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source library/a
+description library/a API.
+require library/a
+declaration a.luau
+source library/b
+description library/b API.
+require library/b
+declaration b.luau
+source main
+description main API.
+require app/main
+declaration main.luau
+query main.run
+query A
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source main
+description main API.
+require app/main
+declaration main.luau
+query main.run

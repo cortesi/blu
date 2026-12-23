@@ -1,0 +1,9 @@
+mode strict
+errors
+3:16-3:19 type-mismatch Value of type 'nil | number' cannot be used where 'number' is required; guard the optional value before use
+types
+1:12-1:16 foo
+1:13-1:15 number
+3:12-3:20 free@0
+3:12-3:15 foo
+3:16-3:19 nil | number

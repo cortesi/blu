@@ -1,0 +1,8 @@
+mode strict
+errors
+1:25-1:28 type-mismatch Value of type '"2"' cannot be used where 'nil | number' is required
+types
+1:8-1:29 never
+1:8-1:13 (any, nil | number) -> never
+1:14-1:23 "message"
+1:25-1:28 "2"

@@ -1,0 +1,7 @@
+mode strict
+errors
+8:14-8:15 parse Expected '}' (to close '{' at column 11), got '='
+8:17-8:18 parse Expected identifier when parsing expression, got '}'
+8:18-8:19 parse Expected identifier when parsing expression, got ']'
+8:19-8:22 parse Incomplete statement: expected assignment or a function call
+types

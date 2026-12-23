@@ -1,0 +1,93 @@
+/// Looks for damage in the heap. The tests ask for this, and so can a host that suspects something.
+namespace blu.vm
+
+/// Says what's wrong with the VM's own records, if anything is. Ask right after `Vm.collect_garbage`: only then is
+/// everything in the heap alive, and the memory in use counted anew. It takes about as long as a collection.
+pub fn Vm.audit(vm: Vm) -> Option<str> {
+    let h = vm.heap
+    if h.text_problem() is .Some(problem) { return .Some(problem) }
+    for i in 0..h.tables.items.len() {
+        if h.tables.marks[i] != .Free && h.table_problem(i) is .Some(problem) { return .Some("table $i: $problem") }
+    }
+    for i in 0..h.closures.items.len() {
+        if h.closures.marks[i] != .Free && h.closure_problem(i) is .Some(problem) { return .Some("function $i: $problem") }
+    }
+    for i in 0..h.cells.items.len() {
+        if h.cells.marks[i] != .Free && h.cells.items[i] is .Closed(v) && h.is_lost(v) { return .Some("captured variable $i holds something freed") }
+    }
+    for i in 0..h.threads.items.len() {
+        if h.threads.marks[i] == .Free { continue }
+        // The heap has nothing of the running coroutine.
+        let problem = if i == vm.flow.id.index() { h.flow_problem(vm.regs, vm.flow) } else { h.flow_problem(h.threads.items[i].regs, h.threads.items[i].flow) }
+        if problem is .Some(p) { return .Some("coroutine $i: $p") }
+    }
+    for v in h.kept { if h.is_lost(v) { return .Some("the host keeps something freed") } }
+    let counted = h.counted_bytes() + vm.regs.len() * VALUE_BYTES
+    if h.used != counted { return .Some("the memory in use is $counted, not ${h.used}") }
+    .None
+}
+
+/// Whether this names a place that's free.
+fn Heap.is_lost(h: Heap, v: Value) -> bool {
+    match v {
+        .String(id) => h.texts.marks[id.index()] == .Free
+        .Table(id) => h.tables.marks[id.index()] == .Free
+        .Function(id) => h.closures.marks[id.index()] == .Free
+        .Thread(id) => h.threads.marks[id.index()] == .Free
+        .Buffer(id) => h.buffers.marks[id.index()] == .Free
+        .Object(id) => h.objects.marks[id.index()] == .Free
+        .Nil | .Bool(_) | .Number(_) | .Vector { .. } => false
+    }
+}
+
+fn Heap.text_problem(h: Heap) -> Option<str> {
+    for i in 0..h.texts.items.len() {
+        if h.texts.marks[i] == .Free { continue }
+        let found = h.find_text(h.texts.items[i].bytes)
+        if !(found is .Some(id) && id.index() == i) { return .Some("the index doesn't find string $i") }
+    }
+    .None
+}
+
+fn Heap.table_problem(h: Heap, at: u64) -> Option<str> {
+    let t = h.tables.items[at]
+    if t.array.len() > t.array_room.to_u64() || t.entries.len() > t.entry_room.to_u64() { return .Some("it holds more than it has room for") }
+    if t.guarded != (t.readonly || t.watched) { return .Some("its writes aren't checked as they should be") }
+    if t.metatable is .Some(meta) && h.is_lost(.Table(meta)) { return .Some("its metatable is freed") }
+    for v in t.array { if h.is_lost(v) { return .Some("its array holds something freed") } }
+    let cleared: u64 = 0
+    for i in 0..t.entries.len() {
+        let e: Entry = t.entries[i]
+        if e.value.is_nil() { cleared += 1; continue }
+        if h.is_lost(key_value(e.key)) || h.is_lost(e.value) { return .Some("an entry holds something freed") }
+        if !(t.find(e.key, h.ambient.hash_seed) is .Some(found) && found == i) { return .Some("a search doesn't find entry $i") }
+    }
+    if cleared != t.cleared.to_u64() { return .Some("$cleared entries are cleared, not ${t.cleared}") }
+    .None
+}
+
+fn Heap.closure_problem(h: Heap, at: u64) -> Option<str> {
+    let c = h.closures.items[at]
+    if h.is_lost(.Table(c.env)) { return .Some("its globals are freed") }
+    for cell in c.cells { if h.cells.marks[cell.index()] == .Free { return .Some("a variable that it captured is freed") } }
+    .None
+}
+
+fn Heap.flow_problem(h: Heap, regs: [Value], f: Flow) -> Option<str> {
+    for v in regs { if h.is_lost(v) { return .Some("a register holds something freed") } }
+    for i in 0..f.open.len() {
+        let o: OpenCell = f.open[i]
+        if i > 0 && f.open[i - 1].at >= o.at { return .Some("its captured registers are out of order") }
+        if o.at.to_u64() >= regs.len() || h.cells.marks[o.cell.index()] == .Free { return .Some("a captured register is gone") }
+        let cell: Cell = h.cells.items[o.cell.index()]
+        if !(cell is .Open { thread, at } && thread == f.id && at == o.at) { return .Some("a captured register and its cell disagree") }
+    }
+    .None
+}
+
+/// The memory of everything in the heap, counted one by one. The registers of the running coroutine aren't there.
+fn Heap.counted_bytes(h: Heap) -> u64 {
+    pool_bytes(h.texts, live_text) + pool_bytes(h.tables, live_table) + pool_bytes(h.closures, live_closure) + pool_bytes(h.cells, live_cell)
+        + pool_bytes(h.buffers, live_buffer) + pool_bytes(h.threads, live_thread) + pool_bytes(h.objects, live_object) + pool_bytes(h.chunks, live_chunk)
+        + h.dropped.len() * OBJECT_BYTES
+}

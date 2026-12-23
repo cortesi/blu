@@ -1,0 +1,28 @@
+mode nonstrict
+errors
+types
+2:8-7:11 (free@0, free@0) -> number
+3:12-3:23 nil
+3:12-3:17 <T...>(T...) -> ()
+3:18-3:19 free@0
+3:21-3:22 free@0
+4:22-4:43 any
+4:22-4:37 function
+4:22-4:31 typeof(coroutine)
+4:38-4:39 number
+4:41-4:42 number
+5:12-5:20 free@0
+5:12-5:17 <T...>(T...) -> ()
+5:18-5:19 any
+6:19-6:21 number
+9:18-9:39 any
+9:18-9:32 function
+9:18-9:27 typeof(coroutine)
+9:33-9:38 (free@0, free@0) -> number
+10:21-10:28 any
+10:21-10:22 any
+10:23-10:24 number
+10:26-10:27 number
+11:23-11:27 any
+11:23-11:24 any
+11:25-11:26 number

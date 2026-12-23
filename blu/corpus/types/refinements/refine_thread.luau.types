@@ -1,0 +1,12 @@
+mode strict
+definitions instances
+errors
+types
+1:8-7:11 (number | thread) -> ()
+2:15-2:36 boolean
+2:15-2:24 string
+2:15-2:21 <T>(T) -> string
+2:22-2:23 number | thread
+2:28-2:36 "thread"
+3:28-3:29 thread
+5:28-5:29 number

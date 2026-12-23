@@ -1,0 +1,6 @@
+/// Finds what the modules of a program never use.
+Package {
+    name: "blu_deadcode"
+    deps: [Dep { name: "blu_syntax" }, Dep { name: "blu_lib" }, Dep { name: "blu_typecheck" }]
+    caps: []
+}

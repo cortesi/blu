@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+4:8-6:11 (A | B) -> number | string
+4:17-4:18 (A | B) -> number | string
+5:19-5:22 number | string
+5:19-5:20 A | B

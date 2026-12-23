@@ -1,0 +1,12 @@
+mode strict
+definitions instances
+errors
+types
+2:8-8:11 ((((number) -> string) & ((string) -> number))?) -> ()
+3:15-3:36 boolean
+3:15-3:22 string
+3:15-3:19 <T>(T) -> string
+3:20-3:21 (((number) -> string) & ((string) -> number))?
+3:26-3:36 "function"
+4:28-4:29 ((number) -> string) & ((string) -> number)
+6:28-6:29 nil

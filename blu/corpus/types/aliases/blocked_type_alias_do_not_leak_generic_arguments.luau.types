@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+8:18-8:44 number
+8:18-8:27 (Value) -> number
+8:18-8:21 Alias<Meta>
+8:28-8:43 { x: number, y: number }
+8:34-8:35 number
+8:41-8:42 number
+10:7-10:10 Alias<Meta>

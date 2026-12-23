@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+1:12-1:14 tbl
+2:0-2:31 (number) -> ()
+2:9-2:10 (number) -> ()
+3:0-6:3 ({- read leadingZeros: number -}) -> ()
+3:9-3:27 ({- read leadingZeros: number -}) -> ()
+3:9-3:12 tbl
+4:4-4:24 nil
+4:4-4:5 (number) -> ()
+4:6-4:23 number
+4:6-4:10 {- read leadingZeros: number -}
+5:14-5:35 number
+5:14-5:31 number
+5:14-5:18 {- read leadingZeros: number -}
+5:34-5:35 number

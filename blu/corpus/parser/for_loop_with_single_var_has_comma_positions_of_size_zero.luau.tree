@@ -1,0 +1,3 @@
+options declare
+ {0:0-3:4 end
+  (forin 1:8-2:11 in do ['value'#0 1:12-1:17 0] [ (global 1:21-1:24 'tbl')] {1:27-2:8 end})}

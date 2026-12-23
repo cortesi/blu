@@ -1,0 +1,4 @@
+mode strict
+errors
+1:35-1:39 generic Generic alias 'Tree' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+types

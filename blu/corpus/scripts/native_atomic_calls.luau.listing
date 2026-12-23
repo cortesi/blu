@@ -1,0 +1,152 @@
+P0 "readAll" line 5, params 1, upvalues 0, stack 6
+  @0 6: GetImport { dst: R2, path: K1 }
+  @1 6: Call { func: R2, args: 0, results: 1 }
+  @2 6: FastCall2K { builtin: Assert, arg: R2, skip: 2, arg2: K2 }
+  @3 6: LoadK { dst: R3, value: K2 }
+  @4 6: GetImport { dst: R1, path: K4 }
+  @5 6: Call { func: R1, args: 2, results: 0 }
+  @6 7: GetTableKs { dst: R3, table: R0, key: K5 }
+  @7 7: JumpIfEqN { lhs: R3, negate: false, value: K6, target: @9 }
+  @8 7: LoadB { dst: R2, value: false, skip: true }
+  @9 7: LoadB { dst: R2, value: true, skip: false }
+  @10 7: FastCall2K { builtin: Assert, arg: R2, skip: 2, arg2: K7 }
+  @11 7: LoadK { dst: R3, value: K7 }
+  @12 7: GetImport { dst: R1, path: K4 }
+  @13 7: Call { func: R1, args: 2, results: 0 }
+  @14 8: GetTableKs { dst: R3, table: R0, key: K8 }
+  @15 8: JumpIfEqB { lhs: R3, negate: false, value: true, target: @17 }
+  @16 8: LoadB { dst: R2, value: false, skip: true }
+  @17 8: LoadB { dst: R2, value: true, skip: false }
+  @18 8: FastCall2K { builtin: Assert, arg: R2, skip: 2, arg2: K9 }
+  @19 8: LoadK { dst: R3, value: K9 }
+  @20 8: GetImport { dst: R1, path: K4 }
+  @21 8: Call { func: R1, args: 2, results: 0 }
+  @22 9: GetTableKs { dst: R1, table: R0, key: K10 }
+  @23 10: LoadB { dst: R3, value: false, skip: false }
+  @24 10: GetTableKs { dst: R4, table: R1, key: K11 }
+  @25 10: JumpIfEqN { lhs: R4, negate: true, value: K12, target: @33 }
+  @26 10: LoadB { dst: R3, value: false, skip: false }
+  @27 10: GetTableKs { dst: R4, table: R1, key: K13 }
+  @28 10: JumpIfEqN { lhs: R4, negate: true, value: K14, target: @33 }
+  @29 10: GetTableKs { dst: R4, table: R1, key: K15 }
+  @30 10: JumpIfEqN { lhs: R4, negate: false, value: K16, target: @32 }
+  @31 10: LoadB { dst: R3, value: false, skip: true }
+  @32 10: LoadB { dst: R3, value: true, skip: false }
+  @33 10: FastCall2K { builtin: Assert, arg: R3, skip: 2, arg2: K17 }
+  @34 10: LoadK { dst: R4, value: K17 }
+  @35 10: GetImport { dst: R2, path: K4 }
+  @36 10: Call { func: R2, args: 2, results: 0 }
+  @37 11: GetTableKs { dst: R2, table: R0, key: K18 }
+  @38 12: LoadB { dst: R4, value: false, skip: false }
+  @39 12: GetTableKs { dst: R5, table: R2, key: K11 }
+  @40 12: JumpIfEqN { lhs: R5, negate: true, value: K19, target: @45 }
+  @41 12: GetTableKs { dst: R5, table: R2, key: K13 }
+  @42 12: JumpIfEqN { lhs: R5, negate: false, value: K20, target: @44 }
+  @43 12: LoadB { dst: R4, value: false, skip: true }
+  @44 12: LoadB { dst: R4, value: true, skip: false }
+  @45 12: FastCall2K { builtin: Assert, arg: R4, skip: 2, arg2: K21 }
+  @46 12: LoadK { dst: R5, value: K21 }
+  @47 12: GetImport { dst: R3, path: K4 }
+  @48 12: Call { func: R3, args: 2, results: 0 }
+  @49 13: GetTableKs { dst: R5, table: R0, key: K22 }
+  @50 13: JumpIfEqS { lhs: R5, negate: false, value: K23, target: @52 }
+  @51 13: LoadB { dst: R4, value: false, skip: true }
+  @52 13: LoadB { dst: R4, value: true, skip: false }
+  @53 13: FastCall2K { builtin: Assert, arg: R4, skip: 2, arg2: K24 }
+  @54 13: LoadK { dst: R5, value: K24 }
+  @55 13: GetImport { dst: R3, path: K4 }
+  @56 13: Call { func: R3, args: 2, results: 0 }
+  @57 14: GetTableKs { dst: R5, table: R0, key: K25 }
+  @58 14: JumpIfEqN { lhs: R5, negate: false, value: K12, target: @60 }
+  @59 14: LoadB { dst: R4, value: false, skip: true }
+  @60 14: LoadB { dst: R4, value: true, skip: false }
+  @61 14: FastCall2K { builtin: Assert, arg: R4, skip: 2, arg2: K26 }
+  @62 14: LoadK { dst: R5, value: K26 }
+  @63 14: GetImport { dst: R3, path: K4 }
+  @64 14: Call { func: R3, args: 2, results: 0 }
+  @65 15: Return { from: R0, count: 0 }
+  K0 "is_native_if_supported"
+  K1 import K0
+  K2 "readAll must run natively"
+  K3 "assert"
+  K4 import K3
+  K5 "NoGcNum"
+  K6 1003
+  K7 "CALL_ATOMIC_NOGC_NUM"
+  K8 "NoGcInt"
+  K9 "CALL_ATOMIC_NOGC_INT"
+  K10 "NoGcVec"
+  K11 "X"
+  K12 3
+  K13 "Y"
+  K14 4
+  K15 "Z"
+  K16 7
+  K17 "CALL_ATOMIC_NOGC_VEC"
+  K18 "NoGcBoxed"
+  K19 6
+  K20 8
+  K21 "CALL_ATOMIC_NOGC_BOXED"
+  K22 "GcStr"
+  K23 "vec2!"
+  K24 "CALL_ATOMIC_GC"
+  K25 "GcGated"
+  K26 "CALL_ATOMIC_GC_GATED permitted"
+P1 "readDenied" line 21, params 1, upvalues 1, stack 2
+  @0 22: GetImport { dst: R1, path: K1 }
+  @1 22: Call { func: R1, args: 0, results: 1 }
+  @2 22: SetUpval { src: R1, upvalue: U0 }
+  @3 23: GetTableKs { dst: R1, table: R0, key: K2 }
+  @4 23: Return { from: R1, count: 1 }
+  K0 "is_native_if_supported"
+  K1 import K0
+  K2 "GcGatedDenied"
+P2 "" line 1, params 0 and ..., upvalues 0, stack 9
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: GetImport { dst: R0, path: K1 }
+  @2 2: LoadK { dst: R1, value: K2 }
+  @3 2: Call { func: R0, args: 1, results: 0 }
+  @4 5: DupClosure { dst: R0, closure: K3 }
+  @5 17: Move { dst: R1, src: R0 }
+  @6 17: GetImport { dst: R2, path: K5 }
+  @7 17: LoadN { dst: R3, value: 3 }
+  @8 17: LoadN { dst: R4, value: 4 }
+  @9 17: Call { func: R2, args: 2, results: rest }
+  @10 17: Call { func: R1, args: rest, results: 0 }
+  @11 20: LoadB { dst: R1, value: false, skip: false }
+  @12 21: NewClosure { dst: R2, proto: P1 }
+  @13 21: CaptureRef { src: R1 }
+  @14 25: Move { dst: R5, src: R2 }
+  @15 25: GetImport { dst: R6, path: K5 }
+  @16 25: LoadN { dst: R7, value: 3 }
+  @17 25: LoadN { dst: R8, value: 4 }
+  @18 25: Call { func: R6, args: 2, results: rest }
+  @19 25: FastPcall { handler: false, args: 1, skip: 1 }
+  @20 25: GetImport { dst: R4, path: K7 }
+  @21 25: Call { func: R4, args: rest, results: 1 }
+  @22 25: Not { dst: R4, src: R4 }
+  @23 25: FastCall2K { builtin: Assert, arg: R4, skip: 2, arg2: K8 }
+  @24 25: LoadK { dst: R5, value: K8 }
+  @25 25: GetImport { dst: R3, path: K10 }
+  @26 25: Call { func: R3, args: 2, results: 0 }
+  @27 26: FastCall2K { builtin: Assert, arg: R1, skip: 3, arg2: K11 }
+  @28 26: Move { dst: R4, src: R1 }
+  @29 26: LoadK { dst: R5, value: K11 }
+  @30 26: GetImport { dst: R3, path: K10 }
+  @31 26: Call { func: R3, args: 2, results: 0 }
+  @32 28: LoadK { dst: R3, value: K12 }
+  @33 28: CloseUpvals { from: R1 }
+  @34 28: Return { from: R3, count: 1 }
+  K0 "print"
+  K1 import K0
+  K2 "testing native atomic calls"
+  K3 closure P0
+  K4 "vec2"
+  K5 import K4
+  K6 "pcall"
+  K7 import K6
+  K8 "CALL_ATOMIC_GC_GATED decline must exit to the VM"
+  K9 "assert"
+  K10 import K9
+  K11 "readDenied must run natively"
+  K12 "OK"

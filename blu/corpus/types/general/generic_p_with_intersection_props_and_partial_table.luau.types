@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+4:8-6:11 (BaseProps & ExtraProps) -> nil
+5:19-5:22 nil
+8:8-10:11 <P>((P) -> any, P | nil) -> any
+9:19-9:22 nil
+12:19-12:57 any
+12:19-12:32 <P>((P) -> any, P | nil) -> any
+12:33-12:38 (BaseProps & ExtraProps) -> nil
+12:40-12:56 { tag: nil | string }
+12:48-12:54 "test"

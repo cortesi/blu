@@ -1,0 +1,3 @@
+options declare
+ {0:0-0:21 end
+  (expr 0:0-0:21 (call 0:0-0:21 0:6-0:21 (global 0:0-0:5 'print') [ (string 0:6-0:20 "Hello World!")]))}

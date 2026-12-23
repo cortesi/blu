@@ -1,0 +1,16 @@
+options declare export classes
+ {0:0-9:0 end
+  (typealias 0:0-0:29 'A' (tabletype 0:9-0:29))
+  (typealias 1:0-1:47 'B' (tabletype 1:9-1:47 (indexer 1:11-1:27 (ref 1:12-1:18 'number'@1:12-1:18) (ref 1:21-1:27 'string'@1:21-1:27))))
+  (typealias 2:0-2:79 'C' (tabletype 2:9-2:79 (prop 2:11-2:12 'x' (ref 2:18-2:24 'number'@2:18-2:24)) (prop 2:31-2:32 'y' read (ref 2:34-2:40 'string'@2:34-2:40)) (prop 2:48-2:49 'z' write (ref 2:51-2:57 'number'@2:51-2:57)) (indexer 2:64-2:77 read (ref 2:65-2:71 'string'@2:65-2:71) (ref 2:74-2:77 'any'@2:74-2:77))))
+  (typealias 3:0-3:24 'D' (tabletype 3:9-3:24 (indexer 3:16-3:22 read (ref 3:9-3:9 'number'@3:9-3:9) (ref 3:16-3:22 'number'@3:16-3:22))))
+  (typealias 4:0-4:40 'E' (tabletype 4:9-4:40 (prop 4:11-4:15 'read' (ref 4:17-4:23 'number'@4:17-4:23)) (prop 4:25-4:30 'write' (ref 4:32-4:38 'string'@4:32-4:38))))
+  (typealias 5:0-5:26 'F' (tabletype 5:9-5:26 (indexer 5:16-5:24 read (ref 5:9-5:9 'number'@5:9-5:9) (tabletype 5:16-5:24 (indexer 5:17-5:23 (ref 5:16-5:16 'number'@5:16-5:16) (ref 5:17-5:23 'number'@5:17-5:23))))))
+  (typealias 6:0-6:23 'G' (tabletype 6:9-6:23 (prop 6:11-6:12 'x' (ref 6:14-6:20 'number'@6:14-6:20))))
+  (typealias 7:0-7:25 'H' (tabletype 7:9-7:25 (prop 7:11-7:12 'x' (ref 7:14-7:20 'number'@7:14-7:20)) (prop 7:22-7:23 'y' (errortype 7:24-7:24 3))))
+  (typealias 8:0-8:25 'I' (tabletype 8:9-8:25 (indexer 8:11-8:23 (stringtype 8:12-8:15 "a") (ref 8:17-8:23 'number'@8:17-8:23))))}
+! MalformedSyntax 0:11-0:12 String literal contains malformed escape sequence or \\0
+! MalformedSyntax 1:29-1:45 cannot have more than one table indexer
+! ExpectedToken 6:22-6:23 Expected identifier when parsing table field, got '1'
+! ExpectedToken 7:24-7:25 Expected ':' when parsing table field, got '}'
+! ExpectedToken 8:15-8:16 Expected ']' (to close '[' at column 12), got ':'

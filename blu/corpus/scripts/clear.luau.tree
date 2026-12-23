@@ -1,0 +1,55 @@
+options export
+ {0:0-79:0 end
+  (localfunc 1:0-4:3 ['checkerror'#0 1:15-1:25 0] (function 1:0-4:3 1 'checkerror' ['msg'#1 1:26-1:29 1] ['f'#2 1:31-1:32 1] ...1:34-1:37 {1:38-4:0 end
+   (let 2:1-2:29 ['s'#3 2:7-2:8 1] ['err'#4 2:10-2:13 1] [ (call 2:16-2:29 2:22-2:29 (global 2:16-2:21 'pcall') [ (local 2:22-2:23 'f'#2) (varargs 2:25-2:28)])])
+   (expr 3:1-3:40 (call 3:1-3:40 3:8-3:40 (global 3:1-3:7 'assert') [ (binary 3:8-3:39 And (unary 3:8-3:13 Not (local 3:12-3:13 's'#3)) (call 3:18-3:39 3:30-3:39 (indexname 3:18-3:29 . 'find'@3:25-3:29 (global 3:18-3:24 'string')) [ (local 3:30-3:33 'err'#4) (local 3:35-3:38 'msg'#1)]))]))}))
+  (func 6:0-16:3 (global 6:9-6:29 'generateClearedTable') (function 6:0-16:3 1 'generateClearedTable' ['arraySize'#5 6:30-6:39 1] ['hashSize'#6 6:41-6:49 1] {6:50-16:0 end
+   (let 7:1-7:14 ['tb'#7 7:7-7:9 1] [ (table 7:12-7:14)])
+   (for 8:1-10:4 do ['i'#8 8:5-8:6 1] (number 8:9-8:10 1) (local 8:12-8:21 'arraySize'#5) {8:24-10:1 end
+    (assign 9:2-9:11 [ (indexexpr 9:2-9:7 (local 9:2-9:4 'tb'#7) (local 9:5-9:6 'i'#8))] [ (local 9:10-9:11 'i'#8)])})
+   (for 11:1-13:4 do ['i'#9 11:5-11:6 1] (number 11:9-11:10 1) (local 11:12-11:20 'hashSize'#6) {11:23-13:1 end
+    (assign 12:2-12:21 [ (indexexpr 12:2-12:17 (local 12:2-12:4 'tb'#7) (call 12:5-12:16 12:14-12:16 (global 12:5-12:13 'tostring') [ (local 12:14-12:15 'i'#9)]))] [ (local 12:20-12:21 'i'#9)])})
+   (expr 14:1-14:16 (call 14:1-14:16 14:13-14:16 (indexname 14:1-14:12 . 'clear'@14:7-14:12 (global 14:1-14:6 'table')) [ (local 14:13-14:15 'tb'#7)]))
+   (return 15:1-15:10 [ (local 15:8-15:10 'tb'#7)])}))
+  (do 18:0-76:3 {18:0-76:3 end
+   (expr 19:1-19:42 (call 19:1-19:42 19:12-19:42 (local 19:1-19:11 'checkerror'#0) [ (string 19:12-19:28 "table expected") (indexname 19:30-19:41 . 'clear'@19:36-19:41 (global 19:30-19:35 'table'))]))
+   (expr 20:1-20:48 (call 20:1-20:48 20:12-20:48 (local 20:1-20:11 'checkerror'#0) [ (string 20:12-20:28 "table expected") (indexname 20:30-20:41 . 'clear'@20:36-20:41 (global 20:30-20:35 'table')) (number 20:43-20:44 1) (number 20:46-20:47 2)]))
+   (expr 22:1-22:79 (call 22:1-22:79 22:8-22:79 (global 22:1-22:7 'assert') [ (binary 22:8-22:40 CompareEq (unary 22:8-22:35 Len (call 22:9-22:35 22:30-22:35 (global 22:9-22:29 'generateClearedTable') [ (number 22:30-22:31 0) (number 22:33-22:34 0)])) (number 22:39-22:40 0)) (string 22:42-22:78 "table array part should stay empty")]))
+   (expr 23:1-23:90 (call 23:1-23:90 23:8-23:90 (global 23:1-23:7 'assert') [ (binary 23:8-23:41 CompareEq (unary 23:8-23:36 Len (call 23:9-23:36 23:30-23:36 (global 23:9-23:29 'generateClearedTable') [ (number 23:30-23:32 10) (number 23:34-23:35 0)])) (number 23:40-23:41 0)) (string 23:43-23:89 "table array part should be empty (had array)")]))
+   (expr 24:1-24:89 (call 24:1-24:89 24:8-24:89 (global 24:1-24:7 'assert') [ (binary 24:8-24:41 CompareEq (unary 24:8-24:36 Len (call 24:9-24:36 24:30-24:36 (global 24:9-24:29 'generateClearedTable') [ (number 24:30-24:31 0) (number 24:33-24:35 10)])) (number 24:40-24:41 0)) (string 24:43-24:88 "table array part should be empty (had hash)")]))
+   (expr 25:1-25:90 (call 25:1-25:90 25:8-25:90 (global 25:1-25:7 'assert') [ (binary 25:8-25:42 CompareEq (unary 25:8-25:37 Len (call 25:9-25:37 25:30-25:37 (global 25:9-25:29 'generateClearedTable') [ (number 25:30-25:32 10) (number 25:34-25:36 10)])) (number 25:41-25:42 0)) (string 25:44-25:89 "table array part should be empty (had both)")]))
+   (expr 27:1-27:85 (call 27:1-27:85 27:8-27:85 (global 27:1-27:7 'assert') [ (binary 27:8-27:47 CompareEq (call 27:8-27:40 27:13-27:40 (global 27:8-27:12 'next') [ (call 27:13-27:39 27:34-27:39 (global 27:13-27:33 'generateClearedTable') [ (number 27:34-27:35 0) (number 27:37-27:38 0)])]) (nil 27:44-27:47)) (string 27:49-27:84 "table hash part should stay empty")]))
+   (expr 28:1-28:96 (call 28:1-28:96 28:8-28:96 (global 28:1-28:7 'assert') [ (binary 28:8-28:48 CompareEq (call 28:8-28:41 28:13-28:41 (global 28:8-28:12 'next') [ (call 28:13-28:40 28:34-28:40 (global 28:13-28:33 'generateClearedTable') [ (number 28:34-28:36 10) (number 28:38-28:39 0)])]) (nil 28:45-28:48)) (string 28:50-28:95 "table hash part should be empty (had array)")]))
+   (expr 29:1-29:95 (call 29:1-29:95 29:8-29:95 (global 29:1-29:7 'assert') [ (binary 29:8-29:48 CompareEq (call 29:8-29:41 29:13-29:41 (global 29:8-29:12 'next') [ (call 29:13-29:40 29:34-29:40 (global 29:13-29:33 'generateClearedTable') [ (number 29:34-29:35 0) (number 29:37-29:39 10)])]) (nil 29:45-29:48)) (string 29:50-29:94 "table hash part should be empty (had hash)")]))
+   (expr 30:1-30:96 (call 30:1-30:96 30:8-30:96 (global 30:1-30:7 'assert') [ (binary 30:8-30:49 CompareEq (call 30:8-30:42 30:13-30:42 (global 30:8-30:12 'next') [ (call 30:13-30:41 30:34-30:41 (global 30:13-30:33 'generateClearedTable') [ (number 30:34-30:36 10) (number 30:38-30:40 10)])]) (nil 30:46-30:49)) (string 30:51-30:95 "table hash part should be empty (had both)")]))
+   (for 33:1-39:4 do ['i'#10 33:5-33:6 0] (number 33:9-33:10 1) (number 33:12-33:14 16) {33:17-39:1 end
+    (let 34:2-34:40 ['t1'#11 34:8-34:10 0] [ (call 34:13-34:40 34:34-34:40 (global 34:13-34:33 'generateClearedTable') [ (number 34:34-34:36 16) (number 34:38-34:39 0)])])
+    (let 35:2-35:29 ['t2'#12 35:8-35:10 0] [ (call 35:13-35:29 35:26-35:29 (indexname 35:13-35:25 . 'create'@35:19-35:25 (global 35:13-35:18 'table')) [ (number 35:26-35:28 16)])])
+    (assign 36:2-36:14 [ (indexexpr 36:2-36:7 (local 36:2-36:4 't1'#11) (local 36:5-36:6 'i'#10))] [ (true 36:10-36:14)])
+    (assign 37:2-37:14 [ (indexexpr 37:2-37:7 (local 37:2-37:4 't2'#12) (local 37:5-37:6 'i'#10))] [ (true 37:10-37:14)])
+    (expr 38:2-38:96 (call 38:2-38:96 38:9-38:96 (global 38:2-38:8 'assert') [ (binary 38:9-38:19 CompareEq (unary 38:9-38:12 Len (local 38:10-38:12 't1'#11)) (unary 38:16-38:19 Len (local 38:17-38:19 't2'#12))) (binary 38:21-38:95 Concat (string 38:21-38:52 "table length mismatch with i=") (binary 38:56-38:95 Concat (local 38:56-38:57 'i'#10) (binary 38:61-38:95 Concat (string 38:61-38:64 "(") (binary 38:68-38:95 Concat (unary 38:68-38:71 Len (local 38:69-38:71 't1'#11)) (binary 38:75-38:95 Concat (string 38:75-38:81 " vs ") (binary 38:85-38:95 Concat (unary 38:85-38:88 Len (local 38:86-38:88 't2'#12)) (string 38:92-38:95 ")")))))))]))})
+   (do 41:1-55:4 {41:1-55:4 end
+    (let 42:2-42:83 ['things'#13 42:8-42:14 0] [ (table 42:17-42:83 (string 42:18-42:23 "foo") (string 42:25-42:30 "bar") (string 42:32-42:37 "baz") (string 42:39-42:47 "foobar") (string 42:49-42:52 "a") (string 42:54-42:57 "b") (string 42:59-42:62 "c") (string 42:64-42:67 "d") (string 42:69-42:72 "e") (string 42:74-42:77 "f") (string 42:79-42:82 "g"))])
+    (let 43:2-43:40 ['tb'#14 43:8-43:10 0] [ (call 43:13-43:40 43:34-43:40 (global 43:13-43:33 'generateClearedTable') [ (number 43:34-43:35 0) (number 43:37-43:39 20)])])
+    (let 44:2-44:24 ['containsAll'#15 44:8-44:19 0] [ (table 44:22-44:24)])
+    (forin 45:2-47:5 in do ['_'#16 45:6-45:7 0] ['v'#17 45:9-45:10 0] [ (call 45:14-45:28 45:21-45:28 (global 45:14-45:20 'ipairs') [ (local 45:21-45:27 'things'#13)])] {45:31-47:2 end
+     (assign 46:3-46:15 [ (indexexpr 46:3-46:8 (local 46:3-46:5 'tb'#14) (local 46:6-46:7 'v'#17))] [ (true 46:11-46:15)])})
+    (forin 48:2-50:5 in do ['k'#18 48:6-48:7 0] ['_'#19 48:9-48:10 0] [ (call 48:14-48:23 48:20-48:23 (global 48:14-48:19 'pairs') [ (local 48:20-48:22 'tb'#14)])] {48:26-50:2 end
+     (assign 49:3-49:24 [ (indexexpr 49:3-49:17 (local 49:3-49:14 'containsAll'#15) (local 49:15-49:16 'k'#18))] [ (true 49:20-49:24)])})
+    (forin 51:2-54:5 in do ['_'#20 51:6-51:7 0] ['v'#21 51:9-51:10 0] [ (call 51:14-51:28 51:21-51:28 (global 51:14-51:20 'ipairs') [ (local 51:21-51:27 'things'#13)])] {51:31-54:2 end
+     (expr 52:3-52:62 (call 52:3-52:62 52:10-52:62 (global 52:3-52:9 'assert') [ (indexexpr 52:10-52:15 (local 52:10-52:12 'tb'#14) (local 52:13-52:14 'v'#21)) (binary 52:17-52:61 Concat (string 52:17-52:24 "key `") (binary 52:28-52:61 Concat (local 52:28-52:29 'v'#21) (string 52:33-52:61 "` doesn't show up in index")))]))
+     (expr 53:3-53:74 (call 53:3-53:74 53:10-53:74 (global 53:3-53:9 'assert') [ (indexexpr 53:10-53:24 (local 53:10-53:21 'containsAll'#15) (local 53:22-53:23 'v'#21)) (binary 53:26-53:73 Concat (string 53:26-53:33 "key `") (binary 53:37-53:73 Concat (local 53:37-53:38 'v'#21) (string 53:42-53:73 "` didn't show up in iteration")))]))})})
+   (do 57:1-63:4 {57:1-63:4 end
+    (let 58:2-58:40 ['tb'#22 58:8-58:10 0] [ (call 58:13-58:40 58:34-58:40 (global 58:13-58:33 'generateClearedTable') [ (number 58:34-58:36 10) (number 58:38-58:39 0)])])
+    (for 59:2-61:5 do ['i'#23 59:6-59:7 0] (number 59:10-59:11 1) (number 59:13-59:15 40) {59:18-61:2 end
+     (assign 60:3-60:12 [ (indexexpr 60:3-60:8 (local 60:3-60:5 'tb'#22) (local 60:6-60:7 'i'#23))] [ (local 60:11-60:12 'i'#23)])})
+    (expr 62:2-62:57 (call 62:2-62:57 62:9-62:57 (global 62:2-62:8 'assert') [ (binary 62:9-62:18 CompareEq (unary 62:9-62:12 Len (local 62:10-62:12 'tb'#22)) (number 62:16-62:18 40)) (string 62:20-62:56 "wrong array part size after expand")]))})
+   (do 65:1-75:4 {65:1-75:4 end
+    (let 66:2-66:40 ['tb'#24 66:8-66:10 0] [ (call 66:13-66:40 66:34-66:40 (global 66:13-66:33 'generateClearedTable') [ (number 66:34-66:35 0) (number 66:37-66:39 10)])])
+    (for 67:2-69:5 do ['i'#25 67:6-67:7 0] (number 67:10-67:11 1) (number 67:13-67:15 40) {67:18-69:2 end
+     (assign 68:3-68:22 [ (indexexpr 68:3-68:18 (local 68:3-68:5 'tb'#24) (call 68:6-68:17 68:15-68:17 (global 68:6-68:14 'tostring') [ (local 68:15-68:16 'i'#25)]))] [ (local 68:21-68:22 'i'#25)])})
+    (let 70:2-70:17 ['count'#26 70:8-70:13 0] [ (number 70:16-70:17 0)])
+    (forin 71:2-73:5 in do ['_'#27 71:6-71:7 0] [ (call 71:11-71:20 71:17-71:20 (global 71:11-71:16 'pairs') [ (local 71:17-71:19 'tb'#24)])] {71:23-73:2 end
+     (assign 72:3-72:20 [ (local 72:3-72:8 'count'#26)] [ (binary 72:11-72:20 Add (local 72:11-72:16 'count'#26) (number 72:19-72:20 1))])})
+    (expr 74:2-74:58 (call 74:2-74:58 74:9-74:58 (global 74:2-74:8 'assert') [ (binary 74:9-74:20 CompareEq (local 74:9-74:14 'count'#26) (number 74:18-74:20 40)) (string 74:22-74:57 "wrong hash part size after expand")]))})})
+  (return 78:0-78:11 [ (string 78:7-78:11 "OK")])}

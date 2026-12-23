@@ -1,0 +1,7 @@
+options 
+ {0:0-6:4 end
+  (expr 1:8-1:16 (call 1:8-1:16 1:15-1:16 (global 1:8-1:14 'export') []))
+  (assign 2:8-2:18 [ (global 2:8-2:14 'export')] [ (number 2:17-2:18 5)])
+  (assign 3:8-3:31 [ (global 3:8-3:14 'export') (global 3:16-3:22 'export')] [ (global 3:25-3:31 'export')])
+  (typealias 4:8-4:30 export 'A' (ref 4:24-4:30 'number'@4:24-4:30))
+  (typealias 5:8-5:23 'A' (ref 5:17-5:23 'number'@5:17-5:23))}

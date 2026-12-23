@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+3:8-5:11 () -> { useContext: (nil | number) -> any }
+4:19-4:65 { useContext: (nil | number) -> any }
+4:19-4:31 any
+4:20-4:30 any
+4:20-4:23 nil
+8:21-10:11 (nil | number) -> ()
+9:12-9:65 any
+9:12-9:42 (nil | number) -> any
+9:12-9:31 { useContext: (nil | number) -> any }
+9:12-9:29 () -> { useContext: (nil | number) -> any }
+9:43-9:64 nil | number

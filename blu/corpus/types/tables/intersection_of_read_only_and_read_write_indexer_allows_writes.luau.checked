@@ -1,0 +1,18 @@
+mode strict
+errors
+8:21-8:28 type-mismatch Value of type '"hello"' cannot be used where 'number' is required
+types
+1:8-3:11 ({ [string]: number | string } & { read [string]: number }) -> ()
+2:31-2:37 number
+2:31-2:32 { [string]: number | string } & { read [string]: number }
+2:33-2:36 "k"
+4:8-6:11 ({ [string]: number | string } & { read [string]: number }) -> ()
+5:12-5:18 number
+5:12-5:13 { [string]: number | string } & { read [string]: number }
+5:14-5:17 "k"
+5:21-5:22 number
+7:8-9:11 ({ [string]: number | string } & { read [string]: number }) -> ()
+8:12-8:18 "hello"
+8:12-8:13 { [string]: number | string } & { read [string]: number }
+8:14-8:17 "k"
+8:21-8:28 "hello"

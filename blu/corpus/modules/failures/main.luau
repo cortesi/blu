@@ -1,0 +1,15 @@
+-- What goes wrong is an error that a script can catch, and nothing of it stays behind.
+tries = 0
+print(pcall(require, "missing"))
+print(pcall(function() require("missing") end))
+print(pcall(require, "../../outside"))
+print(pcall(require))
+print(pcall(require, 5))
+print(pcall(require, string.rep("x", 5000)))
+print(pcall(require, "itself"))
+print(pcall(require, "ring/one"))
+print(pcall(require, "flaky"))
+print(pcall(require, "flaky"))
+print(pcall(require, "flaky"))
+print(select(2, pcall(require, "throws")).code)
+print(pcall(function() require("deep") end))

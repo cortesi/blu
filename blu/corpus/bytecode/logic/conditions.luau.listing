@@ -1,0 +1,58 @@
+P0 "f" line 1, params 3, upvalues 0, stack 5
+  @0 2: JumpIfNot { cond: R0, target: @5 }
+  @1 2: JumpIfNot { cond: R1, target: @5 }
+  @2 2: GetImport { dst: R3, path: K1 }
+  @3 2: LoadN { dst: R4, value: 1 }
+  @4 2: Call { func: R3, args: 1, results: 0 }
+  @5 3: JumpIf { cond: R0, target: @7 }
+  @6 3: JumpIfNot { cond: R1, target: @11 }
+  @7 3: GetImport { dst: R3, path: K1 }
+  @8 3: LoadN { dst: R4, value: 2 }
+  @9 3: Call { func: R3, args: 1, results: 0 }
+  @10 3: Jump { target: @14 }
+  @11 3: GetImport { dst: R3, path: K1 }
+  @12 3: LoadN { dst: R4, value: 3 }
+  @13 3: Call { func: R3, args: 1, results: 0 }
+  @14 4: JumpIf { cond: R0, target: @16 }
+  @15 4: JumpIfNot { cond: R1, target: @21 }
+  @16 4: JumpIfNot { cond: R2, target: @21 }
+  @17 4: GetImport { dst: R3, path: K1 }
+  @18 4: LoadN { dst: R4, value: 4 }
+  @19 4: Call { func: R3, args: 1, results: 0 }
+  @20 4: Jump { target: @30 }
+  @21 4: JumpIf { cond: R0, target: @27 }
+  @22 4: JumpIf { cond: R1, target: @27 }
+  @23 4: GetImport { dst: R3, path: K1 }
+  @24 4: LoadN { dst: R4, value: 5 }
+  @25 4: Call { func: R3, args: 1, results: 0 }
+  @26 4: Jump { target: @30 }
+  @27 4: GetImport { dst: R3, path: K1 }
+  @28 4: LoadN { dst: R4, value: 6 }
+  @29 4: Call { func: R3, args: 1, results: 0 }
+  @30 5: JumpIfNot { cond: R0, target: @34 }
+  @31 5: GetImport { dst: R3, path: K1 }
+  @32 5: LoadN { dst: R4, value: 7 }
+  @33 5: Call { func: R3, args: 1, results: 0 }
+  @34 6: Move { dst: R3, src: R0 }
+  @35 6: Call { func: R3, args: 0, results: 1 }
+  @36 6: LoadNil { dst: R3 }
+  @37 6: GetImport { dst: R3, path: K1 }
+  @38 6: LoadN { dst: R4, value: 9 }
+  @39 6: Call { func: R3, args: 1, results: 0 }
+  @40 7: JumpIfEqN { lhs: R0, negate: false, value: K2, target: @44 }
+  @41 7: JumpIfNotLt { lhs: R1, rhs: R2, target: @47 }
+  @42 7: GetTableKs { dst: R3, table: R2, key: K3 }
+  @43 7: JumpIf { cond: R3, target: @47 }
+  @44 7: GetImport { dst: R3, path: K1 }
+  @45 7: LoadN { dst: R4, value: 10 }
+  @46 7: Call { func: R3, args: 1, results: 0 }
+  @47 8: Return { from: R0, count: 0 }
+  K0 "print"
+  K1 import K0
+  K2 1
+  K3 "done"
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 9: Return { from: R0, count: 0 }
+  K0 closure P0

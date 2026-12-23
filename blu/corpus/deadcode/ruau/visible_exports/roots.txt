@@ -1,0 +1,2 @@
+entry init: public_fn; PublicT
+test tests/spec

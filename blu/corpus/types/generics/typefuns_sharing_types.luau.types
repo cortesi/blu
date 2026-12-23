@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+2:31-2:54 { x: {boolean}, y: {number} }
+2:37-2:43 {boolean}
+2:38-2:42 true
+2:49-2:52 {number}
+2:50-2:51 number
+3:23-3:27 {boolean}
+3:23-3:25 T<boolean>
+3:29-3:33 {number}
+3:29-3:31 T<boolean>
+4:30-4:54 { x: {string}, y: {number} }
+4:36-4:42 {string}
+4:37-4:41 "hi"
+4:48-4:52 {number}
+4:49-4:51 number
+5:23-5:27 {string}
+5:23-5:25 T<string>
+5:29-5:33 {number}
+5:29-5:31 T<string>

@@ -1,0 +1,103 @@
+/// Checks scripts before they run. The checker knows what the session's scripts would find: the library, the host's services,
+/// and the modules.
+namespace blu
+
+/// When a session checks scripts.
+@derive(Copy, Eq, Show)
+pub enum Checking {
+    /// Never. The session doesn't keep the types of what the host installs, so to `Session.check` all that is `any`.
+    Off
+    /// When the host calls `Session.check`.
+    WhenAsked
+    /// Also in `Session.eval`, before anything runs. A script with an error, or with one in a module that it needs, doesn't
+    /// run: `ScriptError.diagnostics` says why.
+    RefuseErrors
+}
+
+/// What a session knows from one check to the next.
+struct SessionChecks {
+    checks: blu.typecheck.Checks
+    mode: blu.typecheck.Mode
+    type_only_requires: bool
+    definitions: str
+    /// Globals, with or without a type.
+    globals: Vec<str>
+    /// Modules that the host made itself.
+    given: Vec<(str, str)>
+}
+
+/// Checks a script and the modules that it needs, and runs nothing. The arguments mean what they do for `Session.eval`, and the
+/// closure only gets calls for modules, if `asks_for_modules` is set. Their sources are then in `session.modules`, so what runs
+/// later is what was checked. A script that's too much for `load_config.max_work` has an error that says so.
+pub fn Session.check(
+    mut s: Session, source: str, name: str, host: |blu.vm.HostFunction, [blu.vm.Value], mut blu.vm.Vm| -> ()
+) -> Vec<blu.typecheck.ModuleDiagnostic> {
+    let budget = blu.syntax.Budget.new(s.vm.load_config.max_work)
+    let found = s.check_within(source, name, mut budget, host)
+    s.used = Used { work: budget.used() }
+    found
+}
+
+priv fn Session.check_within(
+    mut s: Session, source: str, name: str, mut budget: blu.syntax.Budget, host: |blu.vm.HostFunction, [blu.vm.Value], mut blu.vm.Vm| -> ()
+) -> Vec<blu.typecheck.ModuleDiagnostic> {
+    let state = s.open_checks()
+    let bytes = std.bytes.of_str(source)
+    while state.checks.check_script_within(bytes, name, mut budget) is .Wants(names) {
+        for key in names {
+            if s.modules.source(key) is .None && s.asks_for_modules {
+                match blu.vm.ask_for_source(blu.lib.READ, key, host) {
+                    .Source(found) => s.modules.add(key, found)
+                    .Unknown => { state.checks.add(key, std.bytes.of_str(ANY_MODULE)); continue }
+                    .Missing => {}
+                    .Refused(why) => { state.checks.add_refused(key, why); continue }
+                }
+            }
+            if s.modules.source(key) is .Some(found) { state.checks.add(key, found) } else { state.checks.add_missing(key) }
+        }
+    }
+    let found = state.checks.script_diagnostics()
+    s.checks = [state]
+    found
+}
+
+/// A module that can be anything.
+priv const ANY_MODULE: str = "return nil :: any"
+
+/// Takes out what earlier checks found, as far as it still holds.
+priv fn Session.open_checks(mut s: Session) -> SessionChecks {
+    let declared = s.vm.declarations()
+    let type_only_requires = s.vm.load_config.type_only_requires
+    let definitions = declared.definitions()
+    let globals = s.vm.global_names()
+    let given = declared.modules()
+    let kept = std.mem.take(mut s.checks)
+    let same: Option<SessionChecks> = .None
+    for old in move kept {
+        if old.mode == s.check_mode && old.type_only_requires == type_only_requires && old.definitions == definitions && old.globals == globals {
+            same = .Some(old)
+        }
+    }
+    let state = if move same is .Some(old) { old } else {
+        let checks = blu.typecheck.Checks.new(blu.typecheck.Config {
+            mode: s.check_mode, type_only_requires, definitions: [definitions.clone()], globals: globals.clone()
+        })
+        SessionChecks { checks, mode: s.check_mode, type_only_requires, definitions, globals, given: [] }
+    }
+    state.given = given
+    let names: Vec<str> = [g.0.clone() for g in state.given]
+    state.checks.follow(s.modules, names)
+    for (name, text) in state.given { state.checks.add(name, std.bytes.of_str(text)) }
+    state
+}
+
+/// The errors that keep a script from running, or `.None`.
+fn Session.refusal(
+    mut s: Session, source: str, name: str, mut budget: blu.syntax.Budget, host: |blu.vm.HostFunction, [blu.vm.Value], mut blu.vm.Vm| -> ()
+) -> Option<ScriptError> {
+    let found = s.check_within(source, name, mut budget, host)
+    let errors = found.filter(|d| d.severity == .Error)
+    if errors.len() == 0 { return .None }
+    let lines: Vec<str> = [d.text() for d in errors]
+    .Some(ScriptError { message: std.text.join(lines, "\n"), diagnostics: found })
+}

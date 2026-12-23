@@ -1,0 +1,42 @@
+mode strict
+errors
+types
+2:8-19:11 (...tb_any) -> tb_any
+2:17-2:24 (...tb_any) -> tb_any
+3:24-3:26 { [unknown]: free@0 }
+4:24-4:29 {tb_any}
+4:25-4:28 tb_any
+5:20-5:21 number
+5:22-5:26 number
+5:23-5:26 {tb_any}
+6:19-6:55 boolean
+6:19-6:25 tb_any
+6:19-6:22 {tb_any}
+6:23-6:24 number
+6:30-6:55 boolean
+6:30-6:44 string
+6:30-6:36 <T>(T) -> string
+6:37-6:43 tb_any
+6:37-6:40 {tb_any}
+6:41-6:42 number
+6:48-6:55 "table"
+7:31-7:37 tb_any
+7:31-7:34 {tb_any}
+7:35-7:36 number
+8:27-8:48 boolean
+8:27-8:36 string
+8:27-8:33 <T>(T) -> string
+8:34-8:35 any
+8:40-8:48 "number"
+9:39-9:49 free@0
+9:39-9:46 (...tb_any) -> tb_any
+9:47-9:48 any
+10:32-10:38 free@0
+10:32-10:35 { [unknown]: free@0 }
+10:36-10:37 free@0
+10:41-10:42 free@0
+13:28-13:34 free@0
+13:28-13:31 { [unknown]: free@0 }
+13:32-13:33 *error-type* | ~number
+13:37-13:38 any
+18:19-18:22 { [unknown]: free@0 }

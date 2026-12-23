@@ -1,0 +1,8 @@
+options declare classes
+ {0:0-8:4 end
+  (class 1:0-3:0 ['Cat'#0 1:6-1:9 0 const] extends (error 1:18-1:26 0)
+   (property 2:11-2:27 'meowMult'@2:11-2:19 (ref 2:21-2:27 'number'@2:21-2:27)))
+  (class 5:0-7:0 ['Dog'#1 5:6-5:9 0 const] extends (error 5:18-5:20 1)
+   (property 6:11-6:27 'barkMult'@6:11-6:19 (ref 6:21-6:27 'number'@6:21-6:27)))}
+! ExpectedToken 1:18-1:26 Expected identifier when parsing class reference expression, got "Animal"
+! ExpectedToken 5:18-5:20 Expected identifier when parsing class reference expression, got '42'

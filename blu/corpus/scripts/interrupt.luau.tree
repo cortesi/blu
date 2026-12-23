@@ -1,0 +1,72 @@
+options export
+ {0:0-132:0 end
+  (expr 1:0-1:27 (call 1:0-1:27 1:6-1:27 (global 1:0-1:5 'print') [ (string 1:6-1:26 "testing interrupts")]))
+  (func 4:0-25:3 (global 4:9-4:13 'test') (function 4:0-25:3 1 'test' {4:15-25:0 end
+   (func 5:1-8:4 (global 5:10-5:13 'foo') (function 5:1-8:4 2 'foo' {5:15-8:1 end
+    (for 6:2-6:19 do ['i'#0 6:6-6:7 2] (number 6:8-6:9 1) (number 6:10-6:12 10) {6:15-6:16 end})
+    (return 7:2-7:8 [])}))
+   (expr 10:1-10:6 (call 10:1-10:6 10:5-10:6 (global 10:1-10:4 'foo') []))
+   (func 12:1-17:4 (global 12:10-12:13 'bar') (function 12:1-17:4 2 'bar' {12:15-17:1 end
+    (let 13:2-13:13 ['i'#1 13:8-13:9 2] [ (number 13:12-13:13 0)])
+    (while 14:2-16:5 do (binary 14:8-14:14 CompareLt (local 14:8-14:9 'i'#1) (number 14:12-14:14 10)) {14:17-16:2 end
+     (compound 15:3-15:13 Add (local 15:3-15:4 'i'#1) (binary 15:8-15:13 Add (local 15:8-15:9 'i'#1) (number 15:12-15:13 1)))})}))
+   (expr 19:1-19:6 (call 19:1-19:6 19:5-19:6 (global 19:1-19:4 'bar') []))
+   (func 21:1-22:4 (global 21:10-21:13 'baz') (function 21:1-22:4 2 'baz' {21:15-22:1 end}))
+   (expr 24:1-24:6 (call 24:1-24:6 24:5-24:6 (global 24:1-24:4 'baz') []))}))
+  (func 28:0-30:3 (global 28:9-28:17 'infloop1') (function 28:0-30:3 1 'infloop1' {28:19-30:0 end
+   (while 29:1-29:18 do (true 29:7-29:11) {29:14-29:15 end})}))
+  (func 32:0-34:3 (global 32:9-32:17 'infloop2') (function 32:0-34:3 1 'infloop2' {32:19-34:0 end
+   (while 33:1-33:27 do (true 33:7-33:11) {33:14-33:24 end
+    (continue 33:15-33:23)})}))
+  (func 36:0-38:3 (global 36:9-36:17 'infloop3') (function 36:0-38:3 1 'infloop3' {36:19-38:0 end
+   (repeat 37:1-37:19 (false 37:14-37:19) {37:7-37:8 end})}))
+  (func 40:0-42:3 (global 40:9-40:17 'infloop4') (function 40:0-42:3 1 'infloop4' {40:19-42:0 end
+   (repeat 41:1-41:28 (false 41:23-41:28) {41:7-41:17 end
+    (continue 41:8-41:16)})}))
+  (func 44:0-46:3 (global 44:9-44:17 'infloop5') (function 44:0-46:3 1 'infloop5' {44:19-46:0 end
+   (for 45:1-45:19 do ['i'#2 45:5-45:6 1] (number 45:7-45:8 0) (number 45:9-45:10 0) (number 45:11-45:12 0) {45:15-45:16 end})}))
+  (func 48:0-50:3 (global 48:9-48:17 'infloop6') (function 48:0-50:3 1 'infloop6' {48:19-50:0 end
+   (for 49:1-49:28 do ['i'#3 49:5-49:6 1] (number 49:7-49:8 0) (number 49:9-49:10 0) (number 49:11-49:12 0) {49:15-49:25 end
+    (continue 49:16-49:24)})}))
+  (func 52:0-54:3 (global 52:9-52:17 'infloop7') (function 52:0-54:3 1 'infloop7' {52:19-54:0 end
+   (for 53:1-53:25 do ['i'#4 53:5-53:6 1] (number 53:7-53:8 1) (indexname 53:9-53:18 . 'huge'@53:14-53:18 (global 53:9-53:13 'math')) {53:21-53:22 end})}))
+  (func 56:0-58:3 (global 56:9-56:17 'infloop8') (function 56:0-58:3 1 'infloop8' {56:19-58:0 end
+   (for 57:1-57:34 do ['i'#5 57:5-57:6 1] (number 57:7-57:8 1) (indexname 57:9-57:18 . 'huge'@57:14-57:18 (global 57:9-57:13 'math')) {57:21-57:31 end
+    (continue 57:22-57:30)})}))
+  (func 60:0-67:3 (global 60:9-60:17 'infloop9') (function 60:0-67:3 1 'infloop9' {60:19-67:0 end
+   (localfunc 62:1-65:4 ['boom'#6 62:16-62:20 1] (function 62:1-65:4 2 'boom' {62:22-65:1 end
+    (expr 63:2-63:8 (call 63:2-63:8 63:7-63:8 (local 63:2-63:6 'boom'#6) []))
+    (expr 64:2-64:8 (call 64:2-64:8 64:7-64:8 (local 64:2-64:6 'boom'#6) []))}))
+   (expr 66:1-66:7 (call 66:1-66:7 66:6-66:7 (local 66:1-66:5 'boom'#6) []))}))
+  (func 69:0-75:3 (global 69:9-69:18 'infloop10') (function 69:0-75:3 1 'infloop10' {69:20-75:0 end
+   (for 70:1-74:4 do ['l0'#7 70:5-70:7 1] (number 70:8-70:12 4096) (number 70:13-70:14 0) (number 70:15-70:16 0) {70:19-74:1 end
+    (repeat 71:2-73:26 (function 73:8-73:26 2 '' (generic 73:17-73:19 't0') {73:22-73:23 end}) {71:8-73:2 end
+     (continue 72:3-72:11)})})}))
+  (let 77:0-77:37 ['haystack'#8 77:6-77:14 0] [ (call 77:17-77:37 77:28-77:37 (indexname 77:17-77:27 . 'rep'@77:24-77:27 (global 77:17-77:23 'string')) [ (string 77:28-77:31 "x") (number 77:33-77:36 100)])])
+  (let 78:0-78:61 ['pattern'#9 78:6-78:13 0] [ (binary 78:16-78:61 Concat (call 78:16-78:37 78:27-78:37 (indexname 78:16-78:26 . 'rep'@78:23-78:26 (global 78:16-78:22 'string')) [ (string 78:27-78:31 "x?") (number 78:33-78:36 100)]) (call 78:41-78:61 78:52-78:61 (indexname 78:41-78:51 . 'rep'@78:48-78:51 (global 78:41-78:47 'string')) [ (string 78:52-78:55 "x") (number 78:57-78:60 100)]))])
+  (func 80:0-82:3 (global 80:9-80:14 'hang1') (function 80:0-82:3 1 'hang1' {80:16-82:0 end
+   (expr 81:1-81:31 (call 81:1-81:31 81:13-81:31 (indexname 81:1-81:12 . 'find'@81:8-81:12 (global 81:1-81:7 'string')) [ (local 81:13-81:21 'haystack'#8) (local 81:23-81:30 'pattern'#9)]))}))
+  (func 84:0-86:3 (global 84:9-84:14 'hang2') (function 84:0-86:3 1 'hang2' {84:16-86:0 end
+   (expr 85:1-85:32 (call 85:1-85:32 85:14-85:32 (indexname 85:1-85:13 . 'match'@85:8-85:13 (global 85:1-85:7 'string')) [ (local 85:14-85:22 'haystack'#8) (local 85:24-85:31 'pattern'#9)]))}))
+  (func 88:0-90:3 (global 88:9-88:14 'hang3') (function 88:0-90:3 1 'hang3' {88:16-90:0 end
+   (expr 89:1-89:37 (call 89:1-89:37 89:13-89:37 (indexname 89:1-89:12 . 'gsub'@89:8-89:12 (global 89:1-89:7 'string')) [ (local 89:13-89:21 'haystack'#8) (local 89:23-89:30 'pattern'#9) (string 89:32-89:36 "%0")]))}))
+  (func 92:0-95:3 (global 92:9-92:14 'hang4') (function 92:0-95:3 1 'hang4' {92:16-95:0 end
+   (forin 93:1-94:4 in do ['k'#10 93:5-93:6 1] ['v'#11 93:8-93:9 1] [ (call 93:13-93:45 93:27-93:45 (indexname 93:13-93:26 . 'gmatch'@93:20-93:26 (global 93:13-93:19 'string')) [ (local 93:27-93:35 'haystack'#8) (local 93:37-93:44 'pattern'#9)])] {93:48-94:1 end})}))
+  (func 97:0-100:3 (global 97:9-97:14 'hang5') (function 97:0-100:3 1 'hang5' {97:16-100:0 end
+   (let 98:1-98:32 ['x'#12 98:7-98:8 1] [ (call 98:11-98:32 98:22-98:32 (indexname 98:11-98:21 . 'rep'@98:18-98:21 (global 98:11-98:17 'string')) [ (string 98:22-98:25 "x") (number 98:27-98:31 1000)])])
+   (expr 99:1-99:47 (call 99:1-99:47 99:14-99:47 (indexname 99:1-99:13 . 'match'@99:8-99:13 (global 99:1-99:7 'string')) [ (local 99:14-99:15 'x'#12) (binary 99:17-99:46 Concat (call 99:17-99:39 99:28-99:39 (indexname 99:17-99:27 . 'rep'@99:24-99:27 (global 99:17-99:23 'string')) [ (string 99:28-99:33 "x.*") (number 99:35-99:38 100)]) (string 99:43-99:46 "y"))]))}))
+  (func 102:0-111:3 (global 102:9-102:14 'hang6') (function 102:0-111:3 1 'hang6' {102:16-111:0 end
+   (let 104:1-108:3 ['obj'#13 104:7-104:10 1] [ (call 104:13-108:3 104:26-108:3 (global 104:13-104:25 'setmetatable') [ (table 104:26-104:28) (table 104:30-108:2 (record '__index'@105:2-105:9 (function 105:12-107:5 2 '__index' ['obj'#14 105:21-105:24 2] ['n'#15 105:26-105:27 2] {105:28-107:2 end
+    (return 106:3-106:54 [ (ifelse 106:10-106:54 then else (binary 106:13-106:18 CompareLt (local 106:13-106:14 'n'#15) (number 106:17-106:18 2)) (number 106:24-106:25 1) (binary 106:31-106:54 Add (indexexpr 106:31-106:41 (local 106:31-106:34 'obj'#14) (binary 106:35-106:40 Sub (local 106:35-106:36 'n'#15) (number 106:39-106:40 1))) (indexexpr 106:44-106:54 (local 106:44-106:47 'obj'#14) (binary 106:48-106:53 Sub (local 106:48-106:49 'n'#15) (number 106:52-106:53 2)))))])})))])])
+   (expr 110:1-110:16 (call 110:1-110:16 110:7-110:16 (global 110:1-110:6 'print') [ (indexexpr 110:7-110:15 (local 110:7-110:10 'obj'#13) (number 110:11-110:14 100))]))}))
+  (func 113:0-121:3 (global 113:9-113:14 'hang7') (function 113:0-121:3 1 'hang7' {113:16-121:0 end
+   (func 115:1-118:4 (global 115:10-115:12 'l0') (function 115:1-118:4 2 'l0' {115:14-118:1 end
+    (expr 116:2-116:11 (call 116:2-116:11 116:8-116:11 (global 116:2-116:7 'pcall') [ (global 116:8-116:10 'l0')]))
+    (expr 117:2-117:11 (call 117:2-117:11 117:8-117:11 (global 117:2-117:7 'pcall') [ (global 117:8-117:10 'l0')]))}))
+   (expr 120:1-120:5 (call 120:1-120:5 120:4-120:5 (global 120:1-120:3 'l0') []))}))
+  (func 123:0-129:3 (global 123:9-123:18 'hangpcall') (function 123:0-129:3 1 'hangpcall' {123:20-129:0 end
+   (for 124:1-128:4 do ['i'#16 124:5-124:6 1] (number 124:9-124:10 1) (number 124:11-124:14 100) {124:17-128:1 end
+    (let 125:2-125:59 ['status'#17 125:8-125:14 1] ['msg'#18 125:16-125:19 1] [ (call 125:22-125:59 125:28-125:59 (global 125:22-125:27 'pcall') [ (indexname 125:28-125:39 . 'find'@125:35-125:39 (global 125:28-125:34 'string')) (local 125:41-125:49 'haystack'#8) (local 125:51-125:58 'pattern'#9)])])
+    (expr 126:2-126:25 (call 126:2-126:25 126:9-126:25 (global 126:2-126:8 'assert') [ (binary 126:9-126:24 CompareEq (local 126:9-126:15 'status'#17) (false 126:19-126:24))]))
+    (expr 127:2-127:26 (call 127:2-127:26 127:9-127:26 (global 127:2-127:8 'assert') [ (binary 127:9-127:25 CompareEq (local 127:9-127:12 'msg'#18) (string 127:16-127:25 "timeout"))]))})}))
+  (return 131:0-131:11 [ (string 131:7-131:11 "OK")])}

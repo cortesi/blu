@@ -1,0 +1,23 @@
+mode strict
+errors
+1:8-1:10 unknown-symbol Unknown symbol 'l0'
+1:12-1:13 unknown-symbol Unknown symbol '_'
+4:12-4:15 type-mismatch Expected type 'nil', got 'nil'
+7:8-7:9 unknown-symbol Unknown symbol 'a'
+7:12-10:9 type-mismatch Expected type 'nil', got 'nil'
+8:12-9:15 generic Function exits without returning the annotated values
+types
+1:8-1:10 nil
+1:12-1:13 nil
+1:16-1:19 nil
+3:8-5:11 () -> ()
+4:12-4:15 free@0
+4:12-4:13 nil
+7:8-7:9 free@0
+7:12-10:14 free@0
+7:12-10:9 *error-type*
+7:12-7:13 nil
+8:12-9:15 () -> (() -> (), nil)
+8:31-8:32 () -> ()
+8:41-8:42 nil
+10:10-10:13 nil

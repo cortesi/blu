@@ -1,0 +1,119 @@
+/// What parameters are used for, and functions that check their arguments when the script runs. Nonstrict mode is about
+/// those: it reports what fails for certain, not what might.
+namespace blu.typecheck
+
+/// One use of a parameter that needs a type of it.
+@derive(Copy)
+priv struct ParameterUse {
+    local: blu.syntax.LocalId
+    location: blu.syntax.Location
+    needs: TypeId
+}
+
+/// Compares a call with the function's parameters. It comes after the call itself, so every argument has a type.
+fn Checker.check_uses(mut c: Checker, ast: blu.syntax.Ast, func: blu.syntax.ExprId, callee: TypeId, args: [blu.syntax.ExprId], call: CallShape) {
+    let .Function(f) = c.s.get(callee) else { return }
+    let function = c.s.function(f)
+    let wanted = c.s.flatten(function.args)
+    let checked = c.mode == .Nonstrict && function.is_checked
+    if checked { c.check_checked(ast, func, wanted, args, call) } else if c.mode == .Nonstrict { return }
+    for i in 0..args.len() {
+        let at = i + call.skip
+        if at >= wanted.types.len() { break }
+        let .Local(l) = ast.expr(args[i]).kind else { continue }
+        c.note_use(l, ast.expr(args[i]).location, wanted.types[at])
+    }
+}
+
+/// How a call is written.
+@derive(Copy, Eq)
+priv struct CallShape {
+    location: blu.syntax.Location
+    /// One, for `a:b()`, whose first argument is `a`.
+    skip: u64
+}
+
+priv fn Checker.check_checked(mut c: Checker, ast: blu.syntax.Ast, func: blu.syntax.ExprId, wanted: FlatPack, args: [blu.syntax.ExprId], call: CallShape) {
+    let name = spoken_name(ast, func)
+    let open_end = args.len() > 0 && gives_many(ast, args[args.len() - 1])
+    let count = args.len() + call.skip
+    if !open_end {
+        let missing = count < wanted.types.len() && !wanted.types[count..].to_vec().all(|t| c.s.may_be_nil(t) || c.s.get(t) is .Any | .Unknown)
+        if missing || count > wanted.types.len() && wanted.tail is .None {
+            c.report(call.location, .CheckedCount { function: name.clone(), expected: wanted.types.len(), actual: count })
+            if !missing { return }
+        }
+    }
+    for i in 0..args.len() {
+        let at = i + call.skip
+        let want = if at < wanted.types.len() { wanted.types[at] } else if wanted.tail is .Some(t) { c.s.repeated(t) } else { break }
+        let actual = c.recorded(args[i])
+        if c.s.get(actual) is .Never | .Reduction { .. } || !c.disjoint(actual, want) { continue }
+        c.report(ast.expr(args[i]).location, .CheckedArgument { function: name.clone(), at: at + 1, expected: want, actual })
+    }
+}
+
+/// A function as the script calls it, such as `string.len`.
+priv fn spoken_name(ast: blu.syntax.Ast, func: blu.syntax.ExprId) -> str {
+    match ast.expr(func).kind {
+        .Global(name) => ast.names.text(name).to_owned()
+        .Local(l) => ast.names.text(ast.local(l).name).to_owned()
+        .Group(e) => spoken_name(ast, e)
+        .IndexName { expr, index, .. } => {
+            let base = spoken_name(ast, expr)
+            if base == "" { "" } else { "$base.${ast.names.text(index)}" }
+        }
+        _ => ""
+    }
+}
+
+/// Remembers what a parameter with no annotation has to be, until something else is put in it.
+priv fn Checker.note_use(mut c: Checker, local: blu.syntax.LocalId, location: blu.syntax.Location, needs: TypeId) {
+    let v = c.locals[local.index()]
+    if !v.open_param || v.reassigned || v.depth != c.frames.len() || c.quiet > 0 { return }
+    if c.s.get(needs) is .Any | .Unknown | .Error | .Free(_) | .Generic(_) { return }
+    let top = c.frames.len() - 1
+    c.frames[top].uses.push(ParameterUse { local, location, needs })
+    let place = c.places.id(.Local(local))
+    let old = c.maps.get(c.flow.demands, place) ?? UNKNOWN
+    let both = c.intersection_of([old, needs])
+    c.maps.insert(mut c.flow.demands, place, both)
+}
+
+/// Reports the parameters that no argument can be right for.
+fn Checker.check_parameters(mut c: Checker, ast: blu.syntax.Ast, f: blu.syntax.Function, name: str) {
+    let uses = std.mem.take(mut c.frames[c.frames.len() - 1].uses)
+    for l in f.args {
+        let location = ast.local(l).location
+        let parameter = ast.names.text(ast.local(l).name).to_owned()
+        if c.mode == .Nonstrict {
+            // Only what happens on every way through the function counts.
+            let demand = c.maps.get(c.flow.demands, c.places.id(.Local(l))) ?? continue
+            if c.s.get(demand) is .Never { c.report(location, .AlwaysFails { function: name.clone(), parameter }) }
+            continue
+        }
+        let own = uses.filter(|u| u.local == l)
+        if !c.conflict(own) { continue }
+        c.report(location, .ParameterConflict(parameter.clone()))
+        for u in own { c.report(u.location, .ParameterNeeds { parameter: parameter.clone(), needs: u.needs }) }
+    }
+}
+
+priv fn Checker.conflict(mut c: Checker, uses: [ParameterUse]) -> bool {
+    for i in 0..uses.len() { for j in i + 1..uses.len() { if c.disjoint(uses[i].needs, uses[j].needs) { return true } } }
+    false
+}
+
+/// Whether a problem counts in nonstrict mode, which only reports what certainly goes wrong.
+fn Problem.is_certain(p: Problem) -> bool {
+    match p {
+        .Parse(_) | .Resolver(_) | .Constraint(_) | .Generics(_) | .UnknownType(_) | .UnknownSymbol(_) => true
+        .CheckedArgument { .. } | .CheckedCount { .. } | .AlwaysFails { .. } | .FormatCount { .. } => true
+        .Printed(_) => true
+        .TypeFunction(_) | .Uninhabited(_) => false
+        .Mismatch { .. } | .MissingProperty { .. } | .NilRead { .. } | .ReadOnly(_) | .WriteOnly(_) | .PropertyMismatch { .. } | .NoIndexer { .. } => false
+        .ExtraProperty { .. } | .NotCallable(_) | .ArgumentCount { .. } | .ValueCount { .. } | .PackMismatch | .NoOverload { .. } => false
+        .Overloads(_) | .AmbiguousOverload { .. } | .BinaryOperator { .. } | .UnaryOperator { .. } | .MissingReturn | .BadCall(_) | .Other(_, _) => false
+        .ParameterConflict(_) | .ParameterNeeds { .. } | .EmptyLoop => false
+    }
+}

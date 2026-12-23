@@ -1,0 +1,12 @@
+mode strict
+errors
+9:28-9:34 type-mismatch Value of type '"five"' cannot be used where 'number' is required
+types
+3:8-5:11 <T>({T}, T) -> {T}
+3:17-3:23 <T>({T}, T) -> {T}
+4:19-4:22 {T}
+7:28-7:30 {number}
+9:18-9:35 {number}
+9:18-9:24 <T>({T}, T) -> {T}
+9:25-9:26 {number}
+9:28-9:34 "five"

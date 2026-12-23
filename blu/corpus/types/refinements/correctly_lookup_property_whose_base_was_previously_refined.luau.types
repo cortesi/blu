@@ -1,0 +1,15 @@
+mode strict
+definitions instances
+errors
+types
+2:22-2:32 { x: number | string }
+2:27-2:31 "hi"
+3:11-3:12 T | nil
+4:15-4:36 boolean
+4:15-4:24 string
+4:15-4:19 <T>(T) -> string
+4:20-4:23 number | string
+4:20-4:21 T
+4:28-4:36 "string"
+5:28-5:31 string
+5:28-5:29 T

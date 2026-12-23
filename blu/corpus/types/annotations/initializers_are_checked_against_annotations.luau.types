@@ -1,0 +1,5 @@
+mode strict
+errors
+0:18-0:32 type-mismatch Value of type '"Hello Types!"' cannot be used where 'number' is required
+types
+0:18-0:32 "Hello Types!"

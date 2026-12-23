@@ -1,0 +1,24 @@
+mode strict
+errors
+types
+1:25-7:11 ({free@0}) -> () -> free@0
+2:22-2:23 number
+3:19-6:15 () -> free@0
+4:20-4:25 number
+4:20-4:21 number
+4:24-4:25 number
+5:23-5:29 free@0
+5:23-5:26 {free@0}
+5:27-5:28 number
+8:21-8:40 () -> number
+8:21-8:29 ({free@0}) -> () -> free@0
+8:30-8:39 {number}
+8:31-8:32 number
+8:34-8:35 number
+8:37-8:38 number
+9:21-9:46 () -> string
+9:21-9:29 ({free@0}) -> () -> free@0
+9:30-9:45 {string}
+9:31-9:34 "a"
+9:36-9:39 "b"
+9:41-9:44 "c"

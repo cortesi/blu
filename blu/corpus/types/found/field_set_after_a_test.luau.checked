@@ -1,0 +1,39 @@
+mode strict
+errors
+14:50-14:56 type-mismatch Value of type '"lost"' cannot be used where '"open" | "paid"' is required
+types
+3:0-3:79 <T>(T) -> { ok: false } | { ok: true, value: T }
+3:49-3:75 { ok: true, value: T }
+3:55-3:59 true
+3:69-3:74 T
+4:0-8:3 (Order) -> { ok: false } | { ok: true, value: Order }
+5:7-5:29 boolean
+5:7-5:19 "open" | "paid"
+5:7-5:12 Order
+5:23-5:29 "open"
+5:42-5:54 { ok: false }
+5:48-5:53 false
+6:4-6:16 "paid"
+6:4-6:9 { id: number, status: "open" }
+6:19-6:25 "paid"
+7:11-7:20 { ok: false } | { ok: true, value: Order }
+7:11-7:13 <T>(T) -> { ok: false } | { ok: true, value: T }
+7:14-7:19 Order
+9:0-12:3 (Order) -> { ok: false } | { ok: true, value: Order }
+10:7-10:29 boolean
+10:7-10:19 "open" | "paid"
+10:7-10:12 Order
+10:23-10:29 "open"
+10:42-10:54 { ok: false }
+10:48-10:53 false
+11:11-11:20 { ok: false } | { ok: true, value: Order }
+11:11-11:13 <T>(T) -> { ok: false } | { ok: true, value: T }
+11:14-11:19 { id: number, status: "open" }
+13:0-15:3 (Order) -> ()
+14:7-14:29 boolean
+14:7-14:19 "open" | "paid"
+14:7-14:12 Order
+14:23-14:29 "open"
+14:35-14:47 "lost"
+14:35-14:40 { id: number, status: "open" }
+14:50-14:56 "lost"

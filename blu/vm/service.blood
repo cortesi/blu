@@ -1,0 +1,227 @@
+/// Host functions, as a Blood service. The derive writes what connects one to scripts: see `derive_service.blood`.
+namespace blu.vm
+
+/// `@derive(blu.vm.HostFunctions)` on a service writes `install`, which gives its functions to scripts, and `answer`,
+/// which does a call that the VM stopped for. It also writes `describe`, which tells the type checker what the functions are.
+/// `install` only passes that on, because Blood 0.0.19 can't compile some loops that hold a function they got from a call.
+///
+///     Shop.install(1, .Library("shop"), mut vm)?
+@deriver(blu.vm.derive_host_functions, attrs: blu.vm.HostFunctionsAttrs, outputs: ["fn {T}.install", "fn {T}.answer", "fn {T}.describe"], uses: [
+    std.Vec, blu.vm.Vm, blu.vm.Value, blu.vm.Values, blu.vm.Raise, blu.vm.HostEntry, blu.vm.host_entry, blu.vm.check_count
+    blu.vm.check_receiver, blu.vm.read_argument, blu.vm.read_rest, blu.vm.give_one, blu.vm.give_many, blu.vm.is_index, blu.vm.refuse_call, blu.vm.no_function
+    blu.vm.Place, blu.vm.install_service, blu.vm.Declarations, blu.vm.open_operation, blu.vm.add_parameter, blu.vm.add_rest, blu.vm.add_result, blu.vm.add_results, blu.vm.close_operation
+])
+pub trait HostFunctions {}
+
+pub struct HostFunctionsAttrs {
+    /// What scripts call it, if that isn't the Blood name.
+    pub rename: str = ""
+    /// Scripts call it on its first parameter, as in `connection:send("hello")`.
+    pub method: bool = false
+    /// Scripts call it by reading a field of its only parameter, as in `connection.address`.
+    pub getter: bool = false
+    /// It gives the text of its only parameter, for `tostring` and `print`.
+    pub tostring: bool = false
+}
+
+/// Any number of values: the last parameter of a host function, or what it returns.
+pub struct Values { pub items: Vec<Value> = [] }
+
+/// How a script reaches a host function.
+@derive(Copy, Eq, std.arena.Ordinal)
+pub enum HostRole { Function, Method, Getter, ToString }
+
+pub struct HostEntry {
+    pub name: str
+    pub role: HostRole
+    /// The type of the object, unless this is a plain function.
+    pub owner: ObjectType
+}
+
+/// Where scripts find a service.
+pub enum Place {
+    /// Each function is a global.
+    Globals
+    /// A global table holds them.
+    Library(str)
+    /// `require` gives a table with them. See `Vm.give_module`.
+    Module(str)
+}
+
+/// What a derived `install` does. `Step.HostCall` names the service by this number, which is the host's own choice but
+/// for 0. `describe` is only called for a VM that keeps types.
+pub fn install_service(service: u16, place: Place, mut vm: Vm, functions: [HostEntry], describe: fn(mut Declarations)) -> () fails { Raise } {
+    if service == 0 { fail .Message("service 0 belongs to the library") }
+    let globals = vm.globals()
+    let home = globals
+    if !(place is .Globals) { home = vm.heap.new_table(0, functions.len())? }
+    vm.install_objects(service, functions)?
+    for i in 0..functions.len() {
+        if functions[i].role == .Function { vm.heap.set_function(home, functions[i].name, service, i)? }
+    }
+    match place {
+        .Globals => {}
+        .Library(name) => {
+            vm.heap.freeze(home)
+            vm.heap.set(globals, .String(vm.heap.name(name)), .Table(home))?
+        }
+        .Module(name) => {
+            vm.heap.freeze(home)
+            vm.give_module(name, .Table(home))?
+        }
+    }
+    if vm.declarations is .Some(_) { vm.declare_service(describe, place) }
+}
+
+/// The modules that the host made itself, by name.
+pub fn Vm.given_modules(mut vm: Vm) -> TableId fails { Raise } {
+    if vm.heap.given_modules is .Some(t) { return t }
+    let t = vm.heap.new_table(0, 0)?
+    vm.heap.given_modules = .Some(t)
+    t
+}
+
+/// Makes a value what `require(name)` gives, if the library has opened modules. The name must be written the one way
+/// that `blu.lib.module_name` writes it.
+pub fn Vm.give_module(mut vm: Vm, name: str, module: Value) -> () fails { Raise } {
+    let given = vm.given_modules()?
+    vm.heap.set(given, .String(vm.heap.name(name)), module)?
+}
+
+fn Heap.set_function(mut h: Heap, t: TableId, name: str, service: u16, index: u64) -> () fails { Raise } {
+    let function = h.new_function(name, .Host(HostFunction { service, index: index.to_u16() }))
+    h.set(t, .String(h.name(name)), .Function(function))?
+}
+
+/// Gives each object type of a service its methods, once and for all.
+fn Vm.install_objects(mut vm: Vm, service: u16, functions: [HostEntry]) -> () fails { Raise } {
+    let done: Vec<u64> = []
+    for i in 0..functions.len() {
+        let entry = functions[i]
+        if entry.role == .Function { continue }
+        let at = vm.heap.type_at(entry.owner)?
+        if vm.heap.object_types[at].installed { fail .Message("another service has the methods of ${entry.owner.name}") }
+        if !done.contains(at) { done.push(at) }
+        let t: TableId = match entry.role {
+            .Method => vm.heap.object_types[at].methods
+            .Getter => vm.heap.object_types[at].getters
+            .ToString | .Function => vm.heap.object_types[at].metatable
+        }
+        vm.heap.set_function(t, if entry.role == .ToString { "__tostring" } else { entry.name }, service, i)?
+    }
+    for at in done { vm.heap.object_types[at].installed = true }
+}
+
+// What derived code calls
+
+/// `role` is the place of a `HostRole`, because derived code can't hold an enum.
+pub fn host_entry(name: str, role: u64, path: str, owner: str) -> HostEntry {
+    HostEntry { name: name.clone(), role: HostRole.of(role), owner: ObjectType { path: path.clone(), name: owner.clone() } }
+}
+
+/// The object that a method is called on is among the arguments, but `skipped` leaves it out of the message.
+pub fn check_count(args: [Value], most: u64, skipped: u64, name: str) -> () fails { Raise } {
+    if args.len() > most { fail .Message("too many arguments to '$name' (expected ${most - skipped}, got ${args.len() - skipped})") }
+}
+
+/// The object that a method was called on.
+pub fn check_receiver<T: FromLua>(args: [Value], vm: Vm, name: str, owner: str) -> T from {} fails { Raise } {
+    let got = "nothing"
+    let receiver: Value = .Nil
+    if args.len() > 0 {
+        receiver = args[0]
+        got = if receiver is .Object(id) { vm.heap.object_type(id).name.clone() } else { receiver.type_name().clone() }
+    }
+    try { FromLua.from_lua(receiver, vm.heap)? } catch {
+        _ => fail .Message("method '$name' must be called on a $owner, got $got; use ':' to call it")
+    }
+}
+
+/// Argument `at` counts from 1. An object that a method is called on doesn't count.
+pub fn read_argument<T: FromLua>(args: [Value], vm: Vm, index: u64, at: u64, name: str) -> T from {} fails { Raise } {
+    let value = if index < args.len() { args[index] } else { Value.Nil }
+    try { FromLua.from_lua(value, vm.heap)? } catch {
+        Raise.Message(m) => fail .Message("invalid argument #$at to '$name': $m")
+        e => fail e
+    }
+}
+
+pub fn read_rest(args: [Value], from: u64) -> Values { Values { items: args[std.num.min(from, args.len())..].to_vec() } }
+
+pub fn give_one<T: IntoLua>(mut vm: Vm, x: T) {
+    let out: Vec<Value> = []
+    try { out.push(IntoLua.into_lua(x, mut vm.heap)?) } catch {
+        Raise.Memory => {
+            vm.free_memory()
+            try { out.push(IntoLua.into_lua(x, mut vm.heap)?) } catch { e => { vm.refuse(e); return } }
+        }
+        e => { vm.refuse(e); return }
+    }
+    vm.answer(out)
+}
+
+pub fn give_many<T: IntoResults>(mut vm: Vm, x: T) {
+    let out: Vec<Value> = []
+    try { IntoResults.into_results(x, mut vm.heap, mut out)? } catch {
+        Raise.Memory => {
+            vm.free_memory()
+            out = []
+            try { IntoResults.into_results(x, mut vm.heap, mut out)? } catch { e => { vm.refuse(e); return } }
+        }
+        e => { vm.refuse(e); return }
+    }
+    vm.answer(out)
+}
+
+/// Collects garbage before a conversion is tried again, unless a script has turned that off.
+fn Vm.free_memory(mut vm: Vm) { if !vm.heap.paused { vm.collect_keeping([]) } }
+
+@inline(always)
+pub fn is_index(index: u16, n: u64) -> bool { index.to_u64() == n }
+
+pub fn refuse_call(mut vm: Vm, move error: Raise) { vm.refuse(error) }
+
+pub fn no_function() -> Raise { .Message("no such host function") }
+
+/// What a host function returns if it isn't exactly one value.
+pub trait IntoResults {
+    fn into_results(x: Self, mut heap: Heap, mut out: Vec<Value>) -> () fails { Raise }
+    /// What a script gets, as a Luau type pack. `probe` is always `.None`.
+    fn given_types(probe: Option<Self>, mut d: Declarations) -> str { "...any" }
+}
+
+impl IntoResults for () {
+    fn into_results(x: (), mut heap: Heap, mut out: Vec<Value>) -> () fails { Raise } {}
+    fn given_types(probe: Option<()>, mut d: Declarations) -> str { "()" }
+}
+
+impl IntoResults for Values {
+    fn into_results(x: Values, mut heap: Heap, mut out: Vec<Value>) -> () fails { Raise } { for v in x.items { out.push(v) } }
+}
+
+impl<A: IntoLua, B: IntoLua> IntoResults for (A, B) {
+    fn into_results(x: (A, B), mut heap: Heap, mut out: Vec<Value>) -> () fails { Raise } {
+        out.push(IntoLua.into_lua(x.0, mut heap)?)
+        out.push(IntoLua.into_lua(x.1, mut heap)?)
+    }
+    fn given_types(probe: Option<(A, B)>, mut d: Declarations) -> str { "(${given<A>(mut d)}, ${given<B>(mut d)})" }
+}
+
+impl<A: IntoLua, B: IntoLua, C: IntoLua> IntoResults for (A, B, C) {
+    fn into_results(x: (A, B, C), mut heap: Heap, mut out: Vec<Value>) -> () fails { Raise } {
+        out.push(IntoLua.into_lua(x.0, mut heap)?)
+        out.push(IntoLua.into_lua(x.1, mut heap)?)
+        out.push(IntoLua.into_lua(x.2, mut heap)?)
+    }
+    fn given_types(probe: Option<(A, B, C)>, mut d: Declarations) -> str { "(${given<A>(mut d)}, ${given<B>(mut d)}, ${given<C>(mut d)})" }
+}
+
+impl<A: IntoLua, B: IntoLua, C: IntoLua, D: IntoLua> IntoResults for (A, B, C, D) {
+    fn into_results(x: (A, B, C, D), mut heap: Heap, mut out: Vec<Value>) -> () fails { Raise } {
+        out.push(IntoLua.into_lua(x.0, mut heap)?)
+        out.push(IntoLua.into_lua(x.1, mut heap)?)
+        out.push(IntoLua.into_lua(x.2, mut heap)?)
+        out.push(IntoLua.into_lua(x.3, mut heap)?)
+    }
+    fn given_types(probe: Option<(A, B, C, D)>, mut d: Declarations) -> str { "(${given<A>(mut d)}, ${given<B>(mut d)}, ${given<C>(mut d)}, ${given<D>(mut d)})" }
+}

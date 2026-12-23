@@ -1,0 +1,20 @@
+mode strict
+errors
+types
+2:23-2:41 {string}
+2:24-2:31 "hello"
+2:33-2:40 "world"
+3:11-3:41 any | false
+3:11-3:29 boolean
+3:11-3:18 string
+3:11-3:15 <T>(T) -> string
+3:16-3:17 any
+3:22-3:29 "table"
+3:34-3:41 any
+3:34-3:38 any
+3:39-3:40 *error-type* | table
+4:29-4:36 nil | unknown
+4:29-4:33 any
+4:34-4:35 *error-type* | table
+5:22-5:25 nil | unknown
+6:22-6:25 unknown

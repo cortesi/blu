@@ -1,0 +1,7 @@
+options declare classes
+ {0:0-5:8 end
+  (class 1:0-4:0 ['Hello'#0 1:6-1:11 0 const]
+   (typefunction 2:4-2:19 '%error-id%'@2:13-2:14 (function 2:4-2:19 1 '%error-id%' {2:15-2:16 end})))}
+! ExpectedToken 2:13-2:14 Expected identifier when parsing method name, got '('
+! ExpectedToken 3:13-3:14 Expected identifier when parsing method name, got '('
+! MalformedSyntax 3:13-3:13 Duplicate class member '%error-id%'

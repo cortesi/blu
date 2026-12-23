@@ -1,0 +1,135 @@
+/// Numbers with as many digits as someone asks for.
+namespace blu.lib
+
+/// Every digit of a number: a point, then the digits, times ten to the power of `point`.
+priv struct Digits { digits: Vec<u8>, point: i64 }
+
+priv const LIMB: u64 = 1_000_000_000
+
+/// `n` must be finite, and not negative.
+priv fn digits_of(n: f64) -> Digits {
+    if n == 0.0 { return Digits { digits: [], point: 0 } }
+    let bits = n.to_bits()
+    let power = ((bits >> 52) & 0x7ff).to_i64()
+    let whole = bits & 0xf_ffff_ffff_ffff
+    if power > 0 { whole |= 1 << 52 } else { power = 1 }
+    power -= 1075
+    let even = whole.trailing_zeros().to_i64()
+    if power < 0 {
+        // Fewer steps for numbers like 0.5.
+        let less = std.num.min(even, -power)
+        whole = whole >> less.to_u32()
+        power += less
+    }
+    // Nine digits in each, the last ones first.
+    let limbs: Vec<u64> = [whole % LIMB, whole / LIMB]
+    let left = power.abs()
+    // Halving is multiplying by five and moving the point.
+    while left > 0 {
+        let now = std.num.min(left, if power < 0 { 13 } else { 29 })
+        let by: u64 = 1
+        for _ in 0..now { by *= if power < 0 { 5 } else { 2 } }
+        multiply(mut limbs, by)
+        left -= now
+    }
+    let text: str = ""
+    for i in 0..limbs.len() {
+        let limb = limbs[limbs.len() - 1 - i]
+        if text == "" { if limb != 0 { std.text.push_u64(mut text, limb) } } else { std.text.push_u64_pad_start(mut text, limb, 9, std.text.Char('0')) }
+    }
+    Digits { digits: std.bytes.of_str(text), point: text.len().to_i64() + std.num.min(power, 0) }
+}
+
+priv fn multiply(mut limbs: Vec<u64>, by: u64) {
+    let carry: u64 = 0
+    for limb in mut limbs {
+        let n = limb * by + carry
+        limb = n % LIMB
+        carry = n / LIMB
+    }
+    while carry > 0 {
+        limbs.push(carry % LIMB)
+        carry /= LIMB
+    }
+}
+
+/// Keeps this many digits after `0.`. When the rest is exactly a half, the last digit becomes even.
+fn Digits.round(mut d: Digits, keep: i64) {
+    if keep >= d.digits.len().to_i64() { return }
+    if keep < 0 { d.digits = []; return }
+    let at = keep.to_u64()
+    let up = d.digits[at] > '5'
+    if d.digits[at] == '5' {
+        for i in at + 1..d.digits.len() { if d.digits[i] != '0' { up = true } }
+        if at > 0 && d.digits[at - 1] & 1 == 1 { up = true }
+    }
+    d.digits.truncate(at)
+    if !up { return }
+    while at > 0 {
+        at -= 1
+        if d.digits[at] != '9' { d.digits[at] += 1; return }
+        d.digits[at] = '0'
+    }
+    let longer: Vec<u8> = ['1']
+    longer.push_bytes(d.digits)
+    d.digits = longer
+    d.point += 1
+}
+
+/// The digit with this number, counting from the first. There are zeros on both sides.
+priv fn Digits.at(d: Digits, i: i64) -> u8 { if i >= 0 && i < d.digits.len().to_i64() { d.digits[i.to_u64()] } else { '0' } }
+
+/// `%f`.
+priv fn fixed_text(n: f64, places: i64) -> Vec<u8> {
+    let d = digits_of(n)
+    d.round(d.point + places)
+    let out: Vec<u8> = []
+    if d.point <= 0 { out.push('0') }
+    for i in 0..std.num.max(d.point, 0) { out.push(d.at(i)) }
+    if places > 0 { out.push('.') }
+    for i in d.point..d.point + places { out.push(d.at(i)) }
+    out
+}
+
+/// `%e`.
+priv fn exponent_text(n: f64, places: i64) -> Vec<u8> {
+    let d = digits_of(n)
+    d.round(places + 1)
+    let out: Vec<u8> = [d.at(0)]
+    if places > 0 { out.push('.') }
+    for i in 1..=places { out.push(d.at(i)) }
+    let power = if n == 0.0 { 0 } else { d.point - 1 }
+    out.push('e')
+    out.push(if power < 0 { '-' } else { '+' })
+    if power.abs() < 10 { out.push('0') }
+    out.push_str("${power.abs()}")
+    out
+}
+
+/// `%g`: whichever of the two is shorter. `keep_zeros` is what `#` asks for.
+priv fn general_text(n: f64, places: i64, keep_zeros: bool) -> Vec<u8> {
+    let significant = std.num.max(places, 1)
+    let d = digits_of(n)
+    d.round(significant)
+    let power = if n == 0.0 { 0 } else { d.point - 1 }
+    if power < -4 || power >= significant {
+        let text = exponent_text(n, significant - 1)
+        if keep_zeros { return text }
+        let e = std.bytes.find_byte(text, 0, text.len(), 'e')
+        let out = without_zeros(text[..e])
+        out.push_bytes(text[e..])
+        return out
+    }
+    let text = fixed_text(n, significant - 1 - power)
+    if keep_zeros { text } else { without_zeros(text) }
+}
+
+/// Leaves out the zeros at the end of a fraction.
+priv fn without_zeros(text: [u8]) -> Vec<u8> {
+    let to = text.len()
+    if std.bytes.find_byte_opt(text, '.') is .Some(_) {
+        while text[to - 1] == '0' { to -= 1 }
+        if text[to - 1] == '.' { to -= 1 }
+    }
+    text[..to].to_vec()
+}

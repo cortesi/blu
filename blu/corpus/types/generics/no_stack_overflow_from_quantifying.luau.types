@@ -1,0 +1,7 @@
+mode strict
+errors
+1:8-2:11 generic Function exits without returning the annotated values
+4:18-4:25 generic Recursive type alias 't0' cannot be resolved
+types
+1:8-2:11 (*error-type*) -> (any, () -> ())
+1:17-1:18 (*error-type*) -> (any, () -> ())

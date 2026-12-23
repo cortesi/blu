@@ -1,0 +1,74 @@
+mode strict
+errors
+6:26-6:27 type-mismatch Value of type '~number' cannot be used where 'string' is required
+11:26-11:27 type-mismatch Value of type 'unknown' cannot be used where 'string' is required
+16:26-16:27 type-mismatch Value of type 'T & string' cannot be used where 'number' is required
+types
+1:0-7:3 (unknown) -> ()
+2:7-2:26 boolean
+2:7-2:14 string
+2:7-2:11 <T>(T) -> string
+2:12-2:13 unknown
+2:18-2:26 "number"
+3:7-3:26 boolean
+3:7-3:14 string
+3:7-3:11 <T>(T) -> string
+3:12-3:13 ~number
+3:18-3:26 "string"
+3:50-3:51 string
+3:52-3:60 nil
+3:52-3:57 <T...>(T...) -> ()
+3:58-3:59 string
+4:7-4:25 boolean
+4:7-4:14 string
+4:7-4:11 <T>(T) -> string
+4:12-4:13 ~number
+4:18-4:25 "table"
+4:31-4:45 nil
+4:31-4:36 <T...>(T...) -> ()
+4:37-4:44 unknown
+4:37-4:41 any
+4:42-4:43 table
+5:7-5:12 boolean
+5:11-5:12 ~number
+5:36-5:37 false | nil
+5:38-5:46 nil
+5:38-5:43 <T...>(T...) -> ()
+5:44-5:45 false | nil
+6:26-6:27 ~number
+8:0-12:3 (unknown) -> ()
+9:7-9:49 boolean
+9:7-9:26 boolean
+9:7-9:14 string
+9:7-9:11 <T>(T) -> string
+9:12-9:13 unknown
+9:18-9:26 "number"
+9:30-9:49 boolean
+9:30-9:37 string
+9:30-9:34 <T>(T) -> string
+9:35-9:36 ~number
+9:41-9:49 "string"
+9:82-9:83 number | string
+9:84-9:92 nil
+9:84-9:89 <T...>(T...) -> ()
+9:90-9:91 number | string
+10:7-10:26 boolean
+10:7-10:14 string
+10:7-10:11 <T>(T) -> string
+10:12-10:13 unknown
+10:18-10:26 "number"
+10:32-10:40 nil
+10:32-10:37 <T...>(T...) -> ()
+10:38-10:39 number
+10:46-10:54 nil
+10:46-10:51 <T...>(T...) -> ()
+10:52-10:53 ~number
+11:26-11:27 unknown
+13:0-17:3 <T>((number | string) & T) -> ()
+14:7-14:26 boolean
+14:7-14:14 string
+14:7-14:11 <T>(T) -> string
+14:12-14:13 (number | string) & T
+14:18-14:26 "number"
+15:22-15:23 T & string
+16:26-16:27 T & string

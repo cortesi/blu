@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+3:8-5:11 () -> boolean
+3:17-3:23 () -> boolean
+4:19-4:23 true
+7:8-9:11 () -> ()
+8:15-8:23 boolean
+8:15-8:21 () -> boolean
+8:29-8:32 free@0
+8:29-8:30 () -> ()

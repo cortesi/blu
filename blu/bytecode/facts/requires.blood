@@ -1,0 +1,47 @@
+/// Requires that a script only makes for the types of the module.
+namespace blu.bytecode
+
+/// Finds each top-level `local Name = require("…")` where some type starts with `Name.` and no
+/// expression uses the local. If two have the same name, the types mean the last.
+pub fn type_only_requires(ast: blu.syntax.Ast) -> std.BTreeSet<blu.syntax.StatId> {
+    let last: std.BTreeMap<blu.syntax.Name, blu.syntax.StatId> = std.BTreeMap.new()
+    for id in ast.block(ast.root).body {
+        let .Local { vars, values, .. } = ast.stat(id).kind else { continue }
+        for i in 0..vars.len() {
+            if i >= values.len() || !is_require(ast, values[i]) { continue }
+            let name = ast.local(vars[i]).name
+            if required_local(ast, id) is .Some(_) { last.insert(name, id) } else { last.remove(name) }
+        }
+    }
+    let out: std.BTreeSet<blu.syntax.StatId> = std.BTreeSet.new()
+    if last.is_empty() { return out }
+
+    let used: std.BTreeSet<blu.syntax.LocalId> = std.BTreeSet.new()
+    for i in 0..ast.expr_count() {
+        if ast.expr(blu.syntax.ExprId.of(i)).kind is .Local(local) { used.insert(local) }
+    }
+    for i in 0..ast.type_count() {
+        let .Reference { prefix: .Some(prefix), .. } = ast.type_node(blu.syntax.TypeId.of(i)).kind else { continue }
+        let .Some(id) = last.get_cloned(prefix.name) else { continue }
+        if required_local(ast, id) is .Some(local) && !used.contains(local) { out.insert(id) }
+    }
+    out
+}
+
+/// The local of a statement of exactly the form `local Name = require("…")`.
+priv fn required_local(ast: blu.syntax.Ast, id: blu.syntax.StatId) -> Option<blu.syntax.LocalId> {
+    let .Local { vars, values, exported: false } = ast.stat(id).kind else { return .None }
+    if vars.len() != 1 || values.len() != 1 { return .None }
+    let .Call { args, .. } = ast.expr(values[0]).kind else { return .None }
+    let is_plain = args.len() == 1 && ast.expr(args[0]).kind is .String(_) && is_require(ast, values[0])
+    if is_plain { .Some(vars[0]) } else { .None }
+}
+
+priv fn is_require(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    match ast.expr(id).kind {
+        .Call { func, is_self: false, .. } => ast.expr(func).kind is .Global(name) && ast.names.text(name) == "require"
+        .Group(expr) => is_require(ast, expr)
+        .TypeAssertion { expr, .. } => is_require(ast, expr)
+        _ => false
+    }
+}

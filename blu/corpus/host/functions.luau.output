@@ -1,0 +1,17 @@
+4	false
+0	nil
+true	false
+true	nil
+true	three	nil	1
+0
+3	item 2
+false	too many arguments to 'halve' (expected 1, got 2)
+false	invalid argument #1 to 'halve': expected integer, got nil
+false	invalid argument #1 to 'halve': integer out of range for u32
+false	invalid argument #1 to 'stockOf': at map pair 1 value: expected number, got string
+false	invalid argument #1 to 'stockOf': at map pair 1 key: expected string, got boolean
+false	invalid argument #2 to 'stockOf': expected number, got string
+false	refused: no
+false	invalid argument #1 to 'reverse': expected string, got number
+2	true
+false	functions:20: refused: later

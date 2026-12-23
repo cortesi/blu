@@ -1,0 +1,206 @@
+/// Colored text for a terminal, made from a source and its spans. Whether to color at all, as `NO_COLOR` or a pipe may
+/// decide, is up to the caller.
+namespace blu.highlight
+
+/// What a class looks like.
+@derive(Copy, Eq, Show)
+pub struct Style {
+    /// Red, green and blue.
+    pub color: [u8; 3]
+    pub bold: bool = false
+}
+
+/// A style for every class.
+pub struct Palette {
+    /// In the order of `CLASSES`.
+    priv styles: Vec<Style>
+}
+
+/// How many colors a terminal has.
+@derive(Copy, Eq, Show)
+pub enum Depth {
+    /// Any color, as red, green and blue.
+    TrueColor
+    Ansi256
+    Ansi16
+}
+
+priv const CLASSES: [Class; 15] = [
+    .Keyword, .Name, .Function, .Field, .Builtin, .Type, .String, .Number, .Literal, .Comment, .Attribute, .Operator, .Punctuation, .Key, .Invalid,
+]
+
+/// For a dark background.
+pub fn Palette.dark() -> Palette { Palette { styles: [dark_style(c) for c in CLASSES] } }
+
+/// For a light background.
+pub fn Palette.light() -> Palette { Palette { styles: [light_style(c) for c in CLASSES] } }
+
+pub fn Palette.get(p: Palette, class: Class) -> Style { p.styles[class_index(class)] }
+
+pub fn Palette.set(mut p: Palette, class: Class, style: Style) { p.styles[class_index(class)] = style }
+
+priv fn class_index(class: Class) -> u64 {
+    match class {
+        .Keyword => 0
+        .Name => 1
+        .Function => 2
+        .Field => 3
+        .Builtin => 4
+        .Type => 5
+        .String => 6
+        .Number => 7
+        .Literal => 8
+        .Comment => 9
+        .Attribute => 10
+        .Operator => 11
+        .Punctuation => 12
+        .Key => 13
+        .Invalid => 14
+    }
+}
+
+priv fn dark_style(class: Class) -> Style {
+    match class {
+        .Keyword => Style { color: [218, 129, 129], bold: true }
+        .Name => Style { color: [200, 204, 212] }
+        .Function => Style { color: [181, 129, 218], bold: true }
+        .Field => Style { color: [218, 207, 129] }
+        .Builtin => Style { color: [129, 203, 218] }
+        .Type => Style { color: [218, 129, 177] }
+        .String => Style { color: [151, 218, 129] }
+        .Number => Style { color: [132, 129, 218] }
+        .Literal => Style { color: [218, 159, 129] }
+        .Comment => Style { color: [110, 118, 129] }
+        .Attribute => Style { color: [211, 129, 218] }
+        .Operator => Style { color: [199, 218, 129] }
+        .Punctuation => Style { color: [129, 173, 218] }
+        .Key => Style { color: [218, 129, 147] }
+        .Invalid => Style { color: [240, 90, 90], bold: true }
+    }
+}
+
+priv fn light_style(class: Class) -> Style {
+    match class {
+        .Keyword => Style { color: [143, 30, 30], bold: true }
+        .Name => Style { color: [40, 44, 52] }
+        .Function => Style { color: [96, 30, 143], bold: true }
+        .Field => Style { color: [143, 129, 30] }
+        .Builtin => Style { color: [30, 124, 143] }
+        .Type => Style { color: [143, 30, 91] }
+        .String => Style { color: [58, 143, 30] }
+        .Number => Style { color: [35, 30, 143] }
+        .Literal => Style { color: [143, 68, 30] }
+        .Comment => Style { color: [100, 106, 116] }
+        .Attribute => Style { color: [134, 30, 143] }
+        .Operator => Style { color: [119, 143, 30] }
+        .Punctuation => Style { color: [30, 87, 143] }
+        .Key => Style { color: [143, 30, 54] }
+        .Invalid => Style { color: [200, 30, 30], bold: true }
+    }
+}
+
+priv const RESET: str = "\x1b[0m"
+
+/// `source` in color. `highlights` must be the ones of `source`.
+pub fn ansi(source: str, highlights: Highlights, palette: Palette, depth: Depth) -> str {
+    let out: str = ""
+    let codes = style_codes(palette, depth)
+    write_ansi(mut out, source, highlights.spans(), blu.syntax.Span { begin: 0, end: source.len() }, codes)
+    out
+}
+
+/// `source` in color, with `prefix` before each line. No style goes on past the end of a line, so each can stand alone,
+/// as in a log.
+pub fn ansi_prefixed(source: str, highlights: Highlights, palette: Palette, depth: Depth, prefix: view str) -> str {
+    let out: str = ""
+    let codes = style_codes(palette, depth)
+    for line in 0..highlights.line_count() {
+        if line > 0 { out.push("\n") }
+        out.push(prefix)
+        write_ansi(mut out, source, highlights.line_spans(line), highlights.line_range(line), codes)
+    }
+    out
+}
+
+/// Writes `range` of the source. `spans` are those inside it.
+priv fn write_ansi(mut out: str, source: str, spans: [Span], range: blu.syntax.Span, codes: Vec<str>) {
+    let at = range.begin
+    for span in spans {
+        out.push(source[at..span.range.begin])
+        out.push(codes[class_index(span.class)])
+        out.push(span.text(source))
+        out.push(RESET)
+        at = span.range.end
+    }
+    out.push(source[at..range.end])
+}
+
+/// What starts the style of each class, in the order of `CLASSES`.
+priv fn style_codes(palette: Palette, depth: Depth) -> Vec<str> { [style_code(style, depth) for style in palette.styles] }
+
+priv fn style_code(style: Style, depth: Depth) -> str {
+    let rgb = style.color
+    let color: str = match depth {
+        .TrueColor => "38;2;${rgb[0]};${rgb[1]};${rgb[2]}"
+        .Ansi256 => "38;5;${nearest_ansi256(style.color)}"
+        .Ansi16 => "${nearest_ansi16(style.color)}"
+    }
+    if style.bold { "\x1b[1;${color}m" } else { "\x1b[${color}m" }
+}
+
+/// The code of each of the 16 colors, and about what it looks like.
+priv const ANSI16: [(u64, [u8; 3]); 16] = [
+    (30, [0, 0, 0]), (31, [170, 0, 0]), (32, [0, 170, 0]), (33, [170, 85, 0]),
+    (34, [0, 0, 170]), (35, [170, 0, 170]), (36, [0, 170, 170]), (37, [170, 170, 170]),
+    (90, [85, 85, 85]), (91, [255, 85, 85]), (92, [85, 255, 85]), (93, [255, 255, 85]),
+    (94, [85, 85, 255]), (95, [255, 85, 255]), (96, [85, 255, 255]), (97, [255, 255, 255])
+]
+
+priv fn nearest_ansi16(color: [u8; 3]) -> u64 {
+    let (nearest, best) = (ANSI16[0].0, color_distance(color, ANSI16[0].1))
+    for (code, candidate) in ANSI16 {
+        let distance = color_distance(color, candidate)
+        if distance < best {
+            nearest = code
+            best = distance
+        }
+    }
+    nearest
+}
+
+/// The number of the nearest of 256 colors: from 16 a cube with six steps a side, and from 232 a row of 24 grays.
+priv fn nearest_ansi256(color: [u8; 3]) -> u64 {
+    let gray: u64 = 0
+    for step in 1..24 {
+        if color_distance(color, gray_color(step)) < color_distance(color, gray_color(gray)) { gray = step }
+    }
+    let r = nearest_cube_step(color[0])
+    let g = nearest_cube_step(color[1])
+    let b = nearest_cube_step(color[2])
+    let cube: [u8; 3] = [CUBE_STEPS[r], CUBE_STEPS[g], CUBE_STEPS[b]]
+    if color_distance(color, gray_color(gray)) <= color_distance(color, cube) { 232 + gray } else { 16 + 36 * r + 6 * g + b }
+}
+
+priv fn gray_color(step: u64) -> [u8; 3] {
+    let level = (8 + 10 * step).to_u8()
+    [level, level, level]
+}
+
+priv const CUBE_STEPS: [u8; 6] = [0, 95, 135, 175, 215, 255]
+
+priv fn nearest_cube_step(value: u8) -> u64 {
+    let nearest: u64 = 0
+    for i in 1..CUBE_STEPS.len() {
+        if difference(CUBE_STEPS[i], value) < difference(CUBE_STEPS[nearest], value) { nearest = i }
+    }
+    nearest
+}
+
+priv fn difference(a: u8, b: u8) -> u64 { if a > b { (a - b).to_u64() } else { (b - a).to_u64() } }
+
+/// The square of how far apart two colors are.
+priv fn color_distance(a: [u8; 3], b: [u8; 3]) -> u64 {
+    let total: u64 = 0
+    for i in 0..3 { total += difference(a[i], b[i]) * difference(a[i], b[i]) }
+    total
+}

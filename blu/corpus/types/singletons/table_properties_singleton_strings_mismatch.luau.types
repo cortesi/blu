@@ -1,0 +1,11 @@
+mode strict
+errors
+8:21-8:22 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+5:22-7:9 { $$bar: string }
+6:13-6:20 "$$bar"
+6:24-6:28 "hi"
+8:8-8:18 number
+8:8-8:9 T
+8:10-8:17 "$$bar"
+8:21-8:22 number

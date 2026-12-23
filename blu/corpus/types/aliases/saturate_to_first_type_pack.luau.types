@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+3:18-3:22 (string, number) -> (string, boolean)
+3:18-3:19 T<string, number, string, boolean>

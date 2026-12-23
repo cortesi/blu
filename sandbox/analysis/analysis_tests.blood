@@ -1,0 +1,100 @@
+namespace sandbox.analysis
+
+test "diagnostics follow tab order and source order, including unreachable tabs" {
+    let files: Vec<File> = [
+        File { name: "loose.luau", source: "local n: number = 'wrong'" }
+        File { name: "src/main.luau", source: "local lib = require('./lib')\nprint('🦊', bad)\nprint(oops)" }
+        File { name: "src/lib.luau", source: "return missing" }
+    ]
+    let result = analyze(files, "src/main", "src/main.luau", "")
+    let sites = [(d.file.clone(), d.line, d.column, d.severity.clone()) for d in result.diagnostics]
+    std.test.assert_eq("sites", sites, [
+        ("loose.luau", 1, 19, "error")
+        ("src/main.luau", 2, 15, "error")
+        ("src/main.luau", 3, 7, "error")
+        ("src/lib.luau", 1, 8, "error")
+    ])
+    let d = result.diagnostics[1]
+    assert files[1].source[d.start..d.end] == "bad"
+    assert result.spans.any(|s| s.kind == "string" && files[1].source[s.start..s.end] == "'🦊'")
+    assert hover(files, "loose", 6, "") == "n: number"
+}
+
+test "missing modules and syntax errors still allow syntax coloring" {
+    let files: Vec<File> = [
+        File { name: "main", source: "return require('./missing')" }
+        File { name: "broken", source: "-- café\nlocal function unfinished(" }
+    ]
+    let result = analyze(files, "main", "broken", "")
+    assert result.diagnostics.any(|d| d.file == "main" && d.message.contains("missing"))
+    assert result.diagnostics.any(|d| d.file == "broken" && d.line == 2)
+    assert result.spans[0] == Span { start: 0, end: 8, kind: "comment" }
+    assert result.spans[1] == Span { start: 9, end: 14, kind: "keyword" }
+    assert hover(files, "absent", 0, "") == ""
+    assert hover(files, "main", std.u64.MAX, "") == ""
+}
+
+test "hover follows imports and shows declarations and uses beside an error" {
+    let source: str = "local lib = require('./lib')\nlocal total = lib.double(21)\nprint(oops)"
+    let lib: str = "local lib = {}\nfunction lib.double(n: number): number return n*2 end\nreturn lib"
+    let files: Vec<File> = [
+        File { name: "main.luau", source: source.clone() }
+        File { name: "lib.luau", source: lib.clone() }
+    ]
+    std.test.assert_eq("total", hover(files, "main", source.find("total") ?? 0, ""), "total: number")
+    std.test.assert_eq("double", hover(files, "main", source.find("double") ?? 0, ""), "(number) -> number")
+    std.test.assert_eq("n", hover(files, "lib", lib.find("n:") ?? 0, ""), "n: number")
+    std.test.assert_eq("missing", hover(files, "main", source.find("oops") ?? 0, ""), "")
+}
+
+test "hover uses the refined type where a binding is read" {
+    let source: str = "local function f(limit: number?) if limit then print(limit) end end"
+    let files: Vec<File> = [File { name: "main", source: source.clone() }]
+    let parameter_type = hover(files, "main", source.find("limit") ?? 0, "")
+    assert parameter_type.starts_with("limit: ") && parameter_type.contains("number") && parameter_type != "limit: number"
+    std.test.assert_eq("narrowed", hover(files, "main", source.rfind("limit") ?? 0, ""), "limit: number")
+    assert hover(files, "main", 5, "") == ""
+    assert hover(files, "main", source.find("f(") ?? 0, "").starts_with("f: (")
+}
+
+test "the global and module forms of a host API share their types" {
+    let declarations: str = "declare canvas: { width: number }\ndeclare json: { encode: (string) -> string }"
+    let source: str = "local c = require('canvas')\nlocal j = require('json')\nprint(c.width, canvas.width, j.encode('ok'))"
+    let files: Vec<File> = [File { name: "main", source: source.clone() }]
+    let result = analyze(files, "main", "main", declarations)
+    std.test.assert_eq("diagnostics", result.diagnostics, [])
+    assert result.spans.any(|s| s.kind == "builtin" && source[s.start..s.end] == "canvas")
+    std.test.assert_eq("width", hover(files, "main", source.find("width") ?? 0, declarations), "number")
+    assert hover(files, "main", source.find("encode") ?? 0, declarations).contains("string")
+}
+
+test "the bytecode listing honors optimization and reports compiler errors" {
+    let source: str = "local function add(n) return n + 1 end return add(4)"
+    let basic = bytecode(source, 1)
+    let full = bytecode(source, 2)
+    assert basic is .Ok(code) && code.contains("Call") && code.contains("Return")
+    assert full is .Ok(code) && code.contains("Return")
+    assert basic != full
+    assert bytecode(source, 0) is .Err(_)
+    assert bytecode("return (", 2) is .Err(text) && text.contains("source:1")
+}
+
+test "spans and diagnostics of partial edits stay on UTF-8 boundaries" (seed: u64, mut t: std.Tape) {
+    let pieces: [str; 12] = ["local ", "=", "x", "1", "(", ")", "é", "🌿", "\n", "\0", "--", "'"]
+    let text: str = ""
+    while t.pick(9) > 0 { text.push(pieces[t.pick(pieces.len())]) }
+    let files: Vec<File> = [File { name: "main", source: text.clone() }]
+    let result = analyze(files, "main", "main", "")
+    let last: u64 = 0
+    for s in result.spans {
+        assert last <= s.start && s.start < s.end && s.end <= text.len()
+        assert text.is_char_boundary(s.start) && text.is_char_boundary(s.end)
+        last = s.end
+    }
+    for d in result.diagnostics {
+        assert d.start <= d.end && d.end <= text.len()
+        assert text.is_char_boundary(d.start) && text.is_char_boundary(d.end)
+        assert d.line >= 1 && d.column >= 1
+    }
+    let _ = hover(files, "main", t.pick(text.len() + 1), "")
+}

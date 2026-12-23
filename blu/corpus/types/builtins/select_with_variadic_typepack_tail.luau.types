@@ -1,0 +1,11 @@
+mode nonstrict
+errors
+types
+2:8-4:11 (...any) -> (...any)
+6:36-6:61 any
+6:36-6:42 any
+6:43-6:44 number
+6:46-6:60 any
+6:46-6:47 (...any) -> (...any)
+6:48-6:53 "foo"
+6:55-6:59 true

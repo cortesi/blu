@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:0-1:46 ((...number) -> number) -> ()
+1:9-1:10 ((...number) -> number) -> ()
+4:0-4:4 nil
+4:0-4:1 ((...number) -> number) -> ()
+4:2-4:3 <A...>(A...) -> number

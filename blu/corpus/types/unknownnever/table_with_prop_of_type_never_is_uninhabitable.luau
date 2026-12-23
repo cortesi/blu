@@ -1,0 +1,3 @@
+
+        local t: {x: never} = {}
+    

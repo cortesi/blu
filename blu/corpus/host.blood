@@ -1,0 +1,231 @@
+/// A small host with types of its own, for the scripts in `corpus/host`. It sees blu as any program would.
+namespace blu.corpus
+
+@derive(Copy, blu.vm.LuaValue)
+priv enum Status {
+    Open
+    @blu.vm.LuaValue(rename: "on its way")
+    Sent
+}
+
+@derive(blu.vm.LuaValue)
+priv struct Line { sku: str, count: u8 }
+
+@derive(blu.vm.LuaValue)
+priv struct Order {
+    id: i64
+    status: Status
+    lines: Vec<Line>
+    note: Option<str>
+    @blu.vm.LuaValue(rename: "isGift")
+    is_gift: bool
+}
+
+/// Only ever given to a script, so it can't be read back.
+@derive(blu.vm.IntoLua)
+priv struct Receipt { order: Order, @blu.vm.LuaValue(rename: "itemCount") items: u64 }
+
+/// Works for any `T` that converts.
+@derive(Copy, blu.vm.LuaValue)
+priv struct Pair<T> { first: T, second: T }
+
+/// A type can hold more of itself.
+@derive(blu.vm.LuaValue)
+priv struct Tree { name: str, children: Vec<Tree> }
+
+/// Plain functions, with every kind of argument and result.
+@derive(blu.vm.HostFunctions)
+priv service Shop {
+    fn find(id: i64) -> Option<Order>
+    fn save(order: Order) -> Receipt
+    fn swap(pair: Pair<str>) -> Pair<str>
+    fn sum(pair: Pair<f64>) -> f64
+    fn count(tree: Tree) -> u64
+    /// Two results.
+    fn halve(n: u32) -> (u32, bool)
+    fn nothing()
+    @blu.vm.HostFunctions(rename: "stockOf")
+    fn stock_of(prices: Map<str, f64>, most: Option<f64>) -> Map<str, bool>
+    fn reverse(first: str, rest: blu.vm.Values) -> blu.vm.Values
+    fn refuse(why: str) -> bool fails { blu.vm.Raise }
+    fn many(n: u64) -> Vec<str>
+    /// The chunk that called.
+    fn who() -> str
+    /// How many calls this service has had, with this one.
+    fn asked() -> u32
+}
+
+priv fn first_order() -> Order {
+    Order { id: 7, status: .Open, lines: [Line { sku: "tea", count: 2 }, Line { sku: "cup", count: 1 }], note: .None, is_gift: true }
+}
+
+/// The host passes on who called, and counts the calls. A layer can't change its own fields, so the count is in a cell.
+priv layer Shop.Sample(move caller: str, calls: view std.cell.Cell<u32>): Shop {
+    fn find(id: i64) -> Option<Order> { if id == 7 { .Some(first_order()) } else { .None } }
+    fn save(order: Order) -> Receipt {
+        let items: u64 = 0
+        for line in order.lines { items += line.count.to_u64() }
+        Receipt { order: order.clone(), items }
+    }
+    fn swap(pair: Pair<str>) -> Pair<str> { Pair<str> { first: pair.second.clone(), second: pair.first.clone() } }
+    fn sum(pair: Pair<f64>) -> f64 { pair.first + pair.second }
+    fn count(tree: Tree) -> u64 { size(tree) }
+    fn halve(n: u32) -> (u32, bool) { (n / 2, n % 2 == 0) }
+    fn nothing() {}
+    fn stock_of(prices: Map<str, f64>, most: Option<f64>) -> Map<str, bool> {
+        let out: Map<str, bool> = Map.new()
+        for (name, price) in prices.entries() { out.insert(name.clone(), price <= (most ?? 10.0)) }
+        out
+    }
+    fn reverse(first: str, rest: blu.vm.Values) -> blu.vm.Values {
+        let _ = first
+        let n = rest.items.len()
+        blu.vm.Values { items: [rest.items[n - 1 - i] for i in 0..n] }
+    }
+    fn refuse(why: str) -> bool fails { blu.vm.Raise } { fail .Message("refused: $why") }
+    fn many(n: u64) -> Vec<str> { ["item $i" for i in 0..n] }
+    fn who() -> str { caller.clone() }
+    fn asked() -> u32 { calls.get() }
+}
+
+/// Doors that the host owns. A script holds one by its number.
+@derive(Copy, blu.vm.HostObject)
+priv struct Door { id: u32 }
+
+/// A type that no service gives methods.
+@derive(Copy, blu.vm.HostObject)
+priv struct Key { code: u64 }
+
+@derive(blu.vm.HostFunctions)
+priv service Doors {
+    fn open() -> Door
+    fn door(id: u32) -> Door
+    fn key(code: u64) -> Key
+    @blu.vm.HostFunctions(method: true)
+    fn knock(door: Door, times: Option<u32>) -> str
+    @blu.vm.HostFunctions(method: true)
+    fn fits(door: Door, key: Key) -> bool
+    @blu.vm.HostFunctions(getter: true)
+    fn number(door: Door) -> u32
+    @blu.vm.HostFunctions(tostring: true)
+    fn text(door: Door) -> str
+}
+
+/// Counts the doors that it opened.
+priv layer Doors.Counted(opened: view std.cell.Cell<u32>): Doors {
+    fn open() -> Door { opened.set(opened.get() + 1); Door { id: opened.get() } }
+    fn door(id: u32) -> Door { Door { id } }
+    fn key(code: u64) -> Key { Key { code } }
+    fn knock(door: Door, times: Option<u32>) -> str { "door ${door.id} knocked ${times ?? 1}" }
+    fn fits(door: Door, key: Key) -> bool { door.id.to_u64() == key.code }
+    fn number(door: Door) -> u32 { door.id }
+    fn text(door: Door) -> str { "Door ${door.id}" }
+}
+
+priv const SHOP: u16 = 1
+priv const DOORS: u16 = 2
+
+priv fn size(tree: Tree) -> u64 {
+    let n: u64 = 1
+    for child in tree.children { n += size(child) }
+    n
+}
+
+/// Runs a script with the host above, and checks what it prints.
+priv fn check_host(name: str, source: [u8], saved: str) needs { std.test.Asserts } {
+    let out: Vec<u8> = []
+    let chunk = try { blu.bytecode.compile_bytes_with_config(source, blu.bytecode.Config {})? } catch {
+        e => { std.test.fail_msg(blu.vm.describe("=$name", e)); return }
+    }
+    try {
+        let vm = blu.lib.new_vm(blu.vm.Limits { max_memory_bytes: 2_000_000 }, blu.vm.Ambient {})?
+        Shop.install(SHOP, .Globals, mut vm)?
+        Doors.install(DOORS, .Library("doors"), mut vm)?
+        blu.lib.open_modules(mut vm)?
+        Shop.install(SHOP, .Module("host/shop"), mut vm)?
+        let modules = blu.lib.Modules.new()
+        vm.report_dropped(Door.object_type())?
+        let calls = std.cell.Cell.new(0u32)
+        let opened = std.cell.Cell.new(0u32)
+        let main = vm.load(chunk, "=$name")
+        vm.start(main, [])
+        loop {
+            match vm.resume(100_000, blu.lib.call) {
+                .Done(_) => break
+                .Failed(error) => { out.push_str("error: "); blu.vm.push_text(mut out, vm.heap, error); out.push_str("\n"); break }
+                .HostCall { function, args } => {
+                    if function == blu.lib.PRINT {
+                        blu.vm.push_text(mut out, vm.heap, args[0])
+                        vm.answer([])
+                    } else if function.service == 0 {
+                        modules.answer(function, args, mut vm)
+                    } else if function.service == SHOP {
+                        calls.set(calls.get() + 1)
+                        let caller = vm.caller()
+                        provide { Shop.Sample(move caller, calls) } { Shop.answer(function.index, args, mut vm) }
+                    } else {
+                        provide { Doors.Counted(opened) } { Doors.answer(function.index, args, mut vm) }
+                    }
+                }
+                .OutOfSteps => { out.push_str("error: still running\n"); break }
+            }
+        }
+        if opened.get() > 0 {
+            vm.collect_garbage()
+            out.push_str("dropped: ${vm.dropped(Door.object_type())}, held: ${vm.held(Door.object_type())}\n")
+        }
+    } catch {
+        blu.vm.Raise.Message(m) => std.test.fail_msg(m)
+        blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) | blu.vm.Raise.Memory => std.test.fail_msg("the library doesn't open")
+    }
+    compare_output(name, saved, std.text.from_utf8_lossy(out))
+}
+
+/// Checks a script as a session with the host above would, and compares what it finds. A line that starts with `#` in the saved
+/// file says why the checker is right to report a script that runs, or can't see a mistake.
+priv fn check_host_types(name: str, source: [u8], saved: str) needs { std.test.Asserts } {
+    let out = ""
+    try {
+        let session = blu.Session.with_checking(blu.vm.Limits {}, blu.vm.Ambient {}, .WhenAsked)?
+        Shop.install(SHOP, .Globals, mut session.vm)?
+        Doors.install(DOORS, .Library("doors"), mut session.vm)?
+        Shop.install(SHOP, .Module("host/shop"), mut session.vm)?
+        for d in session.check(std.text.from_utf8_lossy(source), "=$name", blu.no_calls) { out.push("${d.text()}\n") }
+    } catch {
+        blu.vm.Raise.Message(m) => std.test.fail_msg(m)
+        blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) | blu.vm.Raise.Memory => std.test.fail_msg("the library doesn't open")
+    }
+    let want = ""
+    for line in saved.lines() { if !line.starts_with("#") { want.push("$line\n") } }
+    compare_output(name, want, out)
+}
+
+/// What a catalog says of this host, for `script_api_host_tests.blood`.
+priv fn host_catalog_text() -> str fails { blu.vm.Raise, blu.script_api.ScriptApiError } {
+    let session = blu.Session.with_checking(blu.vm.Limits {}, blu.vm.Ambient {}, .WhenAsked)?
+    Shop.install(SHOP, .Globals, mut session.vm)?
+    Doors.install(DOORS, .Library("doors"), mut session.vm)?
+    Shop.install(SHOP, .Module("host/shop"), mut session.vm)?
+    let declarations = session.vm.declarations()
+    let sources: Vec<blu.script_api.ScriptApiSource> = [blu.script_api.ScriptApiSource {
+        id: "globals", description: "What every script has.", load: .Global { roots: ["doors"] },
+        declaration: .Some(declarations.definitions())
+    }]
+    for (name, declaration) in declarations.modules() {
+        sources.push(blu.script_api.ScriptApiSource {
+            id: name.clone(), description: "A module of the host.", load: .Require { path: name.clone() },
+            declaration: .Some(declaration.clone())
+        })
+    }
+    let catalog = blu.script_api.ScriptApiCatalog.new(blu.script_api.ScriptApiGuide { introduction: "A shop with doors." }, sources)?
+    let out = ""
+    for query in ["", "list", "doors.open", "Door.knock", "find", "shop.find", "Order", "OrderLike.lines", "host/shop"] {
+        let asked = match query {
+            "" => blu.script_api.ScriptApiQuery {}
+            "list" => blu.script_api.ScriptApiQuery.list()
+            _ => blu.script_api.ScriptApiQuery.detail(query)
+        }
+        out.push("> $query\n${resolution_text(catalog, asked)}")
+    }
+    out
+}

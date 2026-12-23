@@ -1,0 +1,30 @@
+options export comments
+ {0:0-39:45 end
+  (do 0:0-20:3 {0:0-20:3 end
+   (let 1:4-1:12 ['co'#0 1:10-1:12 0] [])
+   (let 2:4-6:8 ['wrapped'#1 2:10-2:17 0] [ (call 2:20-6:8 2:35-6:8 (indexname 2:20-2:34 . 'wrap'@2:30-2:34 (global 2:20-2:29 'coroutine')) [ (function 2:35-6:7 1 '' {2:45-6:4 end
+    (assign 3:8-3:32 [ (local 3:8-3:10 'co'#0)] [ (call 3:13-3:32 3:31-3:32 (indexname 3:13-3:30 . 'running'@3:23-3:30 (global 3:13-3:22 'coroutine')) [])])
+    (expr 4:8-4:25 (call 4:8-4:25 4:24-4:25 (indexname 4:8-4:23 . 'yield'@4:18-4:23 (global 4:8-4:17 'coroutine')) []))
+    (expr 5:8-5:27 (call 5:8-5:27 5:14-5:27 (global 5:8-5:13 'error') [ (string 5:14-5:26 "wrap error")]))})])])
+   (expr 8:4-8:13 (call 8:4-8:13 8:12-8:13 (local 8:4-8:11 'wrapped'#1) []))
+   (expr 10:4-10:55 (call 10:4-10:55 10:22-10:55 (indexname 10:4-10:21 . 'finally'@10:14-10:21 (global 10:4-10:13 'coroutine')) [ (local 10:22-10:24 'co'#0) (function 10:26-10:54 1 '' {10:36-10:51 end
+    (expr 10:37-10:50 (call 10:37-10:50 10:44-10:50 (global 10:37-10:43 'assert') [ (false 10:44-10:49)]))})]))
+   (let 12:4-12:31 ['s'#2 12:10-12:11 0] ['r'#3 12:13-12:14 0] [ (call 12:17-12:31 12:23-12:31 (global 12:17-12:22 'pcall') [ (local 12:23-12:30 'wrapped'#1)])])
+   (expr 13:4-13:17 (call 13:4-13:17 13:11-13:17 (global 13:4-13:10 'assert') [ (unary 13:11-13:16 Not (local 13:15-13:16 's'#2))]))
+   (expr 14:4-14:65 (call 14:4-14:65 14:11-14:65 (global 14:4-14:10 'assert') [ (binary 14:11-14:64 CompareEq (local 14:11-14:12 'r'#3) (string 14:16-14:64 "cannot run finalizers from a wrapped coroutine"))]))
+   (let 17:4-17:36 ['s'#4 17:10-17:11 0] ['r'#5 17:13-17:14 0] [ (call 17:17-17:36 17:33-17:36 (indexname 17:17-17:32 . 'close'@17:27-17:32 (global 17:17-17:26 'coroutine')) [ (local 17:33-17:35 'co'#0)])])
+   (expr 18:4-18:17 (call 18:4-18:17 18:11-18:17 (global 18:4-18:10 'assert') [ (unary 18:11-18:16 Not (local 18:15-18:16 's'#4))]))
+   (expr 19:4-19:40 (call 19:4-19:40 19:11-19:40 (global 19:4-19:10 'assert') [ (call 19:11-19:39 19:23-19:39 (indexname 19:11-19:22 . 'find'@19:18-19:22 (global 19:11-19:17 'string')) [ (local 19:23-19:24 'r'#5) (string 19:26-19:38 "wrap error")])]))})
+  (do 23:0-34:3 {23:0-34:3 end
+   (let 24:4-31:8 ['co'#6 24:10-24:12 0] [ (call 24:15-31:8 27:9-31:8 (indexname 24:15-27:8 . 'finally'@27:1-27:8 (call 24:15-24:47 24:32-24:47 (indexname 24:15-24:31 . 'create'@24:25-24:31 (global 24:15-24:24 'coroutine')) [ (function 24:32-24:46 1 '' {24:42-24:43 end})])) [ (global 27:9-27:11 'co') (function 27:13-31:7 1 '' {27:23-31:4 end
+    (let 28:8-28:65 ['s'#7 28:14-28:15 1] ['r'#8 28:17-28:18 1] [ (call 28:21-28:65 28:27-28:65 (global 28:21-28:26 'pcall') [ (indexname 28:27-28:44 . 'finally'@28:37-28:44 (global 28:27-28:36 'coroutine')) (global 28:46-28:48 'co') (function 28:50-28:64 2 '' {28:60-28:61 end})])])
+    (expr 29:8-29:21 (call 29:8-29:21 29:15-29:21 (global 29:8-29:14 'assert') [ (unary 29:15-29:20 Not (local 29:19-29:20 's'#7))]))
+    (expr 30:8-30:68 (call 30:8-30:68 30:15-30:68 (global 30:8-30:14 'assert') [ (binary 30:15-30:67 CompareEq (local 30:15-30:16 'r'#8) (string 30:20-30:67 "cannot register a finalizer on dead coroutine"))]))})])])
+   (expr 33:4-33:24 (call 33:4-33:24 33:21-33:24 (indexname 33:4-33:20 . 'resume'@33:14-33:20 (global 33:4-33:13 'coroutine')) [ (local 33:21-33:23 'co'#6)]))})
+  (do 37:0-39:45 {37:0-39:45
+   (let 39:4-39:45 ['outer'#9 39:10-39:15 0] [ (call 39:18-39:45 39:35-39:45 (indexname 39:18-39:34 . 'create'@39:28-39:34 (global 39:18-39:27 'coroutine')) [ (function 39:35-39:45 1 '' {39:45-39:45})])])})}
+! ExpectedToken 39:45-39:45 Expected 'end' (to close 'function' at line 40), got <eof>
+-- Line 16:4-16:56  closing will not find finalizers after that error
+-- Line 22:0-22:77  coroutine.finally (cannot register on completed coroutine during dispatch)
+-- Line 36:0-36:79  coroutine.finally (callback is allowed to yield, from both resume and close)
+-- Line 38:4-38:73  outer coroutine because callback yield would have yielded the test

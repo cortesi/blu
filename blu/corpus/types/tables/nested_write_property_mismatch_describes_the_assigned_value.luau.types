@@ -1,0 +1,5 @@
+mode strict
+errors
+4:21-4:22 type-mismatch Value of type 'A' cannot be used where 'B' is required
+types
+4:21-4:22 A

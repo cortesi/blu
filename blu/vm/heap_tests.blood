@@ -1,0 +1,145 @@
+namespace blu.vm
+
+/// Something a script could use as a key. Most are small whole numbers, which move between a table's array
+/// and its list.
+priv fn some_key(mut h: Heap, mut t: std.Tape) -> Value {
+    match t.pick(8) {
+        0 | 1 | 2 | 3 => .Number((t.pick(40) + 1).to_f64())
+        4 | 5 => .String(h.name("k${t.pick(12)}"))
+        6 => .Number([0.0f64, -1.0, 0.5, 1e300, 4503599627370496.0][t.pick(5)])
+        _ => if t.pick(2) == 0 { .Bool(t.pick(2) == 0) } else { .Vector { x: t.pick(2).to_f32(), y: 0.0, z: 1.0 } }
+    }
+}
+
+priv fn raise_text(e: Raise) -> str {
+    match e {
+        .Message(m) => m.clone()
+        .Text { bytes, .. } => std.text.from_utf8_lossy(bytes)
+        .Thrown(v) => v.type_name()
+        .Memory => "memory"
+    }
+}
+
+/// A table as a list of pairs, with nothing clever about it.
+priv struct Pairs { keys: Vec<Value> = [], values: Vec<f64> = [] }
+
+priv fn Pairs.set(mut p: Pairs, key: Value, value: Option<f64>) {
+    for i in 0..p.keys.len() {
+        if raw_equal(p.keys[i], key) {
+            if value is .Some(v) { p.values[i] = v } else {
+                p.keys.swap(i, p.keys.len() - 1)
+                p.values.swap(i, p.values.len() - 1)
+                p.keys.truncate(p.keys.len() - 1)
+                p.values.truncate(p.values.len() - 1)
+            }
+            return
+        }
+    }
+    if value is .Some(v) { p.keys.push(key); p.values.push(v) }
+}
+
+priv fn Pairs.get(p: Pairs, key: Value) -> Value {
+    for i in 0..p.keys.len() { if raw_equal(p.keys[i], key) { return .Number(p.values[i]) } }
+    .Nil
+}
+
+/// Goes through the table, perhaps clearing fields on the way, and counts what it finds. Each must be in the
+/// list, with the same value.
+priv fn walk(mut h: Heap, id: TableId, mut pairs: Pairs, mut t: std.Tape) -> Option<u64> fails { Raise } {
+    let key: Value = .Nil
+    let found: u64 = 0
+    loop {
+        let .Some(pair) = h.next(id, key)? else { return .Some(found) }
+        if pairs.get(pair.0).is_nil() || !raw_equal(pairs.get(pair.0), pair.1) { return .None }
+        found += 1
+        key = pair.0
+        if t.pick(8) == 7 {
+            h.set(id, key, .Nil)?
+            pairs.set(key, .None)
+            found -= 1
+        }
+    }
+}
+
+test "a table does what a plain list of pairs does" (seed: u64, mut t: std.Tape) {
+    let h = Heap.new(Limits {}, Ambient { hash_seed: seed })
+    let pairs = Pairs {}
+    let problem: str = ""
+    try {
+        let id = h.new_table(t.pick(5), t.pick(5))?
+        while t.pick(100) > 0 && problem == "" {
+            let key = some_key(mut h, mut t)
+            let value: Option<f64> = if t.pick(4) == 3 { .None } else { .Some(t.pick(100).to_f64()) }
+            h.set(id, key, if value is .Some(v) { .Number(v) } else { .Nil })?
+            pairs.set(key, value)
+            let other = some_key(mut h, mut t)
+            if !raw_equal(h.get(id, other), pairs.get(other)) { problem = "a read differs" }
+            let n = h.length(id).to_f64()
+            if n > 0.0 && pairs.get(.Number(n)).is_nil() || !pairs.get(.Number(n + 1.0)).is_nil() { problem = "not a border" }
+            if h.used != h.counted_bytes() { problem = "the memory in use is ${h.counted_bytes()}, not ${h.used}" }
+            if t.pick(20) == 19 {
+                let before = pairs.keys.len()
+                let found = walk(mut h, id, mut pairs, mut t)?
+                if (found ?? before + 1) != pairs.keys.len() { problem = "next goes wrong" }
+            }
+        }
+    } catch { e => problem = raise_text(e) }
+    std.test.assert_eq("$problem", problem, "")
+}
+
+test "entries are found among many, and strings are stored once" {
+    let h = Heap.new(Limits {}, Ambient { hash_seed: 7 })
+    let problem = ""
+    let wrong: u64 = 0
+    let left: u64 = 0
+    try {
+        let id = h.new_table(0, 0)?
+        for i in 0..3000 { let k = h.text(std.bytes.of_str("key $i"))?; h.set(id, .String(k), .Number(i.to_f64()))? }
+        for i in 0..3000 { if i % 3 > 0 { let k = h.text(std.bytes.of_str("key $i"))?; h.set(id, .String(k), .Nil)? } }
+        for i in 0..3000 {
+            let k = h.text(std.bytes.of_str("key $i"))?
+            let v = h.get(id, .String(k))
+            if !raw_equal(v, if i % 3 == 0 { .Number(i.to_f64()) } else { .Nil }) { wrong += 1 }
+        }
+        let key: Value = .Nil
+        while h.next(id, key)? is .Some(pair) { key = pair.0; left += 1 }
+    } catch { e => problem = raise_text(e) }
+    std.test.assert_eq(problem, problem, "")
+    std.test.assert_eq("$wrong wrong", wrong, 0)
+    std.test.assert_eq("$left left", left, 1000)
+    std.test.assert_eq("${pool_live(h.texts)} strings", pool_live(h.texts), 3000 + EVENT_NAMES.len())
+}
+
+test "a table that would go over the memory limit stays as it was" {
+    let h = Heap.new(Limits { max_memory_bytes: 20_000 }, Ambient {})
+    let stored: u64 = 0
+    let refused = false
+    let id = TableId { raw: 0 }
+    try {
+        id = h.new_table(0, 0)?
+        for i in 0..100_000 { h.set(id, .Number(i.to_f64() * 0.5), .Bool(true))?; stored += 1 }
+    } catch { e => refused = raise_text(e) == "memory" }
+    assert refused && h.bytes_used() <= 20_000 && stored > 100
+    assert !h.get(id, .Number((stored - 1).to_f64() * 0.5)).is_nil() && h.get(id, .Number(stored.to_f64() * 0.5)).is_nil()
+}
+
+test "keys that follow an appended one move to the array" {
+    let h = Heap.new(Limits {}, Ambient {})
+    let order = ""
+    try {
+        let id = h.new_table(0, 0)?
+        for n in [3u64, 2, 1] { h.set(id, .Number(n.to_f64()), .Bool(true))? }
+        let key: Value = .Nil
+        while h.next(id, key)? is .Some(pair) { key = pair.0; if key is .Number(n) { order = "$order ${number_text(n)}" } }
+        order = "$order, room ${h.table(id).array_room} array ${h.table(id).array.len()}"
+    } catch { e => order = raise_text(e) }
+    std.test.assert_eq(order, order, " 1 2 3, room 4 array 3")
+}
+
+test "a VM can collect garbage before it has any code" {
+    let vm = Vm.new(Limits {}, Ambient {})
+    let t = vm.heap.new_table(0, 0)?
+    vm.collect_garbage()
+    // The place of the table that nothing held is free again.
+    assert vm.heap.new_table(0, 0)? == t
+}

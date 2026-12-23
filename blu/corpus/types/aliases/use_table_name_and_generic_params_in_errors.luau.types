@@ -1,0 +1,5 @@
+mode strict
+errors
+5:12-5:13 type-mismatch Value of type 'Pair<string, string>' cannot be used where 'Pair<string, number>' is required
+types
+5:12-5:13 Pair<string, string>

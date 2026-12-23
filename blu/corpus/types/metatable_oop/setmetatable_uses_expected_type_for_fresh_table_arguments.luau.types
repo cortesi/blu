@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+4:21-4:66 { @metatable { test: DateTime | nil }, { value: DateTime | nil } }
+4:21-4:33 any
+4:34-4:49 { value: DateTime | nil }
+4:44-4:47 nil
+4:51-4:65 { test: DateTime | nil }
+4:60-4:63 nil

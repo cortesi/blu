@@ -1,0 +1,11 @@
+mode strict
+definitions classes
+errors
+4:50-4:51 type-mismatch Property has incompatible read and write types (expected 'string', got 'number | string'). Annotate the table literal or local with the expected type
+5:52-5:53 type-mismatch Property has incompatible read and write types (expected 'boolean', got 'boolean | string'). Annotate the table literal or local with the expected type
+6:40-6:41 type-mismatch Indexer key type is incompatible
+types
+3:61-3:62 Container
+4:50-4:51 Container
+5:52-5:53 Container
+6:40-6:41 Point

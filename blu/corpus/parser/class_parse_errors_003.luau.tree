@@ -1,0 +1,10 @@
+options declare
+ {0:0-0:22 end
+  (errorstat 0:1-0:6 [ (global 0:1-0:6 'class')])
+  (errorstat 0:7-0:12 [ (global 0:7-0:12 'Hello')])
+  (errorstat 0:13-0:19 [ (global 0:13-0:19 'public')])
+  (errorstat 0:20-0:21 [ (global 0:20-0:21 'x')])}
+! ExpectedToken 0:1-0:6 Incomplete statement: expected assignment or a function call
+! ExpectedToken 0:7-0:12 Incomplete statement: expected assignment or a function call
+! ExpectedToken 0:13-0:19 Incomplete statement: expected assignment or a function call
+! ExpectedToken 0:20-0:21 Incomplete statement: expected assignment or a function call

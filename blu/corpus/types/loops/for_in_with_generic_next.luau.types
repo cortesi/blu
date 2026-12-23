@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:36-1:40 any
+1:42-1:51 {number}
+1:43-1:44 number
+1:46-1:47 number
+1:49-1:50 number

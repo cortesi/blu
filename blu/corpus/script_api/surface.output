@@ -1,0 +1,296 @@
+> query
+overview
+  entry shop (host) [ready] global shop doors find
+| A surface with objects, globals and overloads.
+| 
+| Sources:
+| - shop [ready]: Objects and globals. Load: global shop, doors, find
+> list
+list
+  entry shop (host) [ready] global shop doors find
+  entry Base (host) [ready] global shop doors find
+  entry Base.id (host) [ready] global shop doors find
+  entry Big (host) [ready] global shop doors find
+  entry Big.a (host) [ready] global shop doors find
+  entry Big.a.b (host) [ready] global shop doors find
+  entry Big.a.b.c (host) [ready] global shop doors find
+  entry Door (host) [ready] global shop doors find
+  entry Door.fits (host) [ready] global shop doors find
+  entry Door.knock (host) [ready] global shop doors find
+  entry Door.number (host) [ready] global shop doors find
+  entry Key (host) [ready] global shop doors find
+  entry doors.key (host) [ready] global shop doors find
+  entry doors.open (host) [ready] global shop doors find
+  entry overloaded (host) [ready] global shop doors find
+  entry shop.odd name (host) [ready] global shop doors find
+  entry shop.save (host) [ready] global shop doors find
+| shop:
+| - Base
+| - Base.id
+| - Big
+| - Big.a
+| - Big.a.b
+| - Big.a.b.c
+| - Door
+| - Door.fits
+| - Door.knock
+| - Door.number
+| - Key
+| - doors.key
+| - doors.open
+| - overloaded
+| - shop.odd name
+| - shop.save
+> query host
+detail host
+  entry shop (host) [ready] global shop doors find
+| -- Source: host
+| -- Purpose: Objects and globals.
+| -- Load: global shop, doors, find
+| 
+| -- An order.
+| type Order = { id: number, lines: { Line }, note: string? }
+| type Line = { sku: string, count: number }
+| type Tree = { name: string, children: { Tree } }
+| --[[ Doors that
+|      the host owns. ]]
+| declare extern type Door with
+|     -- Knocks.
+|     read knock: (self: Door, number?) -> string
+|     read number: number
+|     function fits(self, key: Key): boolean
+| end
+| declare class Base
+|     id: number
+| end
+| declare class Key extends Base
+|     [string]: any
+| end
+| declare doors: { read open: () -> Door, read key: (code: number) -> Key }
+| declare shop: { read save: (order: Order) -> Tree, read ["odd name"]: () -> () }
+| -- Finds one.
+| declare find: (number) -> Order?
+| declare function overloaded(value: string): number
+| -- Or a number.
+| declare function overloaded(value: number): number
+| declare Big: { a: { b: { c: Line } } }
+| 
+| 
+| -- Example
+| local door = doors.open()
+> query doors.open
+detail doors.open
+  entry doors.open (host) [ready] global shop doors find
+  entry Base (host) [ready] global shop doors find
+  entry Door (host) [ready] global shop doors find
+  entry Key (host) [ready] global shop doors find
+| -- Door (host)
+| --[[ Doors that
+|      the host owns. ]]
+| declare extern type Door with
+|     -- Knocks.
+|     read knock: (self: Door, number?) -> string
+|     read number: number
+|     function fits(self, key: Key): boolean
+| end
+| 
+| -- Base (host)
+| declare class Base
+|     id: number
+| end
+| 
+| -- Key (host)
+| declare class Key extends Base
+|     [string]: any
+| end
+| 
+| -- doors.open (host)
+| read open: () -> Door
+> query Door
+detail Door
+  entry Door (host) [ready] global shop doors find
+  entry Base (host) [ready] global shop doors find
+  entry Key (host) [ready] global shop doors find
+| -- Door (host)
+| --[[ Doors that
+|      the host owns. ]]
+| declare extern type Door with
+|     -- Knocks.
+|     read knock: (self: Door, number?) -> string
+|     read number: number
+|     function fits(self, key: Key): boolean
+| end
+| 
+| -- Base (host)
+| declare class Base
+|     id: number
+| end
+| 
+| -- Key (host)
+| declare class Key extends Base
+|     [string]: any
+| end
+> query Door.knock
+detail Door.knock
+  entry Door.knock (host) [ready] global shop doors find
+  entry Base (host) [ready] global shop doors find
+  entry Door (host) [ready] global shop doors find
+  entry Key (host) [ready] global shop doors find
+| -- Door (host)
+| --[[ Doors that
+|      the host owns. ]]
+| declare extern type Door with
+|     -- Knocks.
+|     read knock: (self: Door, number?) -> string
+|     read number: number
+|     function fits(self, key: Key): boolean
+| end
+| 
+| -- Door.knock (host)
+| -- Knocks.
+| read knock: (self: Door, number?) -> string
+| 
+| -- Base (host)
+| declare class Base
+|     id: number
+| end
+| 
+| -- Key (host)
+| declare class Key extends Base
+|     [string]: any
+| end
+> query Door.number
+detail Door.number
+  entry Door.number (host) [ready] global shop doors find
+| -- Door.number (host)
+| read number: number
+> query Key
+detail Key
+  entry Key (host) [ready] global shop doors find
+  entry Base (host) [ready] global shop doors find
+| -- Base (host)
+| declare class Base
+|     id: number
+| end
+| 
+| -- Key (host)
+| declare class Key extends Base
+|     [string]: any
+| end
+> query find
+detail find
+  entry shop (host) [ready] global shop doors find
+| -- Source: host
+| -- Purpose: Objects and globals.
+| -- Load: global shop, doors, find
+| 
+| -- An order.
+| type Order = { id: number, lines: { Line }, note: string? }
+| type Line = { sku: string, count: number }
+| type Tree = { name: string, children: { Tree } }
+| --[[ Doors that
+|      the host owns. ]]
+| declare extern type Door with
+|     -- Knocks.
+|     read knock: (self: Door, number?) -> string
+|     read number: number
+|     function fits(self, key: Key): boolean
+| end
+| declare class Base
+|     id: number
+| end
+| declare class Key extends Base
+|     [string]: any
+| end
+| declare doors: { read open: () -> Door, read key: (code: number) -> Key }
+| declare shop: { read save: (order: Order) -> Tree, read ["odd name"]: () -> () }
+| -- Finds one.
+| declare find: (number) -> Order?
+| declare function overloaded(value: string): number
+| -- Or a number.
+| declare function overloaded(value: number): number
+| declare Big: { a: { b: { c: Line } } }
+| 
+| 
+| -- Example
+| local door = doors.open()
+> query shop.save
+detail shop.save
+  entry shop.save (host) [ready] global shop doors find
+  entry Line (host) [ready] global shop doors find
+  entry Order (host) [ready] global shop doors find
+  entry Tree (host) [ready] global shop doors find
+| -- Order (host)
+| -- An order.
+| type Order = { id: number, lines: { Line }, note: string? }
+| 
+| -- Line (host)
+| type Line = { sku: string, count: number }
+| 
+| -- Tree (host)
+| type Tree = { name: string, children: { Tree } }
+| 
+| -- shop.save (host)
+| read save: (order: Order) -> Tree
+> query overloaded
+detail overloaded
+  entry overloaded (host) [ready] global shop doors find
+| -- overloaded (host)
+| declare function overloaded(value: string): number
+| 
+| -- overloaded (host)
+| -- Or a number.
+| declare function overloaded(value: number): number
+> query Big.a.b.c
+detail Big.a.b.c
+  entry Big.a.b.c (host) [ready] global shop doors find
+  entry Line (host) [ready] global shop doors find
+| -- Line (host)
+| type Line = { sku: string, count: number }
+| 
+| -- Big.a.b.c (host)
+| c: Line
+> query c
+detail c
+  entry Big.a.b.c (host) [ready] global shop doors find
+  entry Line (host) [ready] global shop doors find
+| -- Line (host)
+| type Line = { sku: string, count: number }
+| 
+| -- Big.a.b.c (host)
+| c: Line
+> query Tree
+error not_found: script API source or symbol was not found: Tree
+  candidate Base
+  candidate Base.id
+  candidate Big
+  candidate Big.a
+  candidate Big.a.b
+  candidate Big.a.b.c
+  candidate Door
+  candidate Door.fits
+  candidate Door.knock
+  candidate Door.number
+  candidate Key
+  candidate doors.key
+  candidate doors.open
+  candidate overloaded
+  candidate shop
+  candidate shop.odd name
+> query odd name
+detail odd name
+  entry shop.odd name (host) [ready] global shop doors find
+| -- shop.odd name (host)
+| read ["odd name"]: () -> ()
+> query shop.odd name
+detail shop.odd name
+  entry shop.odd name (host) [ready] global shop doors find
+| -- shop.odd name (host)
+| read ["odd name"]: () -> ()
+> query Base.id
+detail Base.id
+  entry Base.id (host) [ready] global shop doors find
+| -- Base.id (host)
+| id: number
+> json {"filter":"Door"}
+{"mode":"detail","query":"Door","complete":true,"content":"-- Door (host)\n--[[ Doors that\n     the host owns. ]]\ndeclare extern type Door with\n    -- Knocks.\n    read knock: (self: Door, number?) -> string\n    read number: number\n    function fits(self, key: Key): boolean\nend\n\n-- Base (host)\ndeclare class Base\n    id: number\nend\n\n-- Key (host)\ndeclare class Key extends Base\n    [string]: any\nend","entries":[{"path":"Door","source":"host","load":{"global":{"roots":["shop","doors","find"]}},"availability":"ready"},{"path":"Base","source":"host","load":{"global":{"roots":["shop","doors","find"]}},"availability":"ready"},{"path":"Key","source":"host","load":{"global":{"roots":["shop","doors","find"]}},"availability":"ready"}],"candidates":[]}

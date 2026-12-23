@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:8-1:33 <a>(...a) -> ()
+1:17-1:18 <a>(...a) -> ()

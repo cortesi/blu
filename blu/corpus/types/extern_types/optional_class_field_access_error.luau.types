@@ -1,0 +1,17 @@
+mode strict
+definitions classes
+errors
+2:10-2:13 type-mismatch Value of type 'Vector2?' could be nil when reading 'X'
+2:16-2:19 type-mismatch Type 'Vector2' does not have key 'Z'; its options have the properties 'X', 'Y', '__add', '__mul'
+2:16-2:19 type-mismatch Value of type 'Vector2?' could be nil when reading 'Z'
+4:0-4:3 type-mismatch Value of type 'number' cannot be used where 'never' is required
+types
+1:20-1:23 nil
+2:10-2:19 number
+2:10-2:13 number
+2:10-2:11 Vector2 | nil
+2:16-2:19 any
+2:16-2:17 Vector2 | nil
+4:0-4:3 number
+4:0-4:1 Vector2 | nil
+4:6-4:7 number

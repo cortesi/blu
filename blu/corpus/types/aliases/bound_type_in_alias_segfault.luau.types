@@ -1,0 +1,7 @@
+mode nonstrict
+errors
+6:68-6:98 generic Generic alias 'FieldConfig' expected 3 type arguments and 0 type-pack arguments, got 2 and 0
+types
+3:8-3:48 (free@0) -> any
+3:17-3:24 any
+3:17-3:20 *error-type*

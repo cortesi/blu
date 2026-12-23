@@ -1,0 +1,9 @@
+mode strict
+errors
+6:8-6:13 type-mismatch Cannot write to property 'x' because it is read-only
+types
+5:23-5:32 { x: number }
+5:29-5:30 number
+6:8-6:13 number
+6:8-6:11 T
+6:17-6:18 number

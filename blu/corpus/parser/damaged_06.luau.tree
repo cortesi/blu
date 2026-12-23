@@ -1,0 +1,3 @@
+options type
+ (ref 0:0-0:4 '%error-id%'@0:4-0:4 prefix '_'@0:0-0:1)
+! ExpectedToken 0:4-0:5 Expected identifier when parsing field name, got '{{', which is invalid (did you mean '\\{'?)

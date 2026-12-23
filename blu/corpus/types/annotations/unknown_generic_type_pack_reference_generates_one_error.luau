@@ -1,0 +1,4 @@
+
+        --!strict
+        type F = (IDoNotExist...) -> ()
+    

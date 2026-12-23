@@ -1,0 +1,24 @@
+mode strict
+errors
+types
+1:19-1:28 number
+1:19-1:26 (DateTypeArg | nil) -> number
+1:19-1:21 typeof(os)
+2:19-2:64 number
+2:19-2:26 (DateTypeArg | nil) -> number
+2:19-2:21 typeof(os)
+2:27-2:63 { day: number, month: number, year: number }
+2:36-2:40 number
+2:50-2:51 number
+2:59-2:61 number
+3:19-3:106 number
+3:19-3:26 (DateTypeArg | nil) -> number
+3:19-3:21 typeof(os)
+3:27-3:105 { day: number, hour: nil | number, isdst: boolean | nil, min: nil | number, month: number, sec: nil | number, year: number }
+3:36-3:40 number
+3:50-3:51 number
+3:59-3:61 number
+3:70-3:71 number
+3:79-3:80 number
+3:88-3:89 number
+3:99-3:103 true

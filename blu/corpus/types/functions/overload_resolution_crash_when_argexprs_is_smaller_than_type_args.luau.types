@@ -1,0 +1,13 @@
+mode strict
+errors
+9:42-9:52 type-mismatch Value of type 'nil' cannot be used where '('E) -> (R2...)' is required; guard the optional value before use
+types
+4:0-10:7 (any, (...any) -> any, ...any) -> ()
+9:14-9:59 { [number]: unknown, n: number }
+9:14-9:24 <V>(...V) -> { [number]: V, n: number }
+9:14-9:19 typeof(table)
+9:25-9:58 free@0
+9:25-9:31 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+9:32-9:40 (...any) -> any
+9:42-9:52 nil
+9:54-9:57 any

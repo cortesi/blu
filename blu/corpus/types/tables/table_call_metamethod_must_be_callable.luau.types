@@ -1,0 +1,11 @@
+mode strict
+errors
+5:20-5:21 call Value is not callable
+types
+1:18-3:10 a
+1:18-1:30 any
+1:31-1:33 {  }
+1:35-3:9 { __call: number }
+2:21-2:24 number
+5:20-5:23 *error-type*
+5:20-5:21 a

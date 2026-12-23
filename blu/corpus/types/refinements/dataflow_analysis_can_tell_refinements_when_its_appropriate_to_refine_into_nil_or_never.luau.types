@@ -1,0 +1,30 @@
+mode strict
+definitions instances
+errors
+types
+1:8-22:11 ({string}, string) -> ()
+2:23-2:27 string
+2:23-2:24 {string}
+2:25-2:26 number
+3:23-3:25 string
+5:15-5:34 boolean
+5:15-5:25 string
+5:15-5:21 <T>(T) -> string
+5:22-5:24 string
+5:29-5:34 "nil"
+6:28-6:30 nil
+8:28-8:30 string
+11:15-11:34 boolean
+11:15-11:25 string
+11:15-11:21 <T>(T) -> string
+11:22-11:24 string
+11:29-11:34 "nil"
+12:28-12:30 nil
+14:28-14:30 string
+17:15-17:33 boolean
+17:15-17:24 string
+17:15-17:21 <T>(T) -> string
+17:22-17:23 string
+17:28-17:33 "nil"
+18:28-18:29 nil & string
+20:28-20:29 string

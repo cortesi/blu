@@ -1,0 +1,7 @@
+options declare classes
+ {0:0-6:4 end
+  (class 1:0-5:0 ['Foo'#0 1:6-1:9 0 const]
+   (property 2:11-2:25 'x'@2:11-2:12 (tabletype 2:14-2:25 (prop 2:16-2:17 'a' (ref 2:19-2:25 'number'@2:19-2:25))))
+   (property 3:11-3:20 'y'@3:11-3:12 (ref 3:14-3:20 'number'@3:14-3:20))
+   (typefunction 4:4-4:22 'bar'@4:13-4:16 (function 4:4-4:22 1 'bar' {4:18-4:19 end})))}
+! ExpectedToken 3:4-3:10 Expected '}' (to close '{' at line 3), got 'public'

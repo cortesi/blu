@@ -1,0 +1,4 @@
+mode nonstrict
+errors
+types
+2:18-2:20 number

@@ -1,0 +1,67 @@
+P0 "f" line 2, params 3, upvalues 2, stack 8
+  @0 3: AddK { dst: R0, lhs: R0, rhs: K0 }
+  @1 4: Sub { dst: R0, lhs: R0, rhs: R0 }
+  @2 5: GetTableKs { dst: R3, table: R1, key: K1 }
+  @3 5: MulK { dst: R3, lhs: R3, rhs: K2 }
+  @4 5: SetTableKs { src: R3, table: R1, key: K1 }
+  @5 5: LoadNil { dst: R3 }
+  @6 6: GetTable { dst: R3, table: R1, key: R2 }
+  @7 6: Div { dst: R3, lhs: R3, rhs: R0 }
+  @8 6: SetTable { src: R3, table: R1, key: R2 }
+  @9 6: LoadNil { dst: R3 }
+  @10 7: GetTableN { dst: R3, table: R1, index: 1 }
+  @11 7: IDivK { dst: R3, lhs: R3, rhs: K3 }
+  @12 7: SetTableN { src: R3, table: R1, index: 1 }
+  @13 7: LoadNil { dst: R3 }
+  @14 8: AddK { dst: R3, lhs: R2, rhs: K0 }
+  @15 8: GetTable { dst: R4, table: R1, key: R3 }
+  @16 8: AddK { dst: R5, lhs: R0, rhs: K0 }
+  @17 8: Mod { dst: R4, lhs: R4, rhs: R5 }
+  @18 8: SetTable { src: R4, table: R1, key: R3 }
+  @19 8: LoadNil { dst: R3 }
+  @20 8: LoadNil { dst: R4 }
+  @21 9: GetUpval { dst: R3, upvalue: U0 }
+  @22 9: PowK { dst: R3, lhs: R3, rhs: K2 }
+  @23 9: SetUpval { src: R3, upvalue: U0 }
+  @24 9: LoadNil { dst: R3 }
+  @25 10: GetGlobal { dst: R4, name: K4 }
+  @26 10: LoadK { dst: R5, value: K1 }
+  @27 10: Move { dst: R6, src: R0 }
+  @28 10: Move { dst: R7, src: R2 }
+  @29 10: Concat { dst: R3, first: R4, last: R7 }
+  @30 10: SetGlobal { src: R3, name: K4 }
+  @31 10: LoadNil { dst: R3 }
+  @32 10: LoadNil { dst: R4 }
+  @33 10: LoadNil { dst: R5 }
+  @34 10: LoadNil { dst: R6 }
+  @35 10: LoadNil { dst: R7 }
+  @36 11: Move { dst: R3, src: R0 }
+  @37 11: LoadK { dst: R4, value: K5 }
+  @38 11: Concat { dst: R0, first: R3, last: R4 }
+  @39 11: LoadNil { dst: R3 }
+  @40 11: LoadNil { dst: R4 }
+  @41 12: GetUpval { dst: R3, upvalue: U1 }
+  @42 12: Move { dst: R4, src: R1 }
+  @43 12: Call { func: R3, args: 1, results: 1 }
+  @44 12: GetTableKs { dst: R4, table: R3, key: K6 }
+  @45 12: AddK { dst: R4, lhs: R4, rhs: K0 }
+  @46 12: SetTableKs { src: R4, table: R3, key: K6 }
+  @47 12: LoadNil { dst: R3 }
+  @48 12: LoadNil { dst: R4 }
+  @49 13: Return { from: R0, count: 0 }
+  K0 1
+  K1 "x"
+  K2 2
+  K3 3
+  K4 "total"
+  K5 "y"
+  K6 "n"
+P1 "" line 1, params 0 and ..., upvalues 0, stack 2
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: LoadN { dst: R0, value: 1 }
+  @2 2: NewClosure { dst: R1, proto: P0 }
+  @3 2: CaptureRef { src: R0 }
+  @4 2: CaptureVal { src: R1 }
+  @5 14: LoadN { dst: R0, value: 2 }
+  @6 15: CloseUpvals { from: R0 }
+  @7 15: Return { from: R0, count: 0 }

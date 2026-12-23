@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:24-1:67 nil | string
+1:24-1:65 () -> (nil | string, nil | number, nil | string)
+1:24-1:51 @checked (string, string) -> () -> (...string)
+1:24-1:44 "This is a string"
+1:25-1:43 "This is a string"
+1:52-1:64 "(.()(%a+))"

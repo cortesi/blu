@@ -1,0 +1,41 @@
+mode strict
+types only
+errors
+types
+1:14-1:37 any
+1:14-1:21 any
+1:22-1:36 "report/store"
+2:0-12:3 (Store) -> { [string]: number }
+3:18-3:42 {Item}
+3:18-3:29 <T>(T) -> T
+3:18-3:23 typeof(table)
+3:30-3:41 {Item}
+3:30-3:35 Store
+4:4-6:8 nil
+4:4-4:14 <V>({V}, ((V, V) -> boolean)?) -> ()
+4:4-4:9 typeof(table)
+4:15-4:20 {Item}
+4:22-6:7 (Item, Item) -> boolean
+5:15-5:37 boolean
+5:15-5:24 string
+5:15-5:19 Item
+5:27-5:37 string
+5:27-5:32 Item
+7:41-7:43 { [string]: number }
+8:19-8:24 {Item}
+9:8-9:26 number
+9:8-9:14 { [string]: number }
+9:15-9:25 string
+9:15-9:19 Item
+9:29-9:58 number
+9:29-9:54 number
+9:30-9:53 number
+9:30-9:48 number
+9:30-9:36 { [string]: number }
+9:37-9:47 string
+9:37-9:41 Item
+9:52-9:53 number
+9:57-9:58 number
+11:11-11:17 { [string]: number }
+13:7-13:30 { by_group: (Store) -> { [string]: number } }
+13:20-13:28 (Store) -> { [string]: number }

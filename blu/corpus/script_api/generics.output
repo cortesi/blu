@@ -1,0 +1,27 @@
+> query generic.run
+detail generic.run
+  entry generic.run (generic) [ready] require generic
+  entry generic.Default (generic) [ready] require generic
+  entry generic.Options (generic) [ready] require generic
+| -- generic.Default (generic)
+| type Default = boolean
+| 
+| -- generic.Options (generic)
+| export type Options<T = Default> = { value: T }
+| 
+| -- generic.run (generic)
+| run: <U>(value: U, options: Options) -> U
+> query generic.Options
+detail generic.Options
+  entry generic.Options (generic) [ready] require generic
+  entry generic.Default (generic) [ready] require generic
+| -- generic.Default (generic)
+| type Default = boolean
+| 
+| -- generic.Options (generic)
+| export type Options<T = Default> = { value: T }
+> query Options.value
+detail Options.value
+  entry generic.Options.value (generic) [ready] require generic
+| -- generic.Options.value (generic)
+| value: T

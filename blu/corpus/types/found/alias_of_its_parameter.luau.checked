@@ -1,0 +1,8 @@
+errors
+3:21-3:22 type-mismatch Value of type 'number' cannot be used where 'string' is required
+5:25-5:28 type-mismatch Value of type '"a"' cannot be used where 'nil | number' is required
+types
+2:21-2:22 number
+3:21-3:22 number
+5:25-5:28 "a"
+8:16-8:17 number

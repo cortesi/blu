@@ -1,0 +1,9 @@
+mode strict
+types only
+errors
+types
+1:14-1:37 { new: () -> Store }
+1:14-1:21 any
+1:22-1:36 "report/store"
+2:7-2:16 () -> Store
+2:7-2:12 { new: () -> Store }

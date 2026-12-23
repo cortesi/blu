@@ -1,0 +1,18 @@
+mode strict
+definitions instances
+errors
+types
+6:8-10:11 (any) -> ()
+7:12-7:43 true
+7:12-7:18 any
+7:19-7:42 boolean
+7:19-7:35 any
+7:19-7:26 any
+7:39-7:42 nil
+8:12-8:30 any
+8:12-8:28 any
+8:12-8:19 any
+9:12-9:37 any
+9:12-9:28 any
+9:12-9:19 any
+9:29-9:36 any

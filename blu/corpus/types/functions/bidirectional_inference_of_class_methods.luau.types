@@ -1,0 +1,16 @@
+mode strict
+errors
+1:18-1:28 unknown-symbol Unknown symbol 'ChildClass'
+types
+1:18-1:34 any
+1:18-1:32 *error-type*
+1:18-1:28 *error-type*
+4:8-6:12 any
+4:8-4:25 any
+4:8-4:17 any
+4:8-4:9 any
+4:26-6:11 ({- read ThisDoesNotExist: free@0 -}) -> ()
+5:12-5:41 nil
+5:12-5:17 <T...>(T...) -> ()
+5:18-5:40 free@0
+5:18-5:23 {- read ThisDoesNotExist: free@0 -}

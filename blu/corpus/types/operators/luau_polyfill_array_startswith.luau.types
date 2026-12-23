@@ -1,0 +1,22 @@
+mode strict
+errors
+types
+2:0-12:3 (string, string, nil | number) -> boolean
+5:4-5:35 boolean
+5:4-5:19 boolean
+5:4-5:12 nil | number
+5:16-5:19 nil
+5:23-5:35 boolean
+5:23-5:31 number
+5:34-5:35 number
+6:14-6:15 number
+8:14-8:22 number
+11:8-11:59 boolean
+11:8-11:46 nil | number
+11:8-11:18 @checked (string, string, nil | number, boolean | nil) -> (nil | number, nil | number, ...string)
+11:8-11:13 string
+11:19-11:28 string
+11:30-11:39 number
+11:41-11:45 true
+11:50-11:59 number
+14:7-14:17 (string, string, nil | number) -> boolean

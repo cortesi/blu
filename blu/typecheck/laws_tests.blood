@@ -1,0 +1,352 @@
+/// Rules that hold for every type, on random ones. Asking before each piece, not choosing a length first, lets Blood
+/// shorten a failing type.
+namespace blu.typecheck
+
+/// A checker without the library, which would take a hundred times as long to open.
+priv fn bare_checker() -> Checker {
+    let nowhere = blu.syntax.Position.new(0, 0)
+    let c = Checker { s: Store.new(), mode: .Strict, here: blu.syntax.Location.new(nowhere, nowhere) }
+    let _ = c.any_table()
+    c
+}
+
+/// What random types are made of, besides the types that every store has.
+@derive(Copy)
+priv struct Parts {
+    base: TypeId
+    derived: TypeId
+    other: TypeId
+    generic: TypeId
+    pack: PackId
+    a: TypeId
+    b: TypeId
+}
+
+priv fn Parts.new(mut c: Checker) -> Parts {
+    let base = c.s.new_class(ClassType { name: c.s.names.intern("Base") })
+    let derived = c.s.new_class(ClassType { name: c.s.names.intern("Derived"), parent: .Some(base) })
+    let other = c.s.new_class(ClassType { name: c.s.names.intern("Other") })
+    let generic = c.s.add(.Generic(c.s.names.intern("T")))
+    let pack = c.s.add_pack(.Generic(c.s.names.intern("P")))
+    Parts { base, derived, other, generic, pack, a: c.s.text("a"), b: c.s.text("b") }
+}
+
+/// A type of which each value is of one kind, with no parts.
+priv fn plain(p: Parts, mut t: std.Tape) -> TypeId {
+    let all: [TypeId; 14] = [NIL, NUMBER, STRING, BOOLEAN, TRUE, FALSE, p.a, p.b, THREAD, p.base, p.derived, p.other, NEVER, UNKNOWN]
+    all[t.pick(14)]
+}
+
+priv fn field(mut c: Checker, mut t: std.Tape) -> blu.syntax.Name { c.s.names.intern(["x", "y", "a"][t.pick(3)]) }
+
+/// A type as the checker makes them: its unions and intersections are simple.
+priv fn any_type(mut c: Checker, p: Parts, mut t: std.Tape, depth: u64) -> TypeId {
+    if depth == 0 { return plain(p, mut t) }
+    match t.pick(12) {
+        0 | 1 => plain(p, mut t)
+        2 => [ANY, ANY_FUNCTION, p.generic, FALSY, TRUTHY, BUFFER][t.pick(6)]
+        3 | 4 => c.union_of(some_types(mut c, p, mut t, depth))
+        5 | 6 => c.intersection_of(some_types(mut c, p, mut t, depth))
+        7 => {
+            let inner = plain(p, mut t)
+            c.s.add(.Negation(inner))
+        }
+        8 => {
+            let args = any_pack(mut c, p, mut t, depth)
+            let returns = any_pack(mut c, p, mut t, depth)
+            c.s.new_function(FunctionType { args, returns })
+        }
+        9 => {
+            let fields = any_table_type(mut c, p, mut t, depth, .None)
+            let metatable = any_table_type(mut c, p, mut t, depth, .None)
+            c.s.add(.Metatable { table: fields, metatable, name: .None })
+        }
+        10 => {
+            // One that contains itself.
+            let own = c.s.add(.Blocked)
+            let made = any_table_type(mut c, p, mut t, depth, .Some(own))
+            c.s.set(own, .Bound(made))
+            made
+        }
+        _ => any_table_type(mut c, p, mut t, depth, .None)
+    }
+}
+
+priv fn some_types(mut c: Checker, p: Parts, mut t: std.Tape, depth: u64) -> Vec<TypeId> {
+    let out: Vec<TypeId> = []
+    while t.pick(4) > 0 { out.push(any_type(mut c, p, mut t, depth - 1)) }
+    out
+}
+
+priv fn any_pack(mut c: Checker, p: Parts, mut t: std.Tape, depth: u64) -> PackId {
+    let types = some_types(mut c, p, mut t, depth)
+    let tail: Option<PackId> = match t.pick(6) {
+        4 => {
+            let repeated = any_type(mut c, p, mut t, depth - 1)
+            .Some(c.s.add_pack(.Variadic(repeated)))
+        }
+        5 => .Some(p.pack)
+        _ => .None
+    }
+    c.s.new_pack(types, tail)
+}
+
+priv fn any_table_type(mut c: Checker, p: Parts, mut t: std.Tape, depth: u64, own: Option<TypeId>) -> TypeId {
+    let table = TableType {}
+    while t.pick(3) > 0 {
+        let name = field(mut c, mut t)
+        let ty = if own is .Some(o) && t.pick(2) == 1 { o } else { any_type(mut c, p, mut t, depth - 1) }
+        table.props.insert(name, match t.pick(6) {
+            4 => Property { read: .Some(ty), write: .None }
+            5 => Property { read: .None, write: .Some(ty) }
+            _ => Property.of(ty)
+        })
+    }
+    if t.pick(3) == 2 {
+        let key = [NUMBER, STRING, p.a, BOOLEAN][t.pick(4)]
+        let value = any_type(mut c, p, mut t, depth - 1)
+        table.indexer = .Some(Indexer { key, value, read_only: t.pick(4) == 3 })
+    }
+    c.s.new_table(table)
+}
+
+/// The same type again, made apart from the first.
+priv fn twin(mut c: Checker, p: Parts, t: std.Tape, from: u64, depth: u64) -> TypeId {
+    let again = std.Tape.replaying(t.draws[from..t.at].to_vec())
+    any_type(mut c, p, mut again, depth)
+}
+
+test "a type fits itself, made again, and unknown, and never fits it" (seed: u64, mut t: std.Tape) {
+    let c = bare_checker()
+    let p = Parts.new(mut c)
+    let from = t.at
+    let ty = any_type(mut c, p, mut t, 2)
+    let same = twin(mut c, p, t, from, 2)
+    let shown = c.s.show(ty)
+    expect_unchanged("$shown again", c.s.show(same), shown)
+    if !c.fits(ty, same) { std.test.fail_msg("$shown doesn't fit itself") }
+    if !c.fits(ty, UNKNOWN) || !c.fits(ty, ANY) { std.test.fail_msg("$shown doesn't fit unknown") }
+    if !c.fits(NEVER, ty) { std.test.fail_msg("never doesn't fit $shown") }
+}
+
+test "a member fits its union, and an intersection fits its members" (seed: u64, mut t: std.Tape) {
+    let c = bare_checker()
+    let p = Parts.new(mut c)
+    let types = some_types(mut c, p, mut t, 2)
+    let union = c.union_of(types)
+    let intersection = c.intersection_of(types)
+    let list = c.s.list(types)
+    // As a script writes them, before anything simplifies them.
+    let written = c.s.add(.Union(list))
+    let both = c.s.add(.Intersection(list))
+    let problem = ""
+    for ty in types {
+        if !c.fits(ty, union) { problem = "${c.s.show(ty)} doesn't fit ${c.s.show(union)}" }
+        if !c.fits(ty, written) { problem = "${c.s.show(ty)} doesn't fit ${c.s.show(written)}" }
+        if !c.fits(intersection, ty) { problem = "${c.s.show(intersection)} doesn't fit ${c.s.show(ty)}" }
+        if !c.fits(both, ty) { problem = "${c.s.show(both)} doesn't fit ${c.s.show(ty)}" }
+    }
+    std.test.assert_eq("it said", problem, "")
+}
+
+test "simplifying twice is the same as once" (seed: u64, mut t: std.Tape) {
+    let c = bare_checker()
+    let p = Parts.new(mut c)
+    let types = some_types(mut c, p, mut t, 2)
+    let union = c.union_of(types)
+    let again = c.union_of([union])
+    expect_unchanged("the union of ${std.text.join([c.s.show(x) for x in types], " and ")}, again", c.s.show(again), c.s.show(union))
+    let intersection = c.intersection_of(types)
+    let twice = c.intersection_of([intersection])
+    expect_unchanged("the intersection of ${std.text.join([c.s.show(x) for x in types], " and ")}, again", c.s.show(twice), c.s.show(intersection))
+}
+
+/// Like `assert_eq`, but the message has both texts.
+priv fn expect_unchanged(what: str, got: str, want: str) needs { std.test.Asserts } { if got != want { std.test.fail_msg("$what: $got\nnot: $want") } }
+
+// What types mean, for values that are easy to list
+
+/// One value of each kind that `plain` tells apart. The last is something else.
+@derive(Copy, Eq, Show, std.arena.Ordinal)
+priv enum Sample { Nil, True, False, One, A, B, C, Thread, Base, Derived, Other, Rest }
+
+/// Whether a value is of a type made only of plain types.
+priv fn holds(s: Store, p: Parts, id: TypeId, v: Sample) -> bool {
+    match s.get(id) {
+        .Union(types) => s.items(types).any(|t| holds(s, p, t, v))
+        .Intersection(types) => s.items(types).all(|t| holds(s, p, t, v))
+        .Negation(t) => !holds(s, p, t, v)
+        .Primitive(.Nil) => v == .Nil
+        .Primitive(.Boolean) => v == .True || v == .False
+        .Primitive(.Number) => v == .One
+        .Primitive(.String) => v == .A || v == .B || v == .C
+        .Primitive(.Thread) => v == .Thread
+        .Bool(b) => v == if b { Sample.True } else { .False }
+        .Text(name) => v == if s.names.text(name) == "a" { Sample.A } else { .B }
+        .Class(_) => match v {
+            .Base => s.follow(id) == p.base
+            .Derived => s.follow(id) == p.base || s.follow(id) == p.derived
+            .Other => s.follow(id) == p.other
+            _ => false
+        }
+        .Unknown => true
+        _ => false
+    }
+}
+
+/// A type made only of plain types, not simplified yet.
+priv fn written_type(mut c: Checker, p: Parts, mut t: std.Tape, depth: u64) -> TypeId {
+    if depth == 0 { return plain(p, mut t) }
+    match t.pick(5) {
+        0 | 1 => plain(p, mut t)
+        2 => {
+            let inner = written_type(mut c, p, mut t, depth - 1)
+            c.s.add(.Negation(inner))
+        }
+        n => {
+            let parts: Vec<TypeId> = []
+            while t.pick(4) > 0 { parts.push(written_type(mut c, p, mut t, depth - 1)) }
+            let list = c.s.list(parts)
+            c.s.add(if n == 3 { .Union(list) } else { .Intersection(list) })
+        }
+    }
+}
+
+test "simplifying keeps the values, and what fits or is disjoint does so for each value" (seed: u64, mut t: std.Tape) {
+    let c = bare_checker()
+    let p = Parts.new(mut c)
+    let x = written_type(mut c, p, mut t, 2)
+    let y = written_type(mut c, p, mut t, 2)
+    let (a, b) = (c.s.show(x), c.s.show(y))
+    let union = c.union_of([x, y])
+    let both = c.intersection_of([x, y])
+    let fits = c.would_fit(x, y)
+    let disjoint = c.disjoint(x, y)
+    let problem = ""
+    for i in 0..12 {
+        let v = Sample.of(i)
+        let (in_x, in_y) = (holds(c.s, p, x, v), holds(c.s, p, y, v))
+        if holds(c.s, p, union, v) != (in_x || in_y) { problem = "$v: the union of $a and $b is ${c.s.show(union)}" }
+        if holds(c.s, p, both, v) != (in_x && in_y) { problem = "$v: the intersection of $a and $b is ${c.s.show(both)}" }
+        if fits && in_x && !in_y { problem = "$v: $a fits $b" }
+        if disjoint && in_x && in_y { problem = "$v: $a and $b are said to have nothing in common" }
+    }
+    std.test.assert_eq("it said", problem, "")
+}
+
+// Trials
+
+/// Everything in a store but its names, which a trial keeps.
+priv fn contents(s: Store) -> str {
+    let out = "${s.types.len()} ${s.packs.len()} ${s.tables.len()} ${s.functions.len()} ${s.frees.len()} ${s.members.len()} ${s.log.len()} ${s.trials}\n"
+    for id in s.types.ids() { out.push("$id ${s.types.at(id) is .Bound(_)} ${s.show(id)}\n") }
+    for id in s.packs.ids() { out.push("$id ${s.packs.at(id) is .Bound(_)} ${s.show_pack(id)}\n") }
+    for id in s.frees.ids() { let f = s.free(id); out.push("${f.lower} ${f.upper} ${f.level}\n") }
+    for id in s.tables.ids() {
+        let t = s.table(id)
+        out.push("${t.state} ${t.level} ${t.name}")
+        for (name, p) in t.props.entries_cloned() { out.push(" $name ${p.read} ${p.write}") }
+        if t.indexer is .Some(i) { out.push(" [${i.key}] ${i.value} ${i.read_only}") }
+        out.push("\n")
+    }
+    out
+}
+
+/// A type that isn't decided, or has a part that isn't.
+priv fn open_type(mut c: Checker, p: Parts, mut t: std.Tape) -> TypeId {
+    match t.pick(4) {
+        0 => c.s.new_free(t.pick(3).to_u32())
+        1 => {
+            let x = c.s.new_free(1)
+            let part = any_type(mut c, p, mut t, 1)
+            c.union_of([x, part])
+        }
+        2 => {
+            let state = [TableState.Free, .Unsealed, .Sealed][t.pick(3)]
+            let table = TableType { state, level: 1 }
+            while t.pick(3) > 0 {
+                let ty = c.s.new_free(1)
+                table.props.insert(field(mut c, mut t), Property.of(ty))
+            }
+            c.s.new_table(table)
+        }
+        _ => {
+            let arg = c.s.new_free(1)
+            let args = c.s.new_pack([arg], .None)
+            let returns = if t.pick(2) == 0 { c.s.add_pack(.Free) } else { args }
+            c.s.new_function(FunctionType { args, returns })
+        }
+    }
+}
+
+/// Things that a check does to its store.
+priv fn meddle(mut c: Checker, p: Parts, types: [TypeId], mut t: std.Tape, depth: u64) {
+    while t.pick(6) > 0 {
+        let x = types[t.pick(types.len())]
+        let y = if t.pick(3) == 2 { any_type(mut c, p, mut t, 2) } else { types[t.pick(types.len())] }
+        match t.pick(6) {
+            0 | 1 => { let _ = c.fits(x, y) }
+            2 => { let _ = c.settle(x) }
+            3 => { let _ = c.add_member(x, field(mut c, mut t), y) }
+            4 => { let _ = c.union_of([x, y]) }
+            _ => if depth > 0 {
+                let trial = c.s.try_it()
+                meddle(mut c, p, types, mut t, depth - 1)
+                if t.pick(2) == 0 { trial.undo(mut c.s) } else { trial.keep(mut c.s) }
+            }
+        }
+    }
+}
+
+test "undoing a trial leaves the store as it was, whatever happened in it" (seed: u64, mut t: std.Tape) {
+    let c = bare_checker()
+    let p = Parts.new(mut c)
+    let types: Vec<TypeId> = [c.s.new_free(1)]
+    while t.pick(4) > 0 { types.push(open_type(mut c, p, mut t)) }
+    meddle(mut c, p, types, mut t, 0)
+    let before = contents(c.s)
+    let trial = c.s.try_it()
+    meddle(mut c, p, types, mut t, 2)
+    trial.undo(mut c.s)
+    expect_unchanged("the store", contents(c.s), before)
+    expect_unchanged("the audit", c.s.audit() ?? "", "")
+}
+
+priv fn overload(mut c: Checker, args: [TypeId], tail: Option<PackId>) -> FunctionId {
+    let params = c.s.new_pack(args, tail)
+    c.s.functions.alloc(FunctionType { args: params, returns: EMPTY_PACK })
+}
+
+test "an exact arity wins over an optional or repeated argument and a variadic call needs no extra value" {
+    let c = bare_checker()
+    let optional = c.union_of([NUMBER, NIL])
+    let rest = c.s.add_pack(.Variadic(NUMBER))
+    let exact = overload(mut c, [NUMBER], .None)
+    let extra = overload(mut c, [NUMBER, NUMBER], .None)
+    let maybe = overload(mut c, [NUMBER, optional], .None)
+    let many = overload(mut c, [NUMBER], .Some(rest))
+    let given = Arguments { types: [.Some(NUMBER)] }
+    assert c.select_overload(given, [maybe, exact, many]) == .Some(exact)
+    given.tail = .Some(rest)
+    assert c.select_overload(given, [extra, exact]) == .Some(exact)
+}
+
+test "overload selection distinguishes a narrower signature from an ambiguous call" {
+    let c = bare_checker()
+    let tag = c.s.text("ready")
+    let a = c.union_of([STRING, NUMBER])
+    let b = c.union_of([STRING, BOOLEAN])
+    let left = overload(mut c, [a], .None)
+    let right = overload(mut c, [b], .None)
+    let specific = overload(mut c, [tag], .None)
+    let given = Arguments { types: [.Some(tag)] }
+    assert c.select_overload(given, [left, right]).is_none()
+    assert c.select_overload(given, [right, left]).is_none()
+    assert c.select_overload(given, [left, right, specific]) == .Some(specific)
+    assert c.select_overload(given, [right, specific, left]) == .Some(specific)
+    assert c.select_overload(given, [specific, left, right]) == .Some(specific)
+    given.types = [.Some(ANY)]
+    assert c.select_overload(given, [left, specific]).is_none()
+    given.types = [.Some(c.s.new_free(0))]
+    assert c.select_overload(given, [left, specific]) == .Some(left)
+}

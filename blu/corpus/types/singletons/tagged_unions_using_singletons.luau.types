@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+4:24-4:53 { howls: boolean, tag: "Dog" }
+4:32-4:37 "Dog"
+4:47-4:51 true
+5:27-5:56 { meows: boolean, tag: "Cat" }
+5:35-5:40 "Cat"
+5:50-5:54 true
+6:27-6:28 Dog
+7:12-7:13 Cat | Dog

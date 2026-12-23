@@ -1,0 +1,19 @@
+mode strict
+errors
+1:8-5:11 generic Function exits without returning the annotated values
+types
+1:8-5:11 (nil, nil) -> (freepack@0...)
+1:17-1:21 (nil, nil) -> (freepack@0...)
+2:25-2:35 *error-type*
+2:25-2:29 nil
+2:30-2:34 nil
+3:25-3:37 *error-type*
+3:25-3:29 nil
+3:30-3:36 *error-type*
+3:30-3:34 nil
+4:12-4:28 *error-type*
+4:12-4:16 *error-type*
+4:17-4:21 nil
+4:23-4:27 *error-type*
+7:8-7:14 free@0
+7:8-7:12 (nil, nil) -> (freepack@0...)

@@ -1,0 +1,16 @@
+mode strict
+definitions instances
+errors
+types
+2:8-2:17 number | string
+2:8-2:14 any
+2:15-2:16 nil | number | string
+3:18-3:19 number | string
+4:8-4:35 true
+4:8-4:14 any
+4:15-4:34 boolean
+4:15-4:22 string
+4:15-4:19 <T>(T) -> string
+4:20-4:21 number | string
+4:26-4:34 "number"
+5:18-5:19 number

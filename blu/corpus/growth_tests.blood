@@ -1,0 +1,36 @@
+/// Short scripts that ask the compiler for a lot.
+namespace blu.corpus
+
+/// How much a chunk holds: instructions, bytes of strings, and calls that turned into code.
+@derive(Copy)
+priv struct Size { code: u64, text: u64, inlined: u64 }
+
+priv fn size_of_chunk(source: str, level: blu.bytecode.OptimizationLevel) -> Size fails { blu.bytecode.CompileError } {
+    let chunk = blu.bytecode.compile_bytes_with_config(std.bytes.of_str(source), config_for(level))?
+    let size = Size { code: 0, text: 0, inlined: 0 }
+    for p in chunk.protos.values_view() { size.code += p.code.len(); size.inlined += p.inlined.len() }
+    for text in chunk.texts.values_view() { size.text += text.len() }
+    size
+}
+
+/// The scripts also have to do the same at each level, with some calls turned into code and others not.
+priv fn check_growth(source: str, code: u64, text: u64) needs { std.test.Asserts } fails { blu.bytecode.CompileError } {
+    for level in LEVELS {
+        let size = size_of_chunk(source, level)?
+        std.test.assert_eq("at most $code instructions, not ${size.code}", size.code <= code, true)
+        std.test.assert_eq("at most $code calls, not ${size.inlined}", size.inlined <= code, true)
+        std.test.assert_eq("at most $text bytes of strings, not ${size.text}", size.text <= text, true)
+    }
+    let bytes = std.bytes.of_str(source)
+    std.test.assert_eq("result", script_result("growth", bytes, HARNESS, Run {}), script_result("growth", bytes, HARNESS, Run { level: .Basic }))
+}
+
+test "strings that the compiler joins have a limit together" { check_growth(GROWTH_STRINGS, 40_000, (8 << 20) + 50_000)? }
+
+test "functions share the text of a string" { check_growth(GROWTH_NAMES, 40_000, 10_000)? }
+
+test "code in place of calls has a limit together" { check_growth(GROWTH_COPIES, 70_000, 1_000)? }
+
+test "calls inside each other don't multiply" { check_growth(GROWTH_CHAINS, 20_000, 1_000)? }
+
+test "the rounds of short loops have a limit together" { check_growth(GROWTH_ROUNDS, 90_000, 1_000)? }

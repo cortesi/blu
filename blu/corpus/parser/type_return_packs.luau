@@ -1,0 +1,10 @@
+type A = () -> (number, string)?
+type B = () -> (number)?
+type C = () -> (number) | string
+type D = () -> (number | string) & boolean
+type E = (number, string)
+type F = (a: number, string, b: any, ...any) -> ()
+type G = (number,) -> ()
+type H = (number): string
+type I = <T>(T, T...) -> T...
+type J = <T>-> T

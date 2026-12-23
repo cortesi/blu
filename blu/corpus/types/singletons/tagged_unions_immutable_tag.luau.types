@@ -1,0 +1,10 @@
+mode strict
+errors
+5:8-5:13 type-mismatch Value of type '"Dog"' cannot be used where '"Cat"' is required
+types
+4:26-4:55 { meows: boolean, tag: "Cat" }
+4:34-4:39 "Cat"
+4:49-4:53 true
+5:8-5:13 "Dog"
+5:8-5:9 Cat | Dog
+5:16-5:21 "Dog"

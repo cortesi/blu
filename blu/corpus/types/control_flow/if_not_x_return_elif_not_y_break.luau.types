@@ -1,0 +1,18 @@
+mode strict
+errors
+types
+1:8-13:11 ({{ value: nil | string }}, {{ value: nil | string }}) -> ()
+2:30-2:31 {{ value: nil | string }}
+3:32-3:36 { value: nil | string }
+3:32-3:33 {{ value: nil | string }}
+3:34-3:35 number
+4:19-4:36 boolean
+4:23-4:36 nil | string
+4:23-4:30 { value: nil | string }
+6:23-6:40 boolean
+6:27-6:40 nil | string
+6:27-6:34 { value: nil | string }
+10:28-10:41 string
+10:28-10:35 { value: string }
+11:28-11:41 string
+11:28-11:35 { value: string }

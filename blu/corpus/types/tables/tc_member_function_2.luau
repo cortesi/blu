@@ -1,0 +1,1 @@
+local T = {U={}}  function T.U:foo() return 5 end

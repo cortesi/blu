@@ -1,0 +1,5 @@
+options type
+ (functype 0:1-1:23 (generic 0:3-0:7 'Kass') [ (ref 1:12-1:19 'private'@1:12-1:19)] -> (pack 1:20-1:23 [ (ref 1:20-1:23 '_cl'@1:20-1:23)]))
+! ExpectedToken 1:12-1:19 Expected '>' (to close '<' at line 1), got 'private'
+! ExpectedToken 1:20-1:23 Expected ')' (to close identifier at column 13), got '_cl'
+! ExpectedToken 2:12-2:18 expected end of type

@@ -1,0 +1,18 @@
+/// The two levels of the compiler, compared.
+namespace blu.corpus
+
+test "a script does the same at each level" (seed: u64) {
+    for i in 0..8u64 {
+        let number = seed * 8 + i
+        let agree = all_agree(outputs_of(std.bytes.of_str(small_calls(number)), number))
+        std.test.assert_eq(".blood/list --random $number", agree, true)
+    }
+}
+
+test "the scripts in `speed` give the same at each level" {
+    for source in [SPEED_EVENTS, SPEED_INVENTORY, SPEED_JSON, SPEED_LEXER, SPEED_LIFE, SPEED_MATRIX, SPEED_NBODY, SPEED_NUMBERS] {
+        let text = std.bytes.of_str(source)
+        let want = script_result("speed", text, HARNESS, Run { level: .Basic })
+        std.test.assert_eq(source, script_result("speed", text, HARNESS, Run {}), want)
+    }
+}

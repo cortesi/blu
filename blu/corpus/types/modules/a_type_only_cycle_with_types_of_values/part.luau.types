@@ -1,0 +1,15 @@
+mode strict
+types only
+errors
+3:26-3:32 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+0:14-0:30 any
+0:14-0:21 any
+0:22-0:29 "owner"
+2:0-5:3 (Owner) -> Part
+3:26-3:32 string
+3:26-3:27 Owner
+4:11-4:24 { owner: Owner }
+4:21-4:22 Owner
+6:7-6:22 { make: (Owner) -> Part }
+6:16-6:20 (Owner) -> Part

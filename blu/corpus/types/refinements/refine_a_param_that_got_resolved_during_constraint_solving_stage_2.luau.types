@@ -1,0 +1,14 @@
+mode strict
+definitions instances
+errors
+types
+1:8-1:51 ((Instance) -> ()) -> ()
+3:8-9:12 nil
+3:8-3:11 ((Instance) -> ()) -> ()
+3:12-9:11 (Instance) -> ()
+4:15-4:31 boolean
+4:15-4:23 (Instance, string) -> boolean
+4:15-4:19 Instance
+4:24-4:30 "Part"
+5:28-5:32 Part
+7:28-7:32 Instance & ~Part

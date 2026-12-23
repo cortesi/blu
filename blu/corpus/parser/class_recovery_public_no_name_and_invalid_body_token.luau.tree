@@ -1,0 +1,14 @@
+options declare classes
+ {0:0-14:4 end
+  (class 1:6-14:4 local ['Foo'#0 1:12-1:15 0 const]
+   (property 2:11-2:18 'propone'@2:11-2:18)
+   (typefunction 3:4-4:7 'methodone'@3:13-3:22 (function 3:4-4:7 1 'methodone' {3:24-4:4 end}))
+   (typefunction 6:4-13:3 'methodtwo'@6:13-6:22 (function 6:4-13:3 1 'methodtwo' {6:24-13:0 end
+    (errorstat 7:8-7:12 [ (global 7:8-7:12 'blah')])
+    (errorstat 9:4-9:10 [ (global 9:4-9:10 'public')])
+    (errorstat 9:11-9:18 [ (global 9:11-9:18 'proptwo')])
+    (func 11:4-12:7 (global 11:13-11:24 'methodthree') (function 11:4-12:7 2 'methodthree' {11:26-12:4 end}))})))}
+! ExpectedToken 7:8-7:12 Incomplete statement: expected assignment or a function call
+! ExpectedToken 9:4-9:10 Incomplete statement: expected assignment or a function call
+! ExpectedToken 9:11-9:18 Incomplete statement: expected assignment or a function call
+! ExpectedToken 14:4-14:4 Expected 'end' when parsing class, got <eof>

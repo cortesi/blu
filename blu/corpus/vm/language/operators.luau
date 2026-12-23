@@ -1,0 +1,10 @@
+print(7 // 2, -7 // 2, 7 % 3, -7 % 3, 7 % -3, 5.5 % 2, 2 ^ 10, 2 ^ 0.5)
+print("10" + 5, "0x10" * 2, " 3 " - 1, "2" ^ "3", -"4", 10 .. 20)
+print(1 < 2, 1 <= 1, "a" < "b", "a" < "B", "" < "a", "a\0b" < "a\0c", "Z" <= "Z")
+print(1 == 1.0, "1" == 1, nil == false, 0 == -0)
+print(nil and 1, false or 2, 1 and 2, nil or false, not nil, not 0)
+local a, b, n = 5, nil, 3 print(a and b, a or b, b and a, b or a, a and n, b or n, a and 9, b or 9)
+print(not (a > n), a ~= n, a >= n, not (a == 5)) if not (a < n) then print("ge") end
+print("a" .. 1 .. "b" .. 2.5, 1 .. "") local s = "" for i = 1, 5 do s ..= i end print(s)
+local x = 10 x += 1 x -= 2 x *= 3 x /= 9 x ^= 2 x //= 2 x %= 3 print(x)
+print(if a then "yes" else "no", if b then 1 elseif n then 2 else 3)

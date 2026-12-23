@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+1:0-5:3 (free@0, free@0) -> ()
+1:9-1:10 (free@0, free@0) -> ()
+2:14-2:34 free@0 | nil
+2:17-2:18 free@0
+2:24-2:25 free@0
+2:31-2:34 nil
+3:14-3:34 free@0 | nil
+3:17-3:18 free@0
+3:24-3:25 free@0
+3:31-3:34 nil
+4:8-4:9 free@0 | nil

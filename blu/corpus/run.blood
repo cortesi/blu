@@ -1,0 +1,157 @@
+/// Runs scripts, and collects what they print.
+namespace blu.corpus
+
+/// How a test runs a script. Whatever this says, the output must be the same.
+pub struct Run {
+    /// Steps before the host lets it go on. A small number stops it in many places.
+    pub slice: u64 = 1_000_000
+    /// How often it may go on.
+    pub slices: u64 = 200
+    /// How many lines it may print. Each gives it a new slice.
+    pub prints: u64 = u64.MAX
+    pub limits: blu.vm.Limits = blu.vm.Limits {}
+    pub ambient: blu.vm.Ambient = blu.vm.Ambient {}
+    /// Collect garbage between slices: all the first ones, and then now and then.
+    pub collect: bool = false
+    pub level: blu.bytecode.OptimizationLevel = .Full
+}
+
+priv const LEVELS: [blu.bytecode.OptimizationLevel; 2] = [.Basic, .Full]
+
+/// The configuration for a run. The modules that the script loads get it too.
+priv fn config_for(level: blu.bytecode.OptimizationLevel) -> blu.bytecode.Config { blu.bytecode.Config { optimization_level: level } }
+
+/// What a script prints, with the error that ended it as a last line: the format of the `.output` files.
+/// A script that starts with the comment `-- With getfenv` gets the functions for environments.
+pub fn output_of(name: str, source: [u8], run: Run) -> str {
+    let out: Vec<u8> = []
+    try {
+        let chunk = blu.bytecode.compile_bytes_with_config(source, config_for(run.level))?
+        let mark = std.bytes.of_str("-- With getfenv")
+        let environments = source.len() > mark.len() && source[..mark.len()] == mark
+        run_chunk(name, chunk, run, environments, mut out)
+    } catch { e => out.push_str("error: ${blu.vm.describe("=$name", e)}\n") }
+    std.text.from_utf8_lossy(out)
+}
+
+priv fn run_chunk(name: str, chunk: blu.bytecode.Chunk, run: Run, environments: bool, mut out: Vec<u8>) {
+    try {
+        let vm = blu.lib.new_vm(run.limits.clone(), run.ambient)?
+        vm.load_config = config_for(run.level)
+        if environments { blu.lib.open_environments(mut vm)? }
+        let main = vm.load(chunk, "=$name")
+        vm.start(main, [])
+        finish(mut vm, run, mut out)
+    } catch {
+        blu.vm.Raise.Message(m) => out.push_str("error: $m\n")
+        blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) => out.push_str("error: the library doesn't open\n")
+        blu.vm.Raise.Memory => out.push_str("error: no memory for the library\n")
+    }
+}
+
+priv fn finish(mut vm: blu.vm.Vm, run: Run, mut out: Vec<u8>) {
+    let (turn, prints) = (0u64, 0u64)
+    while turn < run.slices && prints < run.prints {
+        match vm.resume(run.slice + vm.steps_owed(), blu.lib.call) {
+            .Done(_) => return
+            .Failed(error) => {
+                out.push_str("error: ")
+                blu.vm.push_text(mut out, vm.heap, error)
+                out.push_str("\n")
+                return
+            }
+            .HostCall { args, .. } => {
+                if args.len() > 0 { blu.vm.push_text(mut out, vm.heap, args[0]) }
+                prints += 1
+                vm.answer([])
+            }
+            .OutOfSteps => {
+                turn += 1
+                if run.collect && (turn < 2_000 || turn % 1_000 == 0) {
+                    vm.collect_garbage()
+                    if turn % 400 == 0 && vm.audit() is .Some(problem) { out.push_str("audit: $problem\n"); return }
+                }
+            }
+        }
+    }
+    out.push_str("error: still running\n")
+}
+
+/// Checks what a script prints: in one go, stopping after every step, and with a collection at each stop.
+priv fn check_output(name: str, source: [u8], saved: str) needs { std.test.Asserts } {
+    compare_output(name, saved, output_of(name, source, Run {}))
+    compare_output("$name at the basic level", saved, output_of(name, source, Run { level: .Basic }))
+    compare_output("$name one step at a time", saved, output_of(name, source, Run { slice: 1, slices: 2_000_000 }))
+    compare_output("$name collecting at every step", saved, output_of(name, source, Run { slice: 5, slices: 1_000_000, collect: true }))
+}
+
+/// Fails with the first line that differs.
+priv fn compare_output(run: str, want: str, got: str) needs { std.test.Asserts } {
+    if want == got { return }
+    let line: u64 = 1
+    let start: u64 = 0
+    let a = std.bytes.of_str(want)
+    let b = std.bytes.of_str(got)
+    for i in 0..std.num.min(a.len(), b.len()) {
+        if a[i] != b[i] { break }
+        if a[i] == '\n' { line += 1; start = i + 1 }
+    }
+    std.test.fail_msg("$run, line $line\n  want ${text_from(a, start)}\n  got  ${text_from(b, start)}")
+}
+
+priv fn text_from(text: [u8], from: u64) -> str {
+    let to = std.num.min(from, text.len())
+    let start = to
+    while to < text.len() && text[to] != '\n' { to += 1 }
+    std.text.from_utf8_lossy(text[start..to])
+}
+
+/// Runs `main` with the other files in reach of `require`. If it doesn't finish, the host gives up and starts it again.
+priv fn check_modules(name: str, files: [(str, [u8])], saved: str) needs { std.test.Asserts } {
+    for level in LEVELS { check_modules_at(level, name, files, saved) }
+}
+
+priv fn check_modules_at(level: blu.bytecode.OptimizationLevel, name: str, files: [(str, [u8])], saved: str) needs { std.test.Asserts } {
+    let modules = blu.lib.Modules.new()
+    let main: Vec<u8> = []
+    for (file, source) in files { if file == "main" { main = source.to_vec() } else { modules.add(file, source) } }
+    modules.add_alias("@tools", "lib/tools")
+    let chunk = try { blu.bytecode.compile_bytes_with_config(main, config_for(level))? } catch {
+        e => { std.test.fail_msg(blu.vm.describe("=$name", e)); return }
+    }
+    for (slice, slices) in [(100_000u64, 10u64), (1, 20_000)] {
+        let out: Vec<u8> = []
+        try {
+            let vm = blu.lib.new_vm(blu.vm.Limits {}, blu.vm.Ambient {})?
+            vm.load_config = config_for(level)
+            blu.lib.open_modules(mut vm)?
+            let function = vm.load(chunk, "=main")
+            vm.start(function, [])
+            if !run_modules(mut vm, modules, slice, slices, mut out) {
+                out.push_str("the host stops it\n")
+                vm.start(function, [])
+                if !run_modules(mut vm, modules, slice, slices, mut out) { out.push_str("error: still running\n") }
+            }
+        } catch {
+            blu.vm.Raise.Message(m) => out.push_str("error: $m\n")
+            blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) | blu.vm.Raise.Memory => out.push_str("error: the library doesn't open\n")
+        }
+        compare_output("$name, $slice at a time", saved, std.text.from_utf8_lossy(out))
+    }
+}
+
+/// Whether the script ended.
+priv fn run_modules(mut vm: blu.vm.Vm, modules: blu.lib.Modules, slice: u64, slices: u64, mut out: Vec<u8>) -> bool {
+    let turn: u64 = 0
+    while turn < slices {
+        match vm.resume(slice + vm.steps_owed(), blu.lib.call) {
+            .Done(_) => return true
+            .Failed(error) => { out.push_str("error: "); blu.vm.push_text(mut out, vm.heap, error); out.push_str("\n"); return true }
+            .HostCall { function, args } => {
+                if function == blu.lib.PRINT { blu.vm.push_text(mut out, vm.heap, args[0]); vm.answer([]) } else { modules.answer(function, args, mut vm) }
+            }
+            .OutOfSteps => { turn += 1; if turn % 16 == 0 { vm.collect_garbage(); if turn % 400 == 0 && vm.audit() is .Some(problem) { out.push_str("audit: $problem\n"); return true } } }
+        }
+    }
+    false
+}

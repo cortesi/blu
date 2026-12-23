@@ -1,0 +1,17 @@
+# Lines 4 and 6 read fields that no door or key has. That gives nil, but is a mistake all the same.
+# In line 24, strict mode wants a global to exist before a script sets it, or a `local`.
+# `pcall(setmetatable, a, {})` in line 21 isn't found: `setmetatable` has rules of its own, which only see plain calls.
+objects:4: Type 'Door' is missing property 'nothing'
+objects:6: Type 'Key' is missing property 'code'
+objects:11: Value of type '"door"' cannot be used where 'Door' is required
+objects:12: Generic pack call argument count is incompatible
+objects:13: Value of type 'Key' cannot be used where 'Door' is required
+objects:14: Value of type '"x"' cannot be used where 'nil | number' is required
+objects:15: Expected 2 values, got 3
+objects:16: Value of type 'Door' cannot be used where 'Key' is required
+objects:17: Cannot write to property 'number' because it is read-only
+objects:18: Type 'Door' is missing property 'slam'
+objects:19: Operator '+' could not be applied to operands of types Door and number
+objects:20: Operator '#' could not be applied to operand of type Door
+objects:22: Cannot write to property 'open' because it is read-only
+objects:24: Unknown symbol 'kept'

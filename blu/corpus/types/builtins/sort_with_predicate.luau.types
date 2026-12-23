@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+2:18-2:27 t
+2:19-2:20 number
+2:22-2:23 number
+2:25-2:26 number
+3:8-3:63 (number, number) -> boolean
+3:54-3:59 boolean
+3:54-3:55 number
+3:58-3:59 number
+4:8-4:24 nil
+4:8-4:18 <V>({V}, ((V, V) -> boolean)?) -> ()
+4:8-4:13 typeof(table)
+4:19-4:20 t
+4:22-4:23 (number, number) -> boolean

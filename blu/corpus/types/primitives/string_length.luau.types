@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:18-1:33 "Hello, World!"
+2:18-2:20 number
+2:19-2:20 "Hello, World!"

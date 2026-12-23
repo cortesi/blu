@@ -1,0 +1,18 @@
+mode strict
+types only
+errors
+2:22-2:37 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+0:14-0:30 { make: (Owner) -> Part }
+0:14-0:21 any
+0:22-0:29 "owner"
+1:13-1:49 Part
+1:13-1:23 (Owner) -> Part
+1:13-1:18 { make: (Owner) -> Part }
+1:24-1:48 { name: string, size: number }
+1:33-1:36 "a"
+1:45-1:46 number
+2:22-2:37 string
+2:22-2:32 Owner
+2:22-2:26 Part
+3:7-3:10 nil

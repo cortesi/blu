@@ -1,0 +1,39 @@
+/// What a tool that reads the modules of a program asks of `Checks`, besides their types.
+namespace blu.typecheck
+
+/// The tree of a module, once `check` has met it.
+pub fn Checks.parsed(c: Checks, name: str) -> Option<view blu.syntax.Parsed> {
+    let .Some(t) = c.trees.get_view(blu.lib.module_name(name)) else { return .None }
+    .Some(t.parsed)
+}
+
+pub fn Checks.source(c: Checks, name: str) -> Option<view Vec<u8>> {
+    let .Some(t) = c.trees.get_view(blu.lib.module_name(name)) else { return .None }
+    .Some(t.source)
+}
+
+/// A call of `require`.
+pub struct Requirement {
+    pub call: blu.syntax.ExprId
+    /// The key of the module, if that can be told from the script. There may be no such module.
+    pub module: Option<str>
+}
+
+/// Every call of `require` in a module that `check` has met, also those that it doesn't follow, such as `require("m") :: any`.
+pub fn Checks.requirements(c: Checks, name: str) -> Vec<Requirement> {
+    let key = blu.lib.module_name(name)
+    let .Some(tree) = c.trees.get_view(key) else { return [] }
+    let ast = tree.parsed.ast
+    let own = replaces_require(ast)
+    let texts = constant_locals(ast)
+    let out: Vec<Requirement> = []
+    for i in 0..ast.expr_count() {
+        let call = blu.syntax.ExprId.of(i)
+        let .Call { func, args, is_self: false, .. } = ast.expr(call).kind else { continue }
+        if library_name(ast, func) != "require" { continue }
+        let module: Option<str> = .None
+        if !own && args.len() > 0 && text_of_expr(ast, texts, args[0]) is .Some(text) { module = (try c.modules.resolve("=$key", text)).ok() }
+        out.push(Requirement { call, module })
+    }
+    out
+}

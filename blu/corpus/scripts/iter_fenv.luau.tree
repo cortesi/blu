@@ -1,0 +1,20 @@
+options export
+ {0:0-23:0 end
+  (func 4:0-18:3 (global 4:9-4:20 'testgetfenv') (function 4:0-18:3 1 'testgetfenv' {4:22-18:0 end
+   (let 5:2-5:24 ['env'#0 5:8-5:11 1] [ (call 5:14-5:24 5:22-5:24 (global 5:14-5:21 'getfenv') [ (number 5:22-5:23 1)])])
+   (assign 6:2-6:42 [ (indexname 6:2-6:11 . 'pairs'@6:6-6:11 (local 6:2-6:5 'env'#0))] [ (function 6:14-6:42 2 '' {6:24-6:39 end
+    (return 6:25-6:38 [ (string 6:32-6:38 "nope")])})])
+   (assign 7:2-7:43 [ (indexname 7:2-7:12 . 'ipairs'@7:6-7:12 (local 7:2-7:5 'env'#0))] [ (function 7:15-7:43 2 '' {7:25-7:40 end
+    (return 7:26-7:39 [ (string 7:33-7:39 "nope")])})])
+   (assign 8:2-8:19 [ (indexname 8:2-8:10 . 'next'@8:6-8:10 (local 8:2-8:5 'env'#0))] [ (string 8:13-8:19 "next")])
+   (let 10:2-10:68 ['ok'#1 10:8-10:10 1] ['err'#2 10:12-10:15 1] [ (call 10:18-10:68 10:24-10:68 (global 10:18-10:23 'pcall') [ (function 10:24-10:67 2 '' {10:34-10:64 end
+    (forin 10:35-10:63 in do ['k'#3 10:39-10:40 2] ['v'#4 10:42-10:43 2] [ (call 10:47-10:56 10:53-10:56 (global 10:47-10:52 'pairs') [ (table 10:53-10:55)])] {10:59-10:60 end})})])])
+   (expr 11:2-11:72 (call 11:2-11:72 11:9-11:72 (global 11:2-11:8 'assert') [ (binary 11:9-11:71 And (unary 11:9-11:15 Not (local 11:13-11:15 'ok'#1)) (call 11:20-11:71 self 11:30-11:71 (indexname 11:20-11:29 : 'match'@11:24-11:29 (local 11:20-11:23 'err'#2)) [ (string 11:30-11:70 "attempt to iterate over a string value")]))]))
+   (let 13:2-13:69 ['ok'#5 13:8-13:10 1] ['err'#6 13:12-13:15 1] [ (call 13:18-13:69 13:24-13:69 (global 13:18-13:23 'pcall') [ (function 13:24-13:68 2 '' {13:34-13:65 end
+    (forin 13:35-13:64 in do ['k'#7 13:39-13:40 2] ['v'#8 13:42-13:43 2] [ (call 13:47-13:57 13:54-13:57 (global 13:47-13:53 'ipairs') [ (table 13:54-13:56)])] {13:60-13:61 end})})])])
+   (expr 14:2-14:72 (call 14:2-14:72 14:9-14:72 (global 14:2-14:8 'assert') [ (binary 14:9-14:71 And (unary 14:9-14:15 Not (local 14:13-14:15 'ok'#5)) (call 14:20-14:71 self 14:30-14:71 (indexname 14:20-14:29 : 'match'@14:24-14:29 (local 14:20-14:23 'err'#6)) [ (string 14:30-14:70 "attempt to iterate over a string value")]))]))
+   (let 16:2-16:67 ['ok'#9 16:8-16:10 1] ['err'#10 16:12-16:15 1] [ (call 16:18-16:67 16:24-16:67 (global 16:18-16:23 'pcall') [ (function 16:24-16:66 2 '' {16:34-16:63 end
+    (forin 16:35-16:62 in do ['k'#11 16:39-16:40 2] ['v'#12 16:42-16:43 2] [ (global 16:47-16:51 'next') (table 16:53-16:55)] {16:58-16:59 end})})])])
+   (expr 17:2-17:72 (call 17:2-17:72 17:9-17:72 (global 17:2-17:8 'assert') [ (binary 17:9-17:71 And (unary 17:9-17:15 Not (local 17:13-17:15 'ok'#9)) (call 17:20-17:71 self 17:30-17:71 (indexname 17:20-17:29 : 'match'@17:24-17:29 (local 17:20-17:23 'err'#10)) [ (string 17:30-17:70 "attempt to iterate over a string value")]))]))}))
+  (expr 20:0-20:13 (call 20:0-20:13 20:12-20:13 (global 20:0-20:11 'testgetfenv') []))
+  (return 22:0-22:11 [ (string 22:7-22:11 "OK")])}

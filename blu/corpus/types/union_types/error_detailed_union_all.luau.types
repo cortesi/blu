@@ -1,0 +1,6 @@
+mode strict
+errors
+7:23-7:32 type-mismatch No table in the union matches keys { w }. The members declare { x } or { y } or { z }
+types
+7:23-7:32 { w: number }
+7:29-7:30 number

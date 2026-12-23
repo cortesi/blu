@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:8-3:11 () -> number
+1:17-1:18 () -> number
+2:19-2:20 number
+5:8-10:11 () -> () -> string
+5:17-5:18 () -> () -> string
+6:12-8:15 () -> string
+7:23-7:30 "hello"
+9:19-9:20 () -> string
+12:18-12:21 () -> string
+12:18-12:19 () -> () -> string

@@ -1,0 +1,10 @@
+options 
+ {0:0-2:8 end
+  (let 1:12-1:28 ['a'#0 1:18-1:19 0] [ (error 1:22-1:28 0)])
+  (errorstat 1:31-1:32 [ (error 1:31-1:32 1)])
+  (errorstat 1:32-1:33 [ (error 1:32-1:33 2)])
+  (errorstat 1:33-1:35 [ (error 1:33-1:35 3)])}
+! MalformedSyntax 1:22-1:28 Malformed interpolated string, got '!'
+! ExpectedToken 1:31-1:32 Expected identifier when parsing expression, got '!'
+! ExpectedToken 1:32-1:33 Expected identifier when parsing expression, got '!'
+! ExpectedToken 1:33-1:35 Expected identifier when parsing expression, got }`

@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+1:8-6:11 (thread, () -> ()) -> ()
+1:17-1:18 (thread, () -> ()) -> ()
+3:12-3:30 free@0
+3:12-3:22 ((number, string) -> (...any)) & ((thread, number, string) -> (...any)) & (<A..., R1...>((A...) -> (R1...), string) -> (...any))
+3:12-3:17 typeof(debug)
+3:23-3:24 number
+3:26-3:29 "n"
+4:12-4:34 free@0
+4:12-4:22 ((number, string) -> (...any)) & ((thread, number, string) -> (...any)) & (<A..., R1...>((A...) -> (R1...), string) -> (...any))
+4:12-4:17 typeof(debug)
+4:23-4:25 thread
+4:27-4:28 number
+4:30-4:33 "n"
+5:12-5:30 free@0
+5:12-5:22 ((number, string) -> (...any)) & ((thread, number, string) -> (...any)) & (<A..., R1...>((A...) -> (R1...), string) -> (...any))
+5:12-5:17 typeof(debug)
+5:23-5:24 () -> ()
+5:26-5:29 "n"

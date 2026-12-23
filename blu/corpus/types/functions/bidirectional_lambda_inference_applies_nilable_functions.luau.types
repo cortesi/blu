@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:72-1:82 any
+1:72-1:75 nil
+2:8-5:12 {string}
+2:8-2:15 (string, ((string) -> boolean)?) -> {string}
+2:16-2:30 "my_directory"
+2:32-5:11 (string) -> boolean
+3:12-3:23 nil
+3:12-3:17 <T...>(T...) -> ()
+3:18-3:22 string
+4:19-4:23 true

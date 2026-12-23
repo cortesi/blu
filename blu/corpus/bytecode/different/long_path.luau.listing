@@ -1,0 +1,10 @@
+P0 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: GetImport { dst: R0, path: K3 }
+  @2 2: GetTableKs { dst: R0, table: R0, key: K4 }
+  @3 2: Return { from: R0, count: 1 }
+  K0 "game"
+  K1 "players"
+  K2 "first"
+  K3 import K0 K1 K2
+  K4 "name"

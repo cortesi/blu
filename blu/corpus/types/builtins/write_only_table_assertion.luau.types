@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:8-2:11 ({ write foo: number }) -> ()
+4:8-4:43 nil
+4:8-4:14 ({ write foo: number }) -> ()
+4:15-4:42 { foo: number }
+4:23-4:28 "lol"
+4:36-4:40 true

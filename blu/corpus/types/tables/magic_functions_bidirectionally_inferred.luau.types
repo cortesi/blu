@@ -1,0 +1,28 @@
+mode strict
+errors
+types
+1:8-3:11 () -> (string, number, string)
+2:19-2:26 "hello"
+2:28-2:30 number
+2:32-2:39 "world"
+4:40-7:9 { [string]: number }
+5:13-5:34 string
+5:13-5:19 any
+5:20-5:21 number
+5:23-5:33 string
+5:23-5:31 () -> (string, number, string)
+5:38-5:59 number
+5:38-5:44 any
+5:45-5:46 number
+5:48-5:58 string
+5:48-5:56 () -> (string, number, string)
+6:13-6:34 string
+6:13-6:19 any
+6:20-6:21 number
+6:23-6:33 string
+6:23-6:31 () -> (string, number, string)
+6:38-6:59 number
+6:38-6:44 any
+6:45-6:46 number
+6:48-6:58 string
+6:48-6:56 () -> (string, number, string)

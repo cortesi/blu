@@ -1,0 +1,25 @@
+P0 "f" line 1, params 2, upvalues 0, stack 7
+  @0 2: JumpIfNot { cond: R0, target: @3 }
+  @1 2: Move { dst: R2, src: R1 }
+  @2 2: Jump { target: @4 }
+  @3 2: LoadN { dst: R2, value: 1 }
+  @4 3: Or { dst: R3, lhs: R0, rhs: R1 }
+  @5 4: And { dst: R4, lhs: R1, rhs: R0 }
+  @6 5: JumpIfEqNil { lhs: R0, negate: true, target: @9 }
+  @7 5: LoadK { dst: R5, value: K0 }
+  @8 5: Jump { target: @13 }
+  @9 5: JumpIfNotLt { lhs: R1, rhs: R0, target: @12 }
+  @10 5: Move { dst: R5, src: R2 }
+  @11 5: Jump { target: @13 }
+  @12 5: Move { dst: R5, src: R3 }
+  @13 6: JumpIfNot { cond: R4, target: @16 }
+  @14 6: Move { dst: R6, src: R5 }
+  @15 6: Return { from: R6, count: 1 }
+  @16 6: Move { dst: R6, src: R2 }
+  @17 6: Return { from: R6, count: 1 }
+  K0 "none"
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 8: Return { from: R0, count: 0 }
+  K0 closure P0

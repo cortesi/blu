@@ -1,0 +1,5 @@
+options declare comments
+ {0:0-0:16 end
+  (do 0:0-0:6 {0:0-0:6 end})}
+# body 0:7-0:16 strict
+-- Line 0:7-0:16 !strict

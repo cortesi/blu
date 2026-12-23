@@ -1,0 +1,30 @@
+mode strict
+errors
+1:8-1:20 call Value is not callable
+2:18-2:25 type-mismatch Value of type 'any' cannot be used where 'number' is required
+types
+1:8-1:24 free@0
+1:8-1:20 string
+1:8-1:12 <T>(T) -> string
+1:15-1:18 any
+2:8-2:37 any
+2:8-2:27 any
+2:8-2:15 any
+2:10-2:13 any
+2:18-2:25 number
+2:20-2:25 any
+2:22-2:25 any
+2:30-2:35 any
+2:32-2:35 any
+3:8-3:12 <T>(T) -> string
+3:15-3:22 any
+3:17-3:20 any
+4:8-4:28 any
+4:8-4:20 any
+4:8-4:15 any
+4:10-4:13 any
+4:23-4:26 any
+5:8-5:18 any
+5:8-5:15 any
+5:10-5:13 any
+5:16-5:18 ""

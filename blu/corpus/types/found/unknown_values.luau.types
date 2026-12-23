@@ -1,0 +1,6 @@
+mode strict
+errors
+2:4-2:8 type-mismatch Value of type 'unknown' cannot be used where '{number}' is required
+3:10-3:12 operator Operator '#' could not be applied to operand of type unknown; there is no corresponding overload for __len
+5:10-5:12 operator Operator '#' could not be applied to operand of type ~(false?); there is no corresponding overload for __len
+types

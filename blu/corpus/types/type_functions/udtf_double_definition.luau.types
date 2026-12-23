@@ -1,0 +1,4 @@
+mode strict
+errors
+3:0-4:3 resolver Redefinition of type 't0'
+types

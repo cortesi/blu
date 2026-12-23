@@ -1,0 +1,37 @@
+mode strict
+errors
+types
+7:20-7:22 Foo
+8:8-8:19 Foo
+8:8-8:11 Foo
+8:22-8:25 Foo
+10:8-21:11 () -> { @metatable Foo, Foo }
+10:17-10:24 () -> { @metatable Foo, Foo }
+10:17-10:20 Foo
+11:30-13:13 { fooConn: (() -> ())? }
+12:26-12:29 nil
+14:12-14:35 { @metatable Foo, Foo }
+14:12-14:24 any
+14:25-14:29 Foo
+14:31-14:34 Foo
+16:12-16:24 () -> ()
+16:12-16:16 { @metatable Foo, Foo }
+16:27-18:15 () -> ()
+17:16-17:29 free@0
+17:16-17:27 (free@0) -> (table-function-return...)
+17:16-17:20 { @metatable Foo, Foo }
+20:19-20:23 { @metatable Foo, Foo }
+23:8-25:11 (free@0) -> (table-function-return...)
+23:17-23:27 (free@0) -> (table-function-return...)
+23:17-23:20 Foo
+24:12-24:24 nil
+24:12-24:17 <T...>(T...) -> ()
+24:18-24:23 "foo"
+27:20-27:29 { @metatable Foo, Foo }
+27:20-27:27 () -> { @metatable Foo, Foo }
+27:20-27:23 Foo
+30:20-30:31 (() -> ())?
+30:20-30:23 { @metatable Foo, Foo }
+31:11-31:14 (() -> ())?
+31:20-31:25 free@0
+31:20-31:23 () -> ()

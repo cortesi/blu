@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+1:18-1:23 typeof(bit32)

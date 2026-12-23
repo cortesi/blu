@@ -1,0 +1,22 @@
+mode strict
+errors
+types
+4:8-4:40 (A) -> ()
+5:8-5:49 nil
+5:8-5:15 (A) -> ()
+5:16-5:48 { @metatable { test: DateTime | nil }, {  } }
+5:16-5:28 any
+5:29-5:31 {  }
+5:33-5:47 { test: DateTime | nil }
+5:42-5:45 nil
+8:19-8:51 { @metatable { test: DateTime | nil }, {  } }
+8:19-8:31 any
+8:32-8:34 {  }
+8:36-8:50 { test: DateTime | nil }
+8:45-8:48 nil
+10:8-12:11 () -> A
+11:19-11:51 { @metatable { test: DateTime | nil }, {  } }
+11:19-11:31 any
+11:32-11:34 {  }
+11:36-11:50 { test: DateTime | nil }
+11:45-11:48 nil

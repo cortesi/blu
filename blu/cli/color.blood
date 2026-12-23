@@ -1,0 +1,38 @@
+/// `blu highlight`, and when there's color. Ruau's `ru` has no such command.
+namespace blu.cli
+
+/// Where the output goes, as far as color matters.
+pub struct Terminal {
+    /// Whether standard output is a terminal.
+    pub is_tty: bool = false
+    /// `NO_COLOR`, `TERM` and `COLORTERM` of the environment.
+    pub no_color: Option<str> = Option.None
+    pub term: Option<str> = Option.None
+    pub color_term: Option<str> = Option.None
+}
+
+/// How many colors to use, or `.None` for no color: when the output isn't a terminal, when `NO_COLOR` is set, whatever it
+/// holds, and when the terminal is `dumb`.
+pub fn color_depth(terminal: Terminal) -> Option<blu.highlight.Depth> {
+    if !terminal.is_tty || terminal.no_color is .Some(_) { return .None }
+    let term: str = if terminal.term is .Some(name) { name.clone() } else { "" }
+    if term == "dumb" { return .None }
+    let color: str = if terminal.color_term is .Some(name) { name.clone() } else { "" }
+    if color == "truecolor" || color == "24bit" { .Some(.TrueColor) }
+    else if term.contains("256color") { .Some(.Ansi256) }
+    else { .Some(.Ansi16) }
+}
+
+/// The source, colored for a terminal of this depth, or as it is. Like all that's printed, it ends with a line break. `name` is the file's, if it has one: JSON is told by its
+/// ending.
+pub fn highlight_report(source: str, name: str, depth: Option<blu.highlight.Depth>) -> Report {
+    let .Some(colors) = depth else { return Report { out: ended(source.clone()) } }
+    let language: blu.highlight.Language = if name.ends_with(".json") { .Json } else { .Luau }
+    let highlights = blu.highlight.highlight(source, language)
+    Report { out: ended(blu.highlight.ansi(source, highlights, blu.highlight.Palette.dark(), colors)) }
+}
+
+priv fn ended(move text: str) -> str {
+    if text != "" && !text.ends_with("\n") { text.push("\n") }
+    text
+}

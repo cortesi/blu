@@ -1,0 +1,1 @@
+local t = {prop=999}    t.prop = 0

@@ -1,0 +1,13 @@
+mode strict
+errors
+0:10-0:22 resolver Cyclic module dependency: a -> b -> c
+2:9-2:18 unknown-symbol Unknown type 'a.Missing'
+types
+0:10-0:22 any
+0:10-0:17 any
+0:18-0:21 "a"
+1:15-1:27 { name: number }
+1:24-1:25 number
+2:21-2:22 number
+3:7-3:22 { value: string }
+3:17-3:20 "c"

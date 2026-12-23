@@ -1,0 +1,30 @@
+mode strict
+errors
+4:17-4:27 type-pack This call needs a value, but the function returns nothing
+7:18-7:24 type-pack Expected 1 value, got 0
+8:8-8:9 call Value of type 'nil' is not callable
+types
+1:8-5:11 <a, b>(a, b) -> ()
+1:17-1:21 <a, b>(a, b) -> ()
+2:24-2:30 any
+2:24-2:28 () -> ((nil) -> ((...unknown) -> (...unknown), ...unknown), ...unknown)
+3:25-3:47 any
+3:25-3:28 (nil) -> ((...unknown) -> (...unknown), ...unknown)
+3:29-3:32 nil
+3:34-3:46 any
+3:34-3:38 () -> ((nil) -> ((...unknown) -> (...unknown), ...unknown), ...unknown)
+3:39-3:45 any
+3:39-3:43 () -> ((nil) -> ((...unknown) -> (...unknown), ...unknown), ...unknown)
+4:12-4:30 any
+4:12-4:16 (...unknown) -> (...unknown)
+4:17-4:29 any
+4:17-4:27 () -> (...unknown)
+4:17-4:21 () -> ((nil) -> ((...unknown) -> (...unknown), ...unknown), ...unknown)
+4:22-4:26 () -> ((nil) -> ((...unknown) -> (...unknown), ...unknown), ...unknown)
+7:18-7:24 nil
+7:18-7:22 <a, b>(a, b) -> ()
+8:8-8:22 *error-type*
+8:8-8:9 nil
+8:10-8:13 nil
+8:15-8:21 nil
+8:15-8:19 <a, b>(a, b) -> ()

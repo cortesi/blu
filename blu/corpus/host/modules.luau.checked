@@ -1,0 +1,2 @@
+# `pcall(require, "host/other")` in line 5 names no module that the checker could follow.
+modules:4: Cannot write to property 'halve' because it is read-only

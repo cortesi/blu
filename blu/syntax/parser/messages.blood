@@ -1,0 +1,130 @@
+/// The wording of parse errors, and what they need to look up.
+namespace blu.syntax
+
+/// How messages name the current token.
+priv fn got(p: Parser) -> str { p.current.display(p.source) }
+
+/// How messages name a kind of token that always reads the same.
+priv fn kind_display(kind: TokenKind) -> str {
+    if kind is .Char(c) { char_message(c) } else { fixed_display(kind) }
+}
+
+priv fn missing_identifier(p: Parser, token: Lexeme, context: view str) -> str {
+    "Expected identifier when parsing $context, got ${token.display(p.source)}"
+}
+
+priv fn missing_expression(p: Parser, token: Lexeme) -> str { missing_identifier(p, token, "expression") }
+
+priv fn missing_type(p: Parser, token: Lexeme) -> str { "Expected type, got ${token.display(p.source)}" }
+
+priv fn missing_arrow(p: Parser) -> str { "Expected '->' when parsing function type, got ${got(p)}" }
+
+priv fn missing_after_comma(p: Parser, item: view str) -> str { "Expected $item after ',' but got ${got(p)} instead" }
+
+priv fn missing_call_arguments(p: Parser) -> str {
+    "Expected '(', '{' or <string> when parsing function call, got ${got(p)}"
+}
+
+/// Says which close is missing, and where what it closes was opened.
+priv fn missing_close(p: Parser, close: u8, opener: view str, open: Position) -> str {
+    let place = if p.current.location.begin.line == open.line { "column ${open.column + 1}" } else { "line ${open.line + 1}" }
+    "Expected ${kind_display(.Char(close))} (to close $opener at $place), got ${got(p)}"
+}
+
+/// Says that the `end` or `until` of a block is missing.
+priv fn missing_block_end(p: Parser, close: view str, opener: view str, open: Position) -> str {
+    "Expected '$close' (to close '$opener' at ${opening_place(open)}), got ${got(p)}"
+}
+
+priv fn opening_place(open: Position) -> str {
+    if open.line == 0 { "column ${open.column + 1}" } else { "line ${open.line + 1}" }
+}
+
+/// Adds a guess at which inner `opener` block was left open, for when the end of an outer one is missing.
+priv fn nesting_hint(mut p: Parser, opener: view str) -> str {
+    if p.hints.get_cloned_str(opener) is .Some(hint) { return hint }
+    charge(mut p, p.bytes.len() / BYTES_PER_WORK)
+    // Ruau gives no hint for source that isn't UTF-8.
+    let place: Option<Position> = if p.bytes.is_valid_utf8() { unclosed_block(p.source, opener) } else { .None }
+    let hint = if place is .Some(at) { "; did you forget to close '$opener' at ${opening_place(at)}?" } else { "" }
+    p.hints.insert(opener.to_owned(), hint.clone())
+    hint
+}
+
+/// A line that opens a block, closes one, or starts a function.
+@derive(Copy)
+priv struct BlockLine {
+    at: Position
+    opens: bool
+    closes: bool
+    is_function: bool
+}
+
+/// The first line with `opener` whose close isn't at its indent or deeper, before the next function.
+priv fn unclosed_block(source: view str, opener: view str) -> Option<Position> {
+    let closer: view str = if opener == "repeat" { "until" } else { "end" }
+    let lines: Vec<BlockLine> = []
+    let bytes: [u8] = source
+    let line: u32 = 0
+    let begin: u64 = 0
+    while begin < bytes.len() {
+        let end = begin
+        while end < bytes.len() && bytes[end] != '\n' { end += 1 }
+        let start = begin
+        while start < end && is_space(bytes[start]) { start += 1 }
+        let text = bytes[start..end]
+        let at = Position.new(line, (start - begin).to_u32())
+        let is_function = starts_with_word(text, "function") || (text.starts_with("local ") && starts_with_word(text[6..], "function"))
+        let (opens, closes) = (contains_word(text, opener), starts_with_word(text, closer))
+        if opens || closes || is_function { lines.push(BlockLine { at, opens, closes, is_function }) }
+        line += 1
+        begin = end + 1
+    }
+    // From the last line to the first, with the deepest close before the next function.
+    let deepest: Option<u32> = .None
+    let first: Option<Position> = .None
+    for i in 0..lines.len() {
+        let l = lines[lines.len() - 1 - i]
+        if l.opens && !(deepest is .Some(column) && column >= l.at.column) { first = .Some(l.at) }
+        if l.is_function { deepest = .None } else if l.closes { deepest = .Some(std.num.max(deepest ?? 0, l.at.column)) }
+    }
+    first
+}
+
+/// The byte offset at which a line starts.
+priv fn line_start(mut p: Parser, line: u32) -> u64 {
+    if p.line_starts.len() == 0 {
+        charge(mut p, p.bytes.len() / BYTES_PER_WORK)
+        p.line_starts = source_line_starts(p.bytes)
+    }
+    p.line_starts[line]
+}
+
+priv fn starts_with_word(text: [u8], word: [u8]) -> bool {
+    text.starts_with(word) && (text.len() == word.len() || !is_name_continue(text[word.len()]))
+}
+
+priv fn contains_word(text: [u8], word: [u8]) -> bool {
+    for at in 0..text.len() {
+        if (at == 0 || !is_name_continue(text[at - 1])) && starts_with_word(text[at..], word) { return true }
+    }
+    false
+}
+
+/// The byte before `position`, passing over any that `is_blank` accepts.
+priv fn byte_before(mut p: Parser, position: Position, blanks: [u8]) -> Option<Location> {
+    let from = line_start(mut p, position.line) + position.column.to_u64()
+    let offset = from
+    let found: Option<Location> = .None
+    while offset > 0 {
+        offset -= 1
+        if offset < p.bytes.len() && blanks.rfind_byte(p.bytes[offset]) is .Some(_) { continue }
+        let line = position.line
+        while p.line_starts[line] > offset { line -= 1 }
+        let begin = Position.new(line, (offset - p.line_starts[line]).to_u32())
+        found = .Some(Location.new(begin, Position.new(begin.line, begin.column + 1)))
+        break
+    }
+    charge(mut p, (from - offset) / BYTES_PER_WORK)
+    found
+}

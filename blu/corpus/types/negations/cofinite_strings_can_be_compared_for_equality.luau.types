@@ -1,0 +1,24 @@
+mode strict
+errors
+types
+1:8-9:11 (free@0) -> (free@0 & ~"strictEqual") | string
+1:17-1:18 (free@0) -> (free@0 & ~"strictEqual") | string
+2:15-2:33 boolean
+2:15-2:16 free@0
+2:20-2:33 "strictEqual"
+3:20-3:39 "strictEqualObject"
+5:15-5:59 boolean
+5:15-5:37 boolean
+5:15-5:16 (free@0 & ~"strictEqual") | string
+5:20-5:37 "deepStrictEqual"
+5:41-5:59 boolean
+5:41-5:42 (free@0 & ~"deepStrictEqual" & ~"strictEqual") | (string & ~"deepStrictEqual")
+5:46-5:59 "strictEqual"
+6:19-6:69 boolean
+6:19-6:44 boolean
+6:19-6:20 (((free@0 & ~"strictEqual" & ~"strictEqual") | (string & ~"strictEqual")) & free@0 & ~"deepStrictEqual" & ~"strictEqual") | (string & ~"deepStrictEqual")
+6:24-6:44 "notDeepStrictEqual"
+6:48-6:69 boolean
+6:48-6:49 (((free@0 & ~"strictEqual" & ~"strictEqual") | (string & ~"strictEqual")) & free@0 & ~"deepStrictEqual" & ~"notDeepStrictEqual" & ~"strictEqual") | (string & ~"deepStrictEqual" & ~"notDeepStrictEqual")
+6:53-6:69 "notStrictEqual"
+8:19-8:20 (free@0 & ~"strictEqual") | string

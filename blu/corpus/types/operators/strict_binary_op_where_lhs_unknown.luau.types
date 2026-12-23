@@ -1,0 +1,4 @@
+mode strict
+errors
+0:0-0:3 parse Expected <eof>, got 'end'
+types

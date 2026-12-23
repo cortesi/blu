@@ -1,0 +1,53 @@
+mode strict
+errors
+types
+2:0-20:3 (string, number | string, nil | number | string) -> string
+3:37-3:50 nil | number
+3:37-3:45 @checked (string, nil | number, nil | number) -> (nil | number, nil | number)
+3:37-3:41 typeof(utf8)
+3:46-3:49 string
+4:1-4:117 true
+4:1-4:7 any
+4:8-4:21 boolean
+4:8-4:14 nil | number
+4:18-4:21 nil
+4:23-4:116 string
+4:23-4:80 @checked (string, ...unknown) -> string
+4:23-4:73 "string `%s` has an invalid byte at position %s"
+4:24-4:72 "string `%s` has an invalid byte at position %s"
+4:81-4:84 string
+4:86-4:115 string
+4:86-4:94 <T>(T) -> string
+4:95-4:114 nil | number
+5:23-5:46 nil | number
+5:23-5:31 <T>(T, nil | number) -> nil | number
+5:32-5:45 number | string
+9:19-9:29 number
+9:19-9:25 number
+9:28-9:29 number
+11:1-11:79 true
+11:1-11:7 any
+11:8-11:37 boolean
+11:8-11:25 string
+11:8-11:14 <T>(T) -> string
+11:15-11:24 number
+11:29-11:37 "number"
+11:39-11:78 "lastIndexStr should convert to number"
+13:4-13:22 boolean
+13:4-13:13 number
+13:16-13:22 number
+14:14-14:24 number
+14:14-14:20 number
+14:23-14:24 number
+17:24-17:52 number
+17:24-17:35 @checked (string, nil | number, nil | number) -> number
+17:24-17:28 typeof(utf8)
+17:36-17:39 string
+17:41-17:51 nil | number
+19:8-19:55 string
+19:8-19:18 @checked (string, number, nil | number) -> string
+19:8-19:14 typeof(string)
+19:19-19:22 string
+19:24-19:38 number
+19:40-19:54 number
+22:7-22:12 (string, number | string, nil | number | string) -> string

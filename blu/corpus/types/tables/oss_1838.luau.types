@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:24-1:26 myTable
+2:8-2:19 { bar: {  } }
+2:8-2:15 myTable
+2:22-2:24 { bar: {  } }
+3:8-3:23 {  }
+3:8-3:19 { bar: {  } }
+3:8-3:15 myTable
+3:26-3:28 {  }

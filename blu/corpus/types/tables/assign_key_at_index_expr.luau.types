@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:8-3:11 ({ [string]: number }) -> ()
+1:17-1:18 ({ [string]: number }) -> ()
+2:12-2:22 number
+2:12-2:13 { [string]: number }
+2:14-2:21 string
+2:25-2:26 number

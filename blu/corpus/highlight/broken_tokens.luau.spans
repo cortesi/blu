@@ -1,0 +1,24 @@
+0..5 Keyword local
+6..7 Name x
+8..9 Operator =
+10..23 Invalid "unterminated
+24..29 Keyword local
+30..31 Name y
+32..33 Operator =
+34..35 Invalid $
+36..37 Invalid !
+38..39 Invalid ~
+40..41 Invalid \\
+42..44 Invalid é
+45..50 Keyword local
+51..52 Name z
+53..54 Operator =
+55..56 Invalid `
+58..59 Name x
+59..62 String }}`
+63..68 Keyword local
+69..70 Name w
+71..72 Operator =
+73..88 String `unterminated {
+88..89 Name x
+90..108 Invalid --[[ never closed\n

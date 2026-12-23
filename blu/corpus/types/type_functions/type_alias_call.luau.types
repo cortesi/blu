@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+7:28-7:37 { a: number }
+7:34-7:35 number
+8:28-8:37 { b: number }
+8:34-8:35 number

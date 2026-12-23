@@ -1,0 +1,28 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source ready
+description ready API.
+global ready
+declaration ready.luau
+source lazy
+description lazy API.
+global lazy
+availability materializable
+source blocked
+description blocked API.
+global blocked
+availability blocked
+query
+list
+query ready.value
+ready ready.value
+query blocked
+ready blocked
+query missing
+ready missing
+query \s
+ready \s
+query lazy
+ready lazy
+json {"filter":"blocked"}
+json {"filter":"lazy"}

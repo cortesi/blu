@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+2:13-2:33 { get: (string | { name: string }) -> nil | { id: string, name: nil | string, state: "ok", value: nil | unknown } | { id: string, name: nil | string, state: "running" } }
+2:13-2:20 any
+2:21-2:32 "core/proc"
+3:17-3:45 nil | { id: string, name: nil | string, state: "ok", value: nil | unknown } | { id: string, name: nil | string, state: "running" }
+3:17-3:25 (string | { name: string }) -> nil | { id: string, name: nil | string, state: "ok", value: nil | unknown } | { id: string, name: nil | string, state: "running" }
+3:17-3:21 { get: (string | { name: string }) -> nil | { id: string, name: nil | string, state: "ok", value: nil | unknown } | { id: string, name: nil | string, state: "running" } }
+3:26-3:44 { name: string }
+3:35-3:42 "loggy"
+4:16-4:31 boolean
+4:16-4:24 nil | { id: string, name: nil | string, state: "ok", value: nil | unknown } | { id: string, name: nil | string, state: "running" }
+4:28-4:31 nil

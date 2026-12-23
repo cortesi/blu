@@ -1,0 +1,9 @@
+mode strict
+definitions classes
+errors
+3:22-3:23 type-mismatch Type 'ChildClass' is missing property 'x'; its properties are 'BaseField', 'BaseMethod', 'Method', 'Touched'
+types
+1:10-1:26 ChildClass
+1:10-1:24 () -> ChildClass
+1:10-1:20 typeof(ChildClass)
+3:22-3:23 ChildClass

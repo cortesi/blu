@@ -1,0 +1,73 @@
+P0 "one" line 1, params 1, upvalues 0, stack 3
+  @0 1: JumpIfNot { cond: R0, target: @4 }
+  @1 1: GetImport { dst: R1, path: K1 }
+  @2 1: Move { dst: R2, src: R0 }
+  @3 1: Call { func: R1, args: 1, results: 0 }
+  @4 1: Return { from: R0, count: 0 }
+  K0 "print"
+  K1 import K0
+P1 "two" line 2, params 1, upvalues 0, stack 3
+  @0 2: JumpIfNot { cond: R0, target: @5 }
+  @1 2: GetImport { dst: R1, path: K1 }
+  @2 2: Move { dst: R2, src: R0 }
+  @3 2: Call { func: R1, args: 1, results: 0 }
+  @4 2: Return { from: R0, count: 0 }
+  @5 2: GetImport { dst: R1, path: K1 }
+  @6 2: LoadN { dst: R2, value: 1 }
+  @7 2: Call { func: R1, args: 1, results: 0 }
+  @8 2: Return { from: R0, count: 0 }
+  K0 "print"
+  K1 import K0
+P2 "three" line 3, params 1, upvalues 0, stack 2
+  @0 3: JumpIfNot { cond: R0, target: @3 }
+  @1 3: LoadN { dst: R0, value: 1 }
+  @2 3: Return { from: R0, count: 0 }
+  @3 3: LoadN { dst: R1, value: 2 }
+  @4 3: SetTableKs { src: R1, table: R0, key: K0 }
+  @5 3: LoadNil { dst: R1 }
+  @6 3: Return { from: R0, count: 0 }
+  K0 "x"
+P3 "four" line 4, params 1, upvalues 0, stack 2
+  @0 4: JumpIfNot { cond: R0, target: @3 }
+  @1 4: LoadN { dst: R1, value: 1 }
+  @2 4: Return { from: R1, count: 1 }
+  @3 4: LoadN { dst: R1, value: 2 }
+  @4 4: Return { from: R1, count: 1 }
+P4 "five" line 5, params 1, upvalues 0, stack 2
+  @0 5: JumpIfNot { cond: R0, target: @3 }
+  @1 5: LoadN { dst: R1, value: 1 }
+  @2 5: Return { from: R1, count: 1 }
+  @3 5: JumpIfEqNil { lhs: R0, negate: true, target: @6 }
+  @4 5: LoadN { dst: R1, value: 2 }
+  @5 5: Return { from: R1, count: 1 }
+  @6 5: LoadN { dst: R1, value: 3 }
+  @7 5: Return { from: R1, count: 1 }
+P5 "six" line 6, params 1, upvalues 0, stack 6
+  @0 6: JumpIfNot { cond: R0, target: @10 }
+  @1 6: LoadN { dst: R3, value: 1 }
+  @2 6: LoadN { dst: R1, value: 2 }
+  @3 6: LoadN { dst: R2, value: 1 }
+  @4 6: ForNPrep { base: R1, target: @9 }
+  @5 6: GetImport { dst: R4, path: K1 }
+  @6 6: Move { dst: R5, src: R3 }
+  @7 6: Call { func: R4, args: 1, results: 0 }
+  @8 6: ForNLoop { base: R1, target: @5 }
+  @9 6: LoadNil { dst: R3 }
+  @10 6: Return { from: R0, count: 0 }
+  K0 "print"
+  K1 import K0
+P6 "" line 1, params 0 and ..., upvalues 0, stack 6
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 2: DupClosure { dst: R1, closure: K1 }
+  @3 3: DupClosure { dst: R2, closure: K2 }
+  @4 4: DupClosure { dst: R3, closure: K3 }
+  @5 5: DupClosure { dst: R4, closure: K4 }
+  @6 6: DupClosure { dst: R5, closure: K5 }
+  @7 7: Return { from: R0, count: 0 }
+  K0 closure P0
+  K1 closure P1
+  K2 closure P2
+  K3 closure P3
+  K4 closure P4
+  K5 closure P5

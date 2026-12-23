@@ -1,0 +1,8 @@
+mode strict
+definitions classes
+errors
+1:18-1:32 type-mismatch Type 'typeof(BaseClass)' is missing property 'Nope'; its properties are 'Clone', 'New', 'StaticMethod'
+types
+1:18-1:34 any
+1:18-1:32 any
+1:18-1:27 typeof(BaseClass)

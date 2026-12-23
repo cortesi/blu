@@ -1,0 +1,97 @@
+namespace sandbox.analysis
+
+/// The host libraries are globals and can also be required by name. Checking
+/// these two tiny modules keeps both spellings on the same declaration.
+priv fn graph(files: [File], declarations: str) -> blu.typecheck.Checks {
+    let checks = blu.typecheck.Checks.new(blu.typecheck.Config { definitions: [declarations.clone()] })
+    for name in ["canvas", "json"] {
+        if declarations.contains("declare $name:") { checks.add(name, "return $name") }
+    }
+    for f in files { checks.add(f.name, f.source) }
+    checks
+}
+
+priv fn check_file(mut checks: blu.typecheck.Checks, file: str, mut budget: blu.syntax.Budget) {
+    if checks.checked(file).is_some() { return }
+    while checks.check_within(file, mut budget) is .Wants(names) {
+        for n in names { checks.add_missing(n) }
+    }
+}
+
+priv fn kind(class: blu.highlight.Class) -> str {
+    match class {
+        .Keyword => "keyword"
+        .Name => "name"
+        .Function => "function"
+        .Field => "field"
+        .Builtin => "builtin"
+        .Type => "type"
+        .String => "string"
+        .Number => "number"
+        .Literal => "literal"
+        .Comment => "comment"
+        .Attribute => "attribute"
+        .Operator => "operator"
+        .Punctuation => "punctuation"
+        .Key => "key"
+        .Invalid => "invalid"
+    }
+}
+
+priv fn diagnostics(f: File, checked: blu.typecheck.Checked, mut out: Vec<Diagnostic>) {
+    if checked.errors.is_empty() { return }
+    let starts = blu.syntax.source_line_starts(f.source)
+    let issues: Vec<Diagnostic> = []
+    for e in checked.errors {
+        let start = f.source.floor_char_boundary(e.location.begin.byte_offset(f.source, starts) ?? 0)
+        let end = std.num.max(start, e.location.end.byte_offset(f.source, starts) ?? start)
+        while !f.source.is_char_boundary(end) { end += 1 }
+        let line = starts.view_of().partition_point(|n| n <= start)
+        issues.push(Diagnostic {
+            file: f.name.clone(), start, end, line, column: start - starts[line - 1] + 1,
+            severity: match e.severity { .Error => "error", .Warning => "warning" },
+            message: checked.message(e)
+        })
+    }
+    issues.sort_by(|a, b| std.Ord.cmp((a.start, a.end), (b.start, b.end)))
+    issues.dedup()
+    for issue in move issues { out.push(issue) }
+}
+
+/// Check the entry and its imports first, then every remaining open file.
+/// Emit diagnostics in tab order and color the active file even on a parse error.
+pub fn analyze(files: [File], entry: str, file: str, declarations: str) -> Analysis {
+    let checks = graph(files, declarations)
+    let budget = blu.syntax.Budget.new(blu.syntax.MAX_WORK)
+    let root = blu.lib.module_name(entry)
+    if files.any(|f| blu.lib.module_name(f.name) == root) { check_file(mut checks, entry, mut budget) }
+    let active = blu.lib.module_name(file)
+    let result = Analysis {}
+    for f in files {
+        check_file(mut checks, f.name, mut budget)
+        if checks.checked(f.name) is .Some(c) { diagnostics(f, c, mut result.diagnostics) }
+        if blu.lib.module_name(f.name) == active {
+            let options = blu.highlight.Options { extra_builtins: ["canvas", "json"] }
+            let colors = blu.highlight.highlight_with(f.source, .Luau, options)
+            result.spans = [Span { start: s.range.begin, end: s.range.end, kind: kind(s.class) } for s in colors.spans()]
+        }
+    }
+    result
+}
+
+/// Return the type at a byte offset within one file, or an empty string when
+/// the checker could not determine it. Only check the files this one uses.
+pub fn hover(files: [File], file: str, offset: u64, declarations: str) -> str {
+    let active = blu.lib.module_name(file)
+    for f in files {
+        if blu.lib.module_name(f.name) != active { continue }
+        if offset >= f.source.len() { return "" }
+        let checks = graph(files, declarations)
+        let budget = blu.syntax.Budget.new(blu.syntax.MAX_WORK)
+        check_file(mut checks, f.name, mut budget)
+        let .Some(checked) = checks.checked(f.name) else { return "" }
+        let .Some(parsed) = checks.parsed(f.name) else { return "" }
+        return type_at(parsed.ast, checked, f.source, offset)
+    }
+    ""
+}

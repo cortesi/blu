@@ -1,0 +1,22 @@
+mode strict
+errors
+types
+1:18-1:20 T
+3:8-5:11 (free@0) -> (free@0, free@0)
+3:17-3:22 (free@0) -> (free@0, free@0)
+3:17-3:18 T
+4:19-4:29 free@0
+4:19-4:24 (free@0, free@0) -> free@0
+4:19-4:20 T
+4:25-4:28 number
+4:31-4:42 free@0
+4:31-4:36 (free@0, free@0) -> free@0
+4:31-4:32 T
+4:37-4:41 "hi"
+7:8-9:11 (free@0, free@0) -> free@0
+7:17-7:22 (free@0, free@0) -> free@0
+7:17-7:18 T
+8:19-8:20 free@0
+11:21-11:28 unknown
+11:21-11:26 (free@0) -> (free@0, free@0)
+11:21-11:22 T

@@ -1,0 +1,300 @@
+/// Turning a host's values into Luau values, and back.
+namespace blu.vm
+
+/// A host type that a script can be given. `@derive(blu.vm.IntoLua)` makes a struct a table with its fields, and
+/// an enum whose variants hold nothing a string.
+@deriver(blu.vm.derive_into_lua, attr_owner: blu.vm.LuaValue, uses: [
+    blu.vm.TableId, blu.vm.Value, blu.vm.new_record, blu.vm.put_field, blu.vm.record_value, blu.vm.name_value
+    blu.vm.TypeSlot, blu.vm.given_argument, blu.vm.open_given, blu.vm.given_field, blu.vm.open_choice, blu.vm.add_choice, blu.vm.type_name
+])
+pub trait IntoLua {
+    fn into_lua(x: Self, mut heap: Heap) -> Value fails { Raise }
+    /// What a script gets, as a Luau type. `probe` is always `.None`.
+    fn given_type(probe: Option<Self>, mut d: Declarations) -> str { "any" }
+}
+
+/// A host type that can be read from a script's value. Reading makes nothing in the heap.
+@deriver(blu.vm.derive_from_lua, attr_owner: blu.vm.LuaValue, uses: [
+    blu.vm.TableId, blu.vm.record_of, blu.vm.read_field, blu.vm.is_name, blu.vm.unknown_name
+    blu.vm.TypeSlot, blu.vm.taken_argument, blu.vm.open_taken, blu.vm.taken_field, blu.vm.open_choice, blu.vm.add_choice, blu.vm.type_name
+])
+pub trait FromLua {
+    fn from_lua(value: Value, heap: Heap) -> Self from {} fails { Raise }
+    /// What a script may pass, as a Luau type. `probe` is always `.None`.
+    fn taken_type(probe: Option<Self>, mut d: Declarations) -> str { "any" }
+}
+
+/// `@derive(blu.vm.LuaValue)` is `@derive(blu.vm.IntoLua, blu.vm.FromLua)`. Its options serve both, and either alone.
+@deriver(attrs: blu.vm.LuaValueAttrs, expand_derives: [blu.vm.IntoLua, blu.vm.FromLua])
+pub trait LuaValue {}
+
+pub struct LuaValueAttrs {
+    /// The key of a field, or the text of a variant, if it isn't the Blood name.
+    pub rename: str = ""
+}
+
+priv fn mismatch(expected: str, got: Value) -> Raise { .Message("expected $expected, got ${got.type_name()}") }
+
+/// The same error, saying where in the value it happened.
+priv fn at_path(path: str, move error: Raise) -> Raise {
+    if error is .Message(text) { .Message("at $path: $text") } else { error }
+}
+
+// What derived code calls
+
+pub fn new_record(mut heap: Heap, fields: u64) -> TableId fails { Raise } { heap.new_table(0, fields)? }
+
+pub fn put_field<T: IntoLua>(mut heap: Heap, t: TableId, key: str, x: T) -> () fails { Raise } {
+    let value = try { IntoLua.into_lua(x, mut heap)? } catch { error => fail at_path(".$key", error) }
+    let name = heap.text(std.bytes.of_str(key))?
+    heap.set(t, .String(name), value)?
+}
+
+pub fn record_value(t: TableId) -> Value { .Table(t) }
+
+pub fn record_of(value: Value) -> TableId fails { Raise } {
+    if value is .Table(t) { t } else { fail mismatch("table", value) }
+}
+
+pub fn read_field<T: FromLua>(heap: Heap, t: TableId, key: str) -> T from {} fails { Raise } {
+    // No table has a key that isn't a string of the heap yet.
+    let value = if heap.find_text(std.bytes.of_str(key)) is .Some(name) { heap.field(t, name) } else { Value.Nil }
+    try { FromLua.from_lua(value, heap)? } catch { error => fail at_path(".$key", error) }
+}
+
+pub fn name_value(mut heap: Heap, name: str) -> Value fails { Raise } { .String(heap.text(std.bytes.of_str(name))?) }
+
+pub fn is_name(value: Value, heap: Heap, name: str) -> bool { value is .String(id) && heap.bytes(id) == std.bytes.of_str(name) }
+
+/// `names` are all that the type has.
+pub fn unknown_name(value: Value, heap: Heap, names: str) -> Raise {
+    let .String(id) = value else { return mismatch("one of $names", value) }
+    .Message("expected one of $names, got \"${std.text.from_utf8_lossy(heap.bytes(id))}\"")
+}
+
+// Simple values
+
+impl IntoLua for Value { fn into_lua(x: Value, mut heap: Heap) -> Value fails { Raise } { x } }
+impl FromLua for Value { fn from_lua(value: Value, heap: Heap) -> Value fails { Raise } { value } }
+
+impl IntoLua for bool {
+    fn into_lua(x: bool, mut heap: Heap) -> Value fails { Raise } { .Bool(x) }
+    fn given_type(probe: Option<bool>, mut d: Declarations) -> str { "boolean" }
+}
+impl FromLua for bool {
+    fn from_lua(value: Value, heap: Heap) -> bool fails { Raise } {
+        if value is .Bool(x) { x } else { fail mismatch("boolean", value) }
+    }
+    fn taken_type(probe: Option<bool>, mut d: Declarations) -> str { "boolean" }
+}
+
+impl IntoLua for f64 {
+    fn into_lua(x: f64, mut heap: Heap) -> Value fails { Raise } { .Number(x) }
+    fn given_type(probe: Option<f64>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for f64 {
+    fn from_lua(value: Value, heap: Heap) -> f64 fails { Raise } {
+        if value is .Number(n) { n } else { fail mismatch("number", value) }
+    }
+    fn taken_type(probe: Option<f64>, mut d: Declarations) -> str { "number" }
+}
+
+impl IntoLua for f32 {
+    fn into_lua(x: f32, mut heap: Heap) -> Value fails { Raise } { .Number(x.to_f64()) }
+    fn given_type(probe: Option<f32>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for f32 {
+    fn from_lua(value: Value, heap: Heap) -> f32 fails { Raise } {
+        if value is .Number(n) { n.to_f32() } else { fail mismatch("number", value) }
+    }
+    fn taken_type(probe: Option<f32>, mut d: Declarations) -> str { "number" }
+}
+
+impl IntoLua for str {
+    fn into_lua(x: str, mut heap: Heap) -> Value fails { Raise } { name_value(mut heap, x)? }
+    fn given_type(probe: Option<str>, mut d: Declarations) -> str { "string" }
+}
+impl FromLua for str {
+    fn from_lua(value: Value, heap: Heap) -> str fails { Raise } {
+        let .String(id) = value else { fail mismatch("string", value) }
+        let text = (try std.bytes.to_str(heap.bytes(id))).ok()
+        if move text is .Some(valid) { valid } else { fail .Message("expected UTF-8 string") }
+    }
+    fn taken_type(probe: Option<str>, mut d: Declarations) -> str { "string" }
+}
+
+// Whole numbers. A Luau number holds every one up to two to the power of 53, and only some above.
+
+priv const TWO_TO_63: f64 = 9223372036854775808.0
+
+impl IntoLua for i64 {
+    fn into_lua(x: i64, mut heap: Heap) -> Value fails { Raise } {
+        let n = x.to_f64()
+        if n < TWO_TO_63 && n.to_i64() == x { return .Number(n) }
+        fail .Message("integer $x cannot be represented exactly as a Luau number; pass a decimal string instead")
+    }
+    fn given_type(probe: Option<i64>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for i64 {
+    fn from_lua(value: Value, heap: Heap) -> i64 fails { Raise } {
+        let .Number(n) = value else { fail mismatch("integer", value) }
+        if n.is_finite() && std.f64.trunc(n) == n {
+            if n >= -TWO_TO_63 && n < TWO_TO_63 { return n.to_i64() }
+            fail .Message("number ${number_text(n)} is out of range for a 64-bit integer")
+        }
+        fail .Message("expected integer, got non-integral number ${number_text(n)}")
+    }
+    fn taken_type(probe: Option<i64>, mut d: Declarations) -> str { "number" }
+}
+
+impl IntoLua for u64 {
+    fn into_lua(x: u64, mut heap: Heap) -> Value fails { Raise } {
+        if x > std.i64.MAX.cast_unsigned() { fail .Message("integer out of range for Lua: u64") }
+        IntoLua.into_lua(x.cast_signed(), mut heap)?
+    }
+    fn given_type(probe: Option<u64>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for u64 {
+    fn from_lua(value: Value, heap: Heap) -> u64 fails { Raise } {
+        whole_between(value, heap, 0, std.i64.MAX, "u64")?.cast_unsigned()
+    }
+    fn taken_type(probe: Option<u64>, mut d: Declarations) -> str { "number" }
+}
+
+priv fn whole_between(value: Value, heap: Heap, least: i64, most: i64, name: str) -> i64 fails { Raise } {
+    let n: i64 = FromLua.from_lua(value, heap)?
+    if n < least || n > most { fail .Message("integer out of range for $name") }
+    n
+}
+
+impl IntoLua for i8 {
+    fn into_lua(x: i8, mut heap: Heap) -> Value fails { Raise } { .Number(x.to_f64()) }
+    fn given_type(probe: Option<i8>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for i8 {
+    fn from_lua(value: Value, heap: Heap) -> i8 fails { Raise } {
+        whole_between(value, heap, std.i8.MIN.to_i64(), std.i8.MAX.to_i64(), "i8")?.to_i8()
+    }
+    fn taken_type(probe: Option<i8>, mut d: Declarations) -> str { "number" }
+}
+
+impl IntoLua for i16 {
+    fn into_lua(x: i16, mut heap: Heap) -> Value fails { Raise } { .Number(x.to_f64()) }
+    fn given_type(probe: Option<i16>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for i16 {
+    fn from_lua(value: Value, heap: Heap) -> i16 fails { Raise } {
+        whole_between(value, heap, std.i16.MIN.to_i64(), std.i16.MAX.to_i64(), "i16")?.to_i16()
+    }
+    fn taken_type(probe: Option<i16>, mut d: Declarations) -> str { "number" }
+}
+
+impl IntoLua for i32 {
+    fn into_lua(x: i32, mut heap: Heap) -> Value fails { Raise } { .Number(x.to_f64()) }
+    fn given_type(probe: Option<i32>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for i32 {
+    fn from_lua(value: Value, heap: Heap) -> i32 fails { Raise } {
+        whole_between(value, heap, std.i32.MIN.to_i64(), std.i32.MAX.to_i64(), "i32")?.to_i32()
+    }
+    fn taken_type(probe: Option<i32>, mut d: Declarations) -> str { "number" }
+}
+
+impl IntoLua for u8 {
+    fn into_lua(x: u8, mut heap: Heap) -> Value fails { Raise } { .Number(x.to_f64()) }
+    fn given_type(probe: Option<u8>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for u8 {
+    fn from_lua(value: Value, heap: Heap) -> u8 fails { Raise } {
+        whole_between(value, heap, 0, std.u8.MAX.to_u64().cast_signed(), "u8")?.cast_unsigned().to_u8()
+    }
+    fn taken_type(probe: Option<u8>, mut d: Declarations) -> str { "number" }
+}
+
+impl IntoLua for u16 {
+    fn into_lua(x: u16, mut heap: Heap) -> Value fails { Raise } { .Number(x.to_f64()) }
+    fn given_type(probe: Option<u16>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for u16 {
+    fn from_lua(value: Value, heap: Heap) -> u16 fails { Raise } {
+        whole_between(value, heap, 0, std.u16.MAX.to_u64().cast_signed(), "u16")?.cast_unsigned().to_u16()
+    }
+    fn taken_type(probe: Option<u16>, mut d: Declarations) -> str { "number" }
+}
+
+impl IntoLua for u32 {
+    fn into_lua(x: u32, mut heap: Heap) -> Value fails { Raise } { .Number(x.to_f64()) }
+    fn given_type(probe: Option<u32>, mut d: Declarations) -> str { "number" }
+}
+impl FromLua for u32 {
+    fn from_lua(value: Value, heap: Heap) -> u32 fails { Raise } {
+        whole_between(value, heap, 0, std.u32.MAX.to_u64().cast_signed(), "u32")?.cast_unsigned().to_u32()
+    }
+    fn taken_type(probe: Option<u32>, mut d: Declarations) -> str { "number" }
+}
+
+// Values made of others
+
+impl<T: IntoLua> IntoLua for Option<T> {
+    fn into_lua(x: Option<T>, mut heap: Heap) -> Value fails { Raise } {
+        if x is .Some(inner) { IntoLua.into_lua(inner, mut heap)? } else { .Nil }
+    }
+    fn given_type(probe: Option<Option<T>>, mut d: Declarations) -> str { or_nil(given<T>(mut d)) }
+}
+impl<T: FromLua> FromLua for Option<T> {
+    fn from_lua(value: Value, heap: Heap) -> Option<T> fails { Raise } {
+        if value.is_nil() { .None } else { .Some(FromLua.from_lua(value, heap)?) }
+    }
+    fn taken_type(probe: Option<Option<T>>, mut d: Declarations) -> str { or_nil(taken<T>(mut d)) }
+}
+
+impl<T: IntoLua> IntoLua for Vec<T> {
+    fn into_lua(x: Vec<T>, mut heap: Heap) -> Value fails { Raise } {
+        let t = heap.new_table(x.len(), 0)?
+        for i in 0..x.len() {
+            let value = try { IntoLua.into_lua(x[i], mut heap)? } catch { error => fail at_path("[${i + 1}]", error) }
+            heap.set(t, .Number((i + 1).to_f64()), value)?
+        }
+        .Table(t)
+    }
+    fn given_type(probe: Option<Vec<T>>, mut d: Declarations) -> str { "{ ${given<T>(mut d)} }" }
+}
+impl<T: FromLua> FromLua for Vec<T> {
+    fn from_lua(value: Value, heap: Heap) -> Vec<T> fails { Raise } {
+        let t = record_of(value)?
+        let out: Vec<T> = []
+        for i in 1..=heap.length(t) {
+            out.push(try { FromLua.from_lua(heap.get(t, .Number(i.to_f64())), heap)? } catch { error => fail at_path("[$i]", error) })
+        }
+        out
+    }
+    fn taken_type(probe: Option<Vec<T>>, mut d: Declarations) -> str { "{ read ${taken<T>(mut d)} }" }
+}
+
+/// The order of the pairs in a table is that of the map, but no script can count on it.
+impl<K: IntoLua, V: IntoLua> IntoLua for std.Map<K, V> {
+    fn into_lua(x: std.Map<K, V>, mut heap: Heap) -> Value fails { Raise } {
+        let t = heap.new_table(0, x.len())?
+        for i in 0..x.len() {
+            let key = try { IntoLua.into_lua(x.keys_view()[i], mut heap)? } catch { error => fail at_path("map pair ${i + 1} key", error) }
+            let value = try { IntoLua.into_lua(x.values_view()[i], mut heap)? } catch { error => fail at_path("map pair ${i + 1} value", error) }
+            heap.set(t, key, value)?
+        }
+        .Table(t)
+    }
+    fn given_type(probe: Option<std.Map<K, V>>, mut d: Declarations) -> str { "{ [${given<K>(mut d)}]: ${given<V>(mut d)} }" }
+}
+impl<K: FromLua + std.Eq + std.Hash, V: FromLua> FromLua for std.Map<K, V> {
+    fn from_lua(value: Value, heap: Heap) -> std.Map<K, V> fails { Raise } {
+        let t = record_of(value)?
+        let out: std.Map<K, V> = std.Map.new()
+        for (key, held) in heap.pairs(t) {
+            let n = out.len() + 1
+            let k: K = try { FromLua.from_lua(key, heap)? } catch { error => fail at_path("map pair $n key", error) }
+            let v: V = try { FromLua.from_lua(held, heap)? } catch { error => fail at_path("map pair $n value", error) }
+            out.insert(k, v)
+        }
+        out
+    }
+    fn taken_type(probe: Option<std.Map<K, V>>, mut d: Declarations) -> str { "{ read [${taken<K>(mut d)}]: ${taken<V>(mut d)} }" }
+}

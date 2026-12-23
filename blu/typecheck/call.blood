@@ -1,0 +1,629 @@
+/// Calls: which function runs, whether the arguments fit, and what comes back.
+namespace blu.typecheck
+
+/// The arguments of a call. A function literal waits until the others have said what it's for.
+struct Arguments {
+    /// `self`, for `a:b()`.
+    own: Option<TypeId> = .None
+    exprs: Vec<blu.syntax.ExprId> = []
+    types: Vec<Option<TypeId>> = []
+    /// What the last argument gives after its first value.
+    tail: Option<PackId> = .None
+}
+
+fn Arguments.len(a: Arguments) -> u64 { a.types.len() }
+
+fn Checker.infer_call(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, expected: Option<TypeId>) -> PackId {
+    let node = ast.expr(id)
+    let .Call { func, type_arguments, args, is_self, .. } = node.kind else { return ERROR_PACK }
+    if c.special_call(ast, func, args, node.location, expected) is .Some(pack) { return pack }
+    let named = c.infer(ast, func, .None)
+    let first = c.own_function(named)
+    let callee = c.own_use(named, ast.expr(func).location, node.location)
+    let own: Option<TypeId> = .None
+    if is_self && ast.expr(func).kind is .IndexName { expr, index, .. } { own = .Some(c.owners(c.recorded(expr), c.name(index))) }
+    if type_arguments.len() > 0 { callee = c.instantiate(ast, callee, type_arguments, if is_self { node.location } else { ast.expr(func).location }) }
+    let place = ast.expr(func).location
+    c.here = place
+    let results = c.call_type(ast, callee, args, own, node.location, place)
+    if first is .Some(early) && !c.first_calls.any(|f| f.early == early) { c.first_calls.push(FirstCall { early, location: node.location, results }) }
+    c.check_uses(ast, func, callee, args, CallShape { location: node.location, skip: if own is .Some(_) { 1 } else { 0 } })
+    c.forget_escaping()
+    c.here = place
+    c.reduce_results(results)
+    results
+}
+
+/// The options of a union that have a method. That the others lack it has been reported, so the call is about these.
+priv fn Checker.owners(mut c: Checker, own: TypeId, method: blu.syntax.Name) -> TypeId {
+    let .Union(types) = c.s.get(own) else { return own }
+    let fine = c.s.items(types)
+    fine.retain(|t| c.read_member(t, method) is .Some(_))
+    if fine.len() == 0 || fine.len() == types.len() { own } else { c.union_of(fine) }
+}
+
+/// The function around that's being called, if nothing has said yet what it is in its own body.
+priv fn Checker.own_function(c: Checker, callee: TypeId) -> Option<TypeId> {
+    if !(c.s.get(callee) is .Free(_)) { return .None }
+    c.own_early(callee)
+}
+
+/// In a function's body, each call of itself after the first says for itself what it needs.
+priv fn Checker.own_use(mut c: Checker, callee: TypeId, location: blu.syntax.Location, call: blu.syntax.Location) -> TypeId {
+    if !(c.s.get(callee) is .Function(_)) { return callee }
+    let .Some(early) = c.own_early(callee) else { return callee }
+    let needs = c.s.new_free(c.frames.len().to_u32())
+    c.own_uses.push(OwnUse { early, needs, location, call })
+    needs
+}
+
+/// What stands for `callee` in the body that's being checked, if that's the body of `callee`.
+priv fn Checker.own_early(c: Checker, callee: TypeId) -> Option<TypeId> {
+    for frame in c.frames {
+        if frame.early is .Some(e) && c.s.follow(e) == c.s.follow(callee) { return .Some(e) }
+    }
+    .None
+}
+
+fn Checker.call_type(
+    mut c: Checker, ast: blu.syntax.Ast, any_callee: TypeId, args: [blu.syntax.ExprId], own: Option<TypeId>, location: blu.syntax.Location, callee_location: blu.syntax.Location
+) -> PackId {
+    let callee = c.s.follow(any_callee)
+    match c.s.get(callee) {
+        .Function(f) => c.call_function(ast, callee, f, args, own, location, callee_location)
+        .Intersection(types) => c.call_overloads(ast, callee, c.s.items(types), args, own, location, callee_location)
+        .Free(f) => {
+            let free = c.s.free(f)
+            if free.lower is .Some(t) { return c.call_type(ast, t, args, own, location, callee_location) }
+            if free.upper is .Some(t) { return c.call_type(ast, t, args, own, location, callee_location) }
+            c.call_unknown(ast, callee, args, own)
+        }
+        .Union(types) => {
+            if c.s.may_be_nil(callee) {
+                c.report(callee_location, .Mismatch { expected: ANY_FUNCTION, actual: callee })
+                return c.call_type(ast, c.without_nil(callee), args, own, location, callee_location)
+            }
+            c.call_each(ast, c.s.items(types), args, own, location, callee_location)
+        }
+        .Any | .Error | .Generic(_) | .Reduction { .. } | .Blocked | .Bound(_) | .AnyFunction | .Never => {
+            let _ = c.infer_arguments(ast, args, own, .None)
+            if c.s.get(callee) is .Any | .AnyFunction { ANY_PACK } else if c.s.get(callee) is .Never { c.s.add_pack(.Variadic(NEVER)) } else { ERROR_PACK }
+        }
+        _ => {
+            if c.metamethod(callee, "__call") is .Some(call) && c.s.follow(call) != callee {
+                // The object itself is the first argument.
+                let options = if c.s.get(call) is .Intersection(types) { c.s.items(types) } else { [call].to_vec() }
+                return c.call_overloads(ast, call, options, args, .Some(callee), location, callee_location)
+            }
+            let _ = c.infer_arguments(ast, args, own, .None)
+            c.report(callee_location, .NotCallable(callee))
+            ERROR_PACK
+        }
+    }
+}
+
+priv fn Checker.call_function(
+    mut c: Checker, ast: blu.syntax.Ast, callee: TypeId, f: FunctionId, args: [blu.syntax.ExprId], own: Option<TypeId>, location: blu.syntax.Location
+    callee_location: blu.syntax.Location
+) -> PackId {
+    let (params, returns) = c.open_function(f)
+    let given = c.infer_arguments(ast, args, own, .Some(params))
+    let is_format = c.library.format is .Some(g) && c.s.follow(g) == callee
+    if is_format && args.len() + given.len() == 0 {
+        c.report(location, .BadCall("A format is needed"))
+        return returns
+    }
+    let format: Option<str> = if is_format { c.constant_text(given, 0) } else { .None }
+    if format is .Some(text) {
+        c.check_format(ast, given, std.bytes.of_str(text), location)
+        return returns
+    }
+    c.calculates = false
+    c.check_arguments(ast, f, given, params, callee_location)
+    c.check_demands(ast, f, given, callee_location)
+    c.check_passed(ast, f, given, params, callee_location)
+    // The function was read as if it calculates with numbers. With objects, the result is up to them.
+    if c.calculates { return ANY_PACK }
+    if c.captured(callee, given) is .Some(results) { return results }
+    c.settle_pack(params)
+    c.settle_pack(returns)
+    returns
+}
+
+/// A call of something that nothing has said anything about. Now it's a function that takes these arguments.
+priv fn Checker.call_unknown(mut c: Checker, ast: blu.syntax.Ast, callee: TypeId, args: [blu.syntax.ExprId], own: Option<TypeId>) -> PackId {
+    let given = c.infer_arguments(ast, args, own, .None)
+    // One call passes `"a"`, but another can pass any string.
+    let wide = Arguments { tail: given.tail }
+    for t in given.types { wide.types.push(.Some(c.widen(t ?? ERROR))) }
+    let params = c.argument_pack(wide)
+    let returns = c.s.add_pack(.Free)
+    let wanted = c.s.new_function(FunctionType { args: params, returns })
+    c.s.bind(callee, wanted)
+    returns
+}
+
+/// A call of a union: each of its options is called, and the call gives what any of them does.
+priv fn Checker.call_each(
+    mut c: Checker, ast: blu.syntax.Ast, options: [TypeId], args: [blu.syntax.ExprId], own: Option<TypeId>, location: blu.syntax.Location, callee_location: blu.syntax.Location
+) -> PackId {
+    let results: Vec<PackId> = []
+    for t in options {
+        // `a:b()` runs the method of whichever type `a` has, so each gets only the values that have it.
+        let owner = if own is .Some(o) { Option.Some(c.owner_of(o, t)) } else { own }
+        results.push(c.call_type(ast, t, args, owner, location, callee_location))
+    }
+    c.join_packs(results)
+}
+
+/// The types in the union `own` that a method takes as `self`, or all of them if it takes none.
+priv fn Checker.owner_of(mut c: Checker, own: TypeId, method: TypeId) -> TypeId {
+    let .Union(types) = c.s.get(own) else { return own }
+    let .Function(f) = c.s.get(method) else { return own }
+    let wanted = c.s.pack_item(c.s.function(f).args, 0)
+    let fine = c.s.items(types)
+    fine.retain(|t| c.would_fit(t, wanted))
+    if fine.len() == 0 { own } else { c.union_of(fine) }
+}
+
+/// The results of a call that runs one of several functions.
+fn Checker.join_packs(mut c: Checker, packs: [PackId]) -> PackId {
+    if packs.len() == 1 { return packs[0] }
+    let longest: u64 = 0
+    let tails: Vec<TypeId> = []
+    for p in packs {
+        let flat = c.s.flatten(p)
+        longest = std.num.max(longest, flat.types.len())
+        if flat.tail is .Some(t) { tails.push(c.s.repeated(t)) }
+    }
+    let types: Vec<TypeId> = []
+    for i in 0..longest {
+        let options: Vec<TypeId> = []
+        for p in packs { options.push(c.s.pack_item(p, i)) }
+        types.push(c.union_of(options))
+    }
+    if tails.len() == 0 { return c.s.new_pack(types, .None) }
+    let tail = c.s.add_pack(.Variadic(c.union_of(tails)))
+    c.s.new_pack(types, .Some(tail))
+}
+
+/// Whether an argument needs to know what it's for: a function with a parameter that has no type.
+priv fn waits(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    match ast.expr(id).kind {
+        .Function(f) => ast.function(f).args.any(|l| ast.local(l).annotation is .None)
+        .Group(e) => waits(ast, e)
+        .Table(items) => items.any(|i| match i {
+            .Item(v) | .Record { value: v, .. } | .General { value: v, .. } => waits(ast, v)
+        })
+        _ => false
+    }
+}
+
+priv fn is_table(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    match ast.expr(id).kind { .Table(items) => items.len() > 0, .Group(e) => is_table(ast, e), _ => false }
+}
+
+/// Whether a parameter gets its type from the arguments.
+priv fn Checker.is_undecided(c: Checker, id: TypeId) -> bool {
+    match c.s.get(id) {
+        .Free(f) => c.s.free(f).lower is .None
+        .Union(types) => c.s.items(types).any(|t| c.is_undecided(t))
+        _ => false
+    }
+}
+
+fn Checker.infer_arguments(mut c: Checker, ast: blu.syntax.Ast, args: [blu.syntax.ExprId], own: Option<TypeId>, params: Option<PackId>) -> Arguments {
+    let out = Arguments { own }
+    if own is .Some(t) { out.types.push(.Some(t)) }
+    let flat = if params is .Some(p) { c.s.flatten(p) } else { FlatPack {} }
+    for i in 0..args.len() {
+        out.exprs.push(args[i])
+        if params is .Some(_) && waits(ast, args[i]) { out.types.push(.None); continue }
+        let at = out.types.len()
+        let want: Option<TypeId> = if at < flat.types.len() { Option.Some(flat.types[at]) } else if flat.tail is .Some(t) && c.s.pack(t) is .Variadic(v) { .Some(v) } else { .None }
+        // The parameters of a generic function get their types from the arguments, not the other way round.
+        let unread = at >= flat.types.len() && flat.tail is .Some(t) && c.s.pack(t) is .Free
+        if unread && is_table(ast, args[i]) { out.types.push(.None); continue }
+        if want is .Some(w) && c.is_undecided(w) {
+            // The other arguments can say what a table is for.
+            if (args.len() > 1 || own is .Some(_)) && is_table(ast, args[i]) { out.types.push(.None); continue }
+            if c.s.get(w) is .Free(_) { want = .None }
+        }
+        if i + 1 == args.len() && gives_many(ast, args[i]) {
+            let many = c.s.flatten(c.infer_many(ast, args[i], want))
+            if many.types.len() == 0 && many.tail is .None { break }
+            for t in many.types { out.types.push(.Some(t)) }
+            out.tail = many.tail
+            break
+        }
+        out.types.push(.Some(c.infer(ast, args[i], want)))
+    }
+    out
+}
+
+fn Checker.argument_pack(mut c: Checker, given: Arguments) -> PackId {
+    let types: Vec<TypeId> = []
+    for t in given.types { types.push(t ?? ERROR) }
+    c.s.new_pack(types, given.tail)
+}
+
+/// The expression that gave the argument at a place, if there is one.
+priv fn argument_expr(given: Arguments, at: u64) -> Option<blu.syntax.ExprId> {
+    let skip: u64 = if given.own is .Some(_) { 1 } else { 0 }
+    if at < skip || given.exprs.len() == 0 { return .None }
+    .Some(given.exprs[std.num.min(at - skip, given.exprs.len() - 1)])
+}
+
+priv fn Checker.check_arguments(mut c: Checker, ast: blu.syntax.Ast, callee: FunctionId, given: Arguments, params: PackId, location: blu.syntax.Location) {
+    let flat = c.s.flatten(params)
+    // Those that are known first: they decide the type parameters.
+    for wait in [false, true] {
+        for i in 0..std.num.min(given.len(), flat.types.len()) {
+            if (given.types[i] is .None) != wait { continue }
+            let want = flat.types[i]
+            let expr = argument_expr(given, i)
+            if given.types[i] is .Some(ty) {
+                if c.fits(ty, want) { continue }
+                let at = if expr is .Some(e) { ast.expr(e).location } else { location }
+                c.report_misfit(ast, at, expr, want, ty)
+            } else if expr is .Some(e) {
+                let _ = c.check_expr(ast, e, want)
+            }
+        }
+    }
+    if given.len() < flat.types.len() { c.check_missing(callee, given, flat, location) }
+    if given.len() < flat.types.len() {
+        if flat.tail is .Some(t) && c.s.pack(t) is .Free { c.s.bind_pack(t, EMPTY_PACK) }
+    } else if given.len() > flat.types.len() || flat.tail is .Some(_) { c.check_extra(ast, given, flat, location) }
+}
+
+/// Checks what no type of a parameter can say. An argument that's left out is `nil`.
+priv fn Checker.check_demands(mut c: Checker, ast: blu.syntax.Ast, callee: FunctionId, given: Arguments, location: blu.syntax.Location) {
+    let demands = c.s.function(callee).demands.clone()
+    if demands.len() == 0 { return }
+    let declared = c.s.flatten(c.s.function(callee).args).types
+    for (ty, what) in demands {
+        if what is .OrderWith(other) { c.check_compared(ast, given, c.places_of(declared, ty, other) ?? continue, location); continue }
+        for i in 0..declared.len() {
+            if c.s.follow(declared[i]) != c.s.follow(ty) || i >= given.len() && given.tail is .Some(_) { continue }
+            let actual = if i < given.len() { given.types[i] ?? continue } else { NIL }
+            let at = if i < given.len() && argument_expr(given, i) is .Some(e) { ast.expr(e).location } else { location }
+            if c.demand(actual, what, .None) { continue }
+            let need = match what { .Length => "takes the length of this", .Order | .OrderWith(_) => "compares this with `<` or the like" }
+            c.report(at, .Other(.TypeMismatch, "The function $need, which can't be done with every value of type '${c.s.show(actual)}'"))
+        }
+    }
+}
+
+/// Checks two arguments that the function compares with each other.
+priv fn Checker.check_compared(mut c: Checker, ast: blu.syntax.Ast, given: Arguments, places: (u64, u64), location: blu.syntax.Location) {
+    let (i, j) = places
+    if i >= given.len() || j >= given.len() { return }
+    let a = given.types[i] ?? return
+    let b = given.types[j] ?? return
+    if c.demand(a, .OrderWith(b), .None) { return }
+    let at = if argument_expr(given, std.num.max(i, j)) is .Some(e) { ast.expr(e).location } else { location }
+    c.report(at, .Other(.TypeMismatch, "The function compares these with `<` or the like, which can't be done with '${c.s.show(a)}' and '${c.s.show(b)}'"))
+}
+
+/// Checks a function that's passed together with its own arguments, as to `pcall`. What they are is only known now.
+priv fn Checker.check_passed(mut c: Checker, ast: blu.syntax.Ast, callee: FunctionId, given: Arguments, params: PackId, location: blu.syntax.Location) {
+    if c.s.function(callee).generic_packs.len() == 0 || !given.types.any(|t| t is .Some(ty) && c.has_demands(ty)) { return }
+    let wanted = c.s.flatten(params).types
+    for i in 0..std.num.min(given.len(), wanted.len()) {
+        let .Function(f) = c.s.get(given.types[i] ?? continue) else { continue }
+        let .Function(use) = c.s.get(wanted[i]) else { continue }
+        let own = c.s.function(use).args
+        let passed = c.settled_items(own)
+        if c.meets_demands(f, passed) { continue }
+        let at = if argument_expr(given, i) is .Some(e) { ast.expr(e).location } else { location }
+        c.report(at, .Other(.TypeMismatch, "The function can't work with the arguments that it's given here"))
+    }
+}
+
+priv fn Checker.has_demands(c: Checker, id: TypeId) -> bool { c.s.get(id) is .Function(f) && c.s.function(f).demands.len() > 0 }
+
+/// A list whose types are what's known of them by now.
+priv fn Checker.settled_items(mut c: Checker, pack: PackId) -> PackId {
+    let flat = c.s.flatten(pack)
+    let types: Vec<TypeId> = []
+    for t in flat.types { types.push(if c.s.get(t) is .Free(f) { c.s.free(f).lower ?? t } else { t }) }
+    c.s.new_pack(types, flat.tail)
+}
+
+fn Checker.report_misfit(mut c: Checker, ast: blu.syntax.Ast, location: blu.syntax.Location, expr: Option<blu.syntax.ExprId>, expected: TypeId, actual: TypeId) {
+    // A literal's fields have been compared one by one, and what was wrong with them is known.
+    if expr is .Some(e) && ast.expr(e).kind is .Table(_) && c.s.get(expected) is .Any { return }
+    c.report(location, .Mismatch { expected, actual })
+}
+
+priv fn Checker.check_missing(mut c: Checker, callee: FunctionId, given: Arguments, flat: FlatPack, location: blu.syntax.Location) {
+    let from = given.len()
+    if given.tail is .Some(t) {
+        if c.s.pack(t) is .Free {
+            let rest = flat.types[from..].to_vec()
+            let pack = c.s.new_pack(rest, .None)
+            c.s.bind_pack(t, pack)
+        }
+        return
+    }
+    // A parameter `x: T` needs an argument, though `T` can be anything.
+    let declared = c.s.flatten(c.s.function(callee).args).types
+    for i in from..flat.types.len() {
+        if c.accepts_nothing(flat.types[i]) && !(c.s.get(declared[i]) is .Generic(_)) {
+            // Nothing else said what this parameter is, so here it's `nil`.
+            if c.s.get(flat.types[i]) is .Free(_) { let _ = c.fits(NIL, flat.types[i]) }
+        } else {
+            let needed = flat.types.len()
+            while needed > i + 1 && c.accepts_nothing(flat.types[needed - 1]) { needed -= 1 }
+            c.report(location, .ArgumentCount { expected: needed, actual: from })
+            return
+        }
+    }
+}
+
+/// Whether an argument can be left out.
+fn Checker.accepts_nothing(c: Checker, id: TypeId) -> bool {
+    match c.s.get(id) {
+        .Any | .Unknown | .Error => true
+        .Free(f) => { let .Some(u) = c.s.free(f).upper else { return true }; c.accepts_nothing(u) }
+        _ => c.s.may_be_nil(id)
+    }
+}
+
+/// Checks the arguments after those that have a parameter of their own.
+priv fn Checker.check_extra(mut c: Checker, ast: blu.syntax.Ast, given: Arguments, flat: FlatPack, location: blu.syntax.Location) {
+    let at = flat.types.len()
+    let .Some(tail) = flat.tail else {
+        c.report(location, .ArgumentCount { expected: at, actual: given.len() })
+        return
+    }
+    loop {
+        // An argument before these can have said what the rest must be.
+        let more = c.s.flatten(tail)
+        for want in more.types {
+            if at < given.len() { c.check_rest(ast, given, at, want, location); at += 1; continue }
+            if given.tail is .None && !c.accepts_nothing(want) { c.report(location, .PackMismatch); return }
+        }
+        let .Some(end) = more.tail else {
+            if at < given.len() { c.report(location, .PackMismatch) }
+            return
+        }
+        tail = end
+        match c.s.pack(end) {
+            // One of the arguments just now decided it.
+            .List { .. } => {}
+            .Free => {
+                let rest: Vec<TypeId> = []
+                for i in at..given.len() {
+                    rest.push(if given.types[i] is .Some(t) { t } else if argument_expr(given, i) is .Some(e) { c.infer(ast, e, .None) } else { ERROR })
+                }
+                let pack = c.s.new_pack(rest, given.tail)
+                c.s.bind_pack(end, pack)
+                return
+            }
+            .Variadic(want) => { for i in at..given.len() { c.check_rest(ast, given, i, want, location) }; return }
+            .Generic(_) => {
+                let same = given.tail is .Some(t) && (t == end || !(c.s.pack(t) is .Generic(_)))
+                if at < given.len() || !same { c.report(location, .PackMismatch) }
+                return
+            }
+            .Bound(_) | .Error => return
+        }
+    }
+}
+
+priv fn Checker.check_rest(mut c: Checker, ast: blu.syntax.Ast, given: Arguments, at: u64, want: TypeId, location: blu.syntax.Location) {
+    let expr = argument_expr(given, at)
+    if given.types[at] is .Some(ty) {
+        if !c.fits(ty, want) { c.report(if expr is .Some(e) { ast.expr(e).location } else { location }, .Mismatch { expected: want, actual: ty }) }
+    } else if expr is .Some(e) { let _ = c.check_expr(ast, e, want) }
+}
+
+/// Decides the types that a call was free to choose, now that all its arguments are known.
+fn Checker.settle_pack(mut c: Checker, pack: PackId) {
+    let flat = c.s.flatten(pack)
+    c.settle_contents(pack)
+    for t in flat.types {
+        if c.s.get(t) is .Free(f) && c.s.free(f).lower is .Some(_) { let _ = c.settle(t); continue }
+        let walk = Walk { search: .Open }
+        walk.add(c.s, t)
+        while walk.next() is .Some(step) {
+            match step {
+                .Type(id) => {
+                    if c.s.get(id) is .Free(f) && c.s.free(f).lower is .Some(_) && c.s.free(f).level >= c.frames.len().to_u32() { let _ = c.settle(id) }
+                    walk.add_parts(c.s, id)
+                }
+                .Pack(p) => walk.add_pack_parts(c.s, p)
+            }
+        }
+        walk.finish(mut c.s)
+    }
+}
+
+/// What a table holds can be replaced, so after `table.insert(t, "a")` it holds strings, not just `"a"`.
+priv fn Checker.settle_contents(mut c: Checker, pack: PackId) {
+    let walk = Walk { search: .Open }
+    walk.add_pack(c.s, pack)
+    while walk.next() is .Some(step) {
+        match step {
+            .Type(id) => {
+                walk.add_parts(c.s, id)
+                let .Table(t) = c.s.get(id) else { continue }
+                if c.s.table(t).indexer is .Some(i) && !i.read_only { c.settle_wide(i.key); c.settle_wide(i.value) }
+                for (_, p) in c.s.table(t).props.entries_cloned() { if p.write is .Some(w) { c.settle_wide(w) } }
+            }
+            .Pack(p) => walk.add_pack_parts(c.s, p)
+        }
+    }
+    c.s.spend(walk.work())
+}
+
+priv fn Checker.settle_wide(mut c: Checker, id: TypeId) {
+    let .Free(f) = c.s.get(id) else { return }
+    let free = c.s.free(f)
+    let lower = free.lower ?? return
+    if free.level < c.frames.len().to_u32() || c.contains(lower, id) { return }
+    let wide = c.widen(lower)
+    let fits = if free.upper is .Some(u) { c.would_fit(wide, u) } else { true }
+    c.s.bind(id, if fits { wide } else { lower })
+}
+
+// Overloads
+
+priv fn Checker.call_overloads(
+    mut c: Checker, ast: blu.syntax.Ast, callee: TypeId, options: [TypeId], args: [blu.syntax.ExprId], own: Option<TypeId>, location: blu.syntax.Location, callee_location: blu.syntax.Location
+) -> PackId {
+    let functions: Vec<TypeId> = []
+    for o in options {
+        if c.s.get(o) is .Function(_) { functions.push(c.s.follow(o)) } else if c.metamethod(o, "__call") is .Some(_) { functions.push(c.s.follow(o)) }
+    }
+    if functions.len() == 0 {
+        let _ = c.infer_arguments(ast, args, own, .None)
+        if options.any(|o| c.s.get(o) is .Any | .Error | .Free(_) | .Generic(_) | .AnyFunction) { return ERROR_PACK }
+        c.report(callee_location, .NotCallable(callee))
+        return ERROR_PACK
+    }
+    if functions.len() == 1 && c.s.get(callee) is .Intersection(_) { return c.call_type(ast, functions[0], args, own, location, callee_location) }
+    // Which one it is depends on the arguments, so they're read without knowing what they're for.
+    let wide = c.s.add_pack(.Free)
+    let given = c.infer_arguments(ast, args, own, .Some(wide))
+    let right_count: Vec<TypeId> = []
+    let matching: Vec<FunctionId> = []
+    for f in functions {
+        if c.too_much() { return ERROR_PACK }
+        let .Function(function) = c.s.get(f) else { continue }
+        let trial = c.s.try_it()
+        let (params, _) = c.open_function(function)
+        let counts = c.takes_count(given, params)
+        let ok = counts && c.accepts(ast, given, params)
+        c.undo(trial)
+        if ok { matching.push(function) }
+        else if counts { right_count.push(f) }
+    }
+    if matching.len() > 0 {
+        if c.select_overload(given, matching) is .Some(f) { return c.call_known(ast, f, given, callee_location) }
+        c.finish_waiting(ast, given)
+        c.report(callee_location, .AmbiguousOverload { candidates: matching.len() })
+        return ERROR_PACK
+    }
+    // With just one that takes so many arguments, the parameter that's wrong says more than its type would.
+    if right_count.len() == 1 && functions.len() > 1 && c.s.get(right_count[0]) is .Function(meant) && c.s.function(meant).generics.len() > 0 { return c.call_known(ast, meant, given, callee_location) }
+    c.finish_waiting(ast, given)
+    if right_count.len() != 1 {
+        c.report(callee_location, .Overloads(if right_count.is_empty() { functions.clone() } else { right_count.clone() }))
+    }
+    // Keep the sole plausible result so a bad argument doesn't hide errors in its use.
+    let result = if right_count.len() == 1 && c.s.get(right_count[0]) is .Function(f) { c.open_function(f).1 }
+        else if functions.len() == 1 && c.s.get(functions[0]) is .Function(f) { c.open_function(f).1 }
+        else { ERROR_PACK }
+    c.report(callee_location, .NoOverload { candidates: right_count })
+    result
+}
+
+priv fn Checker.finish_waiting(mut c: Checker, ast: blu.syntax.Ast, given: Arguments) {
+    for i in 0..given.len() { if given.types[i] is .None && argument_expr(given, i) is .Some(e) { let _ = c.infer(ast, e, .None) } }
+}
+
+/// Calls a function whose arguments have been read.
+priv fn Checker.call_known(mut c: Checker, ast: blu.syntax.Ast, f: FunctionId, given: Arguments, location: blu.syntax.Location) -> PackId {
+    let (params, returns) = c.open_function(f)
+    c.check_arguments(ast, f, given, params, location)
+    c.settle_pack(params)
+    c.settle_pack(returns)
+    returns
+}
+
+priv fn Checker.takes_count(c: Checker, given: Arguments, params: PackId) -> bool {
+    let flat = c.s.flatten(params)
+    if given.len() > flat.types.len() { return flat.tail is .Some(_) }
+    if given.tail is .Some(_) { return true }
+    for i in given.len()..flat.types.len() { if c.s.get(flat.types[i]) is .Free(_) || !c.accepts_nothing(flat.types[i]) { return false } }
+    true
+}
+
+priv fn Checker.accepts(mut c: Checker, ast: blu.syntax.Ast, given: Arguments, params: PackId) -> bool {
+    let flat = c.s.flatten(params)
+    for i in 0..given.len() {
+        let want = if i < flat.types.len() { flat.types[i] } else if flat.tail is .Some(t) { c.s.repeated(t) } else { return false }
+        if given.types[i] is .Some(ty) { if !c.fits(ty, want) { return false } } else if argument_expr(given, i) is .Some(e) { if !c.may_take(ast, e, want) { return false } }
+    }
+    true
+}
+
+/// Whether a literal that hasn't been read yet may be an argument for a parameter.
+priv fn Checker.may_take(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, want: TypeId) -> bool {
+    match ast.expr(id).kind {
+        .Group(e) => c.may_take(ast, e, want)
+        .Table(items) => {
+            if !c.may_be_kind(want, .Table) { return false }
+            if c.expected_table(ast, items, want) is .Some(table) { c.may_describe(ast, items, table) } else { true }
+        }
+        _ => c.may_be_kind(want, .Function)
+    }
+}
+
+/// The first result of calling a function type with arguments of known types, as an operator does.
+fn Checker.result_of(mut c: Checker, callee: TypeId, types: [TypeId], location: blu.syntax.Location) -> TypeId {
+    let args = c.s.new_pack(types, .None)
+    match c.s.get(callee) {
+        .Function(f) => {
+            let (params, returns) = c.open_function(f)
+            if !c.fits_pack(args, params, .Arguments) {
+                let flat = c.s.flatten(params)
+                for i in 0..std.num.min(types.len(), flat.types.len()) {
+                    if !c.would_fit(types[i], flat.types[i]) { c.report(location, .Mismatch { expected: flat.types[i], actual: types[i] }); break }
+                }
+            }
+            c.settle_pack(params)
+            c.settle_pack(returns)
+            c.first_of(returns)
+        }
+        .Intersection(options) => {
+            for o in c.s.items(options) {
+                let .Function(f) = c.s.get(o) else { continue }
+                let trial = c.s.try_it()
+                let (params, returns) = c.open_function(f)
+                if c.fits_pack(args, params, .Arguments) {
+                    trial.keep(mut c.s)
+                    return c.first_of(returns)
+                }
+                c.undo(trial)
+            }
+            c.report(location, .NoOverload { candidates: c.s.items(options) })
+            ERROR
+        }
+        .Any => ANY
+        _ => ERROR
+    }
+}
+
+// Type arguments that a script writes
+
+fn Checker.instantiate(mut c: Checker, ast: blu.syntax.Ast, callee: TypeId, args: [blu.syntax.TypeArgument], location: blu.syntax.Location) -> TypeId {
+    let types: Vec<TypeId> = []
+    let packs: Vec<PackId> = []
+    for a in args {
+        match a {
+            .Type(t) => types.push(c.lower(ast, t))
+            .Pack(p) => packs.push(c.lower_pack(ast, p))
+        }
+    }
+    let .Function(f) = c.s.get(callee) else {
+        if !(c.s.get(callee) is .Any | .Error | .Free(_)) { c.report(location, .Generics("Explicit type instantiation requires a function")) }
+        return if c.s.get(callee) is .Any { ANY } else { ERROR }
+    }
+    let (generics, generic_packs) = { let x = c.s.function(f); (x.generics.clone(), x.generic_packs.clone()) }
+    if types.len() > generics.len() && packs.len() == 0 && generic_packs.len() > 0 {
+        packs.push(c.s.new_pack(types[generics.len()..].to_vec(), .None))
+        types.truncate(generics.len())
+    }
+    if types.len() > generics.len() || packs.len() > generic_packs.len() {
+        c.report(location, .Generics("Explicit type instantiation expected ${generics.len()} type arguments and ${generic_packs.len()} type-pack arguments, got ${types.len()} and ${packs.len()}"))
+        return ERROR
+    }
+    let subst = Substitution { whole: .Some(c.s.follow(callee)) }
+    for i in 0..types.len() { subst.types.insert(c.s.follow(generics[i]), types[i]) }
+    for i in 0..packs.len() { subst.packs.insert(c.s.follow_pack(generic_packs[i]), packs[i]) }
+    c.substitute(mut subst, callee)
+}

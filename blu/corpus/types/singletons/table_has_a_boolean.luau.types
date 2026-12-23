@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:16-1:29 t
+1:19-1:20 number
+1:23-1:28 false

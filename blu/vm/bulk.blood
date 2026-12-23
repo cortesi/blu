@@ -1,0 +1,86 @@
+/// Work on many values of a table at once, for the table library.
+namespace blu.vm
+
+/// Fails if the table is read only.
+pub fn Heap.check_writable(h: Heap, t: TableId) -> () fails { Raise } {
+    if h.table(t).readonly { fail .Text { bytes: std.bytes.of_str("attempt to modify a readonly table"), level: 0 } }
+}
+
+pub fn Heap.is_readonly(h: Heap, t: TableId) -> bool { h.table(t).readonly }
+
+/// Fails if there isn't room for this many more bytes. For work that builds something outside the heap first.
+pub fn Heap.expect(mut h: Heap, bytes: u64) -> () fails { Raise } {
+    h.charge(bytes)?
+    h.used -= bytes
+}
+
+/// A table with `count` times the same value, which may be nil: then it's only room.
+pub fn Heap.new_filled(mut h: Heap, count: u64, value: Value) -> TableId fails { Raise } {
+    let t = h.new_table(count, 0)?
+    for _ in 0..count { h.tables.items[t.raw.to_u64()].array.push(value) }
+    t
+}
+
+/// A copy with the same metatable, which can be written to.
+pub fn Heap.clone_table(mut h: Heap, t: TableId) -> TableId fails { Raise } {
+    let at = t.raw.to_u64()
+    h.charge(h.tables.items[at].bytes())?
+    let copy = h.tables.items[at].clone()
+    copy.readonly = false
+    copy.watched = false
+    copy.library = false
+    copy.guarded = false
+    TableId.of(pool_put(mut h.tables, copy))
+}
+
+/// `table.clear`.
+pub fn Heap.clear_table(mut h: Heap, t: TableId) {
+    let at = t.raw.to_u64()
+    if h.tables.items[at].watched { h.imports_epoch += 1 }
+    if h.tables.items[at].library { h.fast_calls = false }
+    h.tables.items[at].clear()
+}
+
+/// The largest number that is a key, or 0.
+pub fn Heap.max_index(h: Heap, t: TableId) -> f64 {
+    let table = h.table(t)
+    let most = 0.0
+    for i in 0..table.array.len() { if !table.array[i].is_nil() { most = (i + 1).to_f64() } }
+    for e in table.entries {
+        if e.key.bits < TAG_OBJECT && !e.value.is_nil() {
+            let n = std.f64.from_bits(e.key.bits)
+            if n > most { most = n }
+        }
+    }
+    most
+}
+
+/// Sets the `count` values from `to` on to those from `from` on, which may overlap them.
+pub fn Heap.move_values(mut h: Heap, source: TableId, from: i64, count: u64, target: TableId, to: i64) -> () fails { Raise } {
+    let a = source.raw.to_u64()
+    let b = target.raw.to_u64()
+    // Not `to - from`: the two can be too far apart for that.
+    let backwards = a == b && to > from && to <= from + (count.to_i64() - 1)
+    if in_array(h.tables.items[a], from, count) && in_array(h.tables.items[b], to, count) {
+        for step in 0..count {
+            let i = if backwards { count - 1 - step } else { step }
+            let v: Value = h.tables.items[a].array[from.to_u64() - 1 + i]
+            h.tables.items[b].array[to.to_u64() - 1 + i] = v
+        }
+        return
+    }
+    for step in 0..count {
+        let i = (if backwards { count - 1 - step } else { step }).to_i64()
+        h.set(target, .Number((to + i).to_f64()), h.get(source, .Number((from + i).to_f64())))?
+    }
+}
+
+priv fn in_array(t: Table, from: i64, count: u64) -> bool {
+    from >= 1 && count <= t.array.len() && from.to_u64() - 1 <= t.array.len() - count
+}
+
+/// The first `count` values.
+pub fn Heap.values(h: Heap, t: TableId, count: u64) -> Vec<Value> {
+    if in_array(h.table(t), 1, count) { return h.table(t).array[..count].to_vec() }
+    [h.get(t, .Number(i.to_f64())) for i in 1..=count]
+}

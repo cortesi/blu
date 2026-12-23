@@ -1,0 +1,12 @@
+mode nonstrict
+errors
+2:20-2:23 unknown-symbol Unknown type 't32'
+6:16-6:18 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+types
+2:27-2:28 () -> any
+2:29-2:33 typeof(math)
+3:6-3:7 () -> any
+4:0-4:3 *error-type*
+4:0-4:1 (() -> any) & ~(false?)
+6:0-7:3 () -> any
+6:9-6:10 () -> any

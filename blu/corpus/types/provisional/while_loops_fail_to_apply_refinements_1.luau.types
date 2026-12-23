@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+5:0-10:3 (string | walkoptions, nil | walkoptions) -> () -> ()
+5:9-5:13 (string | walkoptions, nil | walkoptions) -> () -> ()
+6:11-9:7 () -> ()
+7:14-7:37 boolean | nil
+7:14-7:18 nil | walkoptions
+7:23-7:37 boolean | nil
+7:23-7:27 walkoptions

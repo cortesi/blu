@@ -1,0 +1,109 @@
+/// Which outer locals each function uses.
+namespace blu.bytecode
+
+priv struct FunctionFacts {
+    /// Whether it never runs, because it's part of a type.
+    type_only: bool = false
+    /// The outer locals that it uses, or that a function inside it does, in the order they first appear.
+    upvalues: Vec<blu.syntax.LocalId> = []
+}
+
+@derive(Copy)
+priv struct Use {
+    at: blu.syntax.Position
+    local: blu.syntax.LocalId
+    /// The function that this use names, as in `function local.name()`. It's inside the location of the
+    /// function, but it isn't part of it.
+    names: Option<blu.syntax.FunctionId> = .None
+}
+
+/// Reads the uses of locals in source order, next to the functions, which come in the order they end.
+/// `uses` holds what isn't inside a finished function, so the uses in a function are the last ones.
+priv fn function_facts(
+    ast: blu.syntax.Ast, mut locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>,
+) -> std.arena.Arena<blu.syntax.FunctionId, FunctionFacts> {
+    let functions: std.arena.Arena<blu.syntax.FunctionId, FunctionFacts> = std.arena.Arena.new()
+    let types = type_ranges(ast)
+    let names = function_names(ast)
+    let next_type: u64 = 0
+    let next_expr: u64 = 0
+    let uses: Vec<Use> = []
+    // The last function that each local was an upvalue of.
+    let last: std.arena.Arena<blu.syntax.LocalId, Option<blu.syntax.FunctionId>> = std.arena.Arena.filled(ast.local_count(), .None)
+    for i in 0..ast.function_count() {
+        let function = ast.function(blu.syntax.FunctionId.of(i))
+        let end = function.location.end
+        while next_expr < ast.expr_count() {
+            let id = blu.syntax.ExprId.of(next_expr)
+            let expr = ast.expr(id)
+            let at = expr.location.begin
+            if expr.kind is .Local(local) {
+                if at >= end { break }
+                while next_type < types.len() && types[next_type].end <= at { next_type += 1 }
+                let in_type = next_type < types.len() && types[next_type].begin <= at
+                if !in_type { uses.push(Use { at, local, names: names.get_cloned(id) }) }
+            }
+            next_expr += 1
+        }
+        let begin = function.location.begin
+        let first = uses.len()
+        while first > 0 && uses[first - 1].at >= begin { first -= 1 }
+        if first < uses.len() && uses[first].names == .Some(blu.syntax.FunctionId.of(i)) { first += 1 }
+        let facts = FunctionFacts { type_only: is_inside(types, begin) }
+        for n in first..uses.len() {
+            let local = uses[n].local
+            if ast.local(local).function_depth < function.function_depth && last.at(local) != .Some(blu.syntax.FunctionId.of(i)) {
+                last.set_at(local, .Some(blu.syntax.FunctionId.of(i)))
+                facts.upvalues.push(local)
+            }
+        }
+        uses.truncate(first)
+        for local in facts.upvalues {
+            uses.push(Use { at: begin, local })
+            locals.update_at(local) { l => l.captured = true }
+        }
+        functions.alloc(facts)
+    }
+    functions
+}
+
+/// The locals in the names of functions, as in `function local.name()`.
+priv fn function_names(ast: blu.syntax.Ast) -> std.BTreeMap<blu.syntax.ExprId, blu.syntax.FunctionId> {
+    let out: std.BTreeMap<blu.syntax.ExprId, blu.syntax.FunctionId> = std.BTreeMap.new()
+    for i in 0..ast.stat_count() {
+        let .Function { name, func } = ast.stat(blu.syntax.StatId.of(i)).kind else { continue }
+        let at = name
+        while ast.expr(at).kind is .IndexName { expr, .. } { at = expr }
+        if ast.expr(at).kind is .Local(_) { out.insert(at, func) }
+    }
+    out
+}
+
+/// Where the source holds code that only the type checker runs, in order and without overlaps.
+priv fn type_ranges(ast: blu.syntax.Ast) -> Vec<blu.syntax.Location> {
+    let found: Vec<blu.syntax.Location> = []
+    for i in 0..ast.type_count() {
+        let node = ast.type_node(blu.syntax.TypeId.of(i))
+        if node.kind is .Typeof(_) { found.push(node.location) }
+    }
+    for i in 0..ast.stat_count() {
+        let stat = ast.stat(blu.syntax.StatId.of(i))
+        if stat.kind is .TypeFunction(_) { found.push(stat.location) }
+    }
+    found.sort_by(|a, b| std.Ord.cmp(a.begin, b.begin))
+    let out: Vec<blu.syntax.Location> = []
+    for range in found {
+        if out.len() == 0 || out[out.len() - 1].end <= range.begin { out.push(range) }
+    }
+    out
+}
+
+priv fn is_inside(ranges: Vec<blu.syntax.Location>, at: blu.syntax.Position) -> bool {
+    let low: u64 = 0
+    let high = ranges.len()
+    while low < high {
+        let mid = (low + high) / 2
+        if ranges[mid].end <= at { low = mid + 1 } else { high = mid }
+    }
+    low < ranges.len() && ranges[low].begin <= at
+}

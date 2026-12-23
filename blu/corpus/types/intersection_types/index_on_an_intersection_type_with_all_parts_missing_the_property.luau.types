@@ -1,0 +1,7 @@
+mode strict
+errors
+5:22-5:25 type-mismatch Type 'A & B' is missing property 'x'
+types
+4:8-6:11 (A & B) -> ()
+5:22-5:25 free@0
+5:22-5:23 A & B

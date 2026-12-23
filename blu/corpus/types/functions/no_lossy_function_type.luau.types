@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+2:20-2:22 tbl
+3:8-5:11 (free@0, number, number) -> number
+3:17-3:24 (free@0, number, number) -> number
+3:17-3:20 tbl
+4:19-4:20 number
+6:8-6:21 number
+6:8-6:15 (free@0, number, number) -> number
+6:8-6:11 tbl
+6:16-6:17 number
+6:19-6:20 number

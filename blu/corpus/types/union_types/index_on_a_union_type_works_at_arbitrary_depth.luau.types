@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+4:8-6:11 (A | B) -> number | string
+4:17-4:18 (A | B) -> number | string
+5:19-5:32 number | string
+5:19-5:26 { thing: number } | { thing: string }
+5:19-5:24 { z: { thing: number } } | { z: { thing: string } }
+5:19-5:22 { y: { z: { thing: number } } } | { y: { z: { thing: string } } }
+5:19-5:20 A | B

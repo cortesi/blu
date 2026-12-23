@@ -1,0 +1,297 @@
+/// Calls that become the code of the function that they call.
+///
+/// This works for a local that always holds the same function, if that function is small and makes no closures. The
+/// chunk keeps where such code is, so errors and tracebacks still count the call. See `Inlined`.
+namespace blu.bytecode
+
+/// The most instructions that a call can turn into.
+priv const MAX_INLINED_CODE: u64 = 40
+
+/// The most calls inside each other that turn into code. Deeper ones stay calls.
+priv const MAX_INLINED_DEPTH: u64 = 8
+
+/// The most instructions that can take the place of calls in one chunk, give or take one call. A short source can ask for
+/// many copies, so the calls after this stay calls.
+priv const MAX_COPIED_CODE: u64 = 1 << 16
+
+/// How much work of the compiler counts as one copied instruction. A function can have a lot that makes no code.
+priv const WORK_PER_COPIED: u64 = 16
+
+/// The most registers that a function may use so that it takes in the code of another.
+priv const MAX_INLINED_STACK: u32 = 200
+
+/// What makes a function fit to take the place of its calls.
+@derive(Copy)
+priv struct Inlinable {
+    stack: u32
+    /// Whether every `return` gives one value.
+    gives_one: bool
+    /// Whether the code depends on the function's environment, which `setfenv` can change.
+    uses_globals: bool
+}
+
+/// The call that the code being written takes the place of.
+@derive(Copy)
+priv struct Inlining {
+    function: blu.syntax.FunctionId
+    /// Where the results go, and how many the caller wants.
+    target: u32
+    results: u64
+    exit: Label
+}
+
+/// A local whose value is known only where the compiler is now.
+@derive(Copy)
+priv struct Known {
+    local: blu.syntax.LocalId
+    value: Value
+}
+
+/// Looks at finished code to say whether calls can turn into it.
+priv fn inlinable(c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.FunctionId, proto: ProtoId, upvalues: Vec<blu.syntax.LocalId>) -> Option<Inlinable> {
+    if c.level == .Basic || c.facts.globals.uses_setfenv || ast.function(id).vararg is .Some(_) || ast.function(id).attributes.len() > 0 { return .None }
+    for local in upvalues {
+        if c.facts.locals.at(local).exported { return .None }
+    }
+    let p = c.chunk.proto(proto)
+    // A template can hold many constants for a single instruction.
+    if p.code.len() > MAX_INLINED_CODE || p.constants.len() > MAX_INLINED_CODE { return .None }
+    let found = Inlinable { stack: p.max_stack_size.to_u32(), gives_one: true, uses_globals: false }
+    for instr in p.code {
+        match instr {
+            .NewClosure { .. } | .DupClosure { .. } => return .None
+            .GetGlobal { .. } | .SetGlobal { .. } | .GetImport { .. } => found.uses_globals = true
+            .Return { count, .. } => if count != ONE { found.gives_one = false }
+            _ => {}
+        }
+    }
+    // A function that this one calls could change its environment before it goes on.
+    if found.uses_globals && c.calls_strangers { return .None }
+    .Some(found)
+}
+
+/// The function that `func` always is, if calls of it can turn into its code.
+priv fn inline_candidate(c: Compiler, func: blu.syntax.ExprId) -> Option<blu.syntax.FunctionId> {
+    if c.level == .Basic || c.copied >= MAX_COPIED_CODE || c.inlining.len() == MAX_INLINED_DEPTH { return .None }
+    let .Some(local) = bare_local(c.ast, func) else { return .None }
+    let facts = c.facts.locals.at(local)
+    if facts.written || facts.exported { return .None }
+    let .Some(id) = initial_function(c, facts) else { return .None }
+    if id.index() >= c.compiled.len() || c.compiled.at_view(id).inlinable is .None { return .None }
+    // A function can't take in itself. The ones that it calls all come before it.
+    if c.inlining.len() > 0 && id >= c.inlining[c.inlining.len() - 1].function { return .None }
+    .Some(id)
+}
+
+/// Whether `id` is a call that can turn into code. That code puts its result straight in its target.
+priv fn is_inlined(c: Compiler, id: blu.syntax.ExprId) -> bool {
+    if c.ast.expr(bare(c.ast, id)).kind is .Call { func, is_self: false, .. } { inline_candidate(c, func) is .Some(_) } else { false }
+}
+
+/// Whether `id` is a call of a function that always gives one value.
+priv fn gives_one(c: Compiler, id: blu.syntax.ExprId) -> bool {
+    let .Call { func, is_self: false, .. } = c.ast.expr(bare(c.ast, id)).kind else { return false }
+    let .Some(function) = inline_candidate(c, func) else { return false }
+    if c.compiled.at_view(function).inlinable is .Some(facts) { facts.gives_one } else { false }
+}
+
+/// Writes the function's code in place of a call, if it can. Results go in the registers from `target` on.
+priv fn compile_inlined(
+    mut c: Compiler, ast: blu.syntax.Ast, func: blu.syntax.ExprId, args: Vec<blu.syntax.ExprId>, target: u32, results: Count,
+) -> bool {
+    let .Exactly(count) = results else { return false }
+    let .Some(id) = inline_candidate(c, func) else { return false }
+    let .Some(facts) = c.compiled.at_view(id).inlinable else { return false }
+    let first = max_u32(first_free(c), target + max_u32(count.to_u32(), 1))
+    let params = ast.function(id).args
+    if first + facts.stack + params.len().to_u32() + count.to_u32() + 2 > MAX_INLINED_STACK { return false }
+
+    let (saved, first_local, first_known) = (c.next, c.active.len(), c.known.len())
+    let used = c.budget.used()
+    c.budget.spend(params.len())
+    c.next = first
+    let places = compile_params(mut c, ast, params, args)
+    let start = here(c.code)
+    set_end_line(mut c, ast, func)
+    let line = c.code.line
+    let exit = new_label(mut c.code)
+    if facts.uses_globals { compile_guarded_call(mut c, ast, func, places, target, count.to_u64(), exit) }
+
+    let callee: Callee = .Upvalue(UpvalueId { raw: 0 })
+    if bare_local(ast, func) is .Some(local) {
+        callee = if c.homes.at(local) is .Some(register) { .Register(r(register)) } else { .Upvalue(upvalue_of(mut c, local)) }
+    }
+    for i in 0..params.len() {
+        match places[i] {
+            .Register(register) => declare(mut c, params[i], register)
+            .Known(value) => c.known.push(Known { local: params[i], value })
+        }
+    }
+    let from = here(c.code)
+    c.inlining.push(Inlining { function: id, target, results: count.to_u64(), exit })
+    compile_body(mut c, ast, ast.function(id).body, .Statement)
+    if !drop_last_jump(mut c.code, exit) && !ends(c.code) {
+        c.code.line = ast.function(id).location.end.line + 1
+        for i in 0..count.to_u32() { emit_code(mut c, .LoadNil { dst: r(target + i) }) }
+    }
+    if here(c.code) > from && c.compiled.at_view(id).proto is .Some(function) {
+        c.code.inlined.push(Inlined { from, to: here(c.code), function, line, callee })
+    }
+    place(mut c.code, exit)
+    c.inlining.truncate(c.inlining.len() - 1)
+    // The outermost call counts the code of all inside. Each also counts for its entry in the list.
+    c.copied += if c.inlining.len() == 0 { copied_since(c, start, used) + 1 } else { 1 }
+    drop_locals(mut c, first_local)
+    c.known.truncate(first_known)
+    c.next = saved
+    c.code.line = line
+    true
+}
+
+/// How much has been copied since the code was at `start`, and the budget at `used`.
+priv fn copied_since(c: Compiler, start: Pc, used: u64) -> u64 {
+    std.num.max(here(c.code).index() - start.index(), (c.budget.used() - used) / WORK_PER_COPIED)
+}
+
+/// Where the value of a parameter is.
+@derive(Copy)
+priv enum Place {
+    Register(u32)
+    Known(Value)
+}
+
+/// Computes the arguments. A parameter that never changes can share the register of a local, or be a known value.
+priv fn compile_params(mut c: Compiler, ast: blu.syntax.Ast, params: Vec<blu.syntax.LocalId>, args: Vec<blu.syntax.ExprId>) -> Vec<Place> {
+    let places: Vec<Place> = []
+    for i in 0..params.len() {
+        let is_written = c.facts.locals.at(params[i]).written
+        if i >= args.len() {
+            if !is_written { places.push(.Known(.Nil)); continue }
+            let register = reserve(mut c, 1)
+            emit_code(mut c, .LoadNil { dst: r(register) })
+            places.push(.Register(register))
+            continue
+        }
+        if !is_written {
+            if value_of(c, args[i]) is .Some(value) { places.push(.Known(value)); continue }
+            if lasting_home(c, args[i]) is .Some(register) { places.push(.Register(register)); continue }
+        }
+        if i + 1 == args.len() && fills_list(c, args[i]) {
+            let rest = params.len() - i
+            let register = reserve(mut c, rest.to_u32())
+            compile_multi(mut c, ast, args[i], register, exactly(rest))
+            for n in 0..rest.to_u32() { places.push(.Register(register + n)) }
+            break
+        }
+        let register = reserve(mut c, 1)
+        compile_expr(mut c, ast, args[i], register)
+        places.push(.Register(register))
+    }
+    for i in params.len()..args.len() { compile_effects(mut c, ast, args[i]) }
+    places
+}
+
+/// The register of the local that `id` names, if nothing that the called function does can change the local.
+priv fn lasting_home(c: Compiler, id: blu.syntax.ExprId) -> Option<u32> {
+    let .Some(local) = bare_local(c.ast, id) else { return .None }
+    let facts = c.facts.locals.at(local)
+    if facts.written && facts.captured { .None } else { home_of(c, id) }
+}
+
+/// Makes the call after all if some function has an environment of its own. The code goes on after this if not.
+priv fn compile_guarded_call(mut c: Compiler, ast: blu.syntax.Ast, func: blu.syntax.ExprId, places: Vec<Place>, target: u32, results: u64, exit: Label) {
+    let saved = c.next
+    let plain = new_label(mut c.code)
+    let line = c.code.line
+    emit_code(mut c, .JumpIfPlainEnv { target: goal(plain) })
+    let callee = reserve(mut c, places.len().to_u32() + 1)
+    compile_expr(mut c, ast, func, callee)
+    c.code.line = line
+    for i in 0..places.len() {
+        let register = callee + 1 + i.to_u32()
+        match places[i] {
+            .Register(source) => move_to(mut c, register, source)
+            .Known(value) => load_value(mut c, value, register)
+        }
+    }
+    emit_call(mut c, callee, exactly(places.len()), exactly(results))
+    for i in 0..results.to_u32() { move_to(mut c, target + i, callee + i) }
+    jump(mut c, exit)
+    place(mut c.code, plain)
+    c.next = saved
+}
+
+/// `return` in code that takes the place of a call.
+priv fn compile_inlined_return(mut c: Compiler, ast: blu.syntax.Ast, values: Vec<blu.syntax.ExprId>, to: Inlining) {
+    if to.results == 1 && values.len() > 1 {
+        // The other values may read a local in the target.
+        let saved = c.next
+        let register = reserve(mut c, 1)
+        compile_expr(mut c, ast, values[0], register)
+        for i in 1..values.len() { compile_effects(mut c, ast, values[i]) }
+        move_to(mut c, to.target, register)
+        c.next = saved
+        return jump(mut c, to.exit)
+    }
+    for i in 0..to.results {
+        let register = to.target + i.to_u32()
+        if i >= values.len() {
+            emit_code(mut c, .LoadNil { dst: r(register) })
+        } else if i + 1 == values.len() && to.results > values.len() && fills_list(c, values[i]) {
+            compile_multi(mut c, ast, values[i], register, exactly(to.results - i))
+            break
+        } else {
+            compile_expr(mut c, ast, values[i], register)
+        }
+    }
+    for i in to.results..values.len() { compile_effects(mut c, ast, values[i]) }
+    jump(mut c, to.exit)
+}
+
+// Known values
+
+/// The value of a local that's known only here.
+priv fn known_local(c: Compiler, local: blu.syntax.LocalId) -> Option<Value> {
+    let i = c.known.len()
+    while i > 0 {
+        i -= 1
+        if c.known[i].local == local { return .Some(c.known[i].value) }
+    }
+    .None
+}
+
+/// How many expressions to look at for the value of one.
+priv const VALUE_PATIENCE: u32 = 64
+
+/// Works out `id` from what's known only here. The facts know nothing of it.
+priv fn value_here(c: Compiler, id: blu.syntax.ExprId, mut patience: u32) -> Option<Value> {
+    if patience == 0 { return .None }
+    patience -= 1
+    match c.ast.expr(id).kind {
+        .Local(local) => known_local(c, local)
+        .Group(expr) => part_value(c, expr, mut patience)
+        .TypeAssertion { expr, .. } => part_value(c, expr, mut patience)
+        .Instantiate { expr, .. } => part_value(c, expr, mut patience)
+        _ => if is_on_this_line(c, c.ast.expr(id).location) { folded_here(c, id, mut patience) } else { .None }
+    }
+}
+
+/// Code for an expression sets the line that errors after it show. Without that code, the line has to be right already.
+priv fn is_on_this_line(c: Compiler, at: blu.syntax.Location) -> bool { at.begin.line + 1 == c.code.line && at.end.line + 1 == c.code.line }
+
+priv fn folded_here(c: Compiler, id: blu.syntax.ExprId, mut patience: u32) -> Option<Value> {
+    match c.ast.expr(id).kind {
+        .Unary { op, expr } => fold_unary(op, part_value(c, expr, mut patience), c.texts)
+        .Binary { op, left, right } => fold_operator(op, part_value(c, left, mut patience), part_value(c, right, mut patience))
+        .IfElse { condition, true_expr, false_expr, .. } => match part_value(c, condition, mut patience) {
+            .Some(v) => part_value(c, if truthy(v) { true_expr } else { false_expr }, mut patience)
+            .None => .None
+        }
+        _ => .None
+    }
+}
+
+priv fn part_value(c: Compiler, id: blu.syntax.ExprId, mut patience: u32) -> Option<Value> {
+    let value = c.facts.values.at(id)
+    if value is .None { value_here(c, id, mut patience) } else { value }
+}

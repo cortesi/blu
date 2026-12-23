@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+5:13-5:14 () -> ()

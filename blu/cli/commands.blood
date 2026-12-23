@@ -1,0 +1,39 @@
+/// What each command does with the source that it's given.
+namespace blu.cli
+
+/// What a command knows of where it runs.
+pub struct Outside {
+    /// The working folder, where a relative path starts.
+    pub cwd: str
+    /// Only `run` uses this.
+    pub ambient: blu.vm.Ambient
+    /// Only `highlight` uses this.
+    pub terminal: Terminal = Terminal {}
+}
+
+/// Follows a command on `source`, which `input` names. `emit` gets what a script prints while it runs.
+pub fn perform(
+    command: Command, source: str, input: Input, outside: Outside, emit: |[u8]| -> ()
+) -> Report needs { Files } fails { Usage } {
+    let place: Option<Place> = .None
+    // A snippet has no name in what's said of it.
+    let shown = ""
+    if input is .File(path) {
+        shown = path.clone()
+        if command is .Check | .Run(_) { place = .Some(open_place(outside.cwd, path)?) }
+    }
+    match command {
+        .Parse => parse_report(source)
+        .Check => check_report(source, move place, shown)
+        .Run(limits) => run_report(source, move place, shown, limits, outside.ambient, emit)
+        .Highlight => highlight_report(source, shown, color_depth(outside.terminal))
+    }
+}
+
+/// The place of a script file, with the root's links followed.
+priv fn open_place(cwd: str, path: str) -> Place needs { Files } fails { Usage } {
+    let place = place_of(cwd, path)
+    let root = try { Files.find(place.root)? } catch { e => fail Usage { message: "${place.root}: ${e.message}" } }
+    let .Some(found) = root else { fail Usage { message: "${place.root}: no such folder" } }
+    Place { root: found.path.clone(), script: place.script.clone() }
+}

@@ -1,0 +1,5 @@
+options declare classes
+ {0:0-6:4 end
+  (class 1:8-2:8 ['Foobar'#0 1:14-1:20 0 const])
+  (errorstat 4:14-4:20 [])}
+! MalformedSyntax 4:14-4:20 A class named 'Foobar' has already been declared in this module

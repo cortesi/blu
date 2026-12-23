@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+3:22-3:24 any
+6:23-6:25 any

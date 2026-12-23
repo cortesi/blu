@@ -1,0 +1,19 @@
+mode strict
+errors
+3:15-3:16 type-mismatch Value of type 'boolean' cannot be used where 'number' is required
+3:17-3:18 type-mismatch Value of type 'boolean' cannot be used where 'number' is required
+3:19-3:22 operator Operator '#' could not be applied to operand of type boolean; there is no corresponding overload for __len
+5:15-5:16 type-mismatch Value of type 'boolean' cannot be used where 'number' is required
+5:17-5:18 type-mismatch Value of type 'boolean' cannot be used where 'number' is required
+7:8-7:14 type-mismatch Value of type 'true' cannot be used where 'number' is required
+types
+2:12-2:16 true
+3:15-3:16 boolean
+3:17-3:18 boolean
+3:19-3:22 number
+3:21-3:22 boolean
+5:15-5:16 boolean
+5:17-5:18 boolean
+6:11-6:12 boolean
+7:8-7:9 true
+7:13-7:14 true

@@ -1,0 +1,8 @@
+options 
+ {0:0-7:8 end
+  (repeat 1:0-7:8 (error 7:8-7:8 0) {1:6-7:8
+   (expr 2:2-2:10 (call 2:2-2:10 2:8-2:10 (global 2:2-2:7 'print') [ (number 2:8-2:9 1)]))
+   (repeat 3:2-6:11 (false 6:6-6:11) {3:8-6:0 end
+    (expr 4:4-4:12 (call 4:4-4:12 4:10-4:12 (global 4:4-4:9 'print') [ (number 4:10-4:11 2)]))
+    (expr 5:2-5:10 (call 5:2-5:10 5:8-5:10 (global 5:2-5:7 'print') [ (number 5:8-5:9 3)]))})})}
+! ExpectedToken 7:8-7:8 Expected 'until' (to close 'repeat' at line 2), got <eof>; did you forget to close 'repeat' at line 4?

@@ -1,0 +1,15 @@
+mode strict
+errors
+4:11-4:14 type-mismatch Value of type '{  }' cannot be used where 'number' is required
+types
+1:38-1:48 any
+1:38-1:41 nil
+2:31-2:41 any
+2:31-2:34 nil
+3:0-5:4 nil
+3:0-3:4 <T>(T, (T) -> ()) -> ()
+3:5-3:7 {  }
+3:9-5:3 ({  }) -> ()
+4:4-4:15 nil
+4:4-4:10 (number) -> ()
+4:11-4:14 unknown

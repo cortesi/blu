@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:8-3:11 ({ [string]: nil | string | {any} }) -> { [string]: nil | string | {any} }
+1:17-1:18 ({ [string]: nil | string | {any} }) -> { [string]: nil | string | {any} }
+2:19-2:20 { [string]: nil | string | {any} }
+5:18-10:10 { [string]: nil | string | {any} }
+5:18-5:19 ({ [string]: nil | string | {any} }) -> { [string]: nil | string | {any} }
+5:20-10:9 { [string]: nil | string | {any} }
+6:20-6:73 "Feature.VirtualEvents.EnableNotificationsModalTitle"
+7:19-7:71 "Feature.VirtualEvents.EnableNotificationsModalBody"
+8:21-8:57 "Feature.VirtualEvents.NotNowButton"
+9:26-9:67 "Feature.VirtualEvents.GetNotifiedButton"

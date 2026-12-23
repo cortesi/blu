@@ -1,0 +1,9 @@
+mode strict
+errors
+3:12-3:16 type-mismatch Value of type 'boolean | number' cannot be used where '{"huh"}' is required
+types
+2:8-4:11 (boolean | number) -> ()
+3:12-3:16 "huh"
+3:12-3:13 boolean | number
+3:14-3:15 number
+3:19-3:24 "huh"

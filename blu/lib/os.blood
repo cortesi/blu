@@ -1,0 +1,145 @@
+/// `os`. The time is what the host says it is.
+namespace blu.lib
+
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Os { Clock, Date, DiffTime, Time }
+
+priv const OS: [str; 4] = ["clock", "date", "difftime", "time"]
+
+priv fn os(f: Os, mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    match f {
+        .Clock => out.push(.Number(heap.ambient.clock))
+        .Date => date(mut heap, args, mut out)?
+        .DiffTime => {
+            let later = number_arg(mut heap, args, 0, "difftime")?
+            out.push(.Number(later.to_i64().to_f64() - optional_number(mut heap, args, 1, "difftime", 0.0)?.to_i64().to_f64()))
+        }
+        .Time => {
+            if arg(args, 0).is_nil() { out.push(.Number(heap.ambient.time)); return }
+            out.push(time_of(mut heap, table_arg(args, 0, "time")?)?)
+        }
+    }
+}
+
+priv const DAY: i64 = 86_400
+
+/// A moment as people write it, in UTC. Months and days of the week and year count from 0.
+@derive(Copy)
+priv struct Moment { second: i64, minute: i64, hour: i64, day: i64, month: i64, year: i64, weekday: i64, yearday: i64 }
+
+/// Days are counted from March 1st of the year 0, so that a leap day comes last.
+priv fn moment_of(time: i64) -> Moment {
+    let days = std.i64.div_floor(time, DAY)
+    let rest = time - days * DAY
+    let shifted = days + 719_468
+    let era = std.i64.div_floor(shifted, 146_097)
+    let of_era = shifted - era * 146_097
+    let years = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365
+    let of_year = of_era - (365 * years + years / 4 - years / 100)
+    let month = (5 * of_year + 2) / 153
+    let is_next = month >= 10
+    let year = years + era * 400 + if is_next { 1 } else { 0 }
+    let leap = if year % 4 == 0 && year % 100 != 0 || year % 400 == 0 { 1 } else { 0 }
+    Moment {
+        second: rest % 60, minute: rest / 60 % 60, hour: rest / 3600
+        day: of_year - (153 * month + 2) / 5 + 1, month: if is_next { month - 10 } else { month + 2 }, year
+        weekday: (days + 4) - std.i64.div_floor(days + 4, 7) * 7
+        yearday: if is_next { of_year - 306 } else { of_year + 59 + leap }
+    }
+}
+
+/// `os.time` with a table. Values that are too large for their field carry over.
+priv fn time_of(mut heap: blu.vm.Heap, t: blu.vm.TableId) -> blu.vm.Value fails { blu.vm.Raise } {
+    let second = date_field(mut heap, t, "sec", .Some(0))?
+    let minute = date_field(mut heap, t, "min", .Some(0))?
+    let hour = date_field(mut heap, t, "hour", .Some(12))?
+    let day = date_field(mut heap, t, "day", .None)?
+    let month = date_field(mut heap, t, "month", .None)?
+    let year = date_field(mut heap, t, "year", .None)?
+    // The Julian day.
+    let before = month - 1
+    let shift = (if before % 12 < 2 { 1 } else { 0 }) - before / 12
+    let y = year + 4800 - shift
+    let m = month + 12 * shift - 3
+    let julian = day + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32_045
+    let time = (julian - 2_440_588) * DAY + hour * 3600 + minute * 60 + second
+    if julian < 2_440_588 || time < 0 { .Nil } else { .Number(time.to_f64()) }
+}
+
+priv fn date_field(mut heap: blu.vm.Heap, t: blu.vm.TableId, name: str, default: Option<i64>) -> i64 fails { blu.vm.Raise } {
+    let v = heap.get(t, .String(heap.name(name)))
+    if heap.to_number(v) is .Some(n) { return std.num.clamp(n.to_i64(), std.i32.MIN.to_i64(), std.i32.MAX.to_i64()) }
+    if default is .Some(n) { return n }
+    fail .Message("field '$name' missing in date table")
+}
+
+priv fn date(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let form = if arg(args, 0).is_nil() { heap.name("%c") } else { text_arg(mut heap, args, 0, "date")? }
+    let time = optional_number(mut heap, args, 1, "date", heap.ambient.time)?.to_i64()
+    let shape = heap.bytes(form).to_vec()
+    let start: u64 = if shape.len() > 0 && shape[0] == '!' { 1 } else { 0 }
+    if time < 0 && start == 0 { out.push(.Nil); return }
+    // Far beyond any year that the arithmetic can hold.
+    if time.abs() > 1_000_000_000_000_000_000 { out.push(.Nil); return }
+    let when = moment_of(time)
+    if shape[start..] == std.bytes.of_str("*t") {
+        let t = heap.new_table(0, 9)?
+        let fields: Vec<(str, i64)> = [
+            ("sec", when.second), ("min", when.minute), ("hour", when.hour), ("day", when.day), ("month", when.month + 1)
+            ("year", when.year), ("wday", when.weekday + 1), ("yday", when.yearday + 1)
+        ]
+        for field in fields { heap.set(t, .String(heap.name(field.0)), .Number(field.1.to_f64()))? }
+        heap.set(t, .String(heap.name("isdst")), .Bool(false))?
+        out.push(.Table(t))
+        return
+    }
+    let text: Vec<u8> = []
+    let at = start
+    while at < shape.len() {
+        if shape[at] != '%' || at + 1 == shape.len() { text.push(shape[at]); at += 1; continue }
+        let .Some(part) = date_part(when, shape[at + 1]) else { fail wrong_value(0, "date", "invalid conversion specifier") }
+        text.push_str(part)
+        at += 2
+    }
+    push_string(mut heap, mut out, text, "os.date")?
+}
+
+priv const DAYS: [str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+
+priv const MONTHS: [str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+priv fn two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+/// What one letter after `%` stands for.
+priv fn date_part(t: Moment, letter: u8) -> Option<str> {
+    let day = DAYS[t.weekday.to_u64()]
+    let month = MONTHS[t.month.to_u64()]
+    let short_year = two(t.year - std.i64.div_floor(t.year, 100) * 100)
+    let clock = "${two(t.hour)}:${two(t.minute)}:${two(t.second)}"
+    .Some(match letter {
+        'a' => day[0..3].clone()
+        'A' => day.clone()
+        'b' => month[0..3].clone()
+        'B' => month.clone()
+        'c' => "${day[0..3]} ${month[0..3]} ${if t.day < 10 { " " } else { "" }}${t.day} $clock ${t.year}"
+        'd' => two(t.day)
+        'H' => two(t.hour)
+        'I' => two(if t.hour % 12 == 0 { 12 } else { t.hour % 12 })
+        'j' => "${if t.yearday < 99 { "0" } else { "" }}${two(t.yearday + 1)}"
+        'm' => two(t.month + 1)
+        'M' => two(t.minute)
+        'p' => if t.hour < 12 { "AM" } else { "PM" }
+        'S' => two(t.second)
+        'U' => two((t.yearday + 7 - t.weekday) / 7)
+        'w' => "${t.weekday}"
+        'W' => two((t.yearday + 7 - (t.weekday + 6) % 7) / 7)
+        'x' => "${two(t.month + 1)}/${two(t.day)}/$short_year"
+        'X' => clock
+        'y' => short_year
+        'Y' => "${t.year}"
+        'z' => "+0000"
+        'Z' => "UTC"
+        '%' => "%"
+        _ => return .None
+    })
+}

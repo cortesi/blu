@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+0:10-0:12 a
+0:13-0:17 number
+0:13-0:14 a
+0:15-0:16 number
+0:20-0:21 number
+0:23-0:27 nil
+0:23-0:24 a
+0:25-0:26 number
+0:30-0:33 nil

@@ -1,0 +1,2 @@
+app/main:3: Value of type '"4"' cannot be used where 'number' is required
+app/lib/shapes:3: Value of type '"many"' cannot be used where 'number' is required

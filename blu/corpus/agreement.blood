@@ -1,0 +1,62 @@
+/// Compares what the type checker says of a script with what happens when it runs.
+namespace blu.corpus
+
+/// Whether strict mode takes the script, and knows the type of all that's in it. With `any`, it promises nothing. If the
+/// script must be `alive`, all its code must be able to run, as far as the checker knows: most of a random script would be dead.
+priv fn is_sure(library: blu.typecheck.Environment, source: str, alive: bool) -> bool {
+    let checked = library.check_source(std.bytes.of_str(source), blu.typecheck.Config { mode: .Strict })
+    if checked.errors.len() > 0 { return false }
+    let parsed = blu.syntax.parse(source)
+    for i in 0..parsed.ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        if is_global(parsed.ast, id) { continue }
+        let .Some(ty) = checked.expr_type(id) else { if alive { return false }; continue }
+        let text = checked.store.show(ty)
+        if alive && text == "never" { return false }
+        if text.contains("any") || text.contains("*error-type*") { return false }
+    }
+    !has_known_gap(parsed.ast, checked)
+}
+
+/// Whether there's something that can go wrong though neither Ruau nor blu says so.
+priv fn has_known_gap(ast: blu.syntax.Ast, checked: blu.typecheck.Checked) -> bool {
+    for i in 0..ast.expr_count() {
+        // The type of a parameter doesn't say that `x < y` needs two numbers or two strings.
+        match ast.expr(blu.syntax.ExprId.of(i)).kind {
+            .Binary { op: .CompareLt | .CompareLe | .CompareGt | .CompareGe, left, right } if is_open(checked, left) && is_open(checked, right) => return true
+            _ => {}
+        }
+    }
+    for i in 0..ast.stat_count() {
+        // `local x: string` has a type that its first value, `nil`, isn't of.
+        if ast.stat(blu.syntax.StatId.of(i)).kind is .Local { vars, values, .. } && values.len() == 0 && vars.any(|v| ast.local(v).annotation is .Some(_)) { return true }
+    }
+    false
+}
+
+priv fn is_open(checked: blu.typecheck.Checked, id: blu.syntax.ExprId) -> bool {
+    checked.expr_type(id) is .Some(ty) && checked.store.get(ty) is .Free(_)
+}
+
+/// Whether it's a function of the library. Many take `any`, which is all right as long as they give back something else.
+priv fn is_global(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    match ast.expr(id).kind {
+        .Global(_) => true
+        .IndexName { expr, .. } => is_global(ast, expr)
+        _ => false
+    }
+}
+
+/// The type error that ends the script or that a `pcall` in it catches, if there is one.
+priv fn type_error(source: str) -> Option<str> {
+    let out = output_of("random", std.bytes.of_str(source), Run { slice: 20_000, slices: 1, prints: 1_000 })
+    for line in std.text.lines(out) {
+        for sign in ["attempt to ", "invalid argument ", "missing argument "] {
+            if line.contains(sign) { return .Some("$sign${line.split(sign)[1]}") }
+        }
+    }
+    .None
+}
+
+/// Whether the checker is sure of a script that then fails with this type error.
+priv fn is_misjudged(library: blu.typecheck.Environment, source: str, problem: str) -> bool { type_error(source) is .Some(p) && p == problem && is_sure(library, source, false) }

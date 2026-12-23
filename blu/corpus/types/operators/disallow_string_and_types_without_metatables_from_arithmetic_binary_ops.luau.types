@@ -1,0 +1,35 @@
+mode strict
+errors
+2:18-2:30 operator Operator '+' could not be applied to operands of types "1.24" and number; there is no corresponding overload for __add
+8:18-8:25 operator Operator '+' could not be applied to operands of types foo and number; there is no corresponding overload for __add
+24:18-24:27 type-mismatch No overload matched the call after checking 1 candidate
+types
+2:18-2:30 number
+2:18-2:24 "1.24"
+2:27-2:30 number
+4:20-6:9 foo
+5:20-5:22 number
+8:18-8:25 number
+8:18-8:21 foo
+8:24-8:25 number
+10:20-12:9 bar
+11:20-11:21 number
+14:19-14:21 mt
+16:8-16:29 { @metatable mt, bar }
+16:8-16:20 any
+16:21-16:24 bar
+16:26-16:28 mt
+18:8-18:16 ({ @metatable mt, bar }, number) -> number
+18:8-18:10 mt
+18:19-20:11 ({ @metatable mt, bar }, number) -> number
+18:38-18:41 { @metatable mt, bar }
+19:19-19:30 number
+19:19-19:26 number
+19:19-19:20 { @metatable mt, bar }
+19:29-19:30 number
+22:18-22:25 number
+22:18-22:21 { @metatable mt, bar }
+22:24-22:25 number
+24:18-24:27 add<{ @metatable mt, bar }, foo>
+24:18-24:21 { @metatable mt, bar }
+24:24-24:27 foo

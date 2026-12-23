@@ -1,0 +1,8 @@
+options 
+ {0:0-2:8 end
+  (assign 1:12-1:17 [ (global 1:12-1:13 '_')] [ (error 1:16-1:17 0)])
+  (errorstat 1:19-1:23 [ (global 1:19-1:23 'oops')])
+  (errorstat 1:23-1:26 [ (error 1:23-1:26 2)])}
+! MalformedSyntax 1:16-1:17 Double braces are not permitted within interpolated strings; did you mean '\\{'?
+! ExpectedToken 1:19-1:23 Incomplete statement: expected assignment or a function call
+! ExpectedToken 1:23-1:26 Expected identifier when parsing expression, got }}`

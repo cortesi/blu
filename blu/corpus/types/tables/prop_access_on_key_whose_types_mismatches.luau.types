@@ -1,0 +1,7 @@
+mode strict
+errors
+2:18-2:21 type-mismatch Value of type '"x"' cannot be used where 'number' is required
+types
+1:28-1:30 {number}
+2:18-2:21 any
+2:18-2:19 {number}

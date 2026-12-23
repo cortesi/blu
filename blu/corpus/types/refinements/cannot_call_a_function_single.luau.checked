@@ -1,0 +1,12 @@
+mode strict
+definitions instances
+errors
+types
+1:8-5:11 (unknown) -> ()
+2:15-2:36 boolean
+2:15-2:22 string
+2:15-2:19 <T>(T) -> string
+2:20-2:21 unknown
+2:26-2:36 "function"
+3:16-3:19 any
+3:16-3:17 function

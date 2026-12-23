@@ -1,0 +1,70 @@
+/// `blu check`: a session checks the script and its modules, and nothing runs.
+namespace blu.cli
+
+/// What reading the modules of one script needs and finds.
+struct Modules {
+    /// `.None` for a snippet or standard input, which have no folder to read from.
+    place: Option<Place>
+    /// The file of each module that was read, from the root, by its key.
+    files: std.BTreeMap<str, str> = std.BTreeMap.new()
+}
+
+const NO_LIBRARY: str = "there's no memory for the library"
+
+/// What `require` counts from, and what errors at run time call the script.
+fn chunk_name(place: Option<Place>) -> str {
+    if place is .Some(p) { "@${p.script}" } else { "=snippet" }
+}
+
+/// Answers the call for a module's source. A script that has no folder gets `standalone`.
+fn Modules.answer(mut m: Modules, args: [blu.vm.Value], mut vm: blu.vm.Vm, standalone: Standalone) needs { Files } {
+    let key = if args.len() > 0 && args[0] is .String(id) { std.text.from_utf8_lossy(vm.heap.bytes(id)) } else { "" }
+    let .Some(place) = m.place else {
+        match standalone {
+            // A module that nothing is known of.
+            .Unknown => vm.answer([])
+            .Missing => blu.lib.give_module(mut vm, key, .None)
+        }
+        return
+    }
+    match load_module(place.root, key) {
+        .Source { file, source } => {
+            m.files.insert(key.clone(), file.clone())
+            blu.lib.give_module(mut vm, key, .Some(source.clone()))
+        }
+        .Missing => blu.lib.give_module(mut vm, key, .None)
+        .Refused(why) => vm.withhold_source(why)
+    }
+}
+
+/// What a `require` in a snippet finds: a check can't know it, and a run has nothing to give.
+@derive(Copy, Eq)
+enum Standalone { Unknown, Missing }
+
+/// Checks `source`. `shown` is how the user named the file.
+pub fn check_report(source: str, move place: Option<Place>, move shown: str) -> Report needs { Files } {
+    let session = try { blu.Session.with_checking(blu.vm.Limits {}, blu.vm.Ambient {}, .WhenAsked)? } catch {
+        blu.vm.Raise.Message(_) | blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) | blu.vm.Raise.Memory => return failure(NO_LIBRARY)
+    }
+    session.asks_for_modules = true
+    let name = chunk_name(place)
+    let modules = Modules { place: move place }
+    let found = session.check(source, name) { _, args, mut vm => modules.answer(args, mut vm, .Unknown) }
+    if found.len() == 0 { return Report { out: "OK\n" } }
+    Report { err: diagnostic_lines(found, blu.vm.chunk_id(name), shown, modules.files), status: SCRIPT_ERROR }
+}
+
+/// One line for each, as `[file:]line:column severity category message`. `script` is what the check calls the script, which
+/// has the name `shown`, or none. A module is named by its file.
+fn diagnostic_lines(found: [blu.typecheck.ModuleDiagnostic], script: str, shown: str, files: std.BTreeMap<str, str>) -> str {
+    let out = ""
+    for d in found {
+        let line = if d.module == script {
+            diagnostic_line(shown, d)
+        } else {
+            diagnostic_line(files.get_cloned(d.module) ?? d.module.clone(), d)
+        }
+        out.push("$line\n")
+    }
+    out
+}

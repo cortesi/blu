@@ -1,0 +1,4 @@
+init:5: local `undeclared_fn` is unreachable from live code [dead_local, 3]
+helper:2: local `only_for_undeclared` is unreachable from live code [dead_local, 1]
+helper:3: export `only_for_undeclared` is never referenced [unused_export, 1]
+init:8: export `undeclared_fn` is never referenced [unused_export, 1]

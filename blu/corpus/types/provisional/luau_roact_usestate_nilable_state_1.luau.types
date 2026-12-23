@@ -1,0 +1,20 @@
+mode strict
+errors
+types
+6:21-6:31 any
+6:21-6:24 nil
+8:8-13:11 <S>((() -> S) | S, ...any) -> (S, (((S) -> S) | S) -> ())
+12:19-12:23 any
+12:25-12:29 any
+15:21-15:55 ScriptConnection | nil
+15:21-15:29 <S>((() -> S) | S, ...any) -> (S, (((S) -> S) | S) -> ())
+15:30-15:54 ScriptConnection | nil
+15:30-15:33 nil
+17:11-17:12 ScriptConnection | nil
+18:12-18:26 free@0
+18:12-18:24 (ScriptConnection) -> ()
+18:12-18:13 ScriptConnection
+19:12-19:39 free@0
+19:12-19:13 (((ScriptConnection | nil) -> ScriptConnection | nil) | ScriptConnection | nil) -> ()
+19:14-19:38 ScriptConnection | nil
+19:14-19:17 nil

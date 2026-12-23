@@ -1,0 +1,20 @@
+mode strict
+definitions instances
+errors
+types
+5:23-5:35 {Part}
+5:23-5:25 {  }
+6:25-6:55 Part
+6:25-6:47 Part | nil
+6:26-6:46 Part | nil
+6:26-6:38 <V>({V}, nil | number) -> V | nil
+6:26-6:31 typeof(table)
+6:39-6:45 {Part}
+8:11-8:33 boolean
+8:11-8:26 (Part, string) -> boolean
+8:11-8:19 Part
+8:27-8:32 "foo"
+12:8-12:28 nil
+12:8-12:13 <T...>(T...) -> ()
+12:14-12:27 string
+12:14-12:22 Part

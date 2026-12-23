@@ -1,0 +1,9 @@
+options declare export classes
+ {0:0-3:26 end
+  (class 1:8-1:19 ['Bare'#0 1:14-1:18 0 const])
+  (class 2:14-2:26 local ['Local'#1 2:20-2:25 0 const])
+  (errorstat 3:8-3:19 [])
+  (errorstat 3:20-3:25 [ (global 3:20-3:25 'Const')])}
+! MalformedSyntax 3:8-3:19 missing initializer in const declaration
+! ExpectedToken 3:20-3:25 Incomplete statement: expected assignment or a function call
+! ExpectedToken 3:26-3:29 Expected <eof>, got 'end'

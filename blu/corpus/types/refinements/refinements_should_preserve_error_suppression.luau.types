@@ -1,0 +1,12 @@
+mode strict
+definitions instances
+errors
+types
+1:23-1:25 {  }
+3:11-3:31 boolean
+3:11-3:20 string
+3:11-3:17 <T>(T) -> string
+3:18-3:19 any
+3:24-3:31 "table"
+4:15-4:22 any
+4:15-4:16 *error-type* | table

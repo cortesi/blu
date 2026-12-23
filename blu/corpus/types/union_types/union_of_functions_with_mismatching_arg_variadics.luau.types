@@ -1,0 +1,9 @@
+mode strict
+errors
+2:64-2:65 type-mismatch Value of type '(number) -> ()' cannot be used where '((...number) -> ()) | ((nil | number) -> ())' is required; the function types take different numbers of values
+3:65-3:66 type-mismatch Value of type '(number) -> ()' cannot be used where '((...nil | number) -> ()) | ((nil | number) -> ())' is required; the function types take different numbers of values
+types
+1:8-4:11 ((number) -> ()) -> ()
+1:17-1:18 ((number) -> ()) -> ()
+2:64-2:65 (number) -> ()
+3:65-3:66 (number) -> ()

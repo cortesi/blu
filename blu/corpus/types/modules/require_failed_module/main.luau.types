@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:16-1:33 *error-type*
+1:16-1:23 any
+1:24-1:32 "game/A"

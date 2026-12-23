@@ -1,0 +1,85 @@
+/// Which files a script's `require` reads, after the rules of Ruau's `ru`: none from outside the root, whether by the name
+/// or by a link.
+namespace blu.cli
+
+/// Where a script is, for the modules that it requires.
+pub struct Place {
+    /// The folder that no module may be outside of. It's absolute.
+    pub root: str
+    /// The script's file from there, such as `src/main.luau`.
+    pub script: str
+}
+
+/// The root is the working folder `cwd` if the script is inside it, and the script's folder otherwise. `cwd` is absolute,
+/// and `path` is as the user wrote it.
+pub fn place_of(cwd: str, path: str) -> Place {
+    let here = normalized(cwd)
+    let full = normalized(if path.starts_with("/") { path.clone() } else { "$cwd/$path" })
+    let inside = if here == "/" { "/" } else { "$here/" }
+    if full.starts_with(inside) && full.len() > inside.len() { return Place { root: here, script: full[inside.len()..].clone() } }
+    let bytes = std.bytes.of_str(full)
+    let at = bytes.len()
+    while at > 1 && bytes[at - 1] != '/' { at -= 1 }
+    let folder: str = if at <= 1 { "/" } else { full[0..at - 1].clone() }
+    Place { root: folder, script: full[at..].clone() }
+}
+
+/// An absolute path without `.`, `..` and repeated slashes, by the text alone, as Ruau does it.
+priv fn normalized(path: str) -> str {
+    let parts: Vec<str> = []
+    for part in path.split("/") {
+        if part == "" || part == "." { continue }
+        if part == ".." {
+            if parts.len() > 0 { parts.truncate(parts.len() - 1) }
+        } else {
+            parts.push(part.clone())
+        }
+    }
+    "/${std.text.join(parts, "/")}"
+}
+
+/// What there is for a module.
+pub enum Loaded {
+    Source { file: str, source: Vec<u8> }
+    Missing
+    /// There's something, but it may not be read.
+    Refused(str)
+}
+
+/// The module with this key, as `blu.lib.module_name` writes it. `root` is absolute and has no links in it.
+pub fn load_module(root: str, key: str) -> Loaded needs { Files } {
+    if leaves_root(key) { return .Refused("module `$key` escapes filesystem root") }
+    let last = last_part(key)
+    if last == "init" { return .Refused("module `$key` requires an init file directly") }
+    // Configures a folder, and is no module.
+    if last == ".config" || key == "" { return .Missing }
+    let found: Vec<(str, str)> = []
+    for file in ["$key.luau", "$key.lua", "$key/init.luau", "$key/init.lua"] {
+        let entry = try { Files.find(join(root, file))? } catch { e => return .Refused("module `$key`: $file: ${e.message}") }
+        let .Some(entry) = entry else { continue }
+        if !is_within(root, entry.path) { return .Refused("module `$key`: $file resolves outside filesystem root") }
+        if entry.is_file { found.push((file.clone(), entry.path.clone())) }
+    }
+    if found.len() == 0 { return .Missing }
+    if found.len() > 1 { return .Refused("module `$key` matches both ${found[0].0} and ${found[1].0}") }
+    let (file, path) = (found[0].0.clone(), found[0].1.clone())
+    try {
+        let source = Files.read(path)?
+        .Source { file: file.clone(), source }
+    } catch { e => .Refused("module `$key`: $file: ${e.message}") }
+}
+
+/// Whether a key could name a file outside the root: with `..`, from the top, with a drive, or with a byte that ends a path
+/// early for the system.
+fn leaves_root(key: str) -> bool {
+    key.starts_with("/") || key.contains("\0") || key.split("/").any(|part| part == ".." || part.ends_with(":") || part.contains("\\"))
+}
+
+priv fn last_part(key: str) -> str {
+    let parts = key.split("/")
+    parts[parts.len() - 1].clone()
+}
+
+priv fn join(root: str, file: str) -> str { if root.ends_with("/") { "$root$file" } else { "$root/$file" } }
+
+priv fn is_within(root: str, path: str) -> bool { path.starts_with(if root.ends_with("/") { root.clone() } else { "$root/" }) }

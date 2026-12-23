@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-1:63 ({ [string]: unknown }) -> ()
+2:8-5:10 nil
+2:8-2:18 ({ [string]: unknown }) -> ()
+2:19-5:9 { [string]: unknown }
+3:13-3:18 "foo"
+3:22-3:23 number
+4:13-4:18 "bar"
+4:22-4:28 "heyo"

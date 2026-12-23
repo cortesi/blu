@@ -1,0 +1,221 @@
+/// Compares what `script_api` makes of declarations with what Ruau made of them. A saved document is
+/// `script_api/documents/NAME.luau` with `NAME.items` beside it. A catalog is a folder `script_api/NAME` with its
+/// declarations and `case.txt`, which describes the sources and asks queries, and `NAME.output` beside it.
+namespace blu.corpus
+
+priv fn push_lines(mut out: str, prefix: str, text: str) {
+    for line in text.split("\n") { out.push("$prefix$line\n") }
+}
+
+priv fn document_text(source: str) -> str {
+    let document = try { blu.script_api.parse_declaration_document(source)? } catch {
+        e => return "error ${e.describe()}\n"
+    }
+    let out = ""
+    for import in document.imports {
+        out.push("import ${import.name} ${import.require_path}\n")
+        push_lines(mut out, "  | ", import.declaration_range.text(source))
+    }
+    for item in document.items {
+        let shown = if item.public { "public" } else { "private" }
+        out.push("item ${kind_name(item.kind)} $shown ${std.text.join([p.clone() for p in item.local_path], ".")}\n")
+        if item.references.len() > 0 { out.push("  refs ${std.text.join([r.clone() for r in item.references], " ")}\n") }
+        for range in item.documentation_ranges { push_lines(mut out, "  doc ", document.documentation_text(range)) }
+        push_lines(mut out, "  | ", document.declaration_text(item))
+    }
+    out
+}
+
+priv fn kind_name(kind: blu.script_api.DeclarationItemKind) -> str {
+    match kind {
+        .TypeAlias => "TypeAlias"
+        .Class => "Class"
+        .Global => "Global"
+        .Function => "Function"
+        .Field => "Field"
+        .Method => "Method"
+    }
+}
+
+priv fn check_declarations(name: str, source: [u8], want: str) needs { std.test.Asserts } {
+    compare_output(name, want, document_text(std.text.from_utf8_lossy(source)))
+}
+
+// Catalogs
+
+/// What a case has said so far.
+priv struct ApiCase {
+    guide: blu.script_api.ScriptApiGuide = blu.script_api.ScriptApiGuide { introduction: "" }
+    limits: blu.script_api.ScriptApiLimits = blu.script_api.ScriptApiLimits {}
+    sources: Vec<blu.script_api.ScriptApiSource> = []
+    files: Vec<(str, str)> = []
+}
+
+priv fn ApiCase.file(c: ApiCase, name: str) -> str {
+    for f in c.files { if f.0 == name { return f.1.clone() } }
+    "-- no file named $name"
+}
+
+/// `\n`, `\r`, `\t` and `\s` for a space, so that a line of a case can hold anything.
+priv fn unescape(text: str) -> str {
+    let out: Vec<u8> = []
+    let escaped: u64 = 0
+    for b in std.bytes.of_str(text) {
+        if escaped == 1 {
+            out.push(match b { 'n' => '\n', 'r' => '\r', 't' => '\t', 's' => ' ', _ => b })
+            escaped = 0
+        } else if b == '\\' {
+            escaped = 1
+        } else {
+            out.push(b)
+        }
+    }
+    std.text.from_utf8_lossy(out)
+}
+
+priv fn first_word(line: str) -> (str, str) {
+    let parts = line.split(" ")
+    let word = parts[0].clone()
+    let rest: str = if parts.len() > 1 { line[word.len() + 1..line.len()].clone() } else { "" }
+    (word, rest)
+}
+
+/// Takes in a line that describes the catalog. Whether it was one.
+priv fn ApiCase.describe(mut c: ApiCase, word: str, rest: str) -> bool {
+    let value = unescape(rest)
+    let last = if c.sources.len() > 0 { c.sources.len() - 1 } else { 0 }
+    match word {
+        "guide" => c.guide.introduction = value
+        "task" => {
+            let parts = rest.split(":")
+            let name = parts[0].clone()
+            let after: str = rest[name.len() + 1..rest.len()].clone()
+            c.guide.tasks.push(blu.script_api.ScriptApiTask { name: unescape(name), instruction: unescape(after.trim()) })
+        }
+        "limits" => {
+            let n: Vec<u64> = [std.num.parse_u64(part) ?? 0 for part in rest.split(" ")]
+            c.limits = blu.script_api.ScriptApiLimits { overview_bytes: n[0], list_bytes: n[1], detail_bytes: n[2], candidates: n[3] }
+        }
+        "source" => c.sources.push(blu.script_api.ScriptApiSource { id: value, description: "", load: .Global { roots: [] } })
+        "description" => c.sources[last].description = value
+        "global" => c.sources[last].load = .Global { roots: [unescape(root) for root in rest.split(" ") if root != ""] }
+        "require" => c.sources[last].load = .Require { path: value }
+        "availability" => c.sources[last].availability = match value {
+            "materializable" => .Materializable
+            "blocked" => .Blocked
+            _ => .Ready
+        }
+        "declaration" => c.sources[last].declaration = .Some(c.file(value))
+        "example" => c.sources[last].example = .Some(c.file(value))
+        _ => return false
+    }
+    true
+}
+
+priv fn load_text(load: Option<blu.script_api.ScriptApiLoad>) -> str {
+    match load {
+        .Some(.Global { roots }) => "global ${std.text.join([r.clone() for r in roots], " ")}"
+        .Some(.Require { path }) => "require $path"
+        .None => ""
+    }
+}
+
+priv fn failure_text(e: blu.script_api.ScriptApiError) -> str {
+    let out = ""
+    push_lines(mut out, "", "error ${e.kind.code()}: ${e.message}")
+    for c in e.candidates { out.push("  candidate $c\n") }
+    if e.remediation is .Some(r) { out.push("  remediation $r\n") }
+    if e.actual_bytes is .Some(actual) && e.limit_bytes is .Some(limit) { out.push("  bytes $actual of $limit\n") }
+    out
+}
+
+priv fn response_text(r: blu.script_api.ScriptApiResponse) -> str {
+    let mode = match r.mode { .Overview => "overview", .List => "list", .Detail => "detail" }
+    let out: str = mode
+    if r.query is .Some(query) { out.push(" $query") }
+    if !r.complete { out.push(" incomplete") }
+    out.push("\n")
+    for e in r.entries {
+        let state = match e.availability { .Ready => "ready", .Materializable => "materializable", .Blocked => "blocked" }
+        out.push("  entry ${e.path} (${e.source}) [$state] ${load_text(e.load)}\n")
+    }
+    for c in r.candidates { out.push("  candidate $c\n") }
+    push_lines(mut out, "| ", r.content)
+    out
+}
+
+priv fn resolution_text(catalog: blu.script_api.ScriptApiCatalog, query: blu.script_api.ScriptApiQuery) -> str {
+    try {
+        match catalog.query(query)? {
+            .Response(response) => response_text(response)
+            .SourceRequired(request) => "source required ${request.source_id()}\n"
+        }
+    } catch { e => failure_text(e) }
+}
+
+priv fn json_answer(catalog: blu.script_api.ScriptApiCatalog, text: str) -> str {
+    let query = try { blu.script_api.ScriptApiQuery.from_json(text)? } catch {
+        // Ruau's words for it are serde's, so only the fact is compared.
+        e => if e.kind == .InvalidInput { return "bad query\n" } else { return "${e.message}\n" }
+    }
+    try {
+        match catalog.query(query)? {
+            .Response(response) => "${response.to_json()}\n"
+            .SourceRequired(request) => "source required ${request.source_id()}\n"
+        }
+    } catch { e => "${e.to_json()}\n" }
+}
+
+/// Answers one line that asks something.
+priv fn ApiCase.answer(c: ApiCase, catalog: blu.script_api.ScriptApiCatalog, line: str) -> str {
+    let (word, rest) = first_word(line)
+    let value = unescape(rest)
+    match word {
+        "query" => {
+            let query = if line == "query" { blu.script_api.ScriptApiQuery {} } else { blu.script_api.ScriptApiQuery.detail(value) }
+            resolution_text(catalog, query)
+        }
+        "list" => resolution_text(catalog, blu.script_api.ScriptApiQuery.list())
+        "both" => resolution_text(catalog, blu.script_api.ScriptApiQuery { list: true, filter: .Some(value) })
+        "ready" => try { response_text(catalog.query_ready(blu.script_api.ScriptApiQuery.detail(value))?) } catch { e => failure_text(e) }
+        "json" => json_answer(catalog, rest)
+        "complete" => {
+            let (file, filter) = first_word(rest)
+            try {
+                match catalog.query(blu.script_api.ScriptApiQuery.detail(unescape(filter)))? {
+                    .SourceRequired(request) => response_text(catalog.complete(request, c.file(file))?)
+                    .Response(response) => response_text(response)
+                }
+            } catch { e => failure_text(e) }
+        }
+        _ => "unknown line\n"
+    }
+}
+
+/// A case may hold several catalogs, with a line `reset` between them.
+priv fn case_output(files: Vec<(str, str)>) -> str {
+    let out = ""
+    for f in files {
+        if f.0 == "case.txt" { for part in f.1.split("\nreset\n") { out.push(catalog_output(ApiCase { files: files.clone() }, part)) } }
+    }
+    out
+}
+
+priv fn catalog_output(move c: ApiCase, text: str) -> str {
+    let asked: Vec<str> = []
+    for line in text.split("\n") {
+        if line == "" || line.starts_with("#") { continue }
+        let (word, rest) = first_word(line)
+        if !c.describe(word, rest) { asked.push(line.clone()) }
+    }
+    try {
+        let catalog = blu.script_api.ScriptApiCatalog.with_limits(c.guide.clone(), c.sources.clone(), c.limits)?
+        let out = ""
+        for line in asked { out.push("> $line\n${c.answer(catalog, line)}") }
+        out
+    } catch { e => failure_text(e) }
+}
+
+priv fn check_script_api(name: str, files: Vec<(str, str)>, want: str) needs { std.test.Asserts } {
+    compare_output(name, want, case_output(files))
+}

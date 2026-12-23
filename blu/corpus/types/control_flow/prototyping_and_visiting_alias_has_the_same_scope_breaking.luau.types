@@ -1,0 +1,14 @@
+mode strict
+errors
+9:33-9:45 type-mismatch Value of type 'nil' cannot be used where 'number' is required; guard the optional value before use
+types
+1:8-11:11 ({{ value: nil | string }}) -> ()
+2:29-2:30 {{ value: nil | string }}
+5:19-5:51 boolean
+5:19-5:39 string
+5:19-5:25 <T>(T) -> string
+5:26-5:38 nil | string
+5:26-5:32 { value: nil | string }
+5:43-5:51 "string"
+9:33-9:45 nil
+9:33-9:39 { value: nil }

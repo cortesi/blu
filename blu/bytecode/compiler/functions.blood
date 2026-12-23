@@ -1,0 +1,226 @@
+/// Functions, closures and exports.
+namespace blu.bytecode
+
+/// Compiles every function of a script, each before the one around it, and then the script itself.
+priv fn compile_all(ast: blu.syntax.Ast, config: Config, mut budget: blu.syntax.Budget) -> Chunk fails { CompileError } {
+    let texts = texts_of(ast.names)
+    let facts = facts_of(ast, config, mut texts)
+    let c = Compiler {
+        ast, facts, texts, budget, level: config.optimization_level, code: Code { level: config.optimization_level }
+        location: ast.block(ast.root).location
+        chunk: Chunk { protos: std.arena.Arena.new() }
+        compiled: std.arena.Arena.new()
+        homes: std.arena.Arena.filled(ast.local_count(), .None)
+    }
+    for i in 0..ast.function_count() {
+        let id = blu.syntax.FunctionId.of(i)
+        let compiled = if c.facts.functions.at_view(id).type_only { Compiled {} } else { compile_function(mut c, ast, id) }
+        c.compiled.alloc(compiled)
+        if c.error is .Some(_) { break }
+    }
+    if c.error is .None { compile_main(mut c, ast) }
+    budget = c.budget
+    // The last piece of work may have used up all there was.
+    if c.error is .None && budget.is_spent() { fail .TooComplex(c.location) }
+    if c.error is .Some(error) { fail error.clone() }
+    c.chunk
+}
+
+priv fn start_function(mut c: Compiler, location: blu.syntax.Location, depth: u32, line: u32) {
+    let end_line = location.end.line + 1
+    c.location = location
+    c.counted = 0
+    c.code = Code { line, level: c.level }
+    c.calls_strangers = false
+    c.depth = depth
+    c.end_line = end_line
+    c.next = 0
+    c.loops = []
+    c.upvalues = []
+}
+
+priv fn compile_function(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.FunctionId) -> Compiled {
+    let f = ast.function(id)
+    let line = f.location.begin.line + 1
+    start_function(mut c, f.location, f.function_depth, line)
+    let params: Vec<blu.syntax.LocalId> = []
+    if f.self_arg is .Some(local) { params.push(local) }
+    params.append_copy(f.args)
+    let is_vararg = f.vararg is .Some(_)
+    if is_vararg { emit_code(mut c, .PrepVarargs { params: small(params.len()) }) }
+    let first = reserve(mut c, params.len().to_u32())
+    c.code.stack = c.next
+    for i in 0..params.len() { declare(mut c, params[i], first + i.to_u32()) }
+    compile_body(mut c, ast, f.body, .Return)
+    if !ends(c.code) {
+        c.code.line = c.end_line
+        emit_return(mut c, 0, NONE)
+    }
+    let proto = finish_function(mut c, Proto {
+        debug_name: ast.names.text(f.debug_name).to_owned(), line_defined: line, num_params: small(params.len()), is_vararg, ..Proto {}
+    })
+    let upvalues = std.mem.take(mut c.upvalues)
+    let (is_shareable, captures_itself) = sharing_of(c, id)
+    Compiled { proto: .Some(proto), inlinable: inlinable(c, ast, id, proto, upvalues), upvalues, is_shareable, captures_itself }
+}
+
+priv fn compile_main(mut c: Compiler, ast: blu.syntax.Ast) {
+    let location = ast.block(ast.root).location
+    start_function(mut c, location, 0, 1)
+    emit_code(mut c, .PrepVarargs { params: 0 })
+    let exports = false
+    for i in 0..ast.local_count() {
+        if c.facts.locals.at(blu.syntax.LocalId.of(i)).exported { exports = true }
+    }
+    compile_body(mut c, ast, ast.root, if exports { .Statement } else { .Return })
+    if !ends(c.code) {
+        c.code.line = c.end_line
+        if c.exports is .Some(table) { return_exports(mut c, table) } else { emit_return(mut c, 0, NONE) }
+    }
+    let _ = finish_function(mut c, Proto { line_defined: 1, is_vararg: true, ..Proto {} })
+}
+
+/// Adds the function to the chunk, with what `proto` says about it.
+priv fn finish_function(mut c: Compiler, move proto: Proto) -> ProtoId {
+    drop_locals(mut c, 0)
+    count_code(mut c)
+    settle_jumps(mut c.code)
+    if c.level != .Basic { tidy(mut c.code) }
+    check_size(mut c)
+    proto.num_upvalues = small(c.upvalues.len())
+    proto.max_stack_size = small(c.code.stack.to_u64())
+    proto.constants = constants_of(c.code, c.texts, mut c.shared, mut c.chunk)
+    std.mem.swap(mut proto.code, mut c.code.instrs)
+    std.mem.swap(mut proto.lines, mut c.code.lines)
+    std.mem.swap(mut proto.inlined, mut c.code.inlined)
+    c.chunk.protos.alloc(proto)
+}
+
+priv const MAX_UPVALUES: u64 = 255
+
+priv fn too_large(mut c: Compiler, what: str) {
+    if c.error is .None { c.error = .Some(.TooLarge { location: c.location, what: what.clone() }) }
+}
+
+// Closures
+
+@derive(Copy)
+priv enum Capture {
+    Value(u32)
+    /// A local that something assigns to, which the closure shares.
+    Shared(u32)
+    Outer(UpvalueId)
+}
+
+/// Puts a closure of `id` in `target`.
+priv fn compile_closure(mut c: Compiler, id: blu.syntax.FunctionId, target: u32) {
+    let compiled = c.compiled.at_view(id)
+    let .Some(proto) = compiled.proto else { return }
+    let (upvalues, is_shareable) = (compiled.upvalues.clone(), compiled.is_shareable)
+    let captures = [capture(mut c, local) for local in upvalues]
+    let dst = r(target)
+    // Code that took the place of calls may use more than the facts say.
+    let shares = false
+    for local in upvalues { if c.facts.locals.at(local).written { shares = true } }
+    if !shares && is_shareable {
+        let closure = pool(mut c.code, .Closure(proto))
+        emit_code(mut c, .DupClosure { dst, closure })
+    } else {
+        emit_code(mut c, .NewClosure { dst, proto })
+    }
+    for item in captures {
+        emit_code(mut c, match item {
+            .Value(register) => .CaptureVal { src: r(register) }
+            .Shared(register) => .CaptureRef { src: r(register) }
+            .Outer(upvalue) => .CaptureUpval { upvalue }
+        })
+    }
+}
+
+priv fn capture(mut c: Compiler, local: blu.syntax.LocalId) -> Capture {
+    let facts = c.facts.locals.at(local)
+    if facts.exported {
+        return if is_outer(c, local) { .Outer(upvalue_of(mut c, local)) } else { .Value(exports_table(mut c)) }
+    }
+    let .Some(register) = c.homes.at(local) else { return .Outer(upvalue_of(mut c, local)) }
+    if facts.written { .Shared(register) } else { .Value(register) }
+}
+
+/// Whether every closure of `id` captures the same values, and whether it captures itself. The functions before it must be
+/// compiled.
+priv fn sharing_of(c: Compiler, id: blu.syntax.FunctionId) -> (bool, bool) {
+    let is_shareable = !c.facts.globals.uses_setfenv
+    let captures_itself = false
+    for local in c.facts.functions.at_view(id).upvalues {
+        let facts = c.facts.locals.at(local)
+        let inner = initial_function(c, facts)
+        if inner == .Some(id) { captures_itself = true }
+        if facts.exported || facts.written { is_shareable = false }
+        if inner == .Some(id) || (c.ast.local(local).function_depth == 0 && !facts.in_loop) { continue }
+        // Functions that capture each other come from different rounds.
+        let is_fixed = inner is .Some(other) && other < id && c.compiled.at_view(other).is_shareable && !c.compiled.at_view(other).captures_itself
+        if !is_fixed { is_shareable = false }
+    }
+    (is_shareable, captures_itself)
+}
+
+priv fn initial_function(c: Compiler, facts: LocalFacts) -> Option<blu.syntax.FunctionId> {
+    match facts.initial {
+        .Function(id) => .Some(id)
+        .Expr(value) => if c.ast.expr(value).kind is .Function(id) { .Some(id) } else { .None }
+        _ => .None
+    }
+}
+
+priv fn compile_local_function(mut c: Compiler, ast: blu.syntax.Ast, name: blu.syntax.LocalId, func: blu.syntax.FunctionId, exported: bool) {
+    if exported {
+        exports_table(mut c)
+        let saved = c.next
+        let register = reserve(mut c, 1)
+        compile_closure(mut c, func, register)
+        export_value(mut c, ast.local(name).name, register)
+        c.next = saved
+        return
+    }
+    let register = reserve(mut c, 1)
+    declare(mut c, name, register)
+    compile_closure(mut c, func, register)
+}
+
+priv fn compile_function_stat(mut c: Compiler, ast: blu.syntax.Ast, name: blu.syntax.ExprId, func: blu.syntax.FunctionId) {
+    let saved = c.next
+    let register = reserve(mut c, 1)
+    compile_closure(mut c, func, register)
+    let to = prepare(mut c, ast, name)
+    store(mut c, to, register)
+    c.next = saved
+}
+
+// Exports
+
+/// The register of the table that the module returns.
+priv fn exports_table(mut c: Compiler) -> u32 {
+    if c.exports is .Some(register) { return register }
+    let register = reserve(mut c, 1)
+    new_table(mut c, register, 0, 0)
+    c.exports = .Some(register)
+    register
+}
+
+priv fn export_value(mut c: Compiler, name: blu.syntax.Name, register: u32) {
+    let table = r(exports_table(mut c))
+    let key = pool_text(mut c.code, name_text(name))
+    emit_code(mut c, .SetTableKs { src: r(register), table, key })
+}
+
+/// Ends a module with `return table.freeze(exports)`.
+priv fn return_exports(mut c: Compiler, table: u32) {
+    let func = reserve(mut c, 1)
+    let freeze = pool_text(mut c.code, add_text(mut c.texts, b"freeze".to_vec()))
+    let library = pool_text(mut c.code, add_text(mut c.texts, b"table".to_vec()))
+    let path = pool(mut c.code, .Import([library, freeze]))
+    emit_code(mut c, .GetImport { dst: r(func), path })
+    move_to(mut c, func + 1, table)
+    emit_code(mut c, .Call { func: r(func), args: ONE, results: ONE })
+    emit_return(mut c, func, ONE)
+}

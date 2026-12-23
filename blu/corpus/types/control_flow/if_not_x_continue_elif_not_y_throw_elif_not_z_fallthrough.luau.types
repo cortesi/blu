@@ -1,0 +1,29 @@
+mode strict
+errors
+types
+1:8-17:11 ({{ value: nil | string }}, {{ value: nil | string }}, {{ value: nil | string }}) -> ()
+2:30-2:31 {{ value: nil | string }}
+3:32-3:36 { value: nil | string }
+3:32-3:33 {{ value: nil | string }}
+3:34-3:35 number
+4:32-4:36 { value: nil | string }
+4:32-4:33 {{ value: nil | string }}
+4:34-4:35 number
+5:19-5:36 boolean
+5:23-5:36 nil | string
+5:23-5:30 { value: nil | string }
+7:23-7:40 boolean
+7:27-7:40 nil | string
+7:27-7:34 { value: nil | string }
+8:20-8:48 never
+8:20-8:25 (any, nil | number) -> never
+8:26-8:47 "Y value not defined"
+9:23-9:40 boolean
+9:27-9:40 nil | string
+9:27-9:34 { value: nil | string }
+13:28-13:41 string
+13:28-13:35 { value: string }
+14:28-14:41 string
+14:28-14:35 { value: string }
+15:28-15:41 nil | string
+15:28-15:35 { value: nil | string }

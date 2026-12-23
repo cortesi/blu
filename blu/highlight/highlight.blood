@@ -1,0 +1,107 @@
+/// Which parts of a source are keywords, names, strings and so on. What a class looks like is up to the
+/// caller. `ansi.blood` colors text for a terminal, and is the only part that knows of colors.
+namespace blu.highlight
+
+/// What a source is written in.
+@derive(Copy, Eq, Hash, Show)
+pub enum Language {
+    Luau
+    Json
+    /// Text without any spans.
+    Plain
+}
+
+/// What a part of the source is. There are more classes than most themes have styles.
+@derive(Copy, Eq, Hash, Show)
+pub enum Class {
+    /// A reserved word other than `true`, `false` and `nil`, or a word that's a keyword where it stands: `type`,
+    /// `export`, `const` or `continue`.
+    Keyword
+    /// A name that's nothing more specific.
+    Name
+    /// A name before `(`, or the last one in `function a.b:c`.
+    Function
+    /// A name after `.` or `:` that isn't a `Function`.
+    Field
+    /// A global of the library, such as `print` or `math`.
+    Builtin
+    /// The name of a type or a type parameter.
+    Type
+    /// A string, or the text between the expressions of an interpolated one.
+    String
+    Number
+    /// `true`, `false`, `nil`, or JSON's `null`.
+    Literal
+    Comment
+    /// An attribute, such as `@native`.
+    Attribute
+    Operator
+    /// A bracket, `,`, `;`, `.` or `:`.
+    Punctuation
+    /// The key of a JSON object, with its quotes.
+    Key
+    /// What isn't a token, such as a string without its end.
+    Invalid
+}
+
+/// A part of the source and its class.
+@derive(Copy, Eq, Show)
+pub struct Span {
+    pub range: blu.syntax.Span
+    pub class: Class
+}
+
+/// The text this span covers in `source`.
+pub fn Span.text(s: Span, source: str) -> view str { s.range.text(source) }
+
+pub struct Options {
+    /// Names that are `Class.Builtin` besides the library's, such as the host's own globals.
+    pub extra_builtins: Vec<str> = []
+}
+
+/// The spans of one source. They're in order, aren't empty and don't overlap. Each begins and ends between two
+/// characters. What none of them covers, such as space, is plain text.
+pub struct Highlights {
+    priv spans: Vec<Span>
+    priv line_starts: Vec<u64>
+    priv source_len: u64
+}
+
+pub fn highlight(source: str, language: Language) -> Highlights { highlight_with(source, language, Options {}) }
+
+pub fn highlight_with(source: str, language: Language, options: Options) -> Highlights {
+    let line_starts = blu.syntax.source_line_starts(source)
+    let spans: Vec<Span> = match language {
+        .Luau => classify_luau(source, line_starts, options)
+        .Json => classify_json(source)
+        .Plain => []
+    }
+    Highlights { spans, line_starts, source_len: source.len() }
+}
+
+pub fn Highlights.spans(h: Highlights) -> [Span] { h.spans.view_of() }
+
+/// How many lines the source has. After a last line break there is one more, which is empty.
+pub fn Highlights.line_count(h: Highlights) -> u64 { h.line_starts.len() }
+
+/// What a line covers, without its `\n`. Lines count from zero, and `line` must be below `line_count`.
+pub fn Highlights.line_range(h: Highlights, line: u64) -> blu.syntax.Span {
+    let begin = h.line_starts[line]
+    let end = if line + 1 < h.line_starts.len() { h.line_starts[line + 1] - 1 } else { h.source_len }
+    blu.syntax.Span { begin, end }
+}
+
+/// The spans of a line. One that goes on over several lines, such as a block comment, is cut to this one.
+pub fn Highlights.line_spans(h: Highlights, line: u64) -> Vec<Span> {
+    let range = h.line_range(line)
+    let found: Vec<Span> = []
+    let at = h.spans.view_of().partition_point { s => s.range.end <= range.begin }
+    while at < h.spans.len() {
+        let span = h.spans[at]
+        let begin = std.num.max(span.range.begin, range.begin)
+        if begin >= range.end { break }
+        found.push(Span { range: blu.syntax.Span { begin, end: std.num.min(span.range.end, range.end) }, class: span.class })
+        at += 1
+    }
+    found
+}

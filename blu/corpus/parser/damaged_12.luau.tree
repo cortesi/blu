@@ -1,0 +1,11 @@
+options declare export classes
+ {0:0-3:8 end
+  (errorstat 1:12-1:13 [ (global 1:12-1:13 '_')])
+  (for 1:15-3:8 [''#0 1:19-1:20 0] (call 1:21-2:6 2:1-2:6 (error 1:21-1:23 2) [ (table 2:0-2:6 (global 2:1-2:5 'oops'))]) (error 2:6-2:7 3) {2:7-3:8
+   (errorstat 2:7-2:8 [ (error 2:7-2:8 4)])})}
+! ExpectedToken 1:12-1:13 Incomplete statement: expected assignment or a function call
+! ExpectedToken 1:19-1:20 expected loop variable
+! MalformedSyntax 1:21-1:23 Malformed interpolated string; did you forget to add a '`'?
+! ExpectedToken 2:6-2:7 expected ','
+! ExpectedToken 2:7-2:8 expected 'do'
+! ExpectedToken 3:8-3:8 expected 'end'

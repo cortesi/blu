@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+0:19-0:43 nil | number
+0:22-0:26 true
+0:32-0:34 number
+0:40-0:43 nil

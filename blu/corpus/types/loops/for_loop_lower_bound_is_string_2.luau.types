@@ -1,0 +1,6 @@
+mode strict
+errors
+1:12-1:13 type-mismatch Value of type 'number' cannot be used where 'never' is required
+types
+1:23-1:24 number
+1:26-1:28 number

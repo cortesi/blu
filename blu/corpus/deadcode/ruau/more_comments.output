@@ -1,0 +1,3 @@
+main:3: local `a` is unreachable from live code [dead_local, 1]
+main:8: local `d` is unreachable from live code [dead_local, 1]
+main:12: local `e` is unreachable from live code [dead_local, 1]

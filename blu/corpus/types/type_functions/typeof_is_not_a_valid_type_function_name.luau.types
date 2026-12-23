@@ -1,0 +1,4 @@
+mode strict
+errors
+1:8-3:11 resolver Type identifier 'typeof' is reserved
+types

@@ -1,0 +1,191 @@
+/// `string.format`.
+namespace blu.lib
+
+/// What stands between `%` and the letter.
+@derive(Copy)
+priv struct Spec {
+    left: bool = false
+    plus: bool = false
+    space: bool = false
+    alternate: bool = false
+    zero: bool = false
+    width: u64 = 0
+    precision: Option<u64> = .None
+}
+
+/// The text. If there's a `%*` for something with a `__tostring`, it's nil instead, and then the arguments that the
+/// prelude must turn into strings before it asks again.
+priv fn format(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let id = text_arg(mut heap, args, 0, "format")?
+    let result: Vec<u8> = []
+    let used: u64 = 0
+    let at: u64 = 0
+    let ask: Vec<u64> = []
+    loop {
+        let shape = heap.bytes(id)
+        let mark = std.bytes.find_byte(shape, at, shape.len(), '%')
+        result.push_bytes(shape[at..mark])
+        if mark == shape.len() { break }
+        at = mark + 1
+        if at < shape.len() && shape[at] == '%' { result.push('%'); at += 1; continue }
+        used += 1
+        let v = any_arg(args, used)?
+        let spec = read_spec(shape, mut at)?
+        if at >= shape.len() { fail .Message("invalid option '%' to 'format'") }
+        let letter = shape[at]
+        at += 1
+        if letter == '*' {
+            if spec.width != 0 || spec.precision is .Some(_) || has_flags(spec) { fail .Message("'%*' does not take a form") }
+            if !heap.handler(v, .ToString).is_nil() { ask.push(used); continue }
+            if v is .String(s) { result.push_bytes(heap.bytes(s)) } else { result.push_str(plain_text(heap, v)) }
+        } else { push_item(mut result, mut heap, args, used, letter, spec)? }
+        if result.len() > heap.limits.max_string_bytes { fail .Message("string.format result too large") }
+    }
+    if ask.len() > 0 {
+        out.push(.Nil)
+        for i in ask { out.push(.Number(i.to_f64() + 1.0)) }
+        return
+    }
+    push_string(mut heap, mut out, result, "string.format")?
+}
+
+priv fn has_flags(s: Spec) -> bool { s.left || s.plus || s.space || s.alternate || s.zero }
+
+priv fn read_spec(shape: [u8], mut at: u64) -> Spec fails { blu.vm.Raise } {
+    let s = Spec {}
+    let first = at
+    while at < shape.len() {
+        match shape[at] {
+            '-' => s.left = true
+            '+' => s.plus = true
+            ' ' => s.space = true
+            '#' => s.alternate = true
+            '0' => s.zero = true
+            _ => break
+        }
+        at += 1
+        if at - first > 5 { fail .Message("invalid format (repeated flags)") }
+    }
+    s.width = read_digits(shape, mut at)
+    if at < shape.len() && shape[at] == '.' {
+        at += 1
+        s.precision = .Some(read_digits(shape, mut at))
+    }
+    if at < shape.len() && blu.vm.digit_of(shape[at]) is .Some(d) && d < 10 { fail .Message("invalid format (width or precision too long)") }
+    s
+}
+
+/// At most two.
+priv fn read_digits(shape: [u8], mut at: u64) -> u64 {
+    let n: u64 = 0
+    for _ in 0..2 {
+        if at >= shape.len() || shape[at] < '0' || shape[at] > '9' { break }
+        n = n * 10 + (shape[at] - '0').to_u64()
+        at += 1
+    }
+    n
+}
+
+priv fn push_item(mut out: Vec<u8>, mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, letter: u8, spec: Spec) -> () fails { blu.vm.Raise } {
+    match letter {
+        'd' | 'i' => {
+            let n = int_arg(mut heap, args, at, "format")?
+            let size = if n < 0 { (n + 1).abs().to_u64() + 1 } else { n.to_u64() }
+            push_padded(mut out, spec, sign(n < 0, spec), whole_digits(std.bytes.of_str("$size"), spec, size), if spec.precision is .None { .Allowed } else { .Never })
+        }
+        'u' | 'o' | 'x' | 'X' => push_unsigned(mut out, int_arg(mut heap, args, at, "format")?.cast_unsigned(), letter, spec)
+        'c' => push_padded(mut out, spec, "", [(int_arg(mut heap, args, at, "format")?.cast_unsigned() & 255).to_u8()], .Never)
+        's' => {
+            let text = heap.bytes(text_arg(mut heap, args, at, "format")?)
+            push_padded(mut out, spec, "", text[..std.num.min(spec.precision ?? text.len(), text.len())], .Never)
+        }
+        'q' => push_quoted(mut out, heap.bytes(text_arg(mut heap, args, at, "format")?))
+        'f' | 'F' | 'e' | 'E' | 'g' | 'G' => push_float(mut out, number_arg(mut heap, args, at, "format")?, letter, spec)
+        _ => {
+            let shown = ""
+            std.text.push_scalar(mut shown, letter.to_u32())
+            fail .Message("invalid option '%$shown' to 'format'")
+        }
+    }
+}
+
+priv fn sign(negative: bool, spec: Spec) -> str { if negative { "-" } else if spec.plus { "+" } else if spec.space { " " } else { "" } }
+
+/// Adds the zeros that a precision asks for.
+priv fn whole_digits(digits: [u8], spec: Spec, n: u64) -> Vec<u8> {
+    let least = spec.precision ?? 1
+    if least == 0 && n == 0 { return [] }
+    let out: Vec<u8> = []
+    for _ in digits.len()..std.num.max(least, digits.len()) { out.push('0') }
+    out.push_bytes(digits)
+    out
+}
+
+priv fn push_unsigned(mut out: Vec<u8>, n: u64, letter: u8, spec: Spec) {
+    let base: u64 = if letter == 'u' { 10 } else if letter == 'o' { 8 } else { 16 }
+    let alphabet = if letter == 'X' { "0123456789ABCDEF" } else { "0123456789abcdef" }
+    let backwards: Vec<u8> = []
+    let left = n
+    loop {
+        backwards.push(alphabet.byte(left % base))
+        left /= base
+        if left == 0 { break }
+    }
+    backwards.reverse()
+    let digits = whole_digits(backwards, spec, n)
+    let prefix = if spec.alternate && letter == 'o' && (digits.len() == 0 || digits[0] != '0') { "0" } else if spec.alternate && n != 0 && base == 16 { if letter == 'X' { "0X" } else { "0x" } } else { "" }
+    push_padded(mut out, spec, prefix, digits, if spec.precision is .None { .Allowed } else { .Never })
+}
+
+priv fn push_float(mut out: Vec<u8>, n: f64, letter: u8, spec: Spec) {
+    let places = (spec.precision ?? 6).to_i64()
+    let size = n.abs()
+    let text: Vec<u8> = if n.is_nan() { std.bytes.of_str("nan") } else if n.is_infinite() { std.bytes.of_str("inf") } else {
+        match letter | 32 {
+            'f' => fixed_text(size, places)
+            'e' => exponent_text(size, places)
+            _ => general_text(size, places, spec.alternate)
+        }
+    }
+    if letter == 'E' || letter == 'G' { for b in mut text { if b >= 'a' && b <= 'z' { b -= 32 } } }
+    let negative = n.to_bits() >> 63 == 1 && !n.is_nan()
+    push_padded(mut out, spec, sign(negative, spec), text, if n.is_finite() { .Allowed } else { .Never })
+}
+
+/// Whether a width may be filled with zeros after the sign.
+@derive(Copy, Eq)
+priv enum Zeros { Allowed, Never }
+
+priv fn push_padded(mut out: Vec<u8>, spec: Spec, prefix: str, text: [u8], zeros: Zeros) {
+    let used = prefix.len() + text.len()
+    let missing = if spec.width > used { spec.width - used } else { 0 }
+    let fills = spec.zero && zeros == .Allowed && !spec.left
+    if !spec.left && !fills { for _ in 0..missing { out.push(' ') } }
+    out.push_str(prefix)
+    if fills { for _ in 0..missing { out.push('0') } }
+    out.push_bytes(text)
+    if spec.left { for _ in 0..missing { out.push(' ') } }
+}
+
+/// `%q`: text that a script can hold as it is.
+priv fn push_quoted(mut out: Vec<u8>, text: [u8]) {
+    out.push('"')
+    for i in 0..text.len() {
+        let b = text[i]
+        match b {
+            '"' | '\\' | '\n' => { out.push('\\'); out.push(b) }
+            '\r' => out.push_str("\\r")
+            '\t' => out.push_str("\\t")
+            0 => out.push_str("\\000")
+            _ if b < 32 || b == 127 => {
+                out.push('\\')
+                // All three digits if another digit follows.
+                let digits = "$b"
+                if i + 1 < text.len() && text[i + 1] >= '0' && text[i + 1] <= '9' { for _ in digits.len()..3 { out.push('0') } }
+                out.push_str(digits)
+            }
+            _ => out.push(b)
+        }
+    }
+    out.push('"')
+}

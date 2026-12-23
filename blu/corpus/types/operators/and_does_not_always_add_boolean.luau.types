@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:18-1:28 number
+1:18-1:21 "a"
+1:26-1:28 number
+2:33-2:34 number

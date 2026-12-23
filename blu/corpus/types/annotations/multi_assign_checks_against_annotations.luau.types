@@ -1,0 +1,9 @@
+mode strict
+errors
+2:15-2:20 type-mismatch Value of type '"one"' cannot be used where 'number' is required
+2:22-2:23 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:37-1:38 number
+1:40-1:45 "two"
+2:15-2:20 "one"
+2:22-2:23 number

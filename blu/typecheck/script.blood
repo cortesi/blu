@@ -1,0 +1,68 @@
+/// Checks a script that isn't a module, as a session runs one, and collects what's wrong in it and in all that it needs.
+namespace blu.typecheck
+
+/// A graph key outside the module namespace. `module_name` never leaves two slashes together.
+priv const SCRIPT: str = "//script"
+
+/// A problem, with the module that it's in and its text.
+pub struct ModuleDiagnostic {
+    /// The key of the module, or the name of the script.
+    pub module: str
+    pub location: blu.syntax.Location
+    pub severity: Severity
+    pub category: DiagnosticCategory
+    pub message: str
+}
+
+/// The problem on one line, as in `main:3: Unknown symbol 'x'`.
+pub fn ModuleDiagnostic.text(d: ModuleDiagnostic) -> str { "${d.module}:${d.location.begin.line + 1}: ${d.message}" }
+
+/// Checks a script and the modules that it needs. `name` is what `Vm.load` would get: a relative `require` counts from it.
+/// `Progress.Wants` means the same as from `Checks.check`.
+pub fn Checks.check_script(mut c: Checks, source: [u8], name: str) -> Progress {
+    c.add_script(source, name)
+    check_key(mut c, SCRIPT)
+}
+
+/// The same with a budget from the caller, as `Checks.check_within` has it.
+pub fn Checks.check_script_within(mut c: Checks, source: [u8], name: str, mut budget: blu.syntax.Budget) -> Progress {
+    c.add_script(source, name)
+    check_key_within(mut c, SCRIPT, mut budget)
+}
+
+priv fn Checks.add_script(mut c: Checks, source: [u8], name: str) {
+    c.script_name = name.clone()
+    if c.script_source.view_of() == source { return }
+    c.script_source = source.to_vec()
+    let _ = c.trees.remove(SCRIPT)
+}
+
+/// What the last `check_script` found: first in the script, then in each module that it needs, in the order of their names.
+/// If it was too much, only the place where the budget ran out says so.
+pub fn Checks.script_diagnostics(mut c: Checks) -> Vec<ModuleDiagnostic> {
+    let modules = c.modules_under(SCRIPT)
+    modules.sort()
+    let out: Vec<ModuleDiagnostic> = []
+    if !(c.is_left_out(SCRIPT) && modules.any(|m| c.is_cut_off(m))) { c.add_diagnostics(SCRIPT, blu.vm.chunk_id(c.script_name), mut out) }
+    for m in modules { if !c.is_left_out(m) { c.add_diagnostics(m, m, mut out) } }
+    out
+}
+
+priv fn Checks.add_diagnostics(c: Checks, key: str, module: str, mut out: Vec<ModuleDiagnostic>) {
+    let .Some(checked) = checked_key(c, key) else { return }
+    for e in checked.errors {
+        out.push(ModuleDiagnostic { module: module.clone(), location: e.location, severity: e.severity, category: e.category(), message: checked.message(e) })
+    }
+}
+
+/// Follows a set of modules that may have changed: what's gone or missing there is asked for again. `fixed` are names that keep
+/// what they have.
+pub fn Checks.follow(mut c: Checks, modules: blu.lib.Modules, fixed: Vec<str>) {
+    c.modules.copy_aliases(modules)
+    for name in c.missing.to_vec_cloned() { c.forget(name) }
+    // An edit drops the tree. The source can change again before another script needs it.
+    for name in c.modules.keys() {
+        if fixed.contains(name) { continue }
+        if modules.source(name) is .Some(source) { c.add(name, source) } else { c.forget(name) }
+    }
+}

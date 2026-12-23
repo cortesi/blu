@@ -1,0 +1,19 @@
+mode strict
+errors
+6:14-6:26 type-mismatch Type 'prices' is missing property 'wwwww'
+9:14-9:26 type-mismatch Type 'prices' is missing property 'wwwww'
+types
+2:23-5:9 prices
+3:18-3:19 number
+4:18-4:19 number
+6:8-6:27 nil
+6:8-6:13 <T...>(T...) -> ()
+6:14-6:26 any
+6:14-6:20 prices
+7:20-7:33 any
+7:20-7:25 any
+7:26-7:32 prices
+9:8-9:27 nil
+9:8-9:13 <T...>(T...) -> ()
+9:14-9:26 any
+9:14-9:20 prices

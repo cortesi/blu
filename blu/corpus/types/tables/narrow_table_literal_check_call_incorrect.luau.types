@@ -1,0 +1,10 @@
+mode strict
+errors
+3:35-3:39 type-mismatch Value of type 'true' cannot be used where 'number' is required
+types
+1:8-1:66 ({ bing: number, foo: nil | string }) -> ()
+3:8-3:42 nil
+3:8-3:12 ({ bing: number, foo: nil | string }) -> ()
+3:13-3:41 { bing: number, foo: nil | string }
+3:21-3:26 "bar"
+3:35-3:39 true

@@ -1,0 +1,4 @@
+mode strict
+errors
+5:4-5:5 call Value is not callable
+types

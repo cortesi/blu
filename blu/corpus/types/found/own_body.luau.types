@@ -1,0 +1,6 @@
+mode strict
+errors
+2:32-2:41 type-mismatch Value of type '() -> *error-type*' cannot be used where '{  }' is required
+3:25-3:35 type-mismatch Value of type '() -> ()' cannot be used where '{number}' is required
+4:18-4:26 type-mismatch Value of type '() -> ()' cannot be used where '{ x: number }' is required
+types

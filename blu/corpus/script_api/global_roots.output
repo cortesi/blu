@@ -1,0 +1,37 @@
+> query beta
+detail beta
+  entry alpha (shared/globals) [ready] global alpha beta
+| -- Source: shared/globals
+| -- Purpose: shared/globals API.
+| -- Load: global alpha, beta
+| 
+| declare alpha: { value: string }
+| declare beta: { value: string }
+| 
+> query alpha.value
+detail alpha.value
+  entry alpha.value (shared/globals) [ready] global alpha beta
+| -- alpha.value (shared/globals)
+| value: string
+> query shared
+error not_found: script API source or symbol was not found: shared
+  candidate alpha
+  candidate alpha.value
+  candidate beta.value
+> query beta
+source required shared/globals
+> query alpha.value
+error not_found: script API source or symbol was not found: alpha.value
+  candidate alpha
+> query shared
+error not_found: script API source or symbol was not found: shared
+  candidate alpha
+> query beta
+error unavailable: script API source is not available: shared/globals
+  remediation Satisfy the product authorization or readiness requirement and retry.
+> query alpha.value
+error not_found: script API source or symbol was not found: alpha.value
+  candidate alpha
+> query shared
+error not_found: script API source or symbol was not found: shared
+  candidate alpha

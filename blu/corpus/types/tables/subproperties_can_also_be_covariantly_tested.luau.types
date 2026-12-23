@@ -1,0 +1,20 @@
+mode strict
+errors
+types
+5:8-7:11 (T) -> T
+5:17-5:18 (T) -> T
+6:19-6:20 T
+9:18-11:10 T
+9:18-9:19 (T) -> T
+9:20-11:9 { [string]: { [string]: nil | number | string } }
+10:20-10:31 { [string]: nil | number | string }
+10:23-10:30 "hello"
+13:18-15:10 T
+13:18-13:19 (T) -> T
+13:20-15:9 { [string]: { [string]: nil | number | string } }
+14:20-14:26 { [string]: nil | number | string }
+14:23-14:25 number
+17:18-19:10 T
+17:18-17:19 (T) -> T
+17:20-19:9 { [string]: { [string]: nil | number | string } }
+18:20-18:22 { [string]: nil | number | string }

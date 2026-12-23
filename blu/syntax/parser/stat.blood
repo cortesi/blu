@@ -1,0 +1,785 @@
+/// Statements and blocks.
+namespace blu.syntax
+
+/// Which tokens end a block. Each belongs to whoever opened the block.
+@derive(Copy)
+priv enum BlockEnd { End, Until, IfBranch }
+
+priv fn ends_block(kind: TokenKind, end: BlockEnd) -> bool {
+    match end {
+        .End => kind == .ReservedEnd
+        .Until => kind == .ReservedUntil
+        .IfBranch => kind is .ReservedElseif | .ReservedElse | .ReservedEnd
+    }
+}
+
+/// Parses a whole file.
+priv fn parse_chunk(mut p: Parser) -> BlockId {
+    let level = enter(mut p)
+    let body: Vec<StatId> = []
+    let end = p.current.location.begin
+    while (p.current.kind != .Eof || p.pending.len() > 0) && !p.error_limit_reached {
+        skip_comments(mut p)
+        if p.pending.len() == 0 {
+            if p.current.kind == .Eof { break }
+            if p.current.kind == .ReservedEnd {
+                end = p.current.location.begin
+                break
+            }
+        }
+        let .Some(stat) = parse_statement(mut p) else { continue }
+        body.push(stat)
+        if is_last(p, stat) {
+            end = p.current.location.begin
+            break
+        }
+    }
+    if p.current.kind == .Eof { end = p.current.location.begin }
+    leave(mut p, move level)
+    let location = Location.new(Position.new(0, 0), end)
+    p.ast.blocks.alloc(Block { location, has_end: true, body })
+}
+
+/// Parses statements up to a token that ends the block, without consuming that token.
+priv fn parse_statements(mut p: Parser, end: BlockEnd) -> Vec<StatId> {
+    let body: Vec<StatId> = []
+    p.block_depth += 1
+    while !p.error_limit_reached {
+        let at_end = p.current.kind == .Eof || ends_block(p.current.kind, end)
+        if at_end && p.pending.len() == 0 { break }
+        if !at_end {
+            skip_comments(mut p)
+            if (p.current.kind == .Eof || ends_block(p.current.kind, end)) && p.pending.len() == 0 { break }
+        }
+        let .Some(stat) = parse_statement(mut p) else { continue }
+        body.push(stat)
+        if is_last(p, stat) { break }
+    }
+    p.block_depth -= 1
+    body
+}
+
+/// Whether nothing may follow this statement in its block.
+priv fn is_last(p: Parser, stat: StatId) -> bool { p.ast.stat(stat).kind is .Break | .Continue | .Return(_) }
+
+/// Parses a block that starts at `start`, without consuming what ends it. Its locals stay in scope.
+priv fn parse_block(mut p: Parser, start: Position, end: BlockEnd) -> BlockId {
+    let level = enter(mut p)
+    let block = if too_deep(p) {
+        give_up_block(mut p)
+    } else {
+        let body = parse_statements(mut p, end)
+        let location = Location.new(start, p.current.location.begin)
+        let has_end = ends_block(p.current.kind, end)
+        p.ast.blocks.alloc(Block { location, has_end, body })
+    }
+    leave(mut p, move level)
+    block
+}
+
+priv fn parse_scoped_block(mut p: Parser, start: Position, end: BlockEnd) -> BlockId {
+    let scope = open_scope(p)
+    let block = parse_block(mut p, start, end)
+    close_scope(mut p, scope)
+    block
+}
+
+/// Parses one statement, or returns one that recovery left. Gives `.None` for a stray `;`.
+priv fn parse_statement(mut p: Parser) -> Option<StatId> {
+    if p.pending.len() > 0 { return p.pending.try_remove(0) }
+    let start = p.current.location.begin
+    .Some(match p.current.kind {
+        .Char(';') => {
+            malformed(mut p, p.current.location, INCOMPLETE_STATEMENT.clone())
+            advance(mut p)
+            return .None
+        }
+        .ReservedBreak => parse_loop_control(mut p, .Break)
+        .ReservedDo => parse_do(mut p)
+        .ReservedFor => parse_for(mut p)
+        .ReservedFunction => parse_function_statement(mut p, start, [])
+        .ReservedIf => parse_if(mut p)
+        .ReservedLocal => parse_local(mut p)
+        .ReservedRepeat => parse_repeat(mut p)
+        .ReservedReturn => parse_return(mut p)
+        .ReservedWhile => parse_while(mut p)
+        .Attribute | .AttributeOpen => parse_attributed_statement(mut p)
+        .Name => {
+            if parse_word_statement(mut p) is .Some(stat) { return .Some(stat) }
+            parse_expression_statement(mut p)
+        }
+        _ => parse_expression_statement(mut p)
+    })
+}
+
+priv const INCOMPLETE_STATEMENT: str = "Incomplete statement: expected assignment or a function call"
+
+/// Parses a statement that starts with one of the words that are keywords only in some places.
+priv fn parse_word_statement(mut p: Parser) -> Option<StatId> {
+    let flags = p.config.syntax
+    let start = p.current.location.begin
+    let next = peek_kind(p)
+    .Some(match p.current.text(p.source) ?? "" {
+        "continue" if next is .Eof | .ReservedEnd | .ReservedUntil | .ReservedElse | .ReservedElseif | .Char(';') => parse_loop_control(mut p, .Continue)
+        "declare" if p.config.allow_declaration_syntax => parse_declaration(mut p)
+        "type" if next is .Name | .ReservedFunction | .Number | .Eof | .Char('<') => parse_type_alias(mut p, start, .Private)
+        "export" => { return parse_export(mut p) }
+        "open" if flags.classes && next_is_word(p, "class") => parse_class(mut p, .Module)
+        "class" if flags.classes && next == .Name => parse_class(mut p, .Module)
+        "const" if next == .ReservedFunction => parse_const_function(mut p, start, [])
+        "const" if next is .Name | .Eof => {
+            advance(mut p)
+            parse_const_tail(mut p, start, .Private)
+        }
+        _ => { return .None }
+    })
+}
+
+/// Parses what `export` can mark. `.None` when it's an ordinary name here.
+priv fn parse_export(mut p: Parser) -> Option<StatId> {
+    let flags = p.config.syntax
+    let start = p.current.location.begin
+    let next = peek_kind(p)
+    if flags.export_values {
+        if next == .ReservedFunction { return .Some(parse_export_function(mut p, start, [])) }
+        if next == .ReservedLocal { return .Some(parse_export_local(mut p, start)) }
+        if next_is_word(p, "const") { return .Some(parse_export_const(mut p, start)) }
+    }
+    if next_is_word(p, "type") {
+        advance(mut p)
+        return .Some(parse_type_alias(mut p, start, .Exported))
+    }
+    if flags.classes && (next_is_word(p, "open") || next_is_word(p, "class")) { return .Some(parse_export_class(mut p)) }
+    .None
+}
+
+priv fn empty_error(mut p: Parser, location: Location) -> StatId {
+    add_stat(mut p.ast, location, .Error { expressions: [], statements: [] })
+}
+
+/// The statement for an expression that can't be one.
+priv fn error_with_expression(mut p: Parser, location: Location, expr: ExprId) -> StatId {
+    add_stat(mut p.ast, location, .Error { expressions: [expr], statements: [] })
+}
+
+// Loops and blocks
+
+/// Parses `break` or `continue`, whichever `kind` is.
+priv fn parse_loop_control(mut p: Parser, move kind: Stat) -> StatId {
+    let word: str = if kind is .Break { "break" } else { "continue" }
+    let token = advance(mut p)
+    let end = end_with_semicolon(mut p, token.location.end)
+    let location = Location.new(token.location.begin, end)
+    let stat = add_stat(mut p.ast, location, move kind)
+    if p.loop_depths.contains(p.function_depth) { return stat }
+    malformed(mut p, location, "$word statement must be inside a loop")
+    add_stat(mut p.ast, location, .Error { expressions: [], statements: [stat] })
+}
+
+priv fn parse_do(mut p: Parser) -> StatId {
+    let level = enter(mut p)
+    let block = if too_deep(p) { give_up_block(mut p) } else { parse_do_inner(mut p) }
+    leave(mut p, move level)
+    block_statement(mut p, block)
+}
+
+priv fn block_statement(mut p: Parser, block: BlockId) -> StatId {
+    let location = p.ast.block(block).location
+    add_stat(mut p.ast, location, .Block(block))
+}
+
+priv fn parse_do_inner(mut p: Parser) -> BlockId {
+    let start = advance(mut p).location.begin
+    let scope = open_scope(p)
+    let body = parse_statements(mut p, .End)
+    let end = p.current.location.begin
+    let has_end = p.current.kind == .ReservedEnd
+    if has_end {
+        end = advance(mut p).location.end
+    } else {
+        expected(mut p, p.current.location, missing_block_end(p, "end", "do", start))
+    }
+    end = end_with_semicolon(mut p, end)
+    close_scope(mut p, scope)
+    p.ast.blocks.alloc(Block { location: Location.new(start, end), has_end, body })
+}
+
+/// Parses `do` and the body of a loop. Returns where the `do` is, if it's there.
+priv fn parse_loop_body(mut p: Parser) -> (Option<Position>, BlockId) {
+    let token = expect(mut p, .ReservedDo)
+    let start = if token is .Some(t) { t.location.end } else { p.current.location.begin }
+    p.loop_depths.push(p.function_depth)
+    let body = parse_scoped_block(mut p, start, .End)
+    p.loop_depths.try_pop()
+    (if token is .Some(t) { .Some(t.location.begin) } else { .None }, body)
+}
+
+priv fn parse_while(mut p: Parser) -> StatId {
+    let start = advance(mut p).location.begin
+    let condition = parse_expression(mut p)
+    let (do_at, body) = parse_loop_body(mut p)
+    let end = p.current.location.end
+    if p.current.kind == .ReservedEnd {
+        advance(mut p)
+    } else {
+        expected(mut p, p.current.location, missing_block_end(p, "end", "do", do_at ?? start))
+        end = p.current.location.end
+    }
+    end = end_with_semicolon(mut p, end)
+    add_stat(mut p.ast, Location.new(start, end), .While { condition, body, has_do: do_at is .Some(_) })
+}
+
+priv fn parse_repeat(mut p: Parser) -> StatId {
+    let scope = open_scope(p)
+    let token = advance(mut p)
+    let start = token.location.begin
+    p.loop_depths.push(p.function_depth)
+    // The condition can use the body's locals.
+    let body = parse_block(mut p, token.location.end, .Until)
+    p.loop_depths.try_pop()
+    let condition = if consume(mut p, .ReservedUntil) is .Some(_) {
+        parse_expression(mut p)
+    } else {
+        let hint = nesting_hint(mut p, "repeat")
+        let message = expected_here(mut p, "${missing_block_end(p, "until", "repeat", start)}$hint")
+        if p.current.kind == .Eof { error_expr(mut p, p.current.location, message) } else { parse_expression(mut p) }
+    }
+    let end = end_with_semicolon(mut p, expr_end(p, condition))
+    close_scope(mut p, scope)
+    add_stat(mut p.ast, Location.new(start, end), .Repeat { condition, body })
+}
+
+priv fn parse_for(mut p: Parser) -> StatId {
+    let scope = open_scope(p)
+    let start = advance(mut p).location.begin
+    let first = parse_loop_variable(mut p)
+    let stat = if p.current.kind == .Char('=') { parse_numeric_for(mut p, start, first) } else { parse_generic_for(mut p, start, first) }
+    close_scope(mut p, scope)
+    stat
+}
+
+priv fn parse_numeric_for(mut p: Parser, start: Position, var: LocalId) -> StatId {
+    advance(mut p)
+    let from = parse_expression(mut p)
+    expect_char(mut p, ',')
+    let to = parse_expression(mut p)
+    let step: Option<ExprId> = .None
+    if consume_char(mut p, ',') is .Some(_) { step = .Some(parse_expression(mut p)) }
+    declare(mut p, var)
+    let (do_at, body) = parse_loop_body(mut p)
+    let end = expect_end(mut p)
+    end = end_with_semicolon(mut p, end)
+    add_stat(mut p.ast, Location.new(start, end), .For { var, from, to, step, body, has_do: do_at is .Some(_) })
+}
+
+priv fn parse_generic_for(mut p: Parser, start: Position, first: LocalId) -> StatId {
+    let vars: Vec<LocalId> = [first]
+    while consume_char(mut p, ',') is .Some(_) { vars.push(parse_loop_variable(mut p)) }
+    let has_in = expect(mut p, .ReservedIn) is .Some(_)
+    let values: Vec<ExprId> = []
+    parse_expressions(mut p, mut values)
+    declare_all(mut p, vars)
+    let (do_at, body) = parse_loop_body(mut p)
+    let end = expect_end(mut p)
+    end = end_with_semicolon(mut p, end)
+    add_stat(mut p.ast, Location.new(start, end), .ForIn { vars, values, body, has_in, has_do: do_at is .Some(_) })
+}
+
+priv fn parse_loop_variable(mut p: Parser) -> LocalId {
+    let depth = p.function_depth
+    let token = p.current
+    if token.kind == .Name { return parse_variable(mut p, .Variable, depth) }
+    expected(mut p, token.location, "expected loop variable")
+    let unnamed = p.ast.names.intern("")
+    new_local(mut p, unnamed, token.location, .None, .Variable, depth)
+}
+
+/// Parses `name` or `name: Type` where the current token is the name.
+priv fn parse_variable(mut p: Parser, binding: Binding, function_depth: u32) -> LocalId {
+    let token = advance(mut p)
+    let annotation = parse_optional_annotation(mut p)
+    let name = token_name(mut p, token)
+    new_local(mut p, name, token.location, annotation, binding, function_depth)
+}
+
+priv fn parse_if(mut p: Parser) -> StatId {
+    let start = advance(mut p).location.begin
+    match parse_if_tail(mut p, start, .If) {
+        .If(stat) => stat
+        .Block(block) => block_statement(mut p, block)
+    }
+}
+
+@derive(Copy, Eq, Show)
+priv enum IfForm { If, Elseif }
+
+/// Parses an `if` from after its `if` or `elseif`. Gives a block only when syntax nests too deeply.
+priv fn parse_if_tail(mut p: Parser, start: Position, form: IfForm) -> Else {
+    let level = enter(mut p)
+    let result: Else = if too_deep(p) { .Block(give_up_block(mut p)) } else { .If(parse_if_inner(mut p, start, form)) }
+    leave(mut p, move level)
+    result
+}
+
+priv fn parse_if_inner(mut p: Parser, start: Position, form: IfForm) -> StatId {
+    let condition = parse_expression(mut p)
+    let then_token = expect(mut p, .ReservedThen)
+    let then_start = if then_token is .Some(t) { t.location.end } else { p.current.location.begin }
+    let then_body = parse_scoped_block(mut p, then_start, .IfBranch)
+
+    let else_body: Option<Else> = .None
+    let end = if p.current.kind == .ReservedElseif {
+        let begin = advance(mut p).location.begin
+        let tail = parse_if_tail(mut p, begin, .Elseif)
+        else_body = .Some(tail)
+        // The `elseif` takes the `end`, so both stop in the same place.
+        match tail {
+            .If(stat) => p.ast.stat(stat).location.end
+            .Block(block) => p.ast.block(block).location.end
+        }
+    } else {
+        if p.current.kind == .ReservedElse {
+            let begin = advance(mut p).location.end
+            else_body = .Some(.Block(parse_scoped_block(mut p, begin, .End)))
+        }
+        parse_if_end(mut p, start, then_token, then_body, else_body)
+    }
+    let last = if form == .Elseif { end } else { end_with_semicolon(mut p, end) }
+    let location = Location.new(start, last)
+    add_stat(mut p.ast, location, .If { condition, then_body, else_body, has_then: then_token is .Some(_) })
+}
+
+/// Parses the `end` of an `if`, and returns where the statement ends.
+priv fn parse_if_end(mut p: Parser, start: Position, then_token: Option<Lexeme>, then_body: BlockId, else_body: Option<Else>) -> Position {
+    if consume(mut p, .ReservedEnd) is .Some(token) { return token.location.end }
+    if peek_kind(p) == .ReservedEnd {
+        let token = p.current
+        p.ast.blocks.update_at(then_body) { block => block.has_end = true }
+        let opener = if then_token is .Some(t) { t.location.begin } else { start }
+        expected(mut p, token.location, missing_block_end(p, "end", "then", opener))
+        advance(mut p)
+        advance(mut p)
+        return token.location.end
+    }
+    if else_body is .Some(.Block(block)) { return p.ast.block(block).location.end }
+    expected(mut p, p.current.location, "expected 'end'")
+    p.current.location.begin
+}
+
+priv fn parse_return(mut p: Parser) -> StatId {
+    let token = advance(mut p)
+    let start = token.location.begin
+    let list: Vec<ExprId> = []
+    if !(p.current.kind is .Eof | .ReservedEnd | .ReservedElse | .ReservedElseif | .ReservedUntil | .Char(';')) {
+        parse_expressions(mut p, mut list)
+    }
+    let end = end_with_semicolon(mut p, last_end(p, list, token.location.end))
+    let location = Location.new(start, end)
+    if p.config.syntax.export_values && p.function_depth == 0 {
+        if p.exported_names.len() > 0 { malformed(mut p, location, EXPORT_RETURN_CONFLICT.clone()) }
+        p.has_module_return = true
+    }
+    add_stat(mut p.ast, location, .Return(list))
+}
+
+// Locals
+
+priv fn parse_local(mut p: Parser) -> StatId {
+    let token = advance(mut p)
+    let start = token.location.begin
+    if p.current.kind == .ReservedFunction { return parse_local_function(mut p, start, []) }
+    if p.config.syntax.classes && at_word(p, "class") && peek_kind(p) == .Name { return parse_class(mut p, .Block) }
+    let (stat, _) = parse_local_tail(mut p, start, token.location.end, .Private)
+    stat
+}
+
+/// Parses variables and their values from after `local`. Returns the variables too.
+priv fn parse_local_tail(mut p: Parser, start: Position, malformed_end: Position, visibility: Visibility) -> (StatId, Vec<LocalId>) {
+    let exported = visibility == .Exported
+    let vars: Vec<LocalId> = []
+    loop {
+        if p.current.kind is .Attribute | .BrokenUnicode {
+            parse_bad_variable(mut p, mut vars)
+            declare_all(mut p, vars)
+            let copy = vars.clone()
+            return (add_stat(mut p.ast, Location.new(start, malformed_end), .Local { vars, values: [], exported }), copy)
+        }
+        if p.current.kind != .Name {
+            expected(mut p, p.current.location, missing_identifier(p, p.current, "variable name"))
+            break
+        }
+        let depth = p.function_depth
+        vars.push(parse_variable(mut p, .Variable, depth))
+        if consume_char(mut p, ',') is .None { break }
+    }
+
+    let values: Vec<ExprId> = []
+    if consume_char(mut p, '=') is .Some(_) {
+        parse_expressions(mut p, mut values)
+        let last = values[values.len() - 1]
+        if p.current.kind == .Char('(') && p.current.location.begin.line > expr_end(p, last).line && can_be_called(p, last) {
+            report_ambiguous_call(mut p)
+        }
+    }
+
+    let statement_end = take_position(mut p.type_statement_end)
+    let recovery_end = take_position(mut p.type_recovery_end)
+    let vars_end = variables_end(mut p, vars, start)
+    let end = last_end(p, values, vars_end)
+    if values.len() == 0 {
+        if statement_end is .Some(at) { end = at } else if recovery_end is .Some(at) && at > end { end = at }
+    }
+    end = end_with_semicolon(mut p, end)
+    declare_all(mut p, vars)
+    let copy = vars.clone()
+    (add_stat(mut p.ast, Location.new(start, end), .Local { vars, values, exported }), copy)
+}
+
+/// Recovers from a token that can't name a variable, as in `local @x`.
+priv fn parse_bad_variable(mut p: Parser, mut vars: Vec<LocalId>) {
+    let token = p.current
+    let message = expected(mut p, token.location, missing_identifier(p, token, "variable name"))
+    advance(mut p)
+    let name = p.ast.names.intern(MISSING_NAME)
+    let depth = p.function_depth
+    vars.push(new_local(mut p, name, token.location, .None, .Variable, depth))
+    if token.kind == .BrokenUnicode {
+        let error = error_expr(mut p, token.location, message)
+        let stat = error_with_expression(mut p, token.location, error)
+        p.pending.push(stat)
+    } else if p.current.kind == .Char('=') {
+        let equals = p.current
+        let why = expected(mut p, equals.location, "Expected 'function', 'local function', 'declare function' or a function type declaration after attribute, but got ${got(p)} instead")
+        let stat = empty_error(mut p, equals.location)
+        p.pending.push(stat)
+        advance(mut p)
+        let value = parse_expression(mut p)
+        let var = error_target(mut p, equals.location, why)
+        let location = Location.new(equals.location.begin, expr_end(p, value))
+        let assign = add_stat(mut p.ast, location, .Assign { vars: [var], values: [value] })
+        p.pending.push(assign)
+    }
+}
+
+priv fn take_position(mut slot: Option<Position>) -> Option<Position> {
+    let taken = slot
+    slot = .None
+    taken
+}
+
+/// Where the last of `vars` ends, with its annotation.
+priv fn variables_end(mut p: Parser, vars: Vec<LocalId>, otherwise: Position) -> Position {
+    if vars.len() == 0 { return otherwise }
+    let local = p.ast.local(vars[vars.len() - 1])
+    let .Some(annotation) = local.annotation else { return local.location.end }
+    if p.ast.type_node(annotation).kind is .Error { types, .. } && types.len() == 0 { return type_location(p, annotation).begin }
+    type_deep_end(mut p, annotation)
+}
+
+/// Parses variables and their values from after `const`.
+priv fn parse_const_tail(mut p: Parser, start: Position, visibility: Visibility) -> StatId {
+    let exported = visibility == .Exported
+    let vars: Vec<LocalId> = []
+    loop {
+        if p.current.kind != .Name {
+            expected(mut p, p.current.location, "expected const name")
+            break
+        }
+        let depth = p.function_depth
+        vars.push(parse_variable(mut p, .Constant, depth))
+        if consume_char(mut p, ',') is .None { break }
+    }
+    let values: Vec<ExprId> = []
+    if consume_char(mut p, '=') is .Some(_) { parse_expressions(mut p, mut values) }
+
+    let vars_end = variables_end(mut p, vars, start)
+    let end = last_end(p, values, vars_end)
+    if values.len() == 0 && take_position(mut p.type_recovery_end) is .Some(at) && at > end { end = at }
+    end = end_with_semicolon(mut p, end)
+    // The values see what the names meant before.
+    declare_all(mut p, vars)
+    let location = Location.new(start, end)
+    if lacks_values(p, vars, values) {
+        malformed(mut p, location, "missing initializer in const declaration")
+        return empty_error(mut p, location)
+    }
+    if exported {
+        for var in vars { record_export(mut p, var, "identifier") }
+    }
+    add_stat(mut p.ast, location, .Local { vars, values, exported })
+}
+
+priv fn lacks_values(p: Parser, vars: Vec<LocalId>, values: Vec<ExprId>) -> bool {
+    if values.len() >= vars.len() { return false }
+    // A call or `...` can fill in the rest.
+    !(values.len() > 0 && p.ast.expr(values[values.len() - 1]).kind is .Call { .. } | .Varargs)
+}
+
+// Exports
+
+priv const EXPORT_RETURN_CONFLICT: str = "Exporting values is not compatible with top-level return (export/return conflict)"
+
+priv fn parse_export_local(mut p: Parser, start: Position) -> StatId {
+    check_export(mut p, p.current.location)
+    advance(mut p)
+    let keyword = advance(mut p).location
+    if p.current.kind == .ReservedFunction {
+        malformed(mut p, Location.new(start, keyword.end), "'export' must be followed by an identifier or 'function'; try removing 'local'")
+        return parse_local_function(mut p, keyword.begin, [])
+    }
+    let (stat, vars) = parse_local_tail(mut p, start, keyword.end, .Exported)
+    for var in vars { record_export(mut p, var, "identifier") }
+    stat
+}
+
+priv fn parse_export_const(mut p: Parser, start: Position) -> StatId {
+    check_export(mut p, p.current.location)
+    advance(mut p)
+    let keyword = advance(mut p).location
+    if p.current.kind == .ReservedFunction {
+        malformed(mut p, Location.new(start, keyword.end), "'export' must be followed by an identifier or 'function'")
+        return parse_local_function(mut p, keyword.begin, [])
+    }
+    parse_const_tail(mut p, start, .Exported)
+}
+
+priv fn parse_export_function(mut p: Parser, start: Position, move attributes: Vec<Attribute>) -> StatId {
+    check_export(mut p, p.current.location)
+    advance(mut p)
+    advance(mut p)
+    let local = parse_function_local(mut p, .Constant, "expected exported function name")
+    record_export(mut p, local, "identifier")
+    finish_local_function(mut p, start, local, move attributes, .Exported)
+}
+
+/// Reports a value export that isn't allowed here.
+priv fn check_export(mut p: Parser, location: Location) {
+    if p.function_depth > 0 || p.block_depth > 0 {
+        malformed(mut p, location, "'export' may only be applied to top-level statements")
+    }
+    if p.has_module_return { let _ = malformed(mut p, location, EXPORT_RETURN_CONFLICT.clone()) }
+}
+
+priv fn record_export(mut p: Parser, id: LocalId, what: view str) {
+    let local = p.ast.local(id)
+    if p.exported_names.contains(local.name) {
+        let _ = malformed(mut p, local.location, "Duplicate exported $what '${p.ast.names.text(local.name)}'")
+    } else {
+        let _ = p.exported_names.insert(local.name)
+    }
+}
+
+// Function declarations
+
+priv fn parse_const_function(mut p: Parser, start: Position, move attributes: Vec<Attribute>) -> StatId {
+    advance(mut p)
+    advance(mut p)
+    let local = parse_function_local(mut p, .Constant, "expected const function name")
+    finish_local_function(mut p, start, local, move attributes, .Private)
+}
+
+/// Parses `function name…` after `local`.
+priv fn parse_local_function(mut p: Parser, start: Position, move attributes: Vec<Attribute>) -> StatId {
+    advance(mut p)
+    let local = parse_function_local(mut p, .Variable, "expected local function name")
+    finish_local_function(mut p, start, local, move attributes, .Private)
+}
+
+priv fn parse_function_local(mut p: Parser, binding: Binding, message: view str) -> LocalId {
+    let (name, location) = expect_name(mut p, message)
+    let depth = p.function_depth
+    new_local(mut p, name, location, .None, binding, depth)
+}
+
+priv fn finish_local_function(mut p: Parser, start: Position, name: LocalId, move attributes: Vec<Attribute>, visibility: Visibility) -> StatId {
+    let exported = visibility == .Exported
+    // The function can call itself.
+    declare(mut p, name)
+    let func_start = function_start(attributes, start)
+    let debug_name = p.ast.local(name).name
+    let func = parse_function_tail(mut p, func_start, debug_name, move attributes, .None)
+    let func_end = p.ast.function(func).location.end
+    let end = end_with_semicolon(mut p, func_end)
+    add_stat(mut p.ast, Location.new(start, end), .LocalFunction { name, func, exported })
+}
+
+/// A function with attributes starts at the first one.
+priv fn function_start(attributes: Vec<Attribute>, otherwise: Position) -> Position {
+    if attributes.len() == 0 { otherwise } else { attributes[0].location.begin }
+}
+
+priv fn parse_function_statement(mut p: Parser, start: Position, move attributes: Vec<Attribute>) -> StatId {
+    let token = advance(mut p)
+    let self_location = if attributes.len() == 0 { token.location } else { attributes[0].location }
+    let (target, debug_name, self_arg) = parse_function_name(mut p, self_location)
+    let name = check_target(mut p, target)
+    let func_start = function_start(attributes, start)
+    let func = parse_function_tail(mut p, func_start, debug_name, move attributes, self_arg)
+    let func_end = p.ast.function(func).location.end
+    let end = end_with_semicolon(mut p, func_end)
+    add_stat(mut p.ast, Location.new(start, end), .Function { name, func })
+}
+
+/// Parses `a.b:c`. Returns the expression, its last name, and the `self` that a method takes.
+priv fn parse_function_name(mut p: Parser, self_location: Location) -> (ExprId, Name, Option<LocalId>) {
+    let token = p.current
+    let name = p.ast.names.intern("")
+    let expr = if token.kind == .Name {
+        advance(mut p)
+        name = token_name(mut p, token)
+        name_expression(mut p, token)
+    } else {
+        let message = expected(mut p, token.location, missing_identifier(p, token, "function name"))
+        error_expr(mut p, token.location, message)
+    }
+    let siblings = p.tree_height
+    p.tree_height = 0
+    let self_arg: Option<LocalId> = .None
+    while p.current.kind is .Char('.') | .Char(':') {
+        let op: IndexOp = if advance(mut p).kind == .Char(':') { .Colon } else { .Dot }
+        let index = p.current
+        if index.kind == .Name {
+            advance(mut p)
+            name = token_name(mut p, index)
+        } else {
+            expected(mut p, index.location, missing_identifier(p, index, "function name"))
+            name = p.ast.names.intern("")
+        }
+        let location = Location.new(expr_location(p, expr).begin, index.location.end)
+        expr = add_expr(mut p.ast, location, .IndexName { expr, op, index: name, index_location: index.location })
+        if grows_too_high(mut p) {
+            expr = give_up_expression(mut p)
+            break
+        }
+        if op is .Colon {
+            let self_name = p.ast.names.intern("self")
+            let depth = p.function_depth + 1
+            self_arg = .Some(new_local(mut p, self_name, self_location, .None, .Variable, depth))
+            break
+        }
+    }
+    p.tree_height = std.num.max(p.tree_height, siblings)
+    (expr, name, self_arg)
+}
+
+// Assignments and calls
+
+priv fn parse_expression_statement(mut p: Parser) -> StatId {
+    let token = p.current
+    let begin = token.location.begin
+    if token.kind == .Char('=') {
+        let message = report_once(mut p, .ExpectedToken, token.location, missing_expression(p, token))
+        advance(mut p)
+        let value = parse_expression(mut p)
+        let var = error_target(mut p, token.location, message)
+        return add_stat(mut p.ast, Location.new(begin, expr_end(p, value)), .Assign { vars: [var], values: [value] })
+    }
+    if compound_op(token.kind) is .Some(op) {
+        let message = expected(mut p, token.location, missing_expression(p, token))
+        let var = error_target(mut p, token.location, message)
+        return parse_compound_assignment(mut p, var, op)
+    }
+    if !(token.kind is .Name | .Char('(') | .BrokenComment) {
+        let message = report_once(mut p, .ExpectedToken, token.location, missing_expression(p, token))
+        advance(mut p)
+        let error = error_expr(mut p, token.location, message)
+        return error_with_expression(mut p, token.location, error)
+    }
+
+    let expr = parse_expression_statement_start(mut p)
+    let location = expr_location(p, expr)
+    let is_call = p.ast.expr(expr).kind is .Call { .. }
+    if compound_op(p.current.kind) is .Some(op) {
+        if is_call { return add_stat(mut p.ast, location, .Expr(expr)) }
+        return parse_compound_assignment(mut p, expr, op)
+    }
+    if p.current.kind is .Char('=') | .Char(',') { return parse_assignment(mut p, expr) }
+    if is_call {
+        let end = end_with_semicolon(mut p, location.end)
+        return add_stat(mut p.ast, Location.new(location.begin, end), .Expr(expr))
+    }
+    if is_name(p, expr, "continue") {
+        let end = end_with_semicolon(mut p, location.end)
+        return add_stat(mut p.ast, Location.new(location.begin, end), .Continue)
+    }
+    if p.ast.expr(expr).kind is .IndexName { op: .Colon, .. } {
+        let here = p.current.location.begin
+        let error_location = Location.new(location.begin, if here.line > location.end.line { location.end } else { here })
+        let message = report_once(mut p, .ExpectedToken, error_location, missing_call_arguments(p))
+        let error = error_around(mut p, error_location, expr, message)
+        return error_with_expression(mut p, error_location, error)
+    }
+    if !(p.ast.expr(expr).kind is .Error { .. }) { report_once(mut p, .ExpectedToken, location, INCOMPLETE_STATEMENT.clone()) }
+    error_with_expression(mut p, location, expr)
+}
+
+priv fn is_name(p: Parser, expr: ExprId, word: view str) -> bool {
+    match p.ast.expr(expr).kind {
+        .Global(name) => p.ast.names.text(name) == word
+        .Local(local) => p.ast.names.text(p.ast.local(local).name) == word
+        _ => false
+    }
+}
+
+priv fn parse_assignment(mut p: Parser, first: ExprId) -> StatId {
+    let start = expr_location(p, first).begin
+    let vars: Vec<ExprId> = [check_target(mut p, first)]
+    while consume_char(mut p, ',') is .Some(_) {
+        let var = parse_expression_statement_start(mut p)
+        vars.push(check_target(mut p, var))
+    }
+    if compound_op(p.current.kind) is .Some(op) {
+        // `a, b += c` reads as a broken assignment and a compound one.
+        let token = p.current
+        let message = expected(mut p, token.location, "Expected '=' when parsing assignment, got ${got(p)}")
+        let missing = error_expr(mut p, token.location, message)
+        let var = error_target(mut p, token.location, message)
+        advance(mut p)
+        let value = parse_expression(mut p)
+        let location = Location.new(token.location.begin, expr_end(p, value))
+        let compound = add_stat(mut p.ast, location, .CompoundAssign { op, var, value })
+        p.pending.push(compound)
+        return add_stat(mut p.ast, Location.new(start, token.location.end), .Assign { vars, values: [missing] })
+    }
+    expect_char(mut p, '=')
+    let values: Vec<ExprId> = []
+    parse_expressions(mut p, mut values)
+    let end = end_with_semicolon(mut p, last_end(p, values, start))
+    add_stat(mut p.ast, Location.new(start, end), .Assign { vars, values })
+}
+
+priv fn parse_compound_assignment(mut p: Parser, target: ExprId, op: CompoundAssignOp) -> StatId {
+    let start = expr_location(p, target).begin
+    let var = check_target(mut p, target)
+    advance(mut p)
+    let value = parse_expression(mut p)
+    let end = end_with_semicolon(mut p, expr_end(p, value))
+    add_stat(mut p.ast, Location.new(start, end), .CompoundAssign { op, var, value })
+}
+
+priv fn compound_op(kind: TokenKind) -> Option<CompoundAssignOp> {
+    match kind {
+        .AddAssign => .Some(.Add)
+        .SubAssign => .Some(.Sub)
+        .MulAssign => .Some(.Mul)
+        .DivAssign => .Some(.Div)
+        .FloorDivAssign => .Some(.FloorDiv)
+        .ModAssign => .Some(.Mod)
+        .PowAssign => .Some(.Pow)
+        .ConcatAssign => .Some(.Concat)
+        _ => .None
+    }
+}
+
+/// Puts an expression that can't be assigned to inside an error.
+priv fn check_target(mut p: Parser, expr: ExprId) -> ExprId {
+    let assignable = match p.ast.expr(expr).kind {
+        .Local(local) => !p.ast.local(local).is_const
+        .Global(_) | .IndexName { .. } | .IndexExpr { .. } | .Error { .. } => true
+        _ => false
+    }
+    if assignable { return expr }
+    let location = expr_location(p, expr)
+    let message = malformed(mut p, location, "Assigned expression must be a variable or a field")
+    error_around(mut p, location, expr, message)
+}

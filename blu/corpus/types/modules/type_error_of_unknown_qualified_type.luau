@@ -1,0 +1,3 @@
+
+        local p: SomeModule.DoesNotExist
+    

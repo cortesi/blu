@@ -1,0 +1,337 @@
+/// What a host's types and functions look like to scripts, written as Luau declarations. The type checker reads them.
+namespace blu.vm
+
+/// Collects declarations. Types say what they are through `IntoLua.given_type` and `FromLua.taken_type`, which add the names
+/// that they need. `Vm.declarations` gives those of all that the host has installed.
+pub struct Declarations {
+    /// Types with names: first those for all scripts, then those of each module.
+    priv scopes: Vec<TypeScope>
+    priv objects: Vec<DeclaredObject> = []
+    priv globals: Vec<(str, str)> = []
+    priv modules: Vec<DeclaredModule> = []
+    /// The scope that new names go to.
+    priv here: u64 = 0
+    /// Which operations of a service count now. Those of objects are for all scripts, wherever the service is.
+    priv wanted: Wanted = Wanted.Functions
+    priv operation: Operation = Operation {}
+    /// The functions of the service so far.
+    priv functions: Vec<(str, str)> = []
+}
+
+pub fn Declarations.new() -> Declarations { Declarations { scopes: [TypeScope {}] } }
+
+@derive(Copy, Eq)
+priv enum Wanted { Functions, Members }
+
+priv struct TypeScope { types: Vec<DeclaredType> = [] }
+
+priv struct DeclaredType {
+    /// The type in Blood, and which way it goes.
+    key: str
+    name: str
+    form: TypeForm
+    /// Its fields, or its strings.
+    parts: Vec<str> = []
+}
+
+@derive(Copy, Eq)
+priv enum TypeForm { Record, Choice }
+
+/// An object of the host, which scripts know by the same name everywhere.
+priv struct DeclaredObject {
+    path: str
+    name: str
+    members: Vec<str> = []
+    /// Whether it has a member whose name can't be declared. Any name is then allowed.
+    has_odd_name: bool = false
+}
+
+priv struct DeclaredModule { name: str, scope: u64, value: str }
+
+/// One operation of a service, while it's being described.
+priv struct Operation {
+    name: str = ""
+    role: HostRole = HostRole.Function
+    object: str = ""
+    params: Vec<str> = []
+    results: str = "()"
+}
+
+/// A type that has a name.
+@derive(Copy)
+pub struct TypeSlot {
+    priv at: u64
+    /// Whether its fields are still to come.
+    priv is_new: bool
+}
+
+/// What a script gets for a value of `T`.
+pub fn given<T: IntoLua>(mut d: Declarations) -> str {
+    let none: Option<T> = .None
+    IntoLua.given_type(none, mut d)
+}
+
+/// What a script may pass for a `T`.
+pub fn taken<T: FromLua>(mut d: Declarations) -> str {
+    let none: Option<T> = .None
+    FromLua.taken_type(none, mut d)
+}
+
+/// The same type, or `nil`.
+fn or_nil(ty: str) -> str {
+    if ty == "any" || ty == "nil" || ty.ends_with("?") { return ty.clone() }
+    if ty.contains("|") || ty.contains("&") || ty.contains("->") { "($ty)?" } else { "$ty?" }
+}
+
+/// What the type checker reads before any script: the types, and the globals that use them.
+pub fn Declarations.definitions(d: Declarations) -> str {
+    let out = d.type_lines(0, "export ")
+    for o in d.objects {
+        out.push("declare extern type ${o.name} with\n")
+        for m in o.members { out.push("    $m\n") }
+        if o.has_odd_name { out.push("    [string]: any\n") }
+        out.push("end\n")
+    }
+    for (name, ty) in d.globals { out.push("declare $name: $ty\n") }
+    out
+}
+
+/// The modules that the host made itself: the name of each, and a script that returns something of the same type.
+pub fn Declarations.modules(d: Declarations) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    for m in d.modules { out.push((m.name.clone(), "${d.type_lines(m.scope, "export ")}local module: ${m.value} = nil :: any\nreturn module\n")) }
+    out
+}
+
+/// Makes a global known. Scripts can't use one whose name isn't a name in Luau.
+pub fn Declarations.add_global(mut d: Declarations, name: str, ty: str) {
+    d.globals.retain(|g| g.0 != name)
+    if is_luau_name(name) { d.globals.push((name.clone(), ty.clone())) }
+}
+
+priv fn Declarations.type_lines(d: Declarations, scope: u64, before: str) -> str {
+    let out = ""
+    for t in d.scopes[scope].types {
+        let body = if t.form == .Record { record_text(t.parts) } else if t.parts.len() == 0 { "never" } else { std.text.join(t.parts, " | ") }
+        out.push("${before}type ${t.name} = $body\n")
+    }
+    out
+}
+
+priv fn record_text(fields: Vec<str>) -> str { if fields.len() == 0 { "{}" } else { "{ ${std.text.join(fields, ", ")} }" } }
+
+/// The names of all globals that scripts have now.
+pub fn Vm.global_names(vm: Vm) -> Vec<str> {
+    let out: Vec<str> = []
+    for (key, _) in vm.heap.pairs(vm.globals()) { if key is .String(id) { out.push(std.text.from_utf8_lossy(vm.heap.bytes(id))) } }
+    out.sort()
+    out
+}
+
+/// Has the VM keep the types of all that the host installs from now on, for `Vm.declarations`.
+pub fn Vm.keep_types(mut vm: Vm) { if vm.declarations is .None { vm.declarations = .Some(Declarations.new()) } }
+
+/// Remembers the type of a global that the host makes, if this VM keeps types.
+pub fn Vm.declare_global<T: IntoLua>(mut vm: Vm, name: str) {
+    if vm.declarations is .None { return }
+    let d = std.mem.take(mut vm.declarations) ?? Declarations.new()
+    let ty = given<T>(mut d)
+    d.add_global(name, ty)
+    vm.declarations = .Some(d)
+}
+
+fn Vm.declare_service(mut vm: Vm, describe: fn(mut Declarations), place: Place) {
+    let d = std.mem.take(mut vm.declarations) ?? Declarations.new()
+    d.add_service(describe, place)
+    vm.declarations = .Some(d)
+}
+
+/// What scripts find in this VM besides the library. If it doesn't keep types, or the host made a module by hand, that's `any`.
+pub fn Vm.declarations(vm: Vm) -> Declarations {
+    let d = if vm.declarations is .Some(kept) { kept.clone() } else { Declarations.new() }
+    if vm.heap.given_modules is .Some(t) {
+        for (key, _) in vm.heap.pairs(t) {
+            let .String(id) = key else { continue }
+            let name = std.text.from_utf8_lossy(vm.heap.bytes(id))
+            if d.modules.any(|m| m.name == name) { continue }
+            d.modules.push(DeclaredModule { name, scope: d.scopes.len(), value: "any" })
+            d.scopes.push(TypeScope {})
+        }
+    }
+    d
+}
+
+priv fn Declarations.add_service(mut d: Declarations, describe: fn(mut Declarations), place: Place) {
+    d.wanted = .Members
+    describe(mut d)
+    d.wanted = .Functions
+    d.functions = []
+    if place is .Module(_) { d.here = d.scopes.len(); d.scopes.push(TypeScope {}) }
+    describe(mut d)
+    let functions = std.mem.take(mut d.functions)
+    // Nobody can change the table that holds them.
+    let fields: Vec<str> = [field_text("read ", f.0, f.1) for f in functions]
+    let table = record_text(fields)
+    match place {
+        .Globals => for f in functions { d.add_global(f.0, f.1) }
+        .Library(name) => d.add_global(name, table)
+        .Module(name) => {
+            // What's installed last under a name is what scripts get.
+            d.modules.retain(|m| m.name != name)
+            d.modules.push(DeclaredModule { name: name.clone(), scope: d.here, value: table })
+        }
+    }
+    d.here = 0
+}
+
+// Names
+
+priv fn is_luau_name(text: str) -> bool {
+    let bytes = std.bytes.of_str(text)
+    if bytes.len() == 0 || is_digit(bytes[0]) { return false }
+    for b in bytes { if !is_letter(b) && !is_digit(b) { return false } }
+    match text {
+        "and" | "break" | "do" | "else" | "elseif" | "end" | "false" | "for" | "function" | "if" | "in" => false
+        "local" | "nil" | "not" | "or" | "repeat" | "return" | "then" | "true" | "until" | "while" => false
+        _ => true
+    }
+}
+
+priv fn is_letter(b: u8) -> bool { b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' }
+
+priv fn is_digit(b: u8) -> bool { b >= '0' && b <= '9' }
+
+priv fn field_text(access: str, key: str, ty: str) -> str {
+    if is_luau_name(key) { "$access$key: $ty" } else { "$access[${quoted_text(key)}]: $ty" }
+}
+
+priv fn quoted_text(text: str) -> str {
+    let out: Vec<u8> = ['"']
+    for b in std.bytes.of_str(text) {
+        if b == '"' || b == '\\' { out.push('\\') }
+        if b == '\n' { out.push_str("\\n") } else if b == '\r' { out.push_str("\\r") } else if b == 0 { out.push_str("\\0") } else { out.push(b) }
+    }
+    out.push('"')
+    std.text.from_utf8_lossy(out)
+}
+
+/// A name for a type that no other type has here. `Not` is the checker's own.
+priv fn Declarations.free_name(d: Declarations, wanted: str, scopes: [TypeScope]) -> str {
+    let used: Vec<str> = ["Not"]
+    for o in d.objects { used.push(o.name.clone()) }
+    for s in scopes { for t in s.types { used.push(t.name.clone()) } }
+    let name = wanted.clone()
+    let count: u64 = 1
+    while used.contains(name) {
+        count += 1
+        name = "${wanted}_$count"
+    }
+    name
+}
+
+/// `args` are the type's own, each with a comma after it. They become part of the name.
+priv fn Declarations.open(mut d: Declarations, key: str, name: str, args: str, form: TypeForm) -> TypeSlot {
+    let types = d.scopes[d.here].types.view_of()
+    for i in 0..types.len() { if types[i].key == key { return TypeSlot { at: i, is_new: false } } }
+    let shown = name.clone()
+    for word in args.split(",") {
+        let kept: Vec<u8> = [b for b in std.bytes.of_str(word) if is_letter(b) || is_digit(b)]
+        let plain = std.text.from_utf8_lossy(kept)
+        if plain != "" { shown.push("_$plain") }
+    }
+    let free = d.free_name(shown, d.scopes[d.here..d.here + 1])
+    d.scopes[d.here].types.push(DeclaredType { key: key.clone(), name: free, form })
+    TypeSlot { at: d.scopes[d.here].types.len() - 1, is_new: true }
+}
+
+priv fn Declarations.add_part(mut d: Declarations, t: TypeSlot, part: str) { d.scopes[d.here].types[t.at].parts.push(part.clone()) }
+
+// What derived code calls
+
+pub fn given_argument<T: IntoLua>(mut d: Declarations, before: str) -> str { "$before${given<T>(mut d)}," }
+pub fn taken_argument<T: FromLua>(mut d: Declarations, before: str) -> str { "$before${taken<T>(mut d)}," }
+
+/// A table that the host makes for a script. The script may change it.
+pub fn open_given(mut d: Declarations, path: str, args: str, name: str) -> TypeSlot { d.open("given $path<$args>", name, args, .Record) }
+
+/// A table that the host reads. More tables fit than those that the host gives, so it has a name of its own.
+pub fn open_taken(mut d: Declarations, path: str, args: str, name: str) -> TypeSlot { d.open("taken $path<$args>", "${name}Like", args, .Record) }
+
+/// One of several strings, the same in both directions.
+pub fn open_choice(mut d: Declarations, path: str, name: str) -> TypeSlot { d.open(path, name, "", .Choice) }
+
+pub fn given_field<T: IntoLua>(mut d: Declarations, t: TypeSlot, key: str) {
+    if t.is_new { let ty = given<T>(mut d); d.add_part(t, field_text("", key, ty)) }
+}
+
+/// The host only reads, so what a script passes may hold less than the field allows.
+pub fn taken_field<T: FromLua>(mut d: Declarations, t: TypeSlot, key: str) {
+    if t.is_new { let ty = taken<T>(mut d); d.add_part(t, field_text("read ", key, ty)) }
+}
+
+pub fn add_choice(mut d: Declarations, t: TypeSlot, text: str) { if t.is_new { d.add_part(t, quoted_text(text)) } }
+
+pub fn type_name(d: Declarations, t: TypeSlot) -> str { d.scopes[d.here].types[t.at].name.clone() }
+
+/// The name of an object's type.
+pub fn declared_object(mut d: Declarations, path: str, name: str) -> str { d.objects[d.object_at(path, name)].name.clone() }
+
+priv fn Declarations.object_at(mut d: Declarations, path: str, name: str) -> u64 {
+    for i in 0..d.objects.len() { if d.objects[i].path == path { return i } }
+    let free = d.free_name(name, d.scopes)
+    d.objects.push(DeclaredObject { path: path.clone(), name: free })
+    d.objects.len() - 1
+}
+
+/// `role` is the place of a `HostRole`. For the operation of an object, `path` and `owner` are those of its type.
+pub fn open_operation(mut d: Declarations, name: str, role: u64, path: str, owner: str) {
+    let object = if path == "" { "" } else { declared_object(mut d, path, owner) }
+    d.operation = Operation { name: name.clone(), role: HostRole.of(role), object }
+}
+
+priv fn Declarations.wants_this(d: Declarations) -> bool {
+    match d.operation.role {
+        .Function => d.wanted == .Functions
+        .Method | .Getter => d.wanted == .Members
+        // `tostring` takes any value.
+        .ToString => false
+    }
+}
+
+pub fn add_parameter<T: FromLua>(mut d: Declarations, name: str) {
+    if !d.wants_this() { return }
+    let ty = taken<T>(mut d)
+    // The VM gives `nil` for an argument that's missing, and `any` takes that.
+    let shown = if ty == "any" { "any?" } else { ty }
+    d.operation.params.push(if is_luau_name(name) { "$name: $shown" } else { shown })
+}
+
+pub fn add_rest(mut d: Declarations) { if d.wants_this() { d.operation.params.push("...any") } }
+
+pub fn add_result<T: IntoLua>(mut d: Declarations) { if d.wants_this() { d.operation.results = given<T>(mut d) } }
+
+pub fn add_results<T: IntoResults>(mut d: Declarations) {
+    if !d.wants_this() { return }
+    let none: Option<T> = .None
+    d.operation.results = IntoResults.given_types(none, mut d)
+}
+
+pub fn close_operation(mut d: Declarations) {
+    if !d.wants_this() { return }
+    let Operation { name, role, object, params, results } = std.mem.replace(mut d.operation, Operation {})
+    let is_pack = results.starts_with("(") && !results.ends_with("?") || results.starts_with("...")
+    if role == .Function {
+        d.functions.push((name, "(${std.text.join(params, ", ")}) -> $results"))
+        return
+    }
+    let at: u64 = 0
+    while d.objects[at].name != object { at += 1 }
+    if !is_luau_name(name) { d.objects[at].has_odd_name = true; return }
+    if role == .Getter {
+        d.objects[at].members.push("read $name: ${if is_pack { "any" } else { results }}")
+        return
+    }
+    let all: Vec<str> = ["self: $object"]
+    for p in params { all.push(p.clone()) }
+    d.objects[at].members.push("read $name: (${std.text.join(all, ", ")}) -> $results")
+}

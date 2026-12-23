@@ -1,0 +1,6 @@
+mode strict
+errors
+2:20-2:23 call Value is not callable
+types
+1:20-1:25 "bar"
+2:20-2:23 "bar"

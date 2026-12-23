@@ -1,0 +1,23 @@
+mode strict
+errors
+types
+2:24-2:26 buttons
+3:8-3:40 free@0
+3:8-3:20 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+3:8-3:13 typeof(table)
+3:21-3:28 buttons
+3:30-3:39 { a: number }
+3:36-3:37 number
+4:8-4:50 free@0
+4:8-4:20 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+4:8-4:13 typeof(table)
+4:21-4:28 buttons
+4:30-4:49 { a: number, b: boolean }
+4:36-4:37 number
+4:43-4:47 true
+5:8-5:40 free@0
+5:8-5:20 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+5:8-5:13 typeof(table)
+5:21-5:28 buttons
+5:30-5:39 { a: number }
+5:36-5:37 number

@@ -1,0 +1,13 @@
+mode strict
+errors
+7:52-7:65 type-mismatch Value of type '{ a: string, b: unknown }' cannot be used where '{ a: number, b: string }' is required
+types
+2:8-4:11 <T, U>() -> { a: T, b: U }
+3:19-3:29 any
+3:19-3:22 nil
+6:50-6:63 { a: number, b: string }
+6:50-6:61 <U>() -> { a: number, b: U }
+6:50-6:51 <T, U>() -> { a: T, b: U }
+7:52-7:65 { a: string, b: unknown }
+7:52-7:63 <U>() -> { a: string, b: U }
+7:52-7:53 <T, U>() -> { a: T, b: U }

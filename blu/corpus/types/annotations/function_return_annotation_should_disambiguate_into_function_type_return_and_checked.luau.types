@@ -1,0 +1,8 @@
+mode strict
+errors
+2:19-2:70 type-mismatch Value of type '(number, string) -> number' cannot be used where '(number, string) -> nil' is required
+types
+1:8-3:11 () -> (number, string) -> nil
+1:17-1:20 () -> (number, string) -> nil
+2:19-2:70 (number, string) -> number
+2:65-2:66 number

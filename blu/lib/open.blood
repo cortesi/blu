@@ -1,0 +1,171 @@
+/// Puts the library into a VM.
+namespace blu.lib
+
+/// The host function that `print` calls, with one string: a whole line.
+pub const PRINT: blu.vm.HostFunction = blu.vm.HostFunction { service: 0, index: 0 }
+
+/// A VM with the standard library. It only fails if the memory limit has no room for it.
+///
+///     let vm = blu.lib.new_vm(blu.vm.Limits {}, blu.vm.Ambient {})?
+///     … vm.resume(steps, blu.lib.call) …
+pub fn new_vm(move limits: blu.vm.Limits, ambient: blu.vm.Ambient) -> blu.vm.Vm fails { blu.vm.Raise } {
+    let vm = blu.vm.Vm.new(limits, ambient)
+    open(mut vm)?
+    vm
+}
+
+/// Which library a function is in. Its number is this times 256, and then its place there.
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Lib { Basic, Math, Bit32, Vector, String, Table, Utf8, Buffer, Os }
+
+/// Does a library function. The VM calls this: see `Vm.resume`.
+pub fn call(id: u16, mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> Option<blu.vm.Raise> {
+    try {
+        let at = (id & 255).to_u64()
+        match Lib.of((id >> 8).to_u64()) {
+            .Basic => basic(Basic.of(at), mut heap, args, mut out)?
+            .Math => math(Math.of(at), mut heap, args, mut out)?
+            .Bit32 => bit32(Bit32.of(at), mut heap, args, mut out)?
+            .Vector => vector(Vector.of(at), mut heap, args, mut out)?
+            .String => string(Text.of(at), mut heap, args, mut out)?
+            .Table => table(Tables.of(at), mut heap, args, mut out)?
+            .Utf8 => utf8(Utf8.of(at), mut heap, args, mut out)?
+            .Buffer => buffer(Buffer.of(at), mut heap, args, mut out)?
+            .Os => os(Os.of(at), mut heap, args, mut out)?
+        }
+    } catch { e => return .Some(e) }
+    .None
+}
+
+/// The library tables that more than one place fills.
+@derive(Copy)
+priv struct Shared { coroutine: blu.vm.TableId, debug: blu.vm.TableId, pure: blu.vm.TableId }
+
+priv fn open(mut vm: blu.vm.Vm) -> () fails { blu.vm.Raise } {
+    let shared = Shared { coroutine: vm.heap.new_table(0, 0)?, debug: vm.heap.new_table(0, 0)?, pure: vm.heap.new_table(0, 0)? }
+    let globals = vm.globals()
+    set(mut vm, globals, "coroutine", .Table(shared.coroutine))?
+    set(mut vm, globals, "debug", .Table(shared.debug))?
+    open_basic(mut vm, shared)?
+    open_control(mut vm, shared)?
+    open_numbers(mut vm)?
+    open_strings(mut vm, shared)?
+    open_table(mut vm, shared)?
+    run_prelude(mut vm, shared)?
+    vm.heap.set_library(globals)
+}
+
+priv fn set(mut vm: blu.vm.Vm, t: blu.vm.TableId, name: str, v: blu.vm.Value) -> () fails { blu.vm.Raise } {
+    let key: blu.vm.Value = .String(vm.heap.name(name))
+    vm.heap.set(t, key, v)?
+}
+
+/// Adds functions of one library to a table: those from the one with number `first` on.
+priv fn add(mut vm: blu.vm.Vm, t: blu.vm.TableId, which: Lib, names: [str], first: u64) -> () fails { blu.vm.Raise } {
+    for i in first..names.len() {
+        let id = vm.heap.new_function(names[i], .Library((which.index() * 256 + i).to_u16()))
+        set(mut vm, t, names[i], .Function(id))?
+    }
+}
+
+priv fn open_basic(mut vm: blu.vm.Vm, shared: Shared) -> () fails { blu.vm.Raise } {
+    let globals = vm.globals()
+    for i in 0..BASIC.len() {
+        if Basic.of(i) == .PairsNext { continue }
+        let name = BASIC[i]
+        let id = vm.heap.new_function(name, .Library(i.to_u16()))
+        match name {
+            "line_of" => set(mut vm, shared.pure, name, .Function(id))?
+            "tostring" => set(mut vm, shared.pure, "text_of", .Function(id))?
+            "create" | "status" => set(mut vm, shared.coroutine, name, .Function(id))?
+            "" => vm.heap.set_iterators(vm.heap.next_function(), id)
+            "next" => {
+                vm.heap.set_iterators(id, vm.heap.inext_function())
+                set(mut vm, globals, name, .Function(id))?
+            }
+            _ => set(mut vm, globals, name, .Function(id))?
+        }
+    }
+}
+
+/// A new table of functions, in a global.
+priv fn library(mut vm: blu.vm.Vm, name: str, which: Lib, names: [str]) -> blu.vm.TableId fails { blu.vm.Raise } {
+    let t = vm.heap.new_table(0, names.len())?
+    let globals = vm.globals()
+    set(mut vm, globals, name, .Table(t))?
+    add(mut vm, t, which, names, 0)?
+    t
+}
+
+priv fn open_numbers(mut vm: blu.vm.Vm) -> () fails { blu.vm.Raise } {
+    let math = library(mut vm, "math", .Math, MATH)?
+    for c in MATH_NUMBERS { set(mut vm, math, c.0, .Number(c.1))? }
+    let _ = library(mut vm, "bit32", .Bit32, BIT32)?
+    let vector = library(mut vm, "vector", .Vector, VECTOR)?
+    set(mut vm, vector, "zero", .Vector { x: 0.0f32, y: 0.0f32, z: 0.0f32 })?
+    set(mut vm, vector, "one", .Vector { x: 1.0f32, y: 1.0f32, z: 1.0f32 })?
+}
+
+priv fn open_strings(mut vm: blu.vm.Vm, shared: Shared) -> () fails { blu.vm.Raise } {
+    let string = library(mut vm, "string", .String, TEXT[..PUBLIC_TEXT])?
+    add(mut vm, shared.pure, .String, TEXT, PUBLIC_TEXT)?
+    let meta = vm.heap.new_table(0, 1)?
+    set(mut vm, meta, "__index", .Table(string))?
+    vm.heap.string_metatable = .Some(meta)
+    let utf8 = library(mut vm, "utf8", .Utf8, UTF8[..PUBLIC_UTF8])?
+    add(mut vm, shared.pure, .Utf8, UTF8, PUBLIC_UTF8)?
+    set(mut vm, utf8, "charpattern", .String(vm.heap.text(CHARACTER)?))?
+    let _ = library(mut vm, "buffer", .Buffer, BUFFER)?
+    let _ = library(mut vm, "os", .Os, OS)?
+}
+
+priv fn open_table(mut vm: blu.vm.Vm, shared: Shared) -> () fails { blu.vm.Raise } {
+    let table = library(mut vm, "table", .Table, TABLE[..PUBLIC_TABLE])?
+    add(mut vm, shared.pure, .Table, TABLE, PUBLIC_TABLE)?
+    let globals = vm.globals()
+    let unpack = vm.heap.get(table, .String(vm.heap.name("unpack")))
+    set(mut vm, globals, "unpack", unpack)?
+}
+
+/// Functions that the VM does itself.
+priv fn open_control(mut vm: blu.vm.Vm, shared: Shared) -> () fails { blu.vm.Raise } {
+    let all: Vec<(blu.vm.TableId, str, blu.vm.Control)> = [
+        (vm.globals(), "pcall", .Pcall), (vm.globals(), "xpcall", .Xpcall)
+        (vm.globals(), "collectgarbage", .CollectGarbage), (vm.globals(), "loadstring", .Load)
+        (shared.coroutine, "resume", .Resume), (shared.coroutine, "yield", .Yield), (shared.coroutine, "close", .Close)
+        (shared.coroutine, "running", .Running), (shared.coroutine, "isyieldable", .IsYieldable)
+        (shared.debug, "info", .Info), (shared.debug, "traceback", .Traceback)
+    ]
+    for c in all {
+        let id = vm.heap.new_function(c.1, .Control(c.2))
+        set(mut vm, c.0, c.1, .Function(id))?
+    }
+}
+
+/// Adds `getfenv` and `setfenv`, which scripts normally don't get: with them, a function's globals can change
+/// while it runs.
+pub fn open_environments(mut vm: blu.vm.Vm) -> () fails { blu.vm.Raise } {
+    let globals = vm.globals()
+    let get = vm.heap.new_function("getfenv", .Control(.GetFenv))
+    let put = vm.heap.new_function("setfenv", .Control(.SetFenv))
+    set(mut vm, globals, "getfenv", .Function(get))?
+    set(mut vm, globals, "setfenv", .Function(put))?
+}
+
+priv fn run_prelude(mut vm: blu.vm.Vm, shared: Shared) -> () fails { blu.vm.Raise } {
+    let print = vm.heap.new_function("print", .Host(PRINT))
+    run_library(mut vm, PRELUDE, "=prelude", [.Table(shared.pure), .Function(print)])?
+}
+
+/// Runs a part of the library that's written in Luau.
+priv fn run_library(mut vm: blu.vm.Vm, source: str, name: str, args: [blu.vm.Value]) -> () fails { blu.vm.Raise } {
+    try {
+        let main = vm.load_library(blu.bytecode.compile_source(source)?, name)
+        vm.start(main, args)
+    } catch { _ => fail .Message("the library doesn't compile") }
+    match vm.resume(100_000, call) {
+        .Done(_) => {}
+        .Failed(error) => fail .Thrown(error)
+        _ => fail .Message("the library doesn't finish")
+    }
+}

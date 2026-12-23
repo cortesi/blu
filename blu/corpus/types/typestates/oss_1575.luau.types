@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:21-1:25 true
+2:8-4:11 () -> ()
+3:19-3:27 boolean
+3:23-3:27 true

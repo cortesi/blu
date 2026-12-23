@@ -1,0 +1,25 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source session/tool
+description Session tool API.
+require session/tool
+availability materializable
+query tool
+complete tool.luau tool
+query tool
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source dep/types
+description dep/types API.
+require dep/types
+declaration types.luau
+source app/tool
+description Tool API.
+require app/tool
+availability materializable
+query tool
+complete uses.luau tool
+complete uses.luau tool.run
+query tool
+query types.Value

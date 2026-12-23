@@ -1,0 +1,18 @@
+mode strict
+definitions instances
+errors
+types
+1:8-7:11 (boolean | number | string) -> ()
+2:15-2:58 boolean
+2:15-2:34 boolean
+2:15-2:22 string
+2:15-2:19 <T>(T) -> string
+2:20-2:21 boolean | number | string
+2:26-2:34 "number"
+2:39-2:58 boolean
+2:39-2:46 string
+2:39-2:43 <T>(T) -> string
+2:44-2:45 boolean | string
+2:50-2:58 "string"
+3:28-3:29 boolean
+5:28-5:29 number | string

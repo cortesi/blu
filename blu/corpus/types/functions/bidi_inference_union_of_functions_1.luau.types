@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:8-2:11 (((number, number) -> ()) | ((string) -> ())) -> ()
+4:8-7:12 nil
+4:8-4:9 (((number, number) -> ()) | ((string) -> ())) -> ()
+4:10-7:11 (number, number) -> ()
+5:22-5:25 number
+6:22-6:25 number

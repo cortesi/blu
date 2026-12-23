@@ -1,0 +1,12 @@
+mode strict
+errors
+6:19-6:27 type-mismatch Value of type 'number' cannot be used where 'boolean' is required
+types
+1:8-3:11 <T...>(T...) -> (T...)
+1:17-1:20 <T...>(T...) -> (T...)
+2:19-2:22 any
+5:8-7:11 (...number) -> boolean
+5:17-5:20 (...number) -> boolean
+6:19-6:27 number
+6:19-6:22 <T...>(T...) -> (T...)
+6:23-6:26 number

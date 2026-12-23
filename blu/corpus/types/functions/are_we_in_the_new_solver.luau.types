@@ -1,0 +1,50 @@
+mode strict
+errors
+types
+2:8-4:11 (free@0, free@0) -> add<free@0, free@0>
+2:17-2:20 (free@0, free@0) -> add<free@0, free@0>
+3:19-3:24 add<free@0, free@0>
+3:19-3:20 free@0
+3:23-3:24 free@0
+5:21-5:23 vec2
+6:8-12:11 (free@0, free@0) -> { @metatable { __add: ({- read x: free@0, read y: free@0 -}, {- read x: free@0, read y: free@0 -}) -> { x: number, y: number } }, { x: free@0 | number, y: free@0 | number } }
+6:17-6:25 <a, b>(a, b) -> { @metatable { __add: ({- read x: free@0, read y: free@0 -}, {- read x: free@0, read y: free@0 -}) -> { x: number, y: number } }, { x: a | number, y: b | number } }
+6:17-6:21 vec2
+7:19-11:14 { @metatable { __add: ({- read x: free@0, read y: free@0 -}, {- read x: free@0, read y: free@0 -}) -> { x: number, y: number } }, { x: free@0 | number, y: free@0 | number } }
+7:19-7:31 any
+7:32-7:58 { x: free@0 | number, y: free@0 | number }
+7:38-7:44 free@0 | number
+7:38-7:39 free@0
+7:43-7:44 number
+7:50-7:56 free@0 | number
+7:50-7:51 free@0
+7:55-7:56 number
+7:60-11:13 { __add: ({- read x: free@0, read y: free@0 -}, {- read x: free@0, read y: free@0 -}) -> { x: number, y: number } }
+8:24-10:19 ({- read x: free@0, read y: free@0 -}, {- read x: free@0, read y: free@0 -}) -> { x: number, y: number }
+9:27-9:63 { x: number, y: number }
+9:33-9:44 number
+9:33-9:37 free@0
+9:33-9:35 {- read x: free@0, read y: free@0 -}
+9:40-9:44 free@0
+9:40-9:42 {- read x: free@0, read y: free@0 -}
+9:50-9:61 number
+9:50-9:54 free@0
+9:50-9:52 {- read x: free@0, read y: free@0 -}
+9:57-9:61 free@0
+9:57-9:59 {- read x: free@0, read y: free@0 -}
+13:18-13:27 number
+13:18-13:21 (free@0, free@0) -> add<free@0, free@0>
+13:22-13:23 number
+13:25-13:26 number
+14:18-14:53 { x: number, y: number }
+14:18-14:21 (free@0, free@0) -> add<free@0, free@0>
+14:22-14:36 { @metatable { __add: ({- read x: free@0, read y: free@0 -}, {- read x: free@0, read y: free@0 -}) -> { x: number, y: number } }, { x: number, y: number } }
+14:22-14:30 <a, b>(a, b) -> { @metatable { __add: ({- read x: free@0, read y: free@0 -}, {- read x: free@0, read y: free@0 -}) -> { x: number, y: number } }, { x: a | number, y: b | number } }
+14:22-14:26 vec2
+14:31-14:32 number
+14:34-14:35 number
+14:38-14:52 { @metatable { __add: ({- read x: free@0, read y: free@0 -}, {- read x: free@0, read y: free@0 -}) -> { x: number, y: number } }, { x: number, y: number } }
+14:38-14:46 <a, b>(a, b) -> { @metatable { __add: ({- read x: free@0, read y: free@0 -}, {- read x: free@0, read y: free@0 -}) -> { x: number, y: number } }, { x: a | number, y: b | number } }
+14:38-14:42 vec2
+14:47-14:48 number
+14:50-14:51 number

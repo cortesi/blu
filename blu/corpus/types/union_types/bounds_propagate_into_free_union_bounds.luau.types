@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+1:8-6:11 <T>(T | nil) -> T
+2:15-2:23 boolean
+2:15-2:16 T | nil
+2:20-2:23 nil
+3:16-3:40 never
+3:16-3:21 (any, nil | number) -> never
+3:22-3:39 "Unexpected nil!"
+5:19-5:20 T & ~nil
+8:18-8:28 number
+8:18-8:24 <T>(T | nil) -> T
+8:25-8:27 number
+9:18-9:30 boolean
+9:18-9:24 <T>(T | nil) -> T
+9:25-9:29 true

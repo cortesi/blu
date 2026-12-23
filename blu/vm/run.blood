@@ -1,0 +1,643 @@
+/// The loop that runs instructions.
+namespace blu.vm
+
+@inline(always)
+@overflow(wrap)
+priv fn r(base: u64, reg: blu.bytecode.Reg) -> u64 { base + reg.index() }
+
+/// Runs the current function, and whatever it calls, until there's something that the loop can't do.
+///
+/// `base`, `pc` and `steps` are copies of what `f` holds. Before anything that looks at `f`, or may fail,
+/// `pc` and `steps` go back there. After anything that may have changed frames, `moved` has them read again.
+@overflow(wrap)
+priv fn run<M: Meter>(codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, mut meter: M) -> Stop fails { Raise } {
+    let steps = f.steps
+    loop {
+        let base = f.frame.base.to_u64()
+        let pc = f.frame.pc.to_u64()
+        let code = codes[f.frame.function.index()]
+        let instrs: [blu.bytecode.Instr] = code.instrs
+        let constants: [Value] = code.constants
+        Meter.enter(mut meter, code)
+        let moved = false
+        while !moved {
+            if steps == 0 { f.frame.pc = pc.to_u32(); f.steps = 0; return .OutOfSteps }
+            Meter.instruction(mut meter, code, pc)
+            steps -= 1
+            let i: blu.bytecode.Instr = instrs[pc]
+            pc += 1
+            // What a slow path did, for the end of the round.
+            let after: After = .Next
+            match i {
+                .Move { dst, src } => { let v: Value = regs[r(base, src)]; regs[r(base, dst)] = v; continue }
+                .LoadNil { dst } => { regs[r(base, dst)] = .Nil; continue }
+                .LoadB { dst, value, skip } => { regs[r(base, dst)] = .Bool(value); if skip { pc += 1 }; continue }
+                .LoadN { dst, value } => { regs[r(base, dst)] = .Number(value.to_f64()); continue }
+                .LoadK { dst, value } => { let v: Value = constants[value.index()]; regs[r(base, dst)] = v; continue }
+
+                .Add { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x + y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Add, r(base, dst).to_u32(), a, b)?
+                }
+                .Sub { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x - y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Sub, r(base, dst).to_u32(), a, b)?
+                }
+                .Mul { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x * y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Mul, r(base, dst).to_u32(), a, b)?
+                }
+                .Div { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x / y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Div, r(base, dst).to_u32(), a, b)?
+                }
+                .IDiv { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number((x / y).floor()); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .IDiv, r(base, dst).to_u32(), a, b)?
+                }
+                .Mod { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(modulo(x, y)); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Mod, r(base, dst).to_u32(), a, b)?
+                }
+                .Pow { dst, lhs, rhs } => {
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Pow, r(base, dst).to_u32(), regs[r(base, lhs)], regs[r(base, rhs)])?
+                }
+                .AddK { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = constants[rhs.index()]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x + y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Add, r(base, dst).to_u32(), a, b)?
+                }
+                .SubK { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = constants[rhs.index()]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x - y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Sub, r(base, dst).to_u32(), a, b)?
+                }
+                .MulK { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = constants[rhs.index()]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x * y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Mul, r(base, dst).to_u32(), a, b)?
+                }
+                .DivK { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = constants[rhs.index()]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x / y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Div, r(base, dst).to_u32(), a, b)?
+                }
+                .IDivK { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = constants[rhs.index()]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number((x / y).floor()); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .IDiv, r(base, dst).to_u32(), a, b)?
+                }
+                .ModK { dst, lhs, rhs } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = constants[rhs.index()]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(modulo(x, y)); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Mod, r(base, dst).to_u32(), a, b)?
+                }
+                .PowK { dst, lhs, rhs } => {
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Pow, r(base, dst).to_u32(), regs[r(base, lhs)], constants[rhs.index()])?
+                }
+                .AddRk { dst, lhs, rhs } => {
+                    let a: Value = constants[lhs.index()]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x + y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Add, r(base, dst).to_u32(), a, b)?
+                }
+                .MulRk { dst, lhs, rhs } => {
+                    let a: Value = constants[lhs.index()]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x * y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Mul, r(base, dst).to_u32(), a, b)?
+                }
+                .SubRk { dst, lhs, rhs } => {
+                    let a: Value = constants[lhs.index()]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x - y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Sub, r(base, dst).to_u32(), a, b)?
+                }
+                .DivRk { dst, lhs, rhs } => {
+                    let a: Value = constants[lhs.index()]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { regs[r(base, dst)] = .Number(x / y); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = arith_slow(codes, mut regs, mut f, mut heap, .Div, r(base, dst).to_u32(), a, b)?
+                }
+                .Minus { dst, src } => {
+                    let v: Value = regs[r(base, src)]
+                    if v is .Number(x) { regs[r(base, dst)] = .Number(-x); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = negate_slow(codes, mut regs, mut f, mut heap, r(base, dst).to_u32(), v)?
+                }
+                .Not { dst, src } => { let v: Value = regs[r(base, src)]; regs[r(base, dst)] = .Bool(!v.truthy()); continue }
+                .And { dst, lhs, rhs } => { let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]; regs[r(base, dst)] = if a.truthy() { b } else { a }; continue }
+                .Or { dst, lhs, rhs } => { let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]; regs[r(base, dst)] = if a.truthy() { a } else { b }; continue }
+                .AndK { dst, lhs, rhs } => { let a: Value = regs[r(base, lhs)]; let b: Value = constants[rhs.index()]; regs[r(base, dst)] = if a.truthy() { b } else { a }; continue }
+                .OrK { dst, lhs, rhs } => { let a: Value = regs[r(base, lhs)]; let b: Value = constants[rhs.index()]; regs[r(base, dst)] = if a.truthy() { a } else { b }; continue }
+
+                .Jump { target } => { pc = target.index(); continue }
+                .JumpBack { target } => { pc = target.index(); continue }
+                .JumpIfPlainEnv { target } => { if heap.plain_envs { pc = target.index() }; continue }
+                .JumpIf { cond, target } => { let v: Value = regs[r(base, cond)]; if v.truthy() { pc = target.index() }; continue }
+                .JumpIfNot { cond, target } => { let v: Value = regs[r(base, cond)]; if !v.truthy() { pc = target.index() }; continue }
+                .JumpIfEq { lhs, rhs, target } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { if x == y { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Eq, a, b, true, target.index().to_u32())?
+                }
+                .JumpIfNotEq { lhs, rhs, target } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { if x != y { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Eq, a, b, false, target.index().to_u32())?
+                }
+                .JumpIfLt { lhs, rhs, target } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { if x < y { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Lt, a, b, true, target.index().to_u32())?
+                }
+                .JumpIfNotLt { lhs, rhs, target } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { if !(x < y) { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Lt, a, b, false, target.index().to_u32())?
+                }
+                .JumpIfLe { lhs, rhs, target } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { if x <= y { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Le, a, b, true, target.index().to_u32())?
+                }
+                .JumpIfNotLe { lhs, rhs, target } => {
+                    let a: Value = regs[r(base, lhs)]; let b: Value = regs[r(base, rhs)]
+                    if a is .Number(x) && b is .Number(y) { if !(x <= y) { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Le, a, b, false, target.index().to_u32())?
+                }
+                .JumpIfLtK { lhs, negate, value, target } => {
+                    let v: Value = regs[r(base, lhs)]; let k: Value = constants[value.id().index()]
+                    if v is .Number(x) && k is .Number(y) { if (x < y) != negate { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Lt, v, k, !negate, target.index().to_u32())?
+                }
+                .JumpIfLeK { lhs, negate, value, target } => {
+                    let v: Value = regs[r(base, lhs)]; let k: Value = constants[value.id().index()]
+                    if v is .Number(x) && k is .Number(y) { if (x <= y) != negate { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Le, v, k, !negate, target.index().to_u32())?
+                }
+                .JumpIfGtK { lhs, negate, value, target } => {
+                    let v: Value = regs[r(base, lhs)]; let k: Value = constants[value.id().index()]
+                    if v is .Number(x) && k is .Number(y) { if (x > y) != negate { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Lt, k, v, !negate, target.index().to_u32())?
+                }
+                .JumpIfGeK { lhs, negate, value, target } => {
+                    let v: Value = regs[r(base, lhs)]; let k: Value = constants[value.id().index()]
+                    if v is .Number(x) && k is .Number(y) { if (x >= y) != negate { pc = target.index() }; continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = compare_slow(codes, mut regs, mut f, mut heap, .Le, k, v, !negate, target.index().to_u32())?
+                }
+                .JumpIfEqNil { lhs, negate, target } => { let v: Value = regs[r(base, lhs)]; if v.is_nil() != negate { pc = target.index() }; continue }
+                .JumpIfEqB { lhs, negate, value, target } => {
+                    let v: Value = regs[r(base, lhs)]
+                    let same = if v is .Bool(b) { b == value } else { false }
+                    if same != negate { pc = target.index() }
+                    continue
+                }
+                .JumpIfEqN { lhs, negate, value, target } => {
+                    let v: Value = regs[r(base, lhs)]; let k: Value = constants[value.id().index()]
+                    let same = if v is .Number(x) && k is .Number(y) { x == y } else { false }
+                    if same != negate { pc = target.index() }
+                    continue
+                }
+                .JumpIfEqS { lhs, negate, value, target } => {
+                    let v: Value = regs[r(base, lhs)]; let k: Value = constants[value.id().index()]
+                    let same = if v is .String(x) && k is .String(y) { x == y } else { false }
+                    if same != negate { pc = target.index() }
+                    continue
+                }
+
+                .ForNPrep { base: first, target } => {
+                    let b = r(base, first)
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    if !for_prep(mut regs, mut heap, b)? { pc = target.index() }
+                    continue
+                }
+                .ForNLoop { base: first, target } => {
+                    let b = r(base, first)
+                    let limit: Value = regs[b]; let step: Value = regs[b + 1]; let index: Value = regs[b + 2]
+                    if limit is .Number(l) && step is .Number(s) && index is .Number(x) {
+                        let next = x + s
+                        regs[b + 2] = .Number(next)
+                        if if s > 0.0 { next <= l } else { l <= next } { pc = target.index() }
+                    }
+                    continue
+                }
+                .ForGPrepInext { base: first, target } | .ForGPrepNext { base: first, target } | .ForGPrep { base: first, target } => {
+                    let b = r(base, first)
+                    if regs[b] is .Function(_) { pc = target.index(); continue }
+                    f.steps = steps
+                    f.frame.pc = pc.to_u32()
+                    after = iterate(codes, mut regs, mut f, mut heap, b.to_u32(), target.index().to_u32())?
+                }
+                .ForGLoop { base: first, vars, target, .. } => {
+                    let b = r(base, first)
+                    let iterator: Value = regs[b]; let state: Value = regs[b + 1]
+                    if iterator is .Function(id) && state is .Table(t) && table_step(heap, id, regs[b + 2]) is .Some(step) {
+                        f.frame.pc = pc.to_u32(); f.steps = steps
+                        if next_round(mut regs, mut heap, b, vars.to_u64(), t, step)? { pc = target.index() }
+                        continue
+                    }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    make_room(mut regs, mut heap, b + 6)?
+                    for j in 0..3 { let v: Value = regs[b + j]; regs[b + 3 + j] = v }
+                    after = call(codes, mut regs, mut f, mut heap, b.to_u32() + 3, 2, .Loop { base: b.to_u32(), vars, target: target.index().to_u32() })?
+                }
+
+                .GetUpval { dst, upvalue } => {
+                    let cell: Cell = heap.cells.items[heap.closures.items[f.frame.closure.index()].cells[upvalue.index()].index()]
+                    let v: Value = match cell {
+                        .Closed(v) => v
+                        .Open { thread, at } => if thread == f.id { regs[at.to_u64()] } else { heap.threads.items[thread.index()].regs[at.to_u64()] }
+                    }
+                    regs[r(base, dst)] = v
+                    continue
+                }
+                .SetUpval { src, upvalue } => {
+                    let v: Value = regs[r(base, src)]
+                    let cell = heap.closures.items[f.frame.closure.index()].cells[upvalue.index()].index()
+                    let old: Cell = heap.cells.items[cell]
+                    match old {
+                        .Closed(_) => heap.cells.items[cell] = .Closed(v)
+                        .Open { thread, at } => if thread == f.id { regs[at.to_u64()] = v } else { heap.threads.items[thread.index()].regs[at.to_u64()] = v }
+                    }
+                    continue
+                }
+                .CloseUpvals { from } => { if f.open.len() > 0 { close_cells(regs, mut f, mut heap, r(base, from).to_u32()) }; continue }
+
+                .GetTable { dst, table, key } => {
+                    let t: Value = regs[r(base, table)]; let k: Value = regs[r(base, key)]
+                    if t is .Table(id) {
+                        let v: Value = if k is .Number(n) { heap.table(id).number_value(n, heap.ambient.hash_seed) } else { heap.get(id, k) }
+                        if !v.is_nil() || heap.table(id).metatable is .None { regs[r(base, dst)] = v; continue }
+                    }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = get_field(codes, mut regs, mut f, mut heap, t, k, .Store(r(base, dst).to_u32()))?
+                }
+                .GetTableN { dst, table, index } => {
+                    let t: Value = regs[r(base, table)]; let n = index.to_f64()
+                    if t is .Table(id) {
+                        let v: Value = heap.table(id).number_value(n, heap.ambient.hash_seed)
+                        if !v.is_nil() || heap.table(id).metatable is .None { regs[r(base, dst)] = v; continue }
+                    }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = get_field(codes, mut regs, mut f, mut heap, t, .Number(n), .Store(r(base, dst).to_u32()))?
+                }
+                .GetTableKs { dst, table, key } => {
+                    let t: Value = regs[r(base, table)]; let k: Value = constants[key.index()]
+                    if t is .Table(id) && k is .String(name) {
+                        let v: Value = heap.field(id, name)
+                        if !v.is_nil() || heap.table(id).metatable is .None { regs[r(base, dst)] = v; continue }
+                        let inherited = heap.class_field(id, name)
+                        if !inherited.is_nil() { regs[r(base, dst)] = inherited; continue }
+                    }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = get_field(codes, mut regs, mut f, mut heap, t, k, .Store(r(base, dst).to_u32()))?
+                }
+                .NameCall { dst, object, key } => {
+                    let t: Value = regs[r(base, object)]; let k: Value = constants[key.index()]
+                    regs[r(base, dst) + 1] = t
+                    if t is .Table(id) && k is .String(name) {
+                        let v: Value = heap.field(id, name)
+                        if !v.is_nil() { regs[r(base, dst)] = v; continue }
+                        let inherited = heap.class_field(id, name)
+                        if !inherited.is_nil() { regs[r(base, dst)] = inherited; continue }
+                    }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = get_field(codes, mut regs, mut f, mut heap, t, k, .Method(r(base, dst).to_u32()))?
+                }
+                .GetGlobal { dst, name } => {
+                    let env = heap.closure(f.frame.closure).env
+                    if constants[name.index()] is .String(id) {
+                        let v: Value = heap.field(env, id)
+                        if !v.is_nil() { regs[r(base, dst)] = v; continue }
+                    }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = get_field(codes, mut regs, mut f, mut heap, .Table(env), constants[name.index()], .Store(r(base, dst).to_u32()))?
+                }
+                .GetImport { dst, path } => {
+                    let link = codes[f.frame.function.index()].links[path.index()]
+                    let import = heap.imports[link.to_u64()]
+                    if import.epoch == heap.imports_epoch && import.env == heap.closure(f.frame.closure).env {
+                        let v: Value = import.value
+                        regs[r(base, dst)] = v
+                        continue
+                    }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = get_import(codes, mut regs, mut f, mut heap, r(base, dst).to_u32(), link)?
+                }
+                .SetTable { src, table, key } => {
+                    let t: Value = regs[r(base, table)]; let k: Value = regs[r(base, key)]; let v: Value = regs[r(base, src)]
+                    if t is .Table(id) && k is .Number(n) {
+                        let slot = array_slot(n)
+                        let plain = heap.table(id)
+                        if slot < plain.array.len() && plain.metatable is .None && !plain.guarded { heap.tables.items[id.index()].array[slot] = v; continue }
+                    }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = set_field(codes, mut regs, mut f, mut heap, t, k, v)?
+                }
+                .SetTableN { src, table, index } => {
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = set_field(codes, mut regs, mut f, mut heap, regs[r(base, table)], .Number(index.to_f64()), regs[r(base, src)])?
+                }
+                .SetTableKs { src, table, key } => {
+                    let t: Value = regs[r(base, table)]; let v: Value = regs[r(base, src)]; let k: Value = constants[key.index()]
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    if t is .Table(id) && k is .String(name) && heap.table(id).metatable is .None && !heap.table(id).guarded {
+                        // Updating an existing field needs neither resizing nor allocation.
+                        let field = string_key(name)
+                        if heap.table(id).find(field, heap.ambient.hash_seed) is .Some(at) {
+                            heap.tables.items[id.index()].replace_entry(at, v)
+                        } else { heap.store(id, field, v)? }
+                    } else {
+                        after = set_field(codes, mut regs, mut f, mut heap, t, k, v)?
+                    }
+                }
+                .SetGlobal { src, name } => {
+                    let env = heap.closure(f.frame.closure).env
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = set_field(codes, mut regs, mut f, mut heap, .Table(env), constants[name.index()], regs[r(base, src)])?
+                }
+
+                .NewTable { dst, hash_size, array_size } => {
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    regs[r(base, dst)] = .Table(heap.new_table(array_size.to_u64(), hash_size.to_u64())?)
+                }
+                .DupTable { dst, template } => {
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    let code = codes[f.frame.function.index()]
+                    let shape = code.templates[code.links[template.index()].to_u64()]
+                    let id = heap.new_table(0, shape.room)?
+                    for field in shape.fields { heap.store(id, string_key(field.0), field.1)? }
+                    regs[r(base, dst)] = .Table(id)
+                }
+                .SetList { table, from, count, index } => {
+                    let first = r(base, from)
+                    let n = match count { .Exactly(n) => n.to_u64(), .Rest => f.top.to_u64() - first }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    heap.work += n / 4
+                    if regs[r(base, table)] is .Table(id) {
+                        for j in 0..n { heap.set(id, .Number((index.to_u64() + j).to_f64()), regs[first + j])? }
+                    }
+                }
+                .Concat { dst, first, last } => {
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = concat(codes, mut regs, mut f, mut heap, r(base, dst).to_u32(), r(base, first).to_u32(), r(base, last).to_u32())?
+                }
+                .Length { dst, src } => {
+                    let v: Value = regs[r(base, src)]
+                    if v is .Table(id) && heap.table(id).metatable is .None { regs[r(base, dst)] = .Number(heap.length(id).to_f64()); continue }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = length_slow(codes, mut regs, mut f, mut heap, r(base, dst).to_u32(), v)?
+                }
+
+                .NewClosure { dst, proto } => {
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    let first = codes[f.frame.function.index()].first
+                    make_closure(codes, mut regs, mut f, mut heap, r(base, dst), first.to_u64() + proto.index())?
+                    pc = f.frame.pc.to_u64()
+                }
+                .DupClosure { dst, closure } => {
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    let function = codes[f.frame.function.index()].links[closure.index()]
+                    make_closure(codes, mut regs, mut f, mut heap, r(base, dst), function.to_u64())?
+                    pc = f.frame.pc.to_u64()
+                }
+                .CaptureVal { .. } => continue
+                .CaptureRef { .. } => continue
+                .CaptureUpval { .. } => continue
+
+                .Call { func, args, results } => {
+                    let at = r(base, func)
+                    let n: u32 = match args { .Exactly(n) => n.to_u32(), .Rest => f.top - at.to_u32() - 1 }
+                    let want: i32 = match results { .Exactly(n) => n.to_i32(), .Rest => -1 }
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    after = call(codes, mut regs, mut f, mut heap, at.to_u32(), n, .Results(want))?
+                }
+                .Return { from, count } => {
+                    let first = r(base, from)
+                    let n = match count { .Exactly(n) => n.to_u64(), .Rest => f.top.to_u64() - first }
+                    if f.open.len() > 0 { close_cells(regs, mut f, mut heap, f.frame.base) }
+                    let at = f.frame.at
+                    let then: Then = f.frame.then
+                    f.steps = steps
+                    pop_frame(mut f)
+                    if then is .Results(want) { place(mut regs, mut f, at.to_u64(), first, n, want); after = .Moved } else {
+                        after = deliver(codes, mut regs, mut f, mut heap, then, at, first.to_u32(), n.to_u32())?
+                    }
+                }
+                .PrepVarargs { .. } => continue
+                .GetVarargs { dst, count } => {
+                    let extra = f.frame.varargs.to_u64()
+                    let n = match count { .Exactly(n) => n.to_u64(), .Rest => extra }
+                    let to = r(base, dst)
+                    f.frame.pc = pc.to_u32(); f.steps = steps
+                    make_room(mut regs, mut heap, to + n)?
+                    for j in 0..n { let v: Value = if j < extra { regs[base - extra + j] } else { .Nil }; regs[to + j] = v }
+                    if count is .Rest { f.top = (to + n).to_u32() }
+                    continue
+                }
+
+                .FastCall1 { builtin, arg, skip } => {
+                    if can_go_fast(f, heap) {
+                        pc = fast(instrs, mut regs, base, pc, pc + skip.to_u64(), fast_call(heap, builtin, regs[r(base, arg)], .Nil, .Nil, 1))
+                    }
+                    continue
+                }
+                .FastCall2 { builtin, arg, arg2, skip } => {
+                    if can_go_fast(f, heap) {
+                        pc = fast(instrs, mut regs, base, pc, pc + skip.to_u64(), fast_call(heap, builtin, regs[r(base, arg)], regs[r(base, arg2)], .Nil, 2))
+                    }
+                    continue
+                }
+                .FastCall2K { builtin, arg, arg2, skip } => {
+                    if can_go_fast(f, heap) {
+                        pc = fast(instrs, mut regs, base, pc, pc + skip.to_u64(), fast_call(heap, builtin, regs[r(base, arg)], constants[arg2.index()], .Nil, 2))
+                    }
+                    continue
+                }
+                .FastCall3 { builtin, arg, arg2, arg3, skip } => {
+                    if can_go_fast(f, heap) {
+                        pc = fast(instrs, mut regs, base, pc, pc + skip.to_u64(), fast_call(heap, builtin, regs[r(base, arg)], regs[r(base, arg2)], regs[r(base, arg3)], 3))
+                    }
+                    continue
+                }
+                .FastCall { .. } => continue
+                .FastPcall { .. } => continue
+            }
+            // Joining strings and the like can be much work without filling the heap.
+            if heap.work > 0 {
+                let paid = std.num.min(steps, heap.work)
+                heap.work -= paid
+                Meter.paid(mut meter, paid)
+                steps -= paid
+                f.steps = steps
+            }
+            match after {
+                .Next => {
+                    if heap.used > heap.collect_at { f.frame.pc = pc.to_u32(); f.steps = steps; return .Collect }
+                }
+                .Moved => {
+                    if heap.used > heap.collect_at { return .Collect }
+                    moved = true
+                }
+                .Stop(why) => return why
+            }
+        }
+    }
+}
+
+/// Whether the library functions that fast calls stand for are still what the code sees.
+@inline(always)
+priv fn can_go_fast(f: Flow, heap: Heap) -> bool { heap.fast_calls && heap.closure(f.frame.closure).env == heap.known.globals }
+
+/// Stores the result of a fast call where the `Call` at `at` would, and gives the place after it. With no
+/// result that's `pc`: the call is made after all.
+@inline(always)
+priv fn fast(instrs: [blu.bytecode.Instr], mut regs: Vec<Value>, base: u64, pc: u64, at: u64, result: Option<Value>) -> u64 {
+    let .Some(v) = result else { return pc }
+    if instrs[at] is .Call { func, results: .Exactly(1), .. } { regs[r(base, func)] = v; return at + 1 }
+    pc
+}
+
+/// Turns the limit, step and index into numbers, and says whether there's a first round.
+@inline
+priv fn for_prep(mut regs: Vec<Value>, mut heap: Heap, b: u64) -> bool fails { Raise } {
+    let limit = for_number(mut heap, regs[b], "limit")?
+    let step = for_number(mut heap, regs[b + 1], "step")?
+    let index = for_number(mut heap, regs[b + 2], "initial value")?
+    regs[b] = .Number(limit)
+    regs[b + 1] = .Number(step)
+    regs[b + 2] = .Number(index)
+    if step > 0.0 { index <= limit } else { limit <= index }
+}
+
+@inline
+priv fn for_number(mut heap: Heap, v: Value, what: str) -> f64 fails { Raise } {
+    if v is .Number(n) { return n }
+    if heap.to_number(v) is .Some(n) { return n }
+    fail .Message("invalid 'for' $what (number expected, got ${v.type_name()})")
+}
+
+/// Starts a loop over anything: a function, an object with `__iter` or `__call`, or a table.
+@inline(never)
+priv fn iterate(codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, b: u32, target: u32) -> After fails { Raise } {
+    let v: Value = regs[b.to_u64()]
+    if !(v is .Function(_)) {
+        let handler = heap.handler(v, .Iter)
+        if !handler.is_nil() {
+            regs[b.to_u64()] = handler
+            regs[b.to_u64() + 1] = v
+            let after = call(codes, mut regs, mut f, mut heap, b, 1, .Results(3))?
+            // The call itself fails at this instruction. What it returns to is the end of the loop.
+            if after is .Moved { let last = f.frames.len() - 1; f.frames[last].pc = target } else { f.frame.pc = target }
+            return after
+        }
+        if heap.handler(v, .Call).is_nil() {
+            if !(v is .Table(_)) { fail .Message("attempt to iterate over a ${v.type_name()} value") }
+            regs[b.to_u64()] = .Function(heap.known.next)
+            regs[b.to_u64() + 1] = v
+            regs[b.to_u64() + 2] = .Nil
+        }
+    }
+    f.frame.pc = target
+    .Moved
+}
+
+/// `ipairs` truncates the control and increments it as a signed 32-bit integer.
+@inline(always)
+@overflow(wrap)
+pub fn inext_next_index(n: f64) -> f64 {
+    let index = (n.to_i64().cast_unsigned() & 0xffff_ffff).to_u32().cast_signed()
+    (index + 1).to_f64()
+}
+
+@derive(Copy)
+priv enum TableStep { Next, INext(f64) }
+
+/// Leave non-numeric controls to the library call, including strings that it converts.
+@inline(always)
+priv fn table_step(heap: Heap, id: ClosureId, control: Value) -> Option<TableStep> {
+    if id == heap.known.next || heap.known.pairs_next == .Some(id) { return .Some(.Next) }
+    if control is .Number(n) && heap.closure(id).callee is .Library(which) && heap.closure(heap.known.inext).callee == .Library(which) {
+        return .Some(.INext(inext_next_index(n)))
+    }
+    .None
+}
+
+/// One round of a loop over a table with `next`, or with what `pairs` or `ipairs` gives.
+@inline
+priv fn next_round(mut regs: Vec<Value>, mut heap: Heap, b: u64, vars: u64, t: TableId, step: TableStep) -> bool fails { Raise } {
+    let key: Value = .Nil
+    let value: Value = .Nil
+    match step {
+        .INext(n) => {
+            value = heap.table(t).number_value(n, heap.ambient.hash_seed)
+            if !value.is_nil() { key = .Number(n) }
+        }
+        .Next => if heap.next(t, regs[b + 2])? is .Some(pair) {
+            key = pair.0
+            value = pair.1
+        }
+    }
+    regs[b + 2] = key
+    if vars >= 1 { regs[b + 3] = key }
+    if vars >= 2 { regs[b + 4] = value }
+    for i in 2..vars { regs[b + 3 + i] = .Nil }
+    !key.is_nil()
+}
+
+/// Makes a closure, and captures what the instructions after this one say.
+@inline(never)
+priv fn make_closure(codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, dst: u64, function: u64) fails { Raise } {
+    let count = codes[function].upvalues.to_u64()
+    heap.charge(CLOSURE_BYTES + count * 4)?
+    let env = heap.closure(f.frame.closure).env
+    let id = ClosureId.of(pool_put(mut heap.closures, Closure { callee: .Luau(FunctionId.of(function)), cells: Vec.with_capacity(count), env }))
+    // A local function that captures itself by value must find itself in the register.
+    regs[dst] = .Function(id)
+    let base = f.frame.base.to_u64()
+    let instrs: [blu.bytecode.Instr] = codes[f.frame.function.index()].instrs
+    for i in 0..count {
+        let cell = match instrs[f.frame.pc.to_u64() + i] {
+            .CaptureVal { src } => {
+                heap.charge(CELL_BYTES)?
+                CellId.of(pool_put(mut heap.cells, Cell.Closed(regs[r(base, src)])))
+            }
+            .CaptureRef { src } => open_cell(mut f, mut heap, r(base, src).to_u32())?
+            .CaptureUpval { upvalue } => heap.closures.items[f.frame.closure.index()].cells[upvalue.index()]
+            _ => break
+        }
+        heap.closures.items[id.index()].cells.push(cell)
+    }
+    f.frame.pc += count.to_u32()
+}

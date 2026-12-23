@@ -1,0 +1,32 @@
+mode strict
+definitions instances
+errors
+types
+1:34-1:36 {unknown}
+3:8-9:11 (free@0, free@0) -> boolean
+4:15-4:58 boolean
+4:15-4:34 boolean
+4:15-4:22 string
+4:15-4:19 <T>(T) -> string
+4:20-4:21 free@0
+4:26-4:34 "number"
+4:39-4:58 boolean
+4:39-4:46 string
+4:39-4:43 <T>(T) -> string
+4:44-4:45 free@0
+4:50-4:58 "number"
+5:23-5:28 boolean
+5:23-5:24 free@0 & number
+5:27-5:28 free@0 & number
+8:19-8:44 boolean
+8:19-8:30 string
+8:19-8:27 <T>(T) -> string
+8:28-8:29 free@0
+8:33-8:44 string
+8:33-8:41 <T>(T) -> string
+8:42-8:43 free@0
+11:8-11:32 nil
+11:8-11:18 <V>({V}, ((V, V) -> boolean)?) -> ()
+11:8-11:13 typeof(table)
+11:19-11:23 {unknown}
+11:25-11:31 (free@0, free@0) -> boolean

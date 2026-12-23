@@ -1,0 +1,142 @@
+mode strict
+errors
+types
+1:21-1:23 any
+2:29-2:39 @checked (string, number, nil | number) -> string
+2:29-2:35 typeof(string)
+3:31-3:43 @checked (string) -> string
+3:31-3:37 typeof(string)
+4:29-4:39 @checked (string) -> number
+4:29-4:35 typeof(string)
+5:29-5:39 @checked (string, number) -> string
+5:29-5:35 typeof(string)
+6:30-6:41 @checked (string, string, nil | number, boolean | nil) -> (nil | number, nil | number, ...string)
+6:30-6:36 typeof(string)
+7:31-7:43 @checked (string, string, nil | number) -> (...string)
+7:31-7:37 typeof(string)
+8:30-8:41 @checked (...number) -> string
+8:30-8:36 typeof(string)
+9:32-9:45 @checked (string, string) -> () -> (...string)
+9:32-9:38 typeof(string)
+10:33-10:47 @checked (string) -> string
+10:33-10:39 typeof(string)
+11:30-11:41 @checked (string, nil | number, nil | number) -> (...number)
+11:30-11:36 typeof(string)
+12:32-12:45 @checked (string, ...unknown) -> string
+12:32-12:38 typeof(string)
+13:30-13:41 (string, string, ((string) -> string) | string | { [string]: string }, nil | number) -> (string, number)
+13:30-13:36 typeof(string)
+14:31-14:43 @checked (string) -> string
+14:31-14:37 typeof(string)
+16:25-16:31 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+24:27-24:35 <T>(T) -> string
+25:24-25:29 <T...>(T...) -> ()
+29:26-29:33 (("!*t" | "*t", nil | number) -> DateTypeResult) & ((nil | string, nil | number) -> string)
+29:26-29:28 typeof(os)
+31:30-31:41 (DateTypeResult | number, DateTypeResult | number) -> number
+31:30-31:32 typeof(os)
+33:26-33:33 (DateTypeArg | nil) -> number
+33:26-33:28 typeof(os)
+39:25-39:31 any
+40:26-40:33 any
+41:26-41:33 @checked (any) -> { [string]: any }
+42:31-42:43 any
+43:23-43:27 any
+44:25-44:31 any
+45:27-45:35 <T>(T, nil | number) -> nil | number
+62:27-62:35 <T1, T2>(T1, T2) -> boolean
+64:31-64:43 any
+65:25-65:31 <K, V>({ [K]: V }, K, V) -> { [K]: V }
+67:27-67:35 @checked (number, nil | number) -> number
+67:27-67:31 typeof(math)
+68:27-68:35 @checked (number, ...number) -> number
+68:27-68:31 typeof(math)
+69:28-69:37 @checked (number) -> number
+69:28-69:32 typeof(math)
+70:28-70:37 number
+70:28-70:32 typeof(math)
+71:29-71:39 @checked (number, number) -> number
+71:29-71:33 typeof(math)
+72:26-72:33 number
+72:26-72:30 typeof(math)
+73:27-73:35 @checked (number) -> number
+73:27-73:31 typeof(math)
+74:28-74:37 @checked (number) -> number
+74:28-74:32 typeof(math)
+75:27-75:35 @checked (number, number) -> number
+75:27-75:31 typeof(math)
+76:27-76:35 @checked (number) -> number
+76:27-76:31 typeof(math)
+77:27-77:35 @checked (number) -> number
+77:27-77:31 typeof(math)
+78:28-78:37 @checked (number) -> number
+78:28-78:32 typeof(math)
+79:28-79:37 @checked (number) -> number
+79:28-79:32 typeof(math)
+80:30-80:41 @checked (nil | number, nil | number) -> number
+80:30-80:34 typeof(math)
+81:34-81:49 @checked (number) -> ()
+81:34-81:38 typeof(math)
+82:29-82:39 @checked (number) -> (number, number)
+82:29-82:33 typeof(math)
+83:28-83:37 @checked (number) -> number
+83:28-83:32 typeof(math)
+84:29-84:39 @checked (number) -> number
+84:29-84:33 typeof(math)
+85:27-85:35 @checked (number) -> number
+85:27-85:31 typeof(math)
+86:27-86:35 @checked (number) -> number
+86:27-86:31 typeof(math)
+87:28-87:37 @checked (number) -> number
+87:28-87:32 typeof(math)
+88:28-88:37 @checked (number) -> (number, number)
+88:28-88:32 typeof(math)
+89:28-89:37 @checked (number) -> number
+89:28-89:32 typeof(math)
+90:27-90:35 @checked (number, ...number) -> number
+90:27-90:31 typeof(math)
+92:28-92:37 @checked (number, number) -> number
+92:28-92:32 typeof(math)
+93:29-93:39 @checked (number) -> number
+93:29-93:33 typeof(math)
+94:29-94:39 @checked (number, number) -> number
+94:29-94:33 typeof(math)
+95:27-95:35 @checked (number) -> number
+95:27-95:31 typeof(math)
+96:27-96:35 @checked (number) -> number
+96:27-96:31 typeof(math)
+97:28-97:37 @checked (number) -> number
+97:28-97:32 typeof(math)
+114:24-114:29 <A..., R...>((A...) -> (R...), A...) -> (boolean, R...)
+117:31-117:43 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+117:31-117:36 typeof(table)
+120:29-120:39 <V>({V}) -> number
+120:29-120:34 typeof(table)
+122:31-122:43 <V>({V}, nil | string, nil | number, nil | number) -> string
+122:31-122:36 typeof(table)
+123:29-123:39 <V>({V}, ((V, V) -> boolean)?) -> ()
+123:29-123:34 typeof(table)
+124:31-124:43 <V>({V}, nil | number) -> V | nil
+124:31-124:36 typeof(table)
+126:27-126:35 @checked (boolean | nil) -> any
+127:23-127:27 <T>(T) -> string
+129:35-129:51 function
+129:35-129:44 typeof(coroutine)
+130:34-130:49 function
+130:34-130:43 typeof(coroutine)
+131:35-131:51 @checked (thread) -> "dead" | "normal" | "running" | "suspended"
+131:35-131:44 typeof(coroutine)
+132:33-132:47 function
+132:33-132:42 typeof(coroutine)
+133:35-133:51 <A..., R...>((A...) -> (R...)) -> thread
+133:35-133:44 typeof(coroutine)
+134:36-134:53 () -> thread
+134:36-134:45 typeof(coroutine)
+136:25-136:31 any
+137:25-137:31 () -> number
+138:24-138:29 any
+139:25-139:31 any
+141:25-141:31 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+142:27-142:35 string
+144:26-144:33 <T..., R...>(((T...) -> (R...)) | number, { [string]: any }) -> ((T...) -> (R...))?
+146:24-146:29 (any, nil | number) -> never

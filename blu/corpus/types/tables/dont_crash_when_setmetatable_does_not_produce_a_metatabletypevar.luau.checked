@@ -1,0 +1,7 @@
+mode strict
+errors
+0:10-0:26 call Expected 2 values, got 1
+types
+0:10-0:26 x
+0:10-0:22 any
+0:23-0:25 x

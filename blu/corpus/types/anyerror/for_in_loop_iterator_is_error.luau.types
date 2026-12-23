@@ -1,0 +1,6 @@
+mode strict
+errors
+2:17-2:20 unknown-symbol Unknown symbol 'bar'
+types
+2:17-2:20 *error-type*
+3:16-3:17 *error-type* | nil

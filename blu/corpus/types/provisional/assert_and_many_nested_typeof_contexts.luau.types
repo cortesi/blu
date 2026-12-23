@@ -1,0 +1,20 @@
+mode strict
+errors
+types
+1:29-1:39 any
+1:29-1:32 nil
+2:8-2:38 true
+2:8-2:14 any
+2:15-2:37 boolean
+2:15-2:26 string
+2:15-2:21 <T>(T) -> string
+2:22-2:25 unknown
+2:30-2:37 "table"
+3:11-3:44 boolean
+3:11-3:32 string
+3:11-3:17 <T>(T) -> string
+3:18-3:31 string
+3:18-3:24 <T>(T) -> string
+3:25-3:30 free@0
+3:25-3:28 table
+3:36-3:44 "string"

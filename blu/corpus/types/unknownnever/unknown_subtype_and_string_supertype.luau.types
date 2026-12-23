@@ -1,0 +1,6 @@
+mode strict
+errors
+2:32-2:33 type-mismatch Value of type 'unknown' cannot be used where 'string' is required
+types
+1:8-3:11 (unknown) -> ()
+2:32-2:33 unknown

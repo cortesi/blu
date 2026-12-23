@@ -1,0 +1,37 @@
+mode strict
+definitions instances
+errors
+types
+3:18-3:31 unknown
+3:18-3:20 {  }
+4:18-4:31 unknown
+4:18-4:20 {  }
+6:11-6:31 boolean
+6:11-6:20 string
+6:11-6:17 <T>(T) -> string
+6:18-6:19 unknown
+6:24-6:31 "table"
+7:12-7:55 true
+7:12-7:20 any
+7:13-7:19 any
+7:21-7:54 boolean
+7:21-7:40 string
+7:21-7:27 <T>(T) -> string
+7:28-7:39 free@0
+7:28-7:29 table
+7:44-7:54 "function"
+10:11-10:31 boolean
+10:11-10:20 string
+10:11-10:17 <T>(T) -> string
+10:18-10:19 unknown
+10:24-10:31 "table"
+11:12-11:57 true
+11:12-11:22 any
+11:13-11:21 any
+11:14-11:20 any
+11:23-11:56 boolean
+11:23-11:42 string
+11:23-11:29 <T>(T) -> string
+11:30-11:41 free@0
+11:30-11:31 table
+11:46-11:56 "function"

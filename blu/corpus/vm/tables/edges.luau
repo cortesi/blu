@@ -1,0 +1,15 @@
+-- Positions at the ends of what a whole number holds.
+local step = ipairs({})
+print(step({10, 20}, 0))
+print(step({10, 20}, 2))
+print(step({}, 9007199254740992))
+print(step({}, 9223372036854775807))
+print(step({}, math.huge))
+print(step({}, -math.huge))
+print((pcall(table.move, {}, 9223372036854775807, 9223372036854775807, -9223372036854775808)))
+print(pcall(table.move, {}, -9223372036854775808, 9223372036854775807, 1))
+local far = {[9223372036854775807] = "far"}
+print(pcall(table.find, far, "far", 9223372036854775807))
+print(pcall(table.find, far, "other", 9223372036854775807))
+print(pcall(table.unpack, {}, -9223372036854775808, 9223372036854775807))
+print(pcall(table.concat, {}, "", 9223372036854775807, 9223372036854775807))

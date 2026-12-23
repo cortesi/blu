@@ -1,0 +1,28 @@
+mode strict
+errors
+types
+1:8-13:11 ((...any) -> (R...), ...any) -> { co: thread, result: nil, success: boolean }
+2:25-2:27 { co: thread, result: nil, success: boolean }
+4:12-4:19 thread
+4:12-4:16 { co: thread, result: nil, success: boolean }
+4:22-9:16 thread
+4:22-4:38 <A..., R...>((A...) -> (R...)) -> thread
+4:22-4:31 typeof(coroutine)
+4:39-9:15 (...any) -> (R...)
+5:40-5:53 boolean
+5:40-5:45 <A..., R...>((A...) -> (R...), A...) -> (boolean, R...)
+5:46-5:47 (...any) -> (R...)
+5:49-5:52 any
+7:16-7:28 boolean
+7:16-7:20 { co: thread, result: nil, success: boolean }
+7:31-7:38 boolean
+8:16-8:27 nil
+8:16-8:20 { co: thread, result: nil, success: boolean }
+8:30-8:36 nil
+11:12-11:42 any
+11:12-11:28 function
+11:12-11:21 typeof(coroutine)
+11:29-11:36 thread
+11:29-11:33 { co: thread, result: nil, success: boolean }
+11:38-11:41 any
+12:19-12:23 { co: thread, result: nil, success: boolean }

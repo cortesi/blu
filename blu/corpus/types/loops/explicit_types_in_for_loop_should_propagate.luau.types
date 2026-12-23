@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+2:8-4:11 () -> {string}
+2:17-2:24 () -> {string}
+3:19-3:21 {string}
+6:44-6:53 {string}
+6:44-6:51 () -> {string}
+7:12-7:31 nil
+7:12-7:17 <T...>(T...) -> ()
+7:18-7:23 number
+7:25-7:30 string

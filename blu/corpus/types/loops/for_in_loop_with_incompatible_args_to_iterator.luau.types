@@ -1,0 +1,13 @@
+mode strict
+errors
+9:29-9:37 type-mismatch Value of type 'my_state' cannot be used where 'string' is required
+types
+1:8-3:11 (string, number) -> (string, number)
+1:17-1:24 (string, number) -> (string, number)
+2:19-2:24 string
+2:26-2:31 number
+5:25-5:27 my_state
+6:28-6:35 "first"
+9:20-9:27 (string, number) -> (string, number)
+9:29-9:37 my_state
+9:39-9:50 "first"

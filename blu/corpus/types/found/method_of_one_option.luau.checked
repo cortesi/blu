@@ -1,0 +1,8 @@
+errors
+1:48-1:55 type-mismatch Type 'number | string' is missing property 'upper'
+types
+1:0-1:61 (number | string) -> string
+1:48-1:57 string
+1:48-1:55 @checked (string) -> string
+1:48-1:49 number | string
+2:7-2:12 (number | string) -> string

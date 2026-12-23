@@ -1,0 +1,4 @@
+mode strict
+errors
+1:24-1:25 generic Generic alias 'Oopsies' declares parameter 'T' more than once
+types

@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+10:0-18:3 (ComplexObject<string>) -> ()
+10:9-10:10 (ComplexObject<string>) -> ()
+11:14-13:8 string
+11:14-11:43 <V>(() -> V) -> V
+11:14-11:28 MyObject
+11:14-11:21 ComplexObject<string>
+11:44-13:7 () -> string
+12:15-12:17 ""
+15:14-17:8 number
+15:14-15:43 <V>(() -> V) -> V
+15:14-15:28 MyObject
+15:14-15:21 ComplexObject<string>
+15:44-17:7 () -> number
+16:15-16:16 number

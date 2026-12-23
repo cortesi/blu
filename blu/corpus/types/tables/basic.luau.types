@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+0:10-0:44 t
+0:17-0:22 "bar"
+0:30-0:31 number
+0:40-0:43 nil

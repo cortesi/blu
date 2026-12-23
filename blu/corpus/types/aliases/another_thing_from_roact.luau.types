@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+12:8-14:11 (FiberRoot, Wakeable, number) -> ()
+13:89-13:103 any | nil
+13:89-13:93 FiberRoot

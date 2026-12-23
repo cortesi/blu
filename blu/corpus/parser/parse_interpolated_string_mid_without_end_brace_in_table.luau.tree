@@ -1,0 +1,5 @@
+options 
+ {0:0-2:8 end
+  (assign 1:12-1:32 [ (global 1:12-1:13 '_')] [ (table 1:16-1:32 (interp 1:18-1:32 "x " " " (string 1:22-1:25 "y") (global 1:28-1:29 'z')))])}
+! MalformedSyntax 1:29-1:32 Malformed interpolated string; did you forget to add a '}'?
+! ExpectedToken 2:8-2:8 Expected '}' (to close '{' at line 2), got <eof>

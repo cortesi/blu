@@ -1,0 +1,1 @@
+local T = {}  function T:foo() return 5 end

@@ -1,0 +1,36 @@
+mode strict
+definitions instances
+errors
+types
+1:8-1:48 (free@0) -> boolean
+1:17-1:20 (free@0) -> boolean
+1:40-1:44 true
+3:8-19:11 <K, V>({ [K]: V }, {K}) -> { [K]: V }
+3:17-3:23 <K, V>({ [K]: V }, {K}) -> { [K]: V }
+4:27-4:29 { [K]: V }
+5:15-5:21 boolean
+5:15-5:18 (free@0) -> boolean
+5:19-5:20 { [K]: V }
+6:28-6:29 { [K]: V }
+7:23-7:45 nil | number
+7:23-7:33 <V>({V}, V, nil | number) -> nil | number
+7:23-7:28 typeof(table)
+7:34-7:41 {K}
+7:43-7:44 K
+8:24-8:33 V
+8:24-8:30 { [K]: V }
+8:31-8:32 K
+8:36-8:37 V
+12:28-12:36 any
+12:28-12:33 any
+12:34-12:35 { [K]: V }
+13:23-13:45 nil | number
+13:23-13:33 <V>({V}, V, nil | number) -> nil | number
+13:23-13:28 typeof(table)
+13:34-13:41 {K}
+13:43-13:44 K
+14:24-14:33 V
+14:24-14:30 { [K]: V }
+14:31-14:32 K
+14:36-14:37 V
+18:19-18:25 { [K]: V }

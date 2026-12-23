@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:8-4:11 () -> number
+2:34-2:41 any
+2:34-2:36 {  }
+3:19-3:20 number
+6:30-6:45 { smth: boolean }
+6:39-6:43 true

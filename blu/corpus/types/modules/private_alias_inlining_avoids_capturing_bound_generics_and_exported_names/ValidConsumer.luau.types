@@ -1,0 +1,41 @@
+mode strict
+errors
+types
+1:12-1:26 {  }
+1:12-1:19 any
+1:20-1:25 "Dep"
+2:33-4:3 <U>(U) -> number
+3:7-3:8 number
+5:42-7:3 <U>(U) -> boolean
+6:7-6:11 true
+8:45-10:3 <U...>(U...) -> (number, string)
+9:7-9:8 number
+9:10-9:14 "ok"
+11:46-13:3 <X>(X, boolean) -> number
+12:7-12:9 number
+14:46-16:3 <X>(X) -> number
+15:7-15:8 number
+17:18-17:31 number
+17:18-17:22 <T_1>(T_1) -> number
+17:23-17:30 "hello"
+18:19-18:32 boolean
+18:19-18:27 <T_1>(T_1) -> boolean
+18:28-18:31 number
+19:29-19:48 number
+19:29-19:35 <T_1...>(T_1...) -> (number, string)
+19:36-19:40 true
+19:42-19:47 false
+20:18-20:39 number
+20:18-20:26 <Shared>(Shared, boolean) -> number
+20:27-20:32 "arg"
+20:34-20:38 true
+21:18-21:34 number
+21:18-21:27 <T>(T) -> number
+21:28-21:33 "arg"
+22:7-22:51 { a: number, b: boolean, c: number, d: string, e: number, f: number }
+22:13-22:14 number
+22:20-22:21 boolean
+22:27-22:28 number
+22:34-22:35 string
+22:41-22:42 number
+22:48-22:49 number

@@ -1,0 +1,252 @@
+/// Sessions that check scripts before they run.
+namespace blu.corpus
+
+priv fn checking_session(checking: blu.Checking) -> blu.Session fails { blu.vm.Raise } {
+    blu.Session.with_checking(blu.vm.Limits { max_memory_bytes: 4_000_000 }, blu.vm.Ambient {}, checking)?
+}
+
+priv fn text_of(found: [blu.typecheck.ModuleDiagnostic]) -> str {
+    let out = ""
+    for d in found { out.push("${d.text()}\n") }
+    out
+}
+
+test "a check follows modules, and runs nothing" {
+    let session = checking_session(.WhenAsked)?
+    session.modules.add("app/lib/shapes", std.bytes.of_str(SESSION_CHECKED_LIB_SHAPES))
+    compare_output("right", SESSION_CHECKED_RIGHT_FOUND, text_of(session.check(SESSION_CHECKED_RIGHT, "=app/right", blu.no_calls)))
+    compare_output("wrong", SESSION_CHECKED_WRONG_FOUND, text_of(session.check(SESSION_CHECKED_WRONG, "@app/wrong", blu.no_calls)))
+    // A module that changes is checked again.
+    session.modules.add("app/lib/shapes", std.bytes.of_str(SESSION_CHECKED_LIB_BROKEN_SHAPES))
+    compare_output("module", SESSION_CHECKED_WRONG_WITH_MODULE_FOUND, text_of(session.check(SESSION_CHECKED_WRONG_WITH_MODULE, "=app/main", blu.no_calls)))
+    std.test.assert_eq("printed", session.take_printed(), "")
+    let found = session.check(SESSION_CHECKED_WRONG, "=app/wrong", blu.no_calls)
+    assert found[0].location.begin.line == 2 && found[0].category == .Call && found[0].severity == .Error
+}
+
+test "a session refuses a script with errors, and runs one without" {
+    let session = checking_session(.RefuseErrors)?
+    session.modules.add("app/lib/shapes", std.bytes.of_str(SESSION_CHECKED_LIB_SHAPES))
+    let sides: f64 = session.result(done(session.eval(SESSION_CHECKED_RIGHT, "=app/right", PLENTY, blu.no_calls)), 0)?
+    std.test.assert_eq("sides", sides, 4.0)
+    std.test.assert_eq("printed", session.take_printed(), "square\n")
+    let .Failed(error) = session.eval(SESSION_CHECKED_WRONG, "=app/wrong", PLENTY, blu.no_calls) else { std.test.fail_msg("it ran"); return }
+    std.test.assert_eq("message", "${error.message}\n", SESSION_CHECKED_WRONG_FOUND)
+    assert error.diagnostics.len() == 2
+    std.test.assert_eq("nothing ran", session.take_printed(), "")
+    // A script that doesn't parse fails as it always does.
+    std.test.assert_eq("broken", failed(session.eval(SESSION_BROKEN, "=broken", PLENTY, blu.no_calls))
+        "broken:1: Expected identifier when parsing expression, got '='\n")
+}
+
+test "a session that doesn't check runs a script with errors" {
+    for checking in [blu.Checking.Off, .WhenAsked] {
+        let session = checking_session(checking)?
+        session.modules.add("app/lib/shapes", std.bytes.of_str(SESSION_CHECKED_LIB_SHAPES))
+        let _ = done(session.eval(SESSION_CHECKED_WRONG, "=app/wrong", PLENTY, blu.no_calls))
+        std.test.assert_eq("printed", session.take_printed(), "this must not run\n")
+    }
+}
+
+test "a check asks the host for modules as a run does, and the run gets the same" {
+    let session = checking_session(.RefuseErrors)?
+    session.asks_for_modules = true
+    let asked = std.cell.Cell.new(0u32)
+    for _ in 0..2u32 {
+        let values = done(session.eval(SESSION_CHECKED_RIGHT, "=main", PLENTY) { function, args, mut vm =>
+            asked.set(asked.get() + 1)
+            assert function == blu.lib.READ && args[0] is .String(id) && vm.heap.bytes(id) == std.bytes.of_str("lib/shapes")
+            blu.lib.give_module(mut vm, "lib/shapes", .Some(std.bytes.of_str(SESSION_CHECKED_LIB_SHAPES)))
+        })
+        assert values.len() == 1
+    }
+    assert asked.get() == 1
+    // The host can say that there's none, in either way. The next check asks again.
+    for way in 0..4u32 {
+        let found = session.check(SESSION_CHECKED_MISSING, "=main") { _, _, mut vm =>
+            if way == 0 { blu.lib.give_module(mut vm, "lib/gone", .None) }
+            if way == 1 { vm.refuse(.Message("no such file")) }
+            if way == 3 { vm.answer([.Nil]) }
+        }
+        // It gave a value in the last round. What's in that, nobody knows.
+        compare_output("way $way", if way == 3 { "" } else { SESSION_CHECKED_MISSING_FOUND }, text_of(found))
+    }
+}
+
+test "a check leaves a run that's stopped as it is" {
+    let session = checking_session(.WhenAsked)?
+    session.asks_for_modules = true
+    let outcome = session.eval(SESSION_LONG, "=long", 10_000, blu.no_calls)
+    assert outcome is .OutOfSteps
+    assert text_of(session.check(SESSION_CHECKED_MISSING, "=main", blu.no_calls)) == SESSION_CHECKED_MISSING_FOUND
+    while outcome is .OutOfSteps { outcome = session.go_on(100_000, blu.no_calls) }
+    let sum: f64 = session.result(done(outcome), 0)?
+    std.test.assert_eq("sum", sum, 5_000_050_000.0)
+}
+
+test "a script isn't the module of the same name" {
+    let session = checking_session(.RefuseErrors)?
+    session.modules.add("main", std.bytes.of_str(SESSION_CHECKED_ONE))
+    let one: f64 = session.result(done(session.eval(SESSION_CHECKED_ITSELF, "=main", PLENTY, blu.no_calls)), 0)?
+    assert one == 1.0
+    // Without a place of its own, a script has no neighbors.
+    let found = text_of(session.check(SESSION_CHECKED_NOWHERE, SESSION_CHECKED_NOWHERE, blu.no_calls))
+    assert found.contains("relative module request './lib/shapes' has no requester context")
+}
+
+test "a script can use the globals of an earlier one" {
+    let session = checking_session(.WhenAsked)?
+    assert session.check(SESSION_CHECKED_REMEMBERS, "=main", blu.no_calls).len() > 0
+    let _ = done(session.eval(SESSION_CHECKED_REMEMBERS, "=main", PLENTY, blu.no_calls))
+    compare_output("found", "", text_of(session.check(SESSION_CHECKED_REMEMBERS, "=main", blu.no_calls)))
+}
+
+@derive(blu.vm.IntoLua)
+priv struct Visitor { name: str, note: Option<str>, visits: u32 }
+
+test "a global that the host sets has its type" {
+    let session = checking_session(.RefuseErrors)?
+    for visits in 1..3u32 {
+        session.set_global("args", Visitor { name: "Ada", note: .None, visits })?
+        let text: str = session.result(done(session.eval(SESSION_CHECKED_ARGS, "=main", PLENTY, blu.no_calls)), 0)?
+        std.test.assert_eq("text", text, "Ada${visits + 1}")
+    }
+    compare_output("wrong", SESSION_CHECKED_ARGS_WRONG_FOUND, text_of(session.check(SESSION_CHECKED_ARGS_WRONG, "=main", blu.no_calls)))
+}
+
+test "what a session knows no type of is any" {
+    let session = checking_session(.Off)?
+    blu.corpus.other.Places.install(1, .Globals, mut session.vm)?
+    blu.corpus.other.Places.install(1, .Module("host/users"), mut session.vm)?
+    session.set_global("args", Visitor { name: "Ada", note: .None, visits: 1 })?
+    compare_output("off", SESSION_CHECKED_ANY_HOST_FOUND, text_of(session.check(SESSION_CHECKED_ANY_HOST, "=main", blu.no_calls)))
+    let other = checking_session(.WhenAsked)?
+    assert other.check(SESSION_CHECKED_ANY_HOST, "=main", blu.no_calls).len() > 0
+}
+
+test "a host says how strict checks are" {
+    let session = checking_session(.WhenAsked)?
+    assert session.check(SESSION_CHECKED_NONSTRICT, "=main", blu.no_calls).len() == 1
+    session.check_mode = .Nonstrict
+    compare_output("nonstrict", SESSION_CHECKED_NONSTRICT_FOUND, text_of(session.check(SESSION_CHECKED_NONSTRICT, "=main", blu.no_calls)))
+}
+
+// Names: two types with one name, a service in two places, and names that Luau can't write without quotes
+
+test "names of types and functions" {
+    let session = checking_session(.WhenAsked)?
+    blu.corpus.other.Places.install(1, .Globals, mut session.vm)?
+    blu.corpus.other.Places.install(1, .Module("host/places"), mut session.vm)?
+    compare_output("right", "", text_of(session.check(SESSION_CHECKED_TWO_PLACES, "=main", blu.no_calls)))
+    compare_output("wrong", SESSION_CHECKED_TWO_PLACES_WRONG_FOUND, text_of(session.check(SESSION_CHECKED_TWO_PLACES_WRONG, "=main", blu.no_calls)))
+}
+
+test "a session refuses a script that's too complex to check, in every mode" {
+    for mode in [blu.typecheck.Mode.Strict, .Nonstrict] {
+        let session = checking_session(.RefuseErrors)?
+        session.check_mode = mode
+        session.vm.load_config.max_work = 2_000_000
+        blu.corpus.other.Places.install(1, .Globals, mut session.vm)?
+        let .Failed(error) = session.eval(SESSION_CHECKED_TOO_COMPLEX, "=main", PLENTY, blu.no_calls) else { std.test.fail_msg("it ran"); return }
+        assert error.diagnostics.len() == 1 && error.message.ends_with(": The code is too complex to check")
+        // The next script gets all of the limit again.
+        assert session.check(SESSION_CHECKED_ONE, "=main", blu.no_calls).len() == 0
+        // That one is checked, and stays so.
+        session.vm.load_config.max_work = 1
+        assert session.check(SESSION_CHECKED_ONE, "=main", blu.no_calls).len() == 0 && session.used().work == 0
+        assert session.check(SESSION_CHECKED_TWO_PLACES, "=main", blu.no_calls).len() == 1 && session.used().work == 1
+    }
+}
+
+priv fn three_modules() -> blu.Session fails { blu.vm.Raise } {
+    let session = checking_session(.RefuseErrors)?
+    for name in ["one", "two", "three"] { session.modules.add(name, std.bytes.of_str(SESSION_LONG_MODULE)) }
+    session
+}
+
+test "a script and its modules share one limit, and what's checked already is free" {
+    let session = three_modules()?
+    assert session.check(SESSION_NEEDS_THREE, "=main", blu.no_calls).len() == 0
+    let all = session.used().work
+    assert session.check(SESSION_NEEDS_THREE, "=main", blu.no_calls).len() == 0 && session.used().work == 0
+    // A change to one module takes about a third.
+    session.modules.add("two", std.bytes.of_str("$SESSION_LONG_MODULE "))
+    assert session.check(SESSION_NEEDS_THREE, "=main", blu.no_calls).len() == 0
+    assert session.used().work > all / 4 && session.used().work < all / 2
+    for part in 0..12 {
+        let short = three_modules()?
+        short.vm.load_config.max_work = all * part / 12
+        let found = short.check(SESSION_NEEDS_THREE, "=main", blu.no_calls)
+        assert found.len() == 1 && found[0].message == "The code is too complex to check"
+        assert short.used().work == all * part / 12
+        // Nothing of that is kept.
+        short.vm.load_config.max_work = blu.syntax.MAX_WORK
+        assert short.check(SESSION_NEEDS_THREE, "=main", blu.no_calls).len() == 0
+    }
+}
+
+test "a session says what a script used, to compile and check it and to run" {
+    let session = three_modules()?
+    let _ = session.check(SESSION_NEEDS_THREE, "=main", blu.no_calls)
+    let checking = session.used().work
+    assert session.used().steps == 0
+    let one = three_modules()?
+    assert one.eval(SESSION_NEEDS_THREE, "=main", PLENTY, blu.no_calls) is .Done(_)
+    let used = one.used()
+    assert used.work > checking && used.steps == PLENTY - one.vm.steps_left()
+    // Another session finds the same.
+    let other = three_modules()?
+    let _ = other.eval(SESSION_NEEDS_THREE, "=main", PLENTY, blu.no_calls)
+    assert other.used() == used
+    // What doesn't compile takes work too, and no steps. Now the modules are free.
+    one.vm.load_config.max_work = 10
+    assert one.eval(SESSION_NEEDS_THREE, "=main", PLENTY, blu.no_calls) is .Failed(e) && e.message.contains(blu.syntax.TOO_COMPLEX)
+    assert one.used() == blu.Used { work: 10, steps: 0 }
+}
+
+test "a session checks cycles again when a require for types stops running or starts again" {
+    let session = checking_session(.RefuseErrors)?
+    session.modules.add("main", std.bytes.of_str(SESSION_CHECKED_CYCLE))
+    session.modules.add("tally", std.bytes.of_str(SESSION_CHECKED_TALLY))
+    let first = text_of(session.check(SESSION_CHECKED_ITSELF, "=entry", blu.no_calls))
+    assert first.contains("Cyclic module dependency")
+    session.vm.load_config.type_only_requires = true
+    let one: f64 = session.result(done(session.eval(SESSION_CHECKED_ITSELF, "=entry", PLENTY, blu.no_calls)), 0)?
+    assert one == 1.0
+    session.vm.load_config.type_only_requires = false
+    compare_output("cycle", first, text_of(session.check(SESSION_CHECKED_ITSELF, "=entry", blu.no_calls)))
+}
+
+test "checking a script keeps every module available under its own name" {
+    let checks = blu.typecheck.Checks.new(blu.typecheck.Config {})
+    let source = std.bytes.of_str(SESSION_CHECKED_ITSELF)
+    let one = std.bytes.of_str(SESSION_CHECKED_ONE)
+    for name in ["(script)", "/script", ""] {
+        checks.add_alias("main", name)
+        assert checks.check_script(source, "=entry") is .Wants(keys) && keys == [name.clone()]
+        checks.add(name, one)
+        assert checks.check_script(source, "=entry") is .Done
+        assert checks.last_checked() == [name.clone()]
+        assert checks.script_diagnostics().len() == 0
+        assert checks.source(name) is .Some(bytes) && bytes == one
+        assert checks.checked(name) is .Some(found) && found.errors.len() == 0
+        assert checks.check(name) is .Done && checks.last_checked().len() == 0
+    }
+}
+
+test "a session sees two edits to a module even when a script in between didn't need it" {
+    let session = checking_session(.WhenAsked)?
+    let shapes = std.bytes.of_str(SESSION_CHECKED_LIB_SHAPES)
+    let broken = std.bytes.of_str(SESSION_CHECKED_LIB_BROKEN_SHAPES)
+    session.modules.add("app/lib/shapes", shapes)
+    assert session.check(SESSION_CHECKED_RIGHT, "=app/right", blu.no_calls).len() == 0
+    session.modules.add("app/lib/shapes", broken)
+    assert session.check(SESSION_CHECKED_ONE, "=other", blu.no_calls).len() == 0
+    session.modules.add("app/lib/shapes", shapes)
+    compare_output("repaired", "", text_of(session.check(SESSION_CHECKED_RIGHT, "=app/right", blu.no_calls)))
+    session.modules.add("app/lib/shapes", broken)
+    assert session.check(SESSION_CHECKED_ONE, "=other", blu.no_calls).len() == 0
+    session.modules.remove("app/lib/shapes")
+    let found = text_of(session.check(SESSION_CHECKED_NOWHERE, "=app/right", blu.no_calls))
+    assert found.contains("module 'app/lib/shapes' not found")
+}

@@ -1,0 +1,14 @@
+mode strict
+errors
+2:0-2:4 call Expected 1 value, got 0
+3:0-3:8 call Expected 1 value, got 0
+4:0-4:4 call Expected 1 value, got 0
+types
+1:0-1:44 <T>(T) -> T
+1:39-1:40 T
+2:0-2:6 string
+2:0-2:4 <T>(T) -> string
+3:0-3:10 string
+3:0-3:8 <T>(T) -> string
+4:0-4:6 unknown
+4:0-4:4 <T>(T) -> T

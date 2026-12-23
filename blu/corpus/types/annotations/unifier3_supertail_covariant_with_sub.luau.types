@@ -1,0 +1,10 @@
+mode strict
+errors
+2:23-2:26 type-mismatch Type 't1 where t1 = add<free@0, t1>' does not match type 't1 where t1 = add<free@0, t1>'
+types
+1:8-3:11 (free@0) -> t1 where t1 = add<free@0, t1>
+2:19-2:29 add<free@0, t1> where t1 = add<free@0, t1>
+2:19-2:20 free@0
+2:23-2:29 t1 where t1 = add<free@0, t1>
+2:23-2:26 (free@0) -> t1 where t1 = add<free@0, t1>
+2:27-2:28 free@0

@@ -1,0 +1,27 @@
+mode strict
+definitions instances
+errors
+types
+1:8-1:60 () -> {Instance}
+1:47-1:56 never
+1:47-1:52 (any, nil | number) -> never
+1:53-1:55 ""
+2:8-2:59 (free@0, free@0, free@0) -> Vector3
+2:46-2:55 never
+2:46-2:51 (any, nil | number) -> never
+2:52-2:54 ""
+4:25-4:44 ({Instance}, number) -> (nil | number, Instance)
+4:25-4:31 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+4:32-4:43 {Instance}
+4:32-4:41 () -> {Instance}
+5:15-5:33 boolean
+5:15-5:25 (Instance, string) -> boolean
+5:15-5:21 Instance
+5:26-5:32 "Part"
+6:16-6:31 Vector3
+6:16-6:22 Part
+6:34-6:47 Vector3
+6:34-6:38 (free@0, free@0, free@0) -> Vector3
+6:39-6:40 number
+6:42-6:43 number
+6:45-6:46 number

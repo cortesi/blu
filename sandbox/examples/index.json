@@ -1,0 +1,157 @@
+[
+  {
+    "slug": "welcome",
+    "name": "Welcome",
+    "group": "Showcase",
+    "description": "A typed function, and a host module that draws and animates.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "fireworks",
+    "name": "Fireworks",
+    "group": "Showcase",
+    "description": "Shells that burst into sparks, with gravity and fading color.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "torus",
+    "name": "Torus",
+    "group": "Showcase",
+    "description": "A solid torus that turns in 3D, with shaded faces and a highlight.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "spirograph",
+    "name": "Spirograph",
+    "group": "Showcase",
+    "description": "A wheel that rolls inside a ring and draws a curve with its pen.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "mandelbrot",
+    "name": "Mandelbrot",
+    "group": "Showcase",
+    "description": "The Mandelbrot set, drawn one row of cells per frame.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "inference",
+    "name": "Inference",
+    "group": "Type checker",
+    "description": "Types that the checker infers for functions, tables, and closures.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "tagged-unions",
+    "name": "Tagged unions",
+    "group": "Type checker",
+    "description": "A union of records that a test of its `kind` field narrows.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "generics",
+    "name": "Generics",
+    "group": "Type checker",
+    "description": "Generic functions and a generic type alias that keep precise types.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "type-errors",
+    "name": "Type errors",
+    "group": "Type checker",
+    "description": "Six common mistakes that the checker reports before a run.",
+    "expect": "CheckErrors"
+  },
+  {
+    "slug": "table-iteration",
+    "name": "Table iteration",
+    "group": "Type checker",
+    "description": "Iterate over a record in a typed loop.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "objects",
+    "name": "Objects",
+    "group": "Language",
+    "description": "A class built from a metatable, with methods that type `self`.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "coroutines",
+    "name": "Coroutines",
+    "group": "Language",
+    "description": "A lazy generator that walks a tree with coroutines.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "strings",
+    "name": "Strings",
+    "group": "Language",
+    "description": "String formatting, patterns, and interpolation.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "fractal-tree",
+    "name": "Fractal tree",
+    "group": "Embedding",
+    "description": "A recursive tree drawn on the canvas, colored by depth.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "plot",
+    "name": "Plot",
+    "group": "Embedding",
+    "description": "Three functions plotted with a grid, axes, and a legend.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "modules",
+    "name": "Modules",
+    "group": "Embedding",
+    "description": "Three modules that share functions and exported types.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "json",
+    "name": "JSON",
+    "group": "Embedding",
+    "description": "Serialize, deserialize, and read paths with typed getters.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "runaway-loop",
+    "name": "Runaway loop",
+    "group": "Metered VM",
+    "description": "An endless loop that the gas budget stops.",
+    "expect": "RuntimeError"
+  },
+  {
+    "slug": "memory-limit",
+    "name": "Memory limit",
+    "group": "Metered VM",
+    "description": "A cache that grows until the memory budget stops it.",
+    "expect": "RuntimeError"
+  },
+  {
+    "slug": "gas-budget",
+    "name": "Gas budget",
+    "group": "Metered VM",
+    "description": "An animation that spends a small gas budget, and plays on with more.",
+    "expect": "Runs",
+    "gas": 600000
+  },
+  {
+    "slug": "gas-profile",
+    "name": "Gas profile",
+    "group": "Metered VM",
+    "description": "Naive and memoized Fibonacci, and the gas that each line spends.",
+    "expect": "Runs"
+  },
+  {
+    "slug": "determinism",
+    "name": "Determinism",
+    "group": "Metered VM",
+    "description": "A fixed clock and random seed, so each run prints the same output.",
+    "expect": "Runs"
+  }
+]

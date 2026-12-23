@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:8-3:11 () -> any
+1:17-1:22 () -> any
+2:19-2:21 number

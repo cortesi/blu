@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+4:8-7:11 (A & B) -> ()
+4:17-4:18 (A & B) -> ()
+5:12-5:15 { y: number }
+5:12-5:13 A & B
+5:18-5:27 { y: number }
+5:24-5:25 number
+6:12-6:17 number
+6:12-6:15 { y: number }
+6:12-6:13 A & B
+6:20-6:22 number

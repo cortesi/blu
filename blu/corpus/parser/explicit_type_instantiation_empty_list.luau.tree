@@ -1,0 +1,3 @@
+options 
+ {0:0-2:4 end
+  (expr 1:8-1:15 (call 1:8-1:15 1:14-1:15 (instantiate 1:8-1:13 (global 1:8-1:9 'f')) []))}

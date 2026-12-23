@@ -1,0 +1,16 @@
+# `find` gives an `Order?`, and this script never looks whether it got one. The changes behind that aren't looked at any further:
+# `mistyped.luau` has the same ones without it.
+# The checker can't see that 1.5 and 2 ^ 63 in lines 9 and 11 are no `i64`.
+refused:5: Value of type 'Order | nil' cannot be used where 'OrderLike' is required; guard the optional value before use
+refused:8: Value of type 'number' cannot be used where 'OrderLike' is required
+refused:10: Value of type '"7"' cannot be used where 'number' is required
+refused:12: Value of type 'Order | nil' is not always a table; guard the optional value before use
+refused:13: Value of type 'Order | nil' is not always a table; guard the optional value before use
+refused:14: Value of type 'Order | nil' is not always a table; guard the optional value before use
+refused:15: Value of type 'Order | nil' is not always a table; guard the optional value before use
+refused:16: Value of type 'Order | nil' could be nil when reading 'lines'
+refused:16: Value of type 'number' cannot be used where 'string' is required
+refused:17: Value of type 'Order | nil' could be nil when reading 'lines'
+refused:18: Value of type 'Order | nil' could be nil when reading 'lines'
+refused:19: Value of type 'Order | nil' is not always a table; guard the optional value before use
+refused:20: Value of type 'Order | nil' is not always a table; guard the optional value before use

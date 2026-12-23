@@ -1,0 +1,6 @@
+options 
+ {0:0-5:8 end
+  (func 1:0-4:3 (global 1:9-1:23 'stringifyTable') (function 1:0-4:3 1 'stringifyTable' ['t'#0 1:24-1:25 1] {1:26-4:0 end
+   (let 2:4-2:23 ['foo'#1 2:10-2:13 1] [ (error 2:16-2:23 0 (indexname 2:16-2:23 : 'Parse'@2:18-2:23 (local 2:16-2:17 't'#0)))])
+   (return 3:4-3:14 [ (local 3:11-3:14 'foo'#1)])}))}
+! ExpectedToken 2:16-2:23 Expected function call arguments after '('

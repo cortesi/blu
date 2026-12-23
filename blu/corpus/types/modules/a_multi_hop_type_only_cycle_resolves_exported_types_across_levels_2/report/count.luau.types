@@ -1,0 +1,36 @@
+mode strict
+types only
+errors
+9:28-9:38 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+1:14-1:37 any
+1:14-1:21 any
+1:22-1:36 "report/store"
+2:0-13:3 (Store) -> { [string]: number }
+3:18-3:42 {Item}
+3:18-3:29 <T>(T) -> T
+3:18-3:23 typeof(table)
+3:30-3:41 {Item}
+3:30-3:35 Store
+4:4-6:8 nil
+4:4-4:14 <V>({V}, ((V, V) -> boolean)?) -> ()
+4:4-4:9 typeof(table)
+4:15-4:20 {Item}
+4:22-6:7 (Item, Item) -> boolean
+5:15-5:37 boolean
+5:15-5:24 string
+5:15-5:19 Item
+5:27-5:37 string
+5:27-5:32 Item
+7:41-7:43 { [string]: number }
+8:19-8:24 {Item}
+9:28-9:38 string
+9:28-9:32 Item
+10:0-10:18 number
+10:0-10:6 { [string]: number }
+10:7-10:17 string
+10:7-10:11 Item
+10:21-10:24 number
+12:11-12:17 { [string]: number }
+14:7-14:30 { by_group: (Store) -> { [string]: number } }
+14:20-14:28 (Store) -> { [string]: number }

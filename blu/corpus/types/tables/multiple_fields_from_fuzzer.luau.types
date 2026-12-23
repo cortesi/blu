@@ -1,0 +1,5 @@
+mode strict
+errors
+1:63-1:64 parse expected 'else'
+2:4-2:4 parse Expected ')' (to close '(' at line 2), got <eof>
+types

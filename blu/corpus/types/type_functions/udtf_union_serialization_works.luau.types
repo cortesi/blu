@@ -1,0 +1,6 @@
+mode strict
+errors
+6:83-6:86 type-mismatch Value of type 'boolean | number | string' cannot be used where 'nil' is required
+types
+6:8-6:90 (boolean | number | string) -> nil
+6:83-6:86 boolean | number | string

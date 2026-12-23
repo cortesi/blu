@@ -1,0 +1,198 @@
+/// Writes what connects a service of the host to scripts. The compiler runs this.
+namespace blu.vm
+
+/// One operation, and how scripts reach it.
+priv struct HostOp { sig: std.meta.FnSig, name: str, role: HostRole, path: str, owner: str }
+
+pub fn derive_host_functions(s: std.meta.Schema) -> std.meta.DerivePlan {
+    try {
+        let info = std.meta.def_info(s, s.target)
+        let std.meta.DefShape.Service { ops, .. } = info.shape else {
+            fail std.meta.Refused { field: "", reason: "only a service can be host functions" }
+        }
+        let read = [host_op(s, op)? for op in ops]
+        check_names(read)?
+        let b = std.meta.builder(s)
+        let entry_ty = std.meta.named_ty(mut b, std.meta.declared_use(s, "blu.vm.HostEntry")?)
+        let value_ty = std.meta.named_ty(mut b, std.meta.declared_use(s, "blu.vm.Value")?)
+        let vm_ty = std.meta.named_ty(mut b, std.meta.declared_use(s, "blu.vm.Vm")?)
+        let entries_ty = std.meta.push_ty(mut b, .Named { def: std.meta.declared_use(s, "std.Vec")?, args: [entry_ty] })
+        let place_ty = std.meta.named_ty(mut b, std.meta.declared_use(s, "blu.vm.Place")?)
+        let declarations_ty = std.meta.named_ty(mut b, std.meta.declared_use(s, "blu.vm.Declarations")?)
+        let install_service = std.meta.declared_use(s, "blu.vm.install_service")?
+        let host_entry = std.meta.declared_use(s, "blu.vm.host_entry")?
+        let entries: Vec<std.meta.ListItem> = []
+        for op in read {
+            let name = op.name.clone()
+            let role = op.role.index()
+            let path = op.path.clone()
+            let owner = op.owner.clone()
+            entries.push(.Value { expr: quote { $(host_entry)($name, $role, $path, $owner) } })
+        }
+        let number_ty = std.meta.push_ty(mut b, .Scalar { kind: .U16 })
+        let params: Vec<std.meta.ParamSig> = [plain_param("index", number_ty, .Read)
+            plain_param("args", std.meta.push_ty(mut b, .Slice { elem: value_ty }), .Read), plain_param("vm", vm_ty, .Inout)]
+        let list = std.meta.push_expr(mut b, .List { items: entries, clause: .None })
+        // `describe` is the first item below.
+        let describe = std.meta.push_expr(mut b, .Def { target: std.meta.emitted_def(0) })
+        let all = std.meta.local(mut b, "all")
+        let to_install: Vec<std.meta.ParamSig> = [plain_param("service", number_ty, .Read), plain_param("place", place_ty, .Read), plain_param("vm", vm_ty, .Inout)]
+        let given: Vec<std.meta.CallArg> = [std.meta.read_arg(std.meta.param(mut b, 0)), std.meta.read_arg(std.meta.param(mut b, 1))
+            std.meta.CallArg { convention: .Inout, value: std.meta.param(mut b, 2) }, std.meta.read_arg(all), std.meta.read_arg(describe)]
+        let installed = std.meta.fn_call(mut b, install_service, given)
+        installed = std.meta.push_expr(mut b, .Propagate { value: installed })
+        let install = std.meta.seq(mut b, [.Let { name: "all", ty: entries_ty, value: list }], installed)
+        std.meta.items(b, [
+            .Fn {
+                name: "${info.name}.describe", params: [plain_param("d", declarations_ty, .Inout)], return_type: std.meta.push_ty(mut b, .Unit)
+                needs: [], overflow: .Default, body: describe_body(mut b, s, read)?
+            }
+            .Fn {
+                name: "${info.name}.install", params: to_install, return_type: std.meta.push_ty(mut b, .Unit)
+                needs: [], overflow: .Default, body: install
+            }
+            .Fn {
+                name: "${info.name}.answer", params, return_type: std.meta.push_ty(mut b, .Unit)
+                needs: [std.meta.named_ty(mut b, s.target)], overflow: .Default, body: answer_body(mut b, s, read)?
+            }
+        ])
+    } catch {
+        std.meta.Refused { field, reason } => .Refuse { field, reason }
+    }
+}
+
+priv fn plain_param(name: str, ty: std.meta.Ty, convention: std.meta.Convention) -> std.meta.ParamSig {
+    std.meta.ParamSig { name: name.clone(), ty, convention, attrs: [], refined: .None }
+}
+
+/// Reads the options of an operation, and refuses what a script couldn't call.
+priv fn host_op(s: std.meta.Schema, op: std.meta.OpSig) -> HostOp fails { std.meta.Refused } {
+    let field = op.sig.name.clone()
+    let attrs: Vec<std.meta.AttrArg> = []
+    for a in op.attrs { if std.meta.def_info(s, a.by).path == "blu.vm.HostFunctions" { for arg in a.args { attrs.push(arg.clone()) } } }
+    let roles: Vec<(HostRole, bool)> = [(.Method, std.meta.attr_bool(attrs, "method")?), (.Getter, std.meta.attr_bool(attrs, "getter")?), (.ToString, std.meta.attr_bool(attrs, "tostring")?)]
+    let role = HostRole.Function
+    for (which, wanted) in roles {
+        if !wanted { continue }
+        if role != .Function { fail std.meta.Refused { field, reason: "it's either a method, a getter or the text of an object" } }
+        role = which
+    }
+    let raise = std.meta.declared_use(s, "blu.vm.Raise")?
+    for e in op.sig.fails { if e.id != raise.id { fail std.meta.Refused { field, reason: "a host function can only fail with `blu.vm.Raise`" } } }
+    for p in op.sig.params { if p.convention is .Inout { fail std.meta.Refused { field, reason: "a script can't lend `${p.name}` to be changed" } } }
+    let path = ""
+    let owner = ""
+    if role != .Function {
+        if op.sig.params.len() == 0 { fail std.meta.Refused { field, reason: "its first parameter must be the object" } }
+        if role != .Method && op.sig.params.len() != 1 { fail std.meta.Refused { field, reason: "it gets the object and nothing else" } }
+        let std.meta.TyNode.Named { def, .. } = std.meta.ty_node(s, op.sig.params[0].ty) else {
+            fail std.meta.Refused { field, reason: "its first parameter must be a type with `@derive(blu.vm.HostObject)`" }
+        }
+        let info = std.meta.def_info(s, def)
+        path = info.path.clone()
+        owner = info.name.clone()
+    }
+    let name = std.meta.attr_str(attrs, "rename", field)?
+    HostOp { sig: op.sig.clone(), name, role, path, owner }
+}
+
+/// Two functions with one name would hide each other.
+priv fn check_names(ops: Vec<HostOp>) -> () fails { std.meta.Refused } {
+    for i in 0..ops.len() {
+        for j in 0..i {
+            let same_place = ops[i].path == ops[j].path && (ops[i].role == .ToString) == (ops[j].role == .ToString)
+            if same_place && (ops[i].name == ops[j].name || ops[i].role == .ToString) {
+                fail std.meta.Refused { field: ops[i].sig.name.clone(), reason: "scripts already have a `${ops[i].name}` here" }
+            }
+        }
+    }
+}
+
+/// Compares the number of the function with each in turn, and does the one that it is.
+priv fn answer_body(mut b: std.meta.Builder, s: std.meta.Schema, ops: Vec<HostOp>) -> std.meta.Expr fails { std.meta.Refused } {
+    let index = std.meta.param(mut b, 0)
+    let vm = std.meta.param(mut b, 2)
+    let is_index = std.meta.declared_use(s, "blu.vm.is_index")?
+    let refuse_call = std.meta.declared_use(s, "blu.vm.refuse_call")?
+    let no_function = std.meta.declared_use(s, "blu.vm.no_function")?
+    let chain = quote { fail $(no_function)() }
+    for k in 0..ops.len() {
+        let n = ops.len() - 1 - k
+        let arm = call_op(mut b, s, ops[n])?
+        chain = quote { if $(is_index)($index, $n) { $arm } else { $chain } }
+    }
+    quote { try { $chain } catch { e => $(refuse_call)(mut $vm, e) } }
+}
+
+/// Reads the arguments, calls the operation and gives its result to the script.
+priv fn call_op(mut b: std.meta.Builder, s: std.meta.Schema, op: HostOp) -> std.meta.Expr fails { std.meta.Refused } {
+    let args = std.meta.param(mut b, 1)
+    let vm = std.meta.param(mut b, 2)
+    let check_count = std.meta.declared_use(s, "blu.vm.check_count")?
+    let check_receiver = std.meta.declared_use(s, "blu.vm.check_receiver")?
+    let read_argument = std.meta.declared_use(s, "blu.vm.read_argument")?
+    let read_rest = std.meta.declared_use(s, "blu.vm.read_rest")?
+    let values = std.meta.declared_use(s, "blu.vm.Values")?
+    let name = op.name.clone()
+    let owner = op.owner.clone()
+    let steps: Vec<std.meta.Step> = []
+    let given: Vec<std.meta.CallArg> = []
+    let skipped: u64 = if op.role == .Function { 0 } else { 1 }
+    let count = op.sig.params.len()
+    let takes_rest = count > skipped && is_def(s, op.sig.params[count - 1].ty, values)
+    // A getter and `tostring` get the key as well, or whatever else a script passes.
+    if !takes_rest && (op.role is .Function | .Method) { steps.push(.Do { expr: quote { $(check_count)($args, $count, $skipped, $name)? } }) }
+    for i in 0..count {
+        let at = i + 1 - skipped
+        let local = "p$i"
+        let value = if i < skipped { quote { $(check_receiver)($args, $vm, $name, $owner)? } }
+            else if takes_rest && i == count - 1 { quote { $(read_rest)($args, $i) } }
+            else { quote { $(read_argument)($args, $vm, $i, $at, $name)? } }
+        steps.push(.Let { name: local.clone(), ty: op.sig.params[i].ty, value })
+        given.push(std.meta.CallArg { convention: op.sig.params[i].convention, value: std.meta.local(mut b, local) })
+    }
+    let called = std.meta.push_expr(mut b, .Call { callee: s.target, type_args: [], has_member: true, member: op.sig.name.clone(), args: given })
+    if op.sig.fails.len() > 0 { called = std.meta.push_expr(mut b, .Propagate { value: called }) }
+    steps.push(.Let { name: "r", ty: op.sig.return_type, value: called })
+    let r = std.meta.local(mut b, "r")
+    let give = std.meta.declared_use(s, if gives_pack(s, op, values) { "blu.vm.give_many" } else { "blu.vm.give_one" })?
+    std.meta.seq(mut b, steps, quote { $(give)(mut $vm, $r) })
+}
+
+/// Tells the names and types of each operation, in one call for each part.
+priv fn describe_body(mut b: std.meta.Builder, s: std.meta.Schema, ops: Vec<HostOp>) -> std.meta.Expr fails { std.meta.Refused } {
+    let d = std.meta.param(mut b, 0)
+    let open = std.meta.declared_use(s, "blu.vm.open_operation")?
+    let add_parameter = std.meta.declared_use(s, "blu.vm.add_parameter")?
+    let add_rest = std.meta.declared_use(s, "blu.vm.add_rest")?
+    let close = std.meta.declared_use(s, "blu.vm.close_operation")?
+    let values = std.meta.declared_use(s, "blu.vm.Values")?
+    let steps: Vec<std.meta.Step> = []
+    for op in ops {
+        let name = op.name.clone()
+        let role = op.role.index()
+        let path = op.path.clone()
+        let owner = op.owner.clone()
+        steps.push(.Do { expr: quote { $(open)(mut $d, $name, $role, $path, $owner) } })
+        for i in 0..op.sig.params.len() {
+            if i == 0 && op.role != .Function { continue }
+            let p = op.sig.params[i].clone()
+            if i + 1 == op.sig.params.len() && is_def(s, p.ty, values) { steps.push(.Do { expr: quote { $(add_rest)(mut $d) } }); continue }
+            let called = std.meta.str_lit(mut b, p.name)
+            steps.push(.Do { expr: typed_call(mut b, add_parameter, p.ty, [std.meta.inout_arg(d), std.meta.read_arg(called)]) })
+        }
+        let add_result = std.meta.declared_use(s, if gives_pack(s, op, values) { "blu.vm.add_results" } else { "blu.vm.add_result" })?
+        steps.push(.Do { expr: typed_call(mut b, add_result, op.sig.return_type, [std.meta.inout_arg(d)]) })
+        steps.push(.Do { expr: quote { $(close)(mut $d) } })
+    }
+    std.meta.seq(mut b, steps, std.meta.unit(mut b))
+}
+
+/// Whether an operation gives something else than exactly one value.
+priv fn gives_pack(s: std.meta.Schema, op: HostOp, values: std.meta.Def) -> bool {
+    std.meta.ty_node(s, op.sig.return_type) is .Unit | .Tuple { .. } || is_def(s, op.sig.return_type, values)
+}
+
+priv fn is_def(s: std.meta.Schema, ty: std.meta.Ty, wanted: std.meta.Def) -> bool {
+    std.meta.ty_node(s, ty) is .Named { def, .. } && def.id == wanted.id
+}

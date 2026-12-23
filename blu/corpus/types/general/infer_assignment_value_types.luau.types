@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+1:38-1:69 (number, number) -> number
+1:60-1:65 number
+1:60-1:61 number
+1:64-1:65 number
+3:4-3:35 (number, number) -> number
+3:26-3:31 number
+3:26-3:27 number
+3:30-3:31 number
+7:7-7:15 {number | string}
+7:8-7:9 number
+7:11-7:14 "s"
+7:17-7:25 {number | string}
+7:18-7:21 "b"
+7:23-7:24 number

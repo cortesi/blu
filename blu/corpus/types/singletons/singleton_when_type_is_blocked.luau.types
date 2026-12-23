@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-1:58 ("hello") -> string
+1:36-1:43 "hello"
+1:53-1:54 "hello"
+3:8-5:11 () -> string
+4:19-4:30 string
+4:19-4:21 ("hello") -> string
+4:22-4:29 "hello"

@@ -1,0 +1,6 @@
+mode strict
+errors
+6:31-6:35 generic Type function failed: a type of the kind 'number' has no '__index'
+types
+6:8-6:66 (*error-type*) -> never
+6:59-6:62 *error-type*

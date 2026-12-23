@@ -1,0 +1,23 @@
+mode strict
+errors
+types
+2:14-2:35 { open: <T>((T) -> t1) -> TypedQueue<T> } where t1 = boolean | nil | number | string | {t1}
+2:14-2:21 any
+2:22-2:34 "core/queue"
+4:41-4:85 TypedQueue<string>
+4:41-4:51 <T>((T) -> t1) -> TypedQueue<T> where t1 = boolean | nil | number | string | {t1}
+4:41-4:46 { open: <T>((T) -> t1) -> TypedQueue<T> } where t1 = boolean | nil | number | string | {t1}
+4:52-4:84 (free@0) -> free@0
+4:75-4:80 unknown
+5:0-5:22 nil
+5:0-5:11 (TypedQueue<string>, string) -> ()
+5:0-5:6 TypedQueue<string>
+5:12-5:21 "block-a"
+6:0-6:22 nil
+6:0-6:11 (TypedQueue<string>, string) -> ()
+6:0-6:6 TypedQueue<string>
+6:12-6:21 "block-b"
+8:7-8:29 t1 where t1 = boolean | nil | number | string | {t1}
+8:7-8:20 (TypedQueue<string>, string) -> t1 where t1 = boolean | nil | number | string | {t1}
+8:7-8:13 TypedQueue<string>
+8:21-8:28 "value"

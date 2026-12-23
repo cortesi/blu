@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+5:8-5:115 ("popcorn and movies!") -> "popcorn and movies!"
+5:108-5:111 "popcorn and movies!"

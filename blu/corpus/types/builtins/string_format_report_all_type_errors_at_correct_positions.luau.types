@@ -1,0 +1,23 @@
+mode strict
+errors
+1:26-1:27 type-mismatch Expected type 'string', got 'number'
+1:29-1:36 type-mismatch Expected type 'number', got '"hello"'
+1:38-1:42 type-mismatch Expected type 'string', got 'true'
+2:32-2:33 type-mismatch Expected type 'string', got 'number'
+2:35-2:42 type-mismatch Expected type 'number', got '"hello"'
+2:44-2:48 type-mismatch Expected type 'string', got 'true'
+types
+1:8-1:43 string
+1:8-1:25 @checked (string, ...unknown) -> string
+1:8-1:18 "%s%d%s"
+1:9-1:17 "%s%d%s"
+1:26-1:27 number
+1:29-1:36 "hello"
+1:38-1:42 true
+2:8-2:49 string
+2:8-2:21 @checked (string, ...unknown) -> string
+2:8-2:14 typeof(string)
+2:22-2:30 "%s%d%s"
+2:32-2:33 number
+2:35-2:42 "hello"
+2:44-2:48 true

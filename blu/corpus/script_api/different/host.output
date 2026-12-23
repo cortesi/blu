@@ -1,0 +1,331 @@
+> 
+overview
+  entry doors (globals) [ready] global doors
+  entry shop (host/shop) [ready] require host/shop
+| A shop with doors.
+| 
+| Sources:
+| - doors [ready]: What every script has. Load: global doors
+| - shop [ready]: A module of the host. Load: require("host/shop")
+> list
+list
+  entry doors (globals) [ready] global doors
+  entry Door (globals) [ready] global doors
+  entry Door.fits (globals) [ready] global doors
+  entry Door.knock (globals) [ready] global doors
+  entry Door.number (globals) [ready] global doors
+  entry Key (globals) [ready] global doors
+  entry Line (globals) [ready] global doors
+  entry Line.count (globals) [ready] global doors
+  entry Line.sku (globals) [ready] global doors
+  entry LineLike (globals) [ready] global doors
+  entry LineLike.count (globals) [ready] global doors
+  entry LineLike.sku (globals) [ready] global doors
+  entry Order (globals) [ready] global doors
+  entry Order.id (globals) [ready] global doors
+  entry Order.isGift (globals) [ready] global doors
+  entry Order.lines (globals) [ready] global doors
+  entry Order.note (globals) [ready] global doors
+  entry Order.status (globals) [ready] global doors
+  entry OrderLike (globals) [ready] global doors
+  entry OrderLike.id (globals) [ready] global doors
+  entry OrderLike.isGift (globals) [ready] global doors
+  entry OrderLike.lines (globals) [ready] global doors
+  entry OrderLike.note (globals) [ready] global doors
+  entry OrderLike.status (globals) [ready] global doors
+  entry PairLike_number (globals) [ready] global doors
+  entry PairLike_number.first (globals) [ready] global doors
+  entry PairLike_number.second (globals) [ready] global doors
+  entry PairLike_string (globals) [ready] global doors
+  entry PairLike_string.first (globals) [ready] global doors
+  entry PairLike_string.second (globals) [ready] global doors
+  entry Pair_string (globals) [ready] global doors
+  entry Pair_string.first (globals) [ready] global doors
+  entry Pair_string.second (globals) [ready] global doors
+  entry Receipt (globals) [ready] global doors
+  entry Receipt.itemCount (globals) [ready] global doors
+  entry Receipt.order (globals) [ready] global doors
+  entry Status (globals) [ready] global doors
+  entry TreeLike (globals) [ready] global doors
+  entry TreeLike.children (globals) [ready] global doors
+  entry TreeLike.name (globals) [ready] global doors
+  entry asked (globals) [ready] global doors
+  entry count (globals) [ready] global doors
+  entry doors.door (globals) [ready] global doors
+  entry doors.key (globals) [ready] global doors
+  entry doors.open (globals) [ready] global doors
+  entry find (globals) [ready] global doors
+  entry halve (globals) [ready] global doors
+  entry many (globals) [ready] global doors
+  entry nothing (globals) [ready] global doors
+  entry refuse (globals) [ready] global doors
+  entry reverse (globals) [ready] global doors
+  entry save (globals) [ready] global doors
+  entry stockOf (globals) [ready] global doors
+  entry sum (globals) [ready] global doors
+  entry swap (globals) [ready] global doors
+  entry who (globals) [ready] global doors
+  entry shop (host/shop) [ready] require host/shop
+  entry shop.Line (host/shop) [ready] require host/shop
+  entry shop.Line.count (host/shop) [ready] require host/shop
+  entry shop.Line.sku (host/shop) [ready] require host/shop
+  entry shop.LineLike (host/shop) [ready] require host/shop
+  entry shop.LineLike.count (host/shop) [ready] require host/shop
+  entry shop.LineLike.sku (host/shop) [ready] require host/shop
+  entry shop.Order (host/shop) [ready] require host/shop
+  entry shop.Order.id (host/shop) [ready] require host/shop
+  entry shop.Order.isGift (host/shop) [ready] require host/shop
+  entry shop.Order.lines (host/shop) [ready] require host/shop
+  entry shop.Order.note (host/shop) [ready] require host/shop
+  entry shop.Order.status (host/shop) [ready] require host/shop
+  entry shop.OrderLike (host/shop) [ready] require host/shop
+  entry shop.OrderLike.id (host/shop) [ready] require host/shop
+  entry shop.OrderLike.isGift (host/shop) [ready] require host/shop
+  entry shop.OrderLike.lines (host/shop) [ready] require host/shop
+  entry shop.OrderLike.note (host/shop) [ready] require host/shop
+  entry shop.OrderLike.status (host/shop) [ready] require host/shop
+  entry shop.PairLike_number (host/shop) [ready] require host/shop
+  entry shop.PairLike_number.first (host/shop) [ready] require host/shop
+  entry shop.PairLike_number.second (host/shop) [ready] require host/shop
+  entry shop.PairLike_string (host/shop) [ready] require host/shop
+  entry shop.PairLike_string.first (host/shop) [ready] require host/shop
+  entry shop.PairLike_string.second (host/shop) [ready] require host/shop
+  entry shop.Pair_string (host/shop) [ready] require host/shop
+  entry shop.Pair_string.first (host/shop) [ready] require host/shop
+  entry shop.Pair_string.second (host/shop) [ready] require host/shop
+  entry shop.Receipt (host/shop) [ready] require host/shop
+  entry shop.Receipt.itemCount (host/shop) [ready] require host/shop
+  entry shop.Receipt.order (host/shop) [ready] require host/shop
+  entry shop.Status (host/shop) [ready] require host/shop
+  entry shop.TreeLike (host/shop) [ready] require host/shop
+  entry shop.TreeLike.children (host/shop) [ready] require host/shop
+  entry shop.TreeLike.name (host/shop) [ready] require host/shop
+  entry shop.asked (host/shop) [ready] require host/shop
+  entry shop.count (host/shop) [ready] require host/shop
+  entry shop.find (host/shop) [ready] require host/shop
+  entry shop.halve (host/shop) [ready] require host/shop
+  entry shop.many (host/shop) [ready] require host/shop
+  entry shop.nothing (host/shop) [ready] require host/shop
+  entry shop.refuse (host/shop) [ready] require host/shop
+  entry shop.reverse (host/shop) [ready] require host/shop
+  entry shop.save (host/shop) [ready] require host/shop
+  entry shop.stockOf (host/shop) [ready] require host/shop
+  entry shop.sum (host/shop) [ready] require host/shop
+  entry shop.swap (host/shop) [ready] require host/shop
+  entry shop.who (host/shop) [ready] require host/shop
+| doors:
+| - Door
+| - Door.fits
+| - Door.knock
+| - Door.number
+| - Key
+| - Line
+| - Line.count
+| - Line.sku
+| - LineLike
+| - LineLike.count
+| - LineLike.sku
+| - Order
+| - Order.id
+| - Order.isGift
+| - Order.lines
+| - Order.note
+| - Order.status
+| - OrderLike
+| - OrderLike.id
+| - OrderLike.isGift
+| - OrderLike.lines
+| - OrderLike.note
+| - OrderLike.status
+| - PairLike_number
+| - PairLike_number.first
+| - PairLike_number.second
+| - PairLike_string
+| - PairLike_string.first
+| - PairLike_string.second
+| - Pair_string
+| - Pair_string.first
+| - Pair_string.second
+| - Receipt
+| - Receipt.itemCount
+| - Receipt.order
+| - Status
+| - TreeLike
+| - TreeLike.children
+| - TreeLike.name
+| - asked
+| - count
+| - doors.door
+| - doors.key
+| - doors.open
+| - find
+| - halve
+| - many
+| - nothing
+| - refuse
+| - reverse
+| - save
+| - stockOf
+| - sum
+| - swap
+| - who
+| shop:
+| - shop.Line
+| - shop.Line.count
+| - shop.Line.sku
+| - shop.LineLike
+| - shop.LineLike.count
+| - shop.LineLike.sku
+| - shop.Order
+| - shop.Order.id
+| - shop.Order.isGift
+| - shop.Order.lines
+| - shop.Order.note
+| - shop.Order.status
+| - shop.OrderLike
+| - shop.OrderLike.id
+| - shop.OrderLike.isGift
+| - shop.OrderLike.lines
+| - shop.OrderLike.note
+| - shop.OrderLike.status
+| - shop.PairLike_number
+| - shop.PairLike_number.first
+| - shop.PairLike_number.second
+| - shop.PairLike_string
+| - shop.PairLike_string.first
+| - shop.PairLike_string.second
+| - shop.Pair_string
+| - shop.Pair_string.first
+| - shop.Pair_string.second
+| - shop.Receipt
+| - shop.Receipt.itemCount
+| - shop.Receipt.order
+| - shop.Status
+| - shop.TreeLike
+| - shop.TreeLike.children
+| - shop.TreeLike.name
+| - shop.asked
+| - shop.count
+| - shop.find
+| - shop.halve
+| - shop.many
+| - shop.nothing
+| - shop.refuse
+| - shop.reverse
+| - shop.save
+| - shop.stockOf
+| - shop.sum
+| - shop.swap
+| - shop.who
+> doors.open
+detail doors.open
+  entry doors.open (globals) [ready] global doors
+  entry Door (globals) [ready] global doors
+  entry Key (globals) [ready] global doors
+| -- Door (globals)
+| declare extern type Door with
+|     read knock: (self: Door, times: number?) -> string
+|     read fits: (self: Door, key: Key) -> boolean
+|     read number: number
+| end
+| 
+| -- Key (globals)
+| declare extern type Key with
+| end
+| 
+| -- doors.open (globals)
+| read open: () -> Door
+> Door.knock
+detail Door.knock
+  entry Door.knock (globals) [ready] global doors
+  entry Door (globals) [ready] global doors
+  entry Key (globals) [ready] global doors
+| -- Door (globals)
+| declare extern type Door with
+|     read knock: (self: Door, times: number?) -> string
+|     read fits: (self: Door, key: Key) -> boolean
+|     read number: number
+| end
+| 
+| -- Door.knock (globals)
+| read knock: (self: Door, times: number?) -> string
+| 
+| -- Key (globals)
+| declare extern type Key with
+| end
+> find
+detail find
+  entry find (globals) [ready] global doors
+  entry Line (globals) [ready] global doors
+  entry Order (globals) [ready] global doors
+  entry Status (globals) [ready] global doors
+| -- Order (globals)
+| export type Order = { id: number, status: Status, lines: { Line }, note: string?, isGift: boolean }
+| 
+| -- Status (globals)
+| export type Status = "Open" | "on its way"
+| 
+| -- Line (globals)
+| export type Line = { sku: string, count: number }
+| 
+| -- find (globals)
+| declare find: (id: number) -> Order?
+> shop.find
+detail shop.find
+  entry shop.find (host/shop) [ready] require host/shop
+  entry shop.Line (host/shop) [ready] require host/shop
+  entry shop.Order (host/shop) [ready] require host/shop
+  entry shop.Status (host/shop) [ready] require host/shop
+| -- shop.Order (host/shop)
+| export type Order = { id: number, status: Status, lines: { Line }, note: string?, isGift: boolean }
+| 
+| -- shop.Status (host/shop)
+| export type Status = "Open" | "on its way"
+| 
+| -- shop.Line (host/shop)
+| export type Line = { sku: string, count: number }
+| 
+| -- shop.find (host/shop)
+| read find: (id: number) -> Order?
+> Order
+detail Order
+  entry Order (globals) [ready] global doors
+  entry Line (globals) [ready] global doors
+  entry Status (globals) [ready] global doors
+| -- Order (globals)
+| export type Order = { id: number, status: Status, lines: { Line }, note: string?, isGift: boolean }
+| 
+| -- Status (globals)
+| export type Status = "Open" | "on its way"
+| 
+| -- Line (globals)
+| export type Line = { sku: string, count: number }
+> OrderLike.lines
+detail OrderLike.lines
+  entry OrderLike.lines (globals) [ready] global doors
+  entry LineLike (globals) [ready] global doors
+| -- OrderLike.lines (globals)
+| read lines: { read LineLike }
+| 
+| -- LineLike (globals)
+| export type LineLike = { read sku: string, read count: number }
+> host/shop
+detail host/shop
+  entry shop (host/shop) [ready] require host/shop
+| -- Source: host/shop
+| -- Purpose: A module of the host.
+| -- Load: require("host/shop")
+| 
+| export type Order = { id: number, status: Status, lines: { Line }, note: string?, isGift: boolean }
+| export type Status = "Open" | "on its way"
+| export type Line = { sku: string, count: number }
+| export type OrderLike = { read id: number, read status: Status, read lines: { read LineLike }, read note: string?, read isGift: boolean }
+| export type LineLike = { read sku: string, read count: number }
+| export type Receipt = { order: Order, itemCount: number }
+| export type PairLike_string = { read first: string, read second: string }
+| export type Pair_string = { first: string, second: string }
+| export type PairLike_number = { read first: number, read second: number }
+| export type TreeLike = { read name: string, read children: { read TreeLike } }
+| local module: { read find: (id: number) -> Order?, read save: (order: OrderLike) -> Receipt, read swap: (pair: PairLike_string) -> Pair_string, read sum: (pair: PairLike_number) -> number, read count: (tree: TreeLike) -> number, read halve: (n: number) -> (number, boolean), read nothing: () -> (), read stockOf: (prices: { read [string]: number }, most: number?) -> { [string]: boolean }, read reverse: (first: string, ...any) -> ...any, read refuse: (why: string) -> boolean, read many: (n: number) -> { string }, read who: () -> string, read asked: () -> number } = nil :: any
+| return module
+| 

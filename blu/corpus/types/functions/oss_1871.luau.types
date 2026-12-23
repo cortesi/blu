@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+5:30-5:32 { [string]: (string) -> () }
+7:8-9:11 (string) -> ()
+7:17-7:30 (string) -> ()
+7:17-7:24 Test
+8:22-8:27 string

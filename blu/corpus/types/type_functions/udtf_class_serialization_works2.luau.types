@@ -1,0 +1,8 @@
+mode strict
+definitions classes
+errors
+types
+4:8-4:134 (BaseClass) -> BaseClass
+4:54-4:80 BaseClass
+4:92-4:118 BaseClass
+4:127-4:130 BaseClass

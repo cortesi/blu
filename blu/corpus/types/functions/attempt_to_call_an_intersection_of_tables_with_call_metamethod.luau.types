@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+5:8-7:11 (Callable & { x: number }) -> ()
+6:12-6:15 free@0
+6:12-6:13 Callable & { x: number }

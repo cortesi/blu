@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+5:0-5:60 (true) -> true
+5:53-5:56 true
+6:0-6:60 (false) -> false
+6:53-6:56 false

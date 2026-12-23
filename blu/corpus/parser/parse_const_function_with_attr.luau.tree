@@ -1,0 +1,4 @@
+options 
+ {0:0-3:4 end
+  (localfunc 1:8-2:40 ['f'#0 2:23-2:24 0 const] (function 1:8-2:40 1 'f' attribute 'deprecated'@1:8-1:19 {2:26-2:37 end
+   (return 2:27-2:36 [ (number 2:34-2:36 42)])}))}

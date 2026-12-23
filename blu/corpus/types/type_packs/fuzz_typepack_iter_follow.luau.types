@@ -1,0 +1,11 @@
+mode strict
+errors
+2:12-2:15 type-mismatch Expected type 'nil', got 'nil'
+2:16-2:20 type-mismatch Expected type 'nil', got 'nil'
+types
+2:10-2:11 nil
+2:12-2:15 free@0
+2:12-2:13 nil
+2:16-2:20 free@0
+2:16-2:17 nil
+2:18-2:19 nil

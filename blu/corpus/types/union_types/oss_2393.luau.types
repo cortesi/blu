@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+8:19-8:40 Example<string>
+8:19-8:21 {  }
+10:8-12:11 <T>(Example<T>) -> Example<T>
+11:19-11:22 Example<T>
+14:8-14:19 Example<string>
+14:8-14:15 <T>(Example<T>) -> Example<T>
+14:16-14:18 Example<string>

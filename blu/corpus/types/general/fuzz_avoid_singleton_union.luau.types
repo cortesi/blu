@@ -1,0 +1,36 @@
+mode strict
+errors
+1:8-1:9 unknown-symbol Unknown symbol '_'
+1:25-1:26 unknown-symbol Unknown symbol '_'
+1:39-1:40 unknown-symbol Unknown symbol '_'
+1:47-1:48 unknown-symbol Unknown symbol '_'
+1:74-1:75 unknown-symbol Unknown symbol '_'
+1:91-1:92 unknown-symbol Unknown symbol '_'
+1:98-1:99 unknown-symbol Unknown symbol '_'
+2:39-2:41 unknown-symbol Unknown symbol 'l0'
+types
+1:8-1:9 *error-type* | {  }
+1:12-1:34 *error-type* | {  }
+1:15-1:19 true
+1:25-1:26 *error-type*
+1:32-1:34 {  }
+1:35-1:107 *error-type* | {  }
+1:38-1:41 *error-type*
+1:39-1:40 *error-type*
+1:47-1:48 *error-type*
+1:49-1:107 *error-type* | {  }
+1:56-1:58 ""
+1:64-1:66 {  }
+1:67-1:107 *error-type* | {  }
+1:74-1:75 *error-type*
+1:81-1:83 {  }
+1:84-1:107 *error-type* | {  }
+1:91-1:92 *error-type*
+1:98-1:99 *error-type*
+1:105-1:107 {  }
+2:21-2:38 any
+2:21-2:33 any
+2:34-2:35 *error-type* | {  }
+2:36-2:37 *error-type* | {  }
+2:39-2:41 *error-type*
+2:42-2:43 *error-type* | {  }

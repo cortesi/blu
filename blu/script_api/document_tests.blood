@@ -1,0 +1,35 @@
+/// Reading declarations on generated input. The cases with answers are in `corpus/script_api/documents`.
+namespace blu.script_api
+
+/// Pieces of Luau in any order.
+priv fn scrap(mut t: std.Tape) -> str {
+    let pieces: [str; 48] = [
+        "type ", "export ", "declare ", "function ", "class ", "extern ", "local ", "return ", "read ", "write ", "end", "with", "extends ", "require", "typeof", "Module"
+        "a", "B", "string", "nil", "(", ")", "{", "}", "[", "]", "<", ">", ":", "::", ",", ";"
+        "=", "->", "|", "&", "?", ".", "...", "\"", "\n", " ", "--", "--[[", "]]", "@", "é", "\0"
+    ]
+    let s: str = ""
+    while t.pick(48) > 0 { s.push(pieces[t.pick(48)]) }
+    s
+}
+
+test "reading any source ends, with ranges inside it" (seed: u64, mut t: std.Tape) {
+    let text = scrap(mut t)
+    let read = try parse_declaration_document(text)
+    match read {
+        .Ok(document) => {
+            let last: u64 = 0
+            for item in document.items {
+                assert item.declaration_range.begin >= last && item.declaration_range.end <= text.len()
+                last = item.declaration_range.begin
+                let _ = document.declaration_text(item)
+                for range in item.documentation_ranges {
+                    assert range.end <= item.declaration_range.begin
+                    let _ = document.documentation_text(range)
+                }
+            }
+            for import in document.imports { assert import.declaration_range.end <= text.len() }
+        }
+        .Err(e) => assert e.message != ""
+    }
+}

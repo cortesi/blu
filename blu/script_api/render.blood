@@ -1,0 +1,234 @@
+/// The text of each kind of response.
+namespace blu.script_api
+
+priv fn entry(source: IndexedSource, path: str) -> ScriptApiEntry {
+    ScriptApiEntry {
+        path: path.clone(), source: source.input.id.clone(), load: .Some(source.input.load.clone()),
+        availability: source.input.availability
+    }
+}
+
+priv fn enforce_limit(content: str, limit: u64) -> () fails { ScriptApiError } {
+    let actual = content.len()
+    if actual > limit {
+        fail ScriptApiError {
+            kind: .Limit, message: "complete script API content is $actual bytes; limit is $limit bytes",
+            remediation: .Some("Use list mode and request one exact source or symbol."),
+            actual_bytes: .Some(actual), limit_bytes: .Some(limit)
+        }
+    }
+}
+
+fn availability_name(availability: ScriptApiAvailability) -> str {
+    match availability {
+        .Ready => "ready"
+        .Materializable => "materializable"
+        .Blocked => "blocked"
+    }
+}
+
+priv fn load_instruction(load: ScriptApiLoad) -> str {
+    match load {
+        .Global { roots } => "global ${std.text.join([r.clone() for r in roots], ", ")}"
+        .Require { path } => "require(${string_literal(path)})"
+    }
+}
+
+/// `text` as a Luau string, in ASCII.
+priv fn string_literal(text: str) -> str {
+    let out = "\""
+    for c in text.chars() {
+        match c {
+            92 => out.push("\\\\")
+            34 => out.push("\\\"")
+            10 => out.push("\\n")
+            13 => out.push("\\r")
+            9 => out.push("\\t")
+            _ => if c >= 32 && c < 127 {
+                out.push(std.text.from_utf8_lossy([c.to_u8()]))
+            } else {
+                out.push("\\u{")
+                out.push_hex_u64(c.to_u64(), 1)
+                out.push("}")
+            }
+        }
+    }
+    out.push("\"")
+    out
+}
+
+/// Adds `value` as comments, however many lines it has.
+priv fn push_comment(mut content: str, value: str) {
+    let normalized = value.replace("\r\n", "\n").replace("\r", "\n")
+    for line in normalized.split("\n") {
+        if content != "" { content.push("\n") }
+        content.push("-- ")
+        content.push(line)
+    }
+}
+
+fn ScriptApiCatalog.overview(c: ScriptApiCatalog) -> ScriptApiResponse fails { ScriptApiError } {
+    let lines: Vec<str> = [c.guide.introduction.trim()]
+    if c.guide.tasks.len() > 0 {
+        lines.push("")
+        lines.push("Tasks:")
+        for task in c.guide.tasks { lines.push("- ${task.name.trim()}: ${task.instruction.trim()}") }
+    }
+    lines.push("")
+    lines.push("Sources:")
+    let entries: Vec<ScriptApiEntry> = []
+    for source in c.sources {
+        let state = availability_name(source.input.availability)
+        lines.push("- ${source.root} [$state]: ${source.input.description.trim()} Load: ${load_instruction(source.input.load)}")
+        entries.push(entry(source, source.root))
+    }
+    let content = std.text.join(lines, "\n")
+    enforce_limit(content, c.limits.overview_bytes)?
+    ScriptApiResponse { mode: .Overview, content, entries }
+}
+
+fn ScriptApiCatalog.list_all(c: ScriptApiCatalog) -> ScriptApiResponse fails { ScriptApiError } {
+    // The paths come in order, so each source's stay in order.
+    let paths: Vec<Vec<str>> = [[] for _ in c.sources]
+    for path in c.symbols.keys_cloned() {
+        if c.symbols.get_view(path) is .Some(symbol) { paths[symbol.source].push(path.clone()) }
+    }
+    let lines: Vec<str> = []
+    let entries: Vec<ScriptApiEntry> = []
+    for at in 0..c.sources.len() {
+        lines.push("${c.sources[at].root}:")
+        entries.push(entry(c.sources[at], c.sources[at].root))
+        for path in paths[at] {
+            lines.push("- $path")
+            entries.push(entry(c.sources[at], path))
+        }
+    }
+    let content = std.text.join(lines, "\n")
+    enforce_limit(content, c.limits.list_bytes)?
+    ScriptApiResponse { mode: .List, content, entries }
+}
+
+fn ScriptApiCatalog.detail(c: ScriptApiCatalog, query: str, selected: Match) -> ScriptApiResponse fails { ScriptApiError } {
+    let (content, entries) = match selected {
+        .Source(at) => c.render_source(at)
+        .Symbol { path, .. } => c.render_symbol(path)
+    }
+    enforce_limit(content, c.limits.detail_bytes)?
+    ScriptApiResponse { mode: .Detail, query: .Some(query.clone()), content, entries }
+}
+
+priv fn ScriptApiCatalog.render_source(c: ScriptApiCatalog, at: u64) -> (str, Vec<ScriptApiEntry>) {
+    let source = c.sources[at]
+    let content = ""
+    push_comment(mut content, "Source: ${source.input.id}")
+    push_comment(mut content, "Purpose: ${source.input.description.trim()}")
+    push_comment(mut content, "Load: ${load_instruction(source.input.load)}")
+    content.push("\n\n")
+    if source.input.declaration is .Some(declaration) { content.push(declaration) }
+    if source.input.example is .Some(example) {
+        content.push("\n\n-- Example\n")
+        content.push(example.trim())
+    }
+    (content, [entry(source, source.root)])
+}
+
+/// Every item of a source with this name at the top.
+priv fn ScriptApiCatalog.top_level(c: ScriptApiCatalog, at: u64, name: str) -> Vec<(u64, u64)> {
+    let .Some(declaration) = c.sources[at].declaration else { return [] }
+    let .Some(items) = declaration.top_level.get_view(name) else { return [] }
+    let out: Vec<(u64, u64)> = []
+    for i in 0..items.len() { out.push((at, items[i])) }
+    out
+}
+
+/// What a name in source `at` means, as items of sources.
+priv fn ScriptApiCatalog.referenced(c: ScriptApiCatalog, at: u64, reference: str) -> Vec<(u64, u64)> {
+    let parts = reference.split(".")
+    if parts.len() == 2 && c.import_of(at, parts[0]) is .Some(path) {
+        for i in 0..c.sources.len() {
+            if c.sources[i].input.load is .Require { path: p } && p == path { return c.top_level(i, parts[1]) }
+        }
+        return []
+    }
+    let found = c.top_level(at, reference)
+    if found.len() > 0 { return found }
+    // Every script can name what the sources of globals show, such as a host's objects.
+    for i in 0..c.sources.len() {
+        if i == at || !(c.sources[i].input.load is .Global { .. }) { continue }
+        let .Some(declaration) = c.sources[i].declaration else { continue }
+        for found_there in c.top_level(i, reference) { if declaration.document.items[found_there.1].public { found.push(found_there) } }
+    }
+    found
+}
+
+/// The path that source `at` requires under this name.
+priv fn ScriptApiCatalog.import_of(c: ScriptApiCatalog, at: u64, name: str) -> Option<str> {
+    let .Some(declaration) = c.sources[at].declaration else { return .None }
+    for import in declaration.document.imports { if import.name == name { return .Some(import.require_path.clone()) } }
+    .None
+}
+
+/// The items of a symbol, all that they name, and all that those name.
+priv struct Closure {
+    /// Source and item. Their order is that of the source ids, then of the source text.
+    items: std.BTreeSet<(u64, u64)> = std.BTreeSet.new()
+    /// Source and the name of a module that it requires.
+    imports: std.BTreeSet<(u64, str)> = std.BTreeSet.new()
+}
+
+priv fn ScriptApiCatalog.closure(c: ScriptApiCatalog, path: str) -> Closure {
+    let found = Closure {}
+    let queue: Vec<(u64, u64)> = []
+    if c.symbols.get_view(path) is .Some(symbol) { queue = [(symbol.source, i) for i in symbol.items] }
+    // A name is looked up once for each source, however often it's used there.
+    let seen: std.BTreeSet<(u64, str)> = std.BTreeSet.new()
+    let next: u64 = 0
+    while next < queue.len() {
+        let (at, item) = queue[next]
+        next += 1
+        if !found.items.insert((at, item)) { continue }
+        let .Some(declaration) = c.sources[at].declaration else { continue }
+        for reference in declaration.document.items[item].references {
+            if !seen.insert((at, reference.clone())) { continue }
+            queue.append_copy(c.referenced(at, reference))
+            let parts = reference.split(".")
+            if parts.len() == 2 && c.import_of(at, parts[0]).is_some() { found.imports.insert((at, parts[0].clone())) }
+        }
+    }
+    found
+}
+
+priv fn ScriptApiCatalog.render_symbol(c: ScriptApiCatalog, target: str) -> (str, Vec<ScriptApiEntry>) {
+    let found = c.closure(target)
+    let chunks: Vec<str> = []
+    for (at, name) in found.imports.to_vec_cloned() {
+        let .Some(declaration) = c.sources[at].declaration else { continue }
+        for import in declaration.document.imports {
+            if import.name == name { chunks.push(import.declaration_range.text(declaration.document.source).to_owned()); break }
+        }
+    }
+    // Every variant is shown, but its path is listed once, the one that was asked for first.
+    let paths: std.BTreeMap<(u64, str), u64> = std.BTreeMap.new()
+    for (at, i) in found.items.to_vec_cloned() {
+        let .Some(declaration) = c.sources[at].declaration else { continue }
+        let path = canonical_item_path(c.sources[at], declaration.document.items[i])
+        chunks.push(chunk_of(c.sources[at], declaration.document, i, path))
+        let rank: u64 = if path == target { 0 } else { 1 }
+        if !paths.contains((rank, path.clone())) { paths.insert((rank, path), at) }
+    }
+    let entries: Vec<ScriptApiEntry> = []
+    for (key, at) in paths.entries_cloned() { entries.push(entry(c.sources[at], key.1)) }
+    (std.text.join(chunks, "\n\n"), entries)
+}
+
+priv fn chunk_of(source: IndexedSource, document: DeclarationDocument, item: u64, path: str) -> str {
+    let chunk = ""
+    push_comment(mut chunk, "$path (${source.input.id})")
+    for range in document.items[item].documentation_ranges {
+        chunk.push("\n")
+        chunk.push(document.documentation_text(range))
+    }
+    chunk.push("\n")
+    chunk.push(document.declaration_text(document.items[item]))
+    chunk
+}

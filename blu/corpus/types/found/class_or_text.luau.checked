@@ -1,0 +1,26 @@
+mode strict
+definitions classes
+errors
+6:41-6:52 type-mismatch Type 'string' is missing property 'BaseField'
+7:11-7:13 operator Operator '#' could not be applied to operand of type BaseClass
+types
+1:0-4:3 (BaseClass | string) -> number
+2:7-2:28 boolean
+2:7-2:14 string
+2:7-2:11 <T>(T) -> string
+2:12-2:13 BaseClass | string
+2:18-2:28 "userdata"
+2:41-2:52 number
+2:41-2:42 BaseClass
+3:11-3:13 number
+3:12-3:13 string
+5:0-8:3 (BaseClass | string) -> number
+6:7-6:28 boolean
+6:7-6:14 string
+6:7-6:11 <T>(T) -> string
+6:12-6:13 BaseClass | string
+6:18-6:28 "userdata"
+6:41-6:52 *error-type*
+6:41-6:42 string
+7:11-7:13 number
+7:12-7:13 BaseClass

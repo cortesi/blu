@@ -1,0 +1,13 @@
+local co = coroutine.create(function(a, b) print("in", a, b) local c = coroutine.yield(a + b) print("got", c) local d, e = coroutine.yield() print(d, e) return "end", 9 end)
+print(coroutine.status(co), coroutine.resume(co, 1, 2)) print(coroutine.status(co), coroutine.resume(co, "c")) print(coroutine.resume(co, "d", "e")) print(coroutine.status(co), coroutine.resume(co))
+local gen = coroutine.wrap(function() for i = 1, 3 do coroutine.yield(i) end end) print(gen(), gen(), gen(), gen()) print(pcall(gen))
+for v in coroutine.wrap(function() for i = 1, 3 do coroutine.yield(i * 2) end end) do print(v) end
+local bad = coroutine.create(function() error("inside") end) print(coroutine.resume(bad)) print(coroutine.status(bad), coroutine.close(bad)) print(coroutine.close(bad))
+local tbl = coroutine.create(function() error({7}) end) local ok, e = coroutine.resume(tbl) print(ok, e[1])
+print(coroutine.running()) print(coroutine.wrap(function() return coroutine.isyieldable(), type(coroutine.running()) end)())
+local self self = coroutine.create(function() print(coroutine.status(self), coroutine.resume(self)) print(pcall(coroutine.close, self)) end) coroutine.resume(self)
+local outer outer = coroutine.create(function() local inner = coroutine.create(function() print(coroutine.status(outer)) print(coroutine.resume(outer)) print(pcall(coroutine.close, outer)) coroutine.yield(1) return 2 end) print(coroutine.resume(inner)) print(coroutine.status(inner), coroutine.status(outer)) print(coroutine.resume(inner)) end) print(coroutine.resume(outer))
+local sus = coroutine.create(function() coroutine.yield() end) coroutine.resume(sus) print(coroutine.close(sus), coroutine.status(sus)) print(coroutine.close(coroutine.create(print)))
+print(coroutine.resume(coroutine.create(select), 2, "a", "b")) print(pcall(coroutine.wrap(function() error("w") end))) print(pcall(coroutine.wrap)) print(pcall(coroutine.wrap, 1)) print(pcall(coroutine.resume, 1)) print(pcall(coroutine.resume)) print(pcall(coroutine.create, 1)) print(pcall(coroutine.status, 1))
+local x = 0 local up = coroutine.wrap(function() x += 1 coroutine.yield() x += 10 end) up() print(x) up() print(x)
+local shared = coroutine.wrap(function() local n = 1 coroutine.yield(function() n += 1 return n end) return n end) local bump = shared() print(bump(), bump()) print(shared()) print(bump())

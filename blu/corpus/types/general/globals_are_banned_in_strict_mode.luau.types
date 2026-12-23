@@ -1,0 +1,6 @@
+mode strict
+errors
+2:8-2:11 unknown-symbol Unknown symbol 'foo'
+types
+2:8-2:11 boolean
+2:14-2:18 true

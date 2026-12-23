@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:18-1:30 boolean
+1:22-1:30 "string"
+2:18-2:61 boolean
+2:22-2:61 number | string
+2:23-2:60 number | string
+2:23-2:55 false | string
+2:23-2:42 boolean
+2:23-2:36 number
+2:23-2:34 @checked (nil | number, nil | number) -> number
+2:23-2:27 typeof(math)
+2:39-2:42 number
+2:47-2:55 "string"
+2:59-2:60 number

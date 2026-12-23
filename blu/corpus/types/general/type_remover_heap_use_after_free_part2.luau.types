@@ -1,0 +1,49 @@
+mode strict
+errors
+2:8-2:9 unknown-symbol Unknown symbol '_'
+2:15-2:16 unknown-symbol Unknown symbol '_'
+2:17-2:18 unknown-symbol Unknown symbol '_'
+2:27-2:28 unknown-symbol Unknown symbol '_'
+2:47-2:48 unknown-symbol Unknown symbol '_'
+2:54-2:55 unknown-symbol Unknown symbol '_'
+2:63-2:64 unknown-symbol Unknown symbol '_'
+2:65-2:66 unknown-symbol Unknown symbol '_'
+2:83-2:84 unknown-symbol Unknown symbol '_'
+2:90-2:91 unknown-symbol Unknown symbol '_'
+2:99-2:100 unknown-symbol Unknown symbol '_'
+2:101-2:102 unknown-symbol Unknown symbol '_'
+2:119-2:120 unknown-symbol Unknown symbol '_'
+2:121-2:122 unknown-symbol Unknown symbol '_'
+types
+2:8-2:9 "" | *error-type* | false | {  } | { [*error-type*]: string }
+2:12-2:142 "" | *error-type* | false | {  } | { [*error-type*]: string }
+2:15-2:19 *error-type*
+2:15-2:16 *error-type*
+2:17-2:18 *error-type*
+2:25-2:39 { [*error-type*]: string }
+2:27-2:32 *error-type*
+2:27-2:28 *error-type*
+2:29-2:31 ""
+2:34-2:37 "y"
+2:40-2:142 "" | *error-type* | false | {  }
+2:47-2:48 *error-type*
+2:54-2:55 *error-type*
+2:56-2:142 "" | *error-type* | false | {  }
+2:63-2:67 *error-type*
+2:63-2:64 *error-type*
+2:65-2:66 *error-type*
+2:73-2:75 ""
+2:76-2:142 "" | *error-type* | false | {  }
+2:83-2:84 *error-type*
+2:90-2:91 *error-type*
+2:92-2:142 "" | false | {  }
+2:99-2:103 *error-type*
+2:99-2:100 *error-type*
+2:101-2:102 *error-type*
+2:109-2:111 {  }
+2:112-2:142 "" | false
+2:119-2:123 *error-type*
+2:119-2:120 *error-type*
+2:121-2:122 *error-type*
+2:129-2:134 false
+2:140-2:142 ""

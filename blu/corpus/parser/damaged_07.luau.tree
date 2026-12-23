@@ -1,0 +1,4 @@
+options declare export classes
+ {0:0-0:51 end
+  (return 0:0-0:51 [ (unary 0:7-0:51 Not (ifelse 0:10-0:51 then else (true 0:13-0:17) (number 0:23-0:24 1) (ifelse 0:30-0:51 then else (true 0:33-0:37) (number 0:43-0:44 2) (number 0:50-0:51 3))))])}
+! ExpectedToken 0:7-0:8 unexpected '!'; did you mean 'not'?

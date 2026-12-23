@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+4:8-6:11 (A & B) -> never
+5:19-5:22 never
+5:19-5:20 A & B

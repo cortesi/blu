@@ -1,0 +1,5 @@
+mode strict
+errors
+3:0-3:4 type-mismatch Value of type '"a"' cannot be used where 'never' is required
+6:0-6:4 type-mismatch Value of type 'unknown' cannot be used where '{number}' is required
+types

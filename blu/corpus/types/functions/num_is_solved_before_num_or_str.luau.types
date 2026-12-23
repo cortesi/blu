@@ -1,0 +1,16 @@
+mode strict
+errors
+9:16-9:36 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+1:8-3:11 () -> number
+1:17-1:20 () -> number
+2:19-2:20 number
+5:8-11:11 () -> number
+6:15-6:34 boolean
+6:15-6:28 number
+6:15-6:26 @checked (nil | number, nil | number) -> number
+6:15-6:19 typeof(math)
+6:31-6:34 number
+7:23-7:28 number
+7:23-7:26 () -> number
+9:23-9:36 "some string"

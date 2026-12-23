@@ -1,0 +1,7 @@
+mode strict
+definitions classes
+errors
+types
+2:12-2:23 number
+2:12-2:13 IndexableClass
+2:26-2:28 number

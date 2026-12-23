@@ -1,0 +1,2 @@
+entry init: a
+entry init: b

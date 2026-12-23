@@ -1,0 +1,14 @@
+mode strict
+errors
+2:15-2:18 type-mismatch Value of type 'nil' cannot be used where 'T' is required; guard the optional value before use
+types
+1:8-3:11 <T>((T) -> T) -> ()
+2:12-2:19 T
+2:12-2:14 (T) -> T
+2:15-2:18 nil
+5:8-7:12 nil
+5:8-5:12 <T>((T) -> T) -> ()
+5:13-7:11 (number) -> number
+6:19-6:24 number
+6:19-6:20 number
+6:23-6:24 number

@@ -1,0 +1,170 @@
+/// Values, and the keys that tables turn them into.
+namespace blu.vm
+
+/// Strings, tables and the rest live in the heap, and a value holds the place of one. Nothing here says
+/// whether that place is still in use: whatever holds an id must be visible to the collector.
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct StringId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct TableId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct ClosureId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct ThreadId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct BufferId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct ObjectId { priv raw: u32 }
+
+@derive(Copy)
+pub enum Value {
+    Nil
+    Bool(bool)
+    Number(f64)
+    Vector { x: f32, y: f32, z: f32 }
+    String(StringId)
+    Table(TableId)
+    Function(ClosureId)
+    Thread(ThreadId)
+    Buffer(BufferId)
+    /// Something that the host owns. See `vm/object.blood`.
+    Object(ObjectId)
+}
+
+test "values stay small" {
+    assert std.mem.size_of<Value>() == 16
+}
+
+@inline(always)
+pub fn Value.truthy(v: Value) -> bool { !(v is .Nil | .Bool(false)) }
+
+@inline(always)
+pub fn Value.is_nil(v: Value) -> bool { v is .Nil }
+
+pub fn Value.type_name(v: Value) -> str {
+    match v {
+        .Nil => "nil"
+        .Bool(_) => "boolean"
+        .Number(_) => "number"
+        .Vector { .. } => "vector"
+        .String(_) => "string"
+        .Table(_) => "table"
+        .Function(_) => "function"
+        .Thread(_) => "thread"
+        .Buffer(_) => "buffer"
+        .Object(_) => "userdata"
+    }
+}
+
+/// Whether `a == b` without asking a metatable.
+pub fn raw_equal(a: Value, b: Value) -> bool {
+    match (a, b) {
+        (.Nil, .Nil) => true
+        (.Bool(x), .Bool(y)) => x == y
+        (.Number(x), .Number(y)) => x == y
+        (.Vector { x, y, z }, .Vector { x: x2, y: y2, z: z2 }) => x == x2 && y == y2 && z == z2
+        (.String(x), .String(y)) => x == y
+        (.Table(x), .Table(y)) => x == y
+        (.Function(x), .Function(y)) => x == y
+        (.Thread(x), .Thread(y)) => x == y
+        (.Buffer(x), .Buffer(y)) => x == y
+        (.Object(x), .Object(y)) => x == y
+        _ => false
+    }
+}
+
+// Keys
+
+/// A value as a table key, in 64 bits. A number is its own bits. Everything else hides in the bit patterns
+/// that no key can have, because NaN isn't one.
+///
+/// A vector doesn't fit, so its key names a string with its twelve bytes.
+@derive(Copy, Eq)
+priv struct Key { bits: u64 }
+
+/// The first tag. The bits of every number that can be a key are below it.
+priv const TAG_OBJECT: u64 = 0xfff8_0000_0000_0000
+priv const TAG_BOOL: u64 = 0xfff9_0000_0000_0000
+priv const TAG_STRING: u64 = 0xfffa_0000_0000_0000
+priv const TAG_TABLE: u64 = 0xfffb_0000_0000_0000
+priv const TAG_FUNCTION: u64 = 0xfffc_0000_0000_0000
+priv const TAG_THREAD: u64 = 0xfffd_0000_0000_0000
+priv const TAG_BUFFER: u64 = 0xfffe_0000_0000_0000
+priv const TAG_VECTOR: u64 = 0xffff_0000_0000_0000
+priv const TAG_MASK: u64 = 0xffff_0000_0000_0000
+
+@inline(always)
+priv fn string_key(id: StringId) -> Key { Key { bits: TAG_STRING | id.raw.to_u64() } }
+
+/// The key of a number that isn't NaN. Adding zero makes -0 the same key as 0.
+@inline(always)
+priv fn number_key(n: f64) -> Key { Key { bits: (n + 0.0).to_bits() } }
+
+@derive(Copy)
+priv enum KeyOf {
+    Usable(Key)
+    IsNil
+    IsNaN
+    /// The key must name a string with the vector's bytes.
+    IsVector { x: f32, y: f32, z: f32 }
+}
+
+@inline
+priv fn key_of(v: Value) -> KeyOf {
+    match v {
+        .Nil => .IsNil
+        .Bool(b) => .Usable(Key { bits: TAG_BOOL | if b { 1 } else { 0 } })
+        .Number(n) => if n == n { .Usable(number_key(n)) } else { .IsNaN }
+        .Vector { x, y, z } => if x == x && y == y && z == z { .IsVector { x, y, z } } else { .IsNaN }
+        .String(id) => .Usable(string_key(id))
+        .Table(id) => .Usable(Key { bits: TAG_TABLE | id.raw.to_u64() })
+        .Function(id) => .Usable(Key { bits: TAG_FUNCTION | id.raw.to_u64() })
+        .Thread(id) => .Usable(Key { bits: TAG_THREAD | id.raw.to_u64() })
+        .Buffer(id) => .Usable(Key { bits: TAG_BUFFER | id.raw.to_u64() })
+        .Object(id) => .Usable(Key { bits: TAG_OBJECT | id.raw.to_u64() })
+    }
+}
+
+/// The value that a key came from, or the string that holds a vector's bytes.
+priv fn key_value(k: Key) -> Value {
+    let id = (k.bits & 0xffff_ffff).to_u32()
+    let tag = k.bits & TAG_MASK
+    if tag == TAG_STRING || tag == TAG_VECTOR { return .String(StringId { raw: id }) }
+    if tag < TAG_OBJECT { return .Number(std.f64.from_bits(k.bits)) }
+    if tag == TAG_OBJECT { return .Object(ObjectId { raw: id }) }
+    if tag == TAG_BOOL { return .Bool(id == 1) }
+    if tag == TAG_TABLE { return .Table(TableId { raw: id }) }
+    if tag == TAG_FUNCTION { return .Function(ClosureId { raw: id }) }
+    if tag == TAG_THREAD { return .Thread(ThreadId { raw: id }) }
+    .Buffer(BufferId { raw: id })
+}
+
+/// The array slot that a number names: 0 for 1, 1 for 2 and so on. The result is far too large for any
+/// array when the number isn't a whole one from 1 up.
+@inline(always)
+@overflow(wrap)
+pub fn array_slot(n: f64) -> u64 {
+    let whole = n.to_u64()
+    if whole.to_f64() == n { whole - 1 } else { std.u64.MAX }
+}
+
+priv fn vector_bytes(x: f32, y: f32, z: f32) -> [u8; 12] {
+    let out: [u8; 12] = [0; 12]
+    let parts: [f32; 3] = [x, y, z]
+    for i in 0..3 {
+        let bits = (parts[i] + 0.0).to_bits()
+        for j in 0..4 { out[i * 4 + j] = ((bits >> (j * 8).to_u32()) & 0xff).to_u8() }
+    }
+    out
+}
+
+priv fn vector_from_bytes(b: [u8]) -> Value { .Vector { x: float_at(b, 0), y: float_at(b, 4), z: float_at(b, 8) } }
+
+priv fn float_at(b: [u8], at: u64) -> f32 {
+    std.f32.from_bits(b[at].to_u32() | b[at + 1].to_u32() << 8 | b[at + 2].to_u32() << 16 | b[at + 3].to_u32() << 24)
+}

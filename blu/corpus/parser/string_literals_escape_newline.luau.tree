@@ -1,0 +1,3 @@
+options 
+ {0:0-3:4 end
+  (return 0:0-3:4 [ (string 0:7-1:7 "foobar") (string 1:9-2:8 "foo\0a    bar") (string 2:10-3:4 "foo\0abar")])}

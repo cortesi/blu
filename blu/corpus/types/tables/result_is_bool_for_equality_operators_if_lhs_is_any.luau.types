@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:8-3:11 () -> (any, number)
+1:17-1:18 () -> (any, number)
+2:19-2:20 number
+2:22-2:23 number
+5:34-5:37 any
+5:34-5:35 () -> (any, number)
+7:18-7:23 boolean
+7:18-7:19 any
+7:22-7:23 number

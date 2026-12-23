@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:26-1:30 "hi"
+2:11-2:20 boolean
+2:11-2:12 string
+2:16-2:20 "hi"
+3:22-3:24 number
+3:23-3:24 "hi"

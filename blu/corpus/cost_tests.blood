@@ -1,0 +1,36 @@
+/// What it takes to parse and compile a script.
+namespace blu.corpus
+
+/// The most work for each byte of a script to parse it, and to compile it once.
+priv const PARSE_WORK_PER_BYTE: u64 = 6
+priv const COMPILE_WORK_PER_BYTE: u64 = 10
+/// The most that code in the place of calls and loops adds.
+priv const COPY_WORK: u64 = 1_200_000
+
+priv fn compiled_within(source: [u8], level: blu.bytecode.OptimizationLevel, mut budget: blu.syntax.Budget) -> str {
+    try {
+        let chunk = blu.bytecode.compile_bytes_within(source, config_for(level), mut budget)?
+        chunk.listing()
+    } catch { e => blu.vm.describe("=", e) }
+}
+
+/// Checks that a script takes no more work than any script may, that it takes the same each time, and that it stops at any limit.
+priv fn check_cost(name: str, source: [u8]) needs { std.test.Asserts } {
+    for level in LEVELS {
+        let budget = blu.syntax.Budget.new(std.u64.MAX)
+        let whole = compiled_within(source, level, mut budget)
+        let used = budget.used()
+        // Code that needs too many registers is made again without what makes it faster.
+        let rounds: u64 = if level == .Full { 2 } else { 1 }
+        let most = source.len() * (PARSE_WORK_PER_BYTE + rounds * COMPILE_WORK_PER_BYTE) + if level == .Full { COPY_WORK } else { 0 }
+        if used > most { std.test.fail_msg("$name takes $used, which is more than $most") }
+        let enough = blu.syntax.Budget.new(used + 1)
+        if compiled_within(source, level, mut enough) != whole || enough.used() != used { std.test.fail_msg("$name isn't the same a second time") }
+        for part in 0..8 {
+            let less = blu.syntax.Budget.new(used * part / 8)
+            let got = compiled_within(source, level, mut less)
+            // A script with mistakes may show the first before it's done.
+            if !got.contains(blu.syntax.TOO_COMPLEX) || !less.is_spent() { std.test.fail_msg("$name goes on after its limit: $got") }
+        }
+    }
+}

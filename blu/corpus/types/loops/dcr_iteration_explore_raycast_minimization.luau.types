@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:28-1:30 testResults
+2:27-2:45 any
+2:27-2:32 any
+2:33-2:44 testResults
+5:8-5:37 free@0
+5:8-5:20 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+5:8-5:13 typeof(table)
+5:21-5:32 testResults
+5:34-5:36 {  }

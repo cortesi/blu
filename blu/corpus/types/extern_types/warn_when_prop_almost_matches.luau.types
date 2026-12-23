@@ -1,0 +1,10 @@
+mode strict
+definitions classes
+errors
+1:8-1:19 type-mismatch Unknown property 'new'. Did you mean 'New'?
+types
+1:8-1:25 free@0
+1:8-1:19 any
+1:8-1:15 typeof(Vector2)
+1:20-1:21 number
+1:23-1:24 number

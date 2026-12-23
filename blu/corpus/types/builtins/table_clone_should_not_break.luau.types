@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+1:26-1:28 Immutable
+3:8-9:11 ({ [free@0]: free@0 }, free@0, free@0) -> { [free@0]: free@0 }
+3:17-3:30 <a, b, c>(a, b, c) -> a
+3:17-3:26 Immutable
+4:24-4:47 { [free@0]: free@0 }
+4:24-4:35 <T>(T) -> T
+4:24-4:29 typeof(table)
+4:36-4:46 { [free@0]: free@0 }
+6:12-6:20 free@0
+6:12-6:15 { [free@0]: free@0 }
+6:16-6:19 free@0
+6:23-6:28 free@0
+8:19-8:22 { [free@0]: free@0 }
+11:15-11:24 Immutable

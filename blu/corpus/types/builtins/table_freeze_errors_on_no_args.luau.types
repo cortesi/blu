@@ -1,0 +1,7 @@
+mode strict
+errors
+2:8-2:22 call Invalid call
+types
+2:8-2:22 any
+2:8-2:20 <T>(T) -> T
+2:8-2:13 typeof(table)

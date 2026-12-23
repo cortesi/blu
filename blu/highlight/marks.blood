@@ -1,0 +1,117 @@
+/// What the syntax tree says of the names in a source. Each kind of node is one loop over all of them, so nothing here
+/// calls itself, however deep the source nests.
+namespace blu.highlight
+
+priv fn mark_names(mut code: Code, source: str, ast: blu.syntax.Ast) {
+    mark_expressions(mut code, ast)
+    mark_types(mut code, ast)
+    mark_statements(mut code, ast)
+    // Last, because a `const` or `export` that's a variable has its mark by now.
+    for i in 0..ast.local_count() { mark_modifiers(mut code, source, ast.local(blu.syntax.LocalId.of(i)).location.begin) }
+}
+
+/// The name that starts at `at`. `.None` when something else does, or nothing.
+priv fn name_at(code: Code, at: blu.syntax.Position) -> Option<u64> {
+    let i = code.tokens.view_of().partition_point { t => t.begin < at }
+    if i < code.tokens.len() && code.tokens[i].begin == at && code.tokens[i].kind is .Name { .Some(i) } else { .None }
+}
+
+priv fn mark(mut code: Code, at: blu.syntax.Position, mark: Mark) {
+    if name_at(code, at) is .Some(i) { code.tokens[i].mark = mark }
+}
+
+priv fn mark_expressions(mut code: Code, ast: blu.syntax.Ast) {
+    for i in 0..ast.local_count() { mark(mut code, ast.local(blu.syntax.LocalId.of(i)).location.begin, .Variable) }
+    for i in 0..ast.expr_count() {
+        let node = ast.expr(blu.syntax.ExprId.of(i))
+        match node.kind {
+            .Global(_) | .Local(_) => mark(mut code, node.location.begin, .Variable)
+            .Table(items) => {
+                for item in items {
+                    if item is .Record { key_location, .. } { mark(mut code, key_location.begin, .Is(.Name)) }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+priv fn mark_types(mut code: Code, ast: blu.syntax.Ast) {
+    for i in 0..ast.function_count() { mark_generics(mut code, ast.function(blu.syntax.FunctionId.of(i)).generics) }
+    for i in 0..ast.pack_count() {
+        let node = ast.pack(blu.syntax.PackId.of(i))
+        if node.kind is .Generic(_) { mark(mut code, node.location.begin, .Is(.Type)) }
+    }
+    for i in 0..ast.type_count() {
+        let node = ast.type_node(blu.syntax.TypeId.of(i))
+        match node.kind {
+            .Reference { prefix, name_location, .. } => {
+                if prefix is .Some(p) { mark(mut code, p.location.begin, .Is(.Name)) }
+                mark(mut code, name_location.begin, .Is(.Type))
+            }
+            .Typeof(_) => mark(mut code, node.location.begin, .Is(.Builtin))
+            .Table { props, .. } => {
+                for prop in props { mark(mut code, prop.location.begin, .Is(.Name)) }
+            }
+            .Function(function) => {
+                mark_generics(mut code, function.view().generics)
+                for name in function.view().arg_names {
+                    if name is .Some(n) { mark(mut code, n.location.begin, .Is(.Name)) }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+priv fn mark_generics(mut code: Code, generics: blu.syntax.Generics) {
+    for g in generics.types { mark(mut code, g.location.begin, .Is(.Type)) }
+    for g in generics.packs { mark(mut code, g.location.begin, .Is(.Type)) }
+}
+
+priv fn mark_statements(mut code: Code, ast: blu.syntax.Ast) {
+    for i in 0..ast.stat_count() {
+        let node = ast.stat(blu.syntax.StatId.of(i))
+        let begin = node.location.begin
+        match node.kind {
+            .Continue => mark(mut code, begin, .Is(.Keyword))
+            .TypeAlias { generics, exported, .. } => {
+                let name = mark_type_keywords(mut code, begin, exported)
+                if name is .Some(at) && code.kind(at) is .Some(.Name) { code.tokens[at].mark = .Is(.Type) }
+                mark_generics(mut code, generics)
+            }
+            .TypeFunction(function) => { let _ = mark_type_keywords(mut code, begin, function.exported) }
+            _ => {}
+        }
+    }
+}
+
+/// Marks the `type` or `export type` at `at`, and returns the token after it.
+priv fn mark_type_keywords(mut code: Code, at: blu.syntax.Position, exported: bool) -> Option<u64> {
+    let .Some(first) = name_at(code, at) else { return .None }
+    let last = if exported { first + 1 } else { first }
+    for i in first..=last {
+        if code.kind(i) is .Some(.Name) { code.tokens[i].mark = .Is(.Keyword) }
+    }
+    .Some(last + 1)
+}
+
+/// Marks the `export` and `const` before the variable or function whose name is at `at`.
+priv fn mark_modifiers(mut code: Code, source: str, at: blu.syntax.Position) {
+    let .Some(i) = name_at(code, at) else { return }
+    if i > 0 && code.tokens[i - 1].kind is .ReservedFunction { i -= 1 }
+    if i > 0 && code.tokens[i - 1].kind is .ReservedLocal {
+        i -= 1
+    } else if is_modifier(code, source, i, "const") {
+        i -= 1
+        code.tokens[i].mark = .Is(.Keyword)
+    }
+    if is_modifier(code, source, i, "export") { code.tokens[i - 1].mark = .Is(.Keyword) }
+}
+
+/// Whether the token before `i` is `word` as a keyword: not a field, and nothing that the tree knows.
+priv fn is_modifier(code: Code, source: str, i: u64, word: view str) -> bool {
+    if i == 0 || follows_dot(code, i - 1) { return false }
+    let before = code.tokens[i - 1]
+    before.kind is .Name && before.mark is .None && code.text(i - 1, source) == word
+}

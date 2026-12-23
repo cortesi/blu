@@ -1,0 +1,6 @@
+mode strict
+errors
+7:23-7:26 generic Type function failed: get:5: the alias 'Test' needs 2 types, not 1
+types
+7:0-7:52 (*error-type*) -> number
+7:45-7:48 *error-type*

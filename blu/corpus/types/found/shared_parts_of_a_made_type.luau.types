@@ -1,0 +1,4 @@
+mode strict
+errors
+6:52-6:53 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types

@@ -1,0 +1,485 @@
+/// The types of one check. A type is a small value that refers to others by id, and the lists inside types share one
+/// array. So reading a type copies a few bytes, and never stands in the way of a change.
+namespace blu.typecheck
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct TypeId { priv raw: u32 }
+
+/// A list of types, such as the arguments of a call. It can end in a pack that stands for any number of them.
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct PackId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct TableId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct FunctionId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct ClassId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct FreeId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Show, std.arena.Ordinal)
+pub enum Primitive { Nil, Boolean, Number, String, Thread, Buffer, Vector, Integer }
+
+/// Some neighbours in the store's array of ids.
+@derive(Copy, Eq)
+pub struct Types {
+    priv start: u32
+    priv count: u32
+}
+
+pub fn Types.len(t: Types) -> u64 { t.count.to_u64() }
+
+@derive(Copy, Eq)
+pub enum Type {
+    Primitive(Primitive)
+    /// One text, by its number in the store's names.
+    Text(blu.syntax.Name)
+    Bool(bool)
+    Function(FunctionId)
+    /// Any function at all.
+    AnyFunction
+    Table(TableId)
+    Class(ClassId)
+    Metatable { table: TypeId, metatable: TypeId, name: Option<blu.syntax.Name> }
+    Union(Types)
+    Intersection(Types)
+    Negation(TypeId)
+    /// A type function that can't give its result yet.
+    Reduction { name: blu.syntax.Name, function: Option<ScriptFunctionId>, args: Types }
+    /// The same as another type.
+    Bound(TypeId)
+    /// Not known yet.
+    Free(FreeId)
+    /// An alias that's being read. It must be replaced before anyone looks at it.
+    Blocked
+    Generic(blu.syntax.Name)
+    Error
+    Unknown
+    Never
+    Any
+}
+
+@derive(Copy, Eq)
+pub enum Pack {
+    List { types: Types, tail: Option<PackId> }
+    Variadic(TypeId)
+    Generic(blu.syntax.Name)
+    Bound(PackId)
+    Free
+    Error
+}
+
+/// What's known about a free type: it holds at least `lower`, and at most `upper`.
+@derive(Copy, Eq)
+pub struct FreeType {
+    pub lower: Option<TypeId> = .None
+    pub upper: Option<TypeId> = .None
+    /// How many functions the free type is inside. One that belongs to an outer function can't become generic yet.
+    pub level: u32 = 0
+}
+
+@derive(Eq)
+pub struct FunctionType {
+    pub generics: Vec<TypeId> = []
+    pub generic_packs: Vec<PackId> = []
+    /// Types of an unannotated function that nothing decides. Each call can fill them in differently.
+    pub open: Vec<TypeId> = []
+    pub open_packs: Vec<PackId> = []
+    /// What the body does with some of those that no type can say.
+    pub demands: Vec<(TypeId, Demand)> = []
+    /// Empty tables inside the results that each call makes anew, so what one gets to hold says nothing of the others.
+    pub made: Vec<TypeId> = []
+    /// Tables from outside that lead to those.
+    pub shared: Vec<TypeId> = []
+    pub args: PackId
+    pub returns: PackId
+    pub arg_names: Vec<Option<blu.syntax.Name>> = []
+    pub has_self: bool = false
+    /// Whether nonstrict mode checks its arguments too.
+    pub is_checked: bool = false
+}
+
+/// `#x` and `x < y` work for types that have little else in common. `OrderWith` is about both sides, and comes with an `Order` for each.
+@derive(Copy, Eq, Show)
+pub enum Demand { Length, Order, OrderWith(TypeId) }
+
+@derive(Copy, Eq, Show)
+pub enum TableState {
+    /// It has these fields and no others.
+    Sealed
+    /// A table that the script is still filling.
+    Unsealed
+    /// What a function needs of an argument: at least these fields.
+    Free
+}
+
+@derive(Copy, Eq)
+pub struct Property {
+    /// What reading gives. It's missing when the property can only be written.
+    pub read: Option<TypeId>
+    /// What can be written. It's missing when the property can only be read.
+    pub write: Option<TypeId>
+}
+
+pub fn Property.of(ty: TypeId) -> Property { Property { read: .Some(ty), write: .Some(ty) } }
+/// The type to show for it.
+pub fn Property.ty(p: Property) -> TypeId { p.read ?? (p.write ?? NEVER) }
+
+@derive(Copy, Eq)
+pub struct Indexer {
+    pub key: TypeId
+    pub value: TypeId
+    pub read_only: bool = false
+}
+
+pub struct TableType {
+    pub state: TableState = .Sealed
+    pub props: std.BTreeMap<blu.syntax.Name, Property> = std.BTreeMap.new()
+    pub indexer: Option<Indexer> = .None
+    /// The function whose use of the table says what's in it, while its state is `Free`: how many it's inside.
+    pub level: u32 = 0
+    /// The alias that it's shown as, with what was filled in for the alias's parameters.
+    pub name: Option<blu.syntax.Name> = .None
+    pub type_args: Vec<TypeId> = []
+    pub pack_args: Vec<PackId> = []
+    /// The table that a test narrowed to get this one. It's still the same table for the script.
+    pub origin: Option<TypeId> = .None
+}
+
+/// A type that the host declares.
+pub struct ClassType {
+    pub name: blu.syntax.Name
+    pub parent: Option<TypeId> = .None
+    pub props: std.BTreeMap<blu.syntax.Name, Property> = std.BTreeMap.new()
+    pub indexer: Option<Indexer> = .None
+}
+
+// The types that every store starts with.
+pub const NIL: TypeId = TypeId { raw: 0 }
+pub const BOOLEAN: TypeId = TypeId { raw: 1 }
+pub const NUMBER: TypeId = TypeId { raw: 2 }
+pub const STRING: TypeId = TypeId { raw: 3 }
+pub const THREAD: TypeId = TypeId { raw: 4 }
+pub const BUFFER: TypeId = TypeId { raw: 5 }
+pub const VECTOR: TypeId = TypeId { raw: 6 }
+pub const INTEGER: TypeId = TypeId { raw: 7 }
+pub const ANY: TypeId = TypeId { raw: 8 }
+pub const UNKNOWN: TypeId = TypeId { raw: 9 }
+pub const NEVER: TypeId = TypeId { raw: 10 }
+pub const ERROR: TypeId = TypeId { raw: 11 }
+pub const ANY_FUNCTION: TypeId = TypeId { raw: 12 }
+pub const TRUE: TypeId = TypeId { raw: 13 }
+pub const FALSE: TypeId = TypeId { raw: 14 }
+/// `nil` or `false`.
+pub const FALSY: TypeId = TypeId { raw: 15 }
+pub const TRUTHY: TypeId = TypeId { raw: 16 }
+/// What `a + b` needs of a parameter that has no type: a number, or something with an operator of its own.
+pub const OPERAND: TypeId = TypeId { raw: 17 }
+
+pub const EMPTY_PACK: PackId = PackId { raw: 0 }
+pub const ERROR_PACK: PackId = PackId { raw: 1 }
+pub const ANY_PACK: PackId = PackId { raw: 2 }
+
+priv enum Change {
+    Type(TypeId, Type)
+    Pack(PackId, Pack)
+    Free(FreeId, FreeType)
+    Table(TableId, TableType)
+}
+
+pub struct Store {
+    pub names: blu.syntax.Names
+    priv types: std.arena.Arena<TypeId, Type> = std.arena.Arena.new()
+    /// Types that can't change any more, nor anything inside them.
+    priv closed: std.arena.Arena<TypeId, bool> = std.arena.Arena.new()
+    priv packs: std.arena.Arena<PackId, Pack> = std.arena.Arena.new()
+    tables: std.arena.Arena<TableId, TableType> = std.arena.Arena.new()
+    functions: std.arena.Arena<FunctionId, FunctionType> = std.arena.Arena.new()
+    priv classes: std.arena.Arena<ClassId, ClassType> = std.arena.Arena.new()
+    priv frees: std.arena.Arena<FreeId, FreeType> = std.arena.Arena.new()
+    /// The members of every list.
+    priv members: Vec<TypeId> = []
+    /// What each change replaced, while a trial is open.
+    priv log: Vec<Change> = []
+    priv trials: u32 = 0
+    /// How much work the check may still do, and it's over at zero.
+    priv left: u64 = blu.syntax.MAX_WORK
+    priv allowed: u64 = blu.syntax.MAX_WORK
+    /// What was left when the check gave up for another reason.
+    priv unused: u64 = 0
+}
+
+fn Store.new() -> Store {
+    let s = Store { names: blu.syntax.Names.new() }
+    for p in [Primitive.Nil, .Boolean, .Number, .String, .Thread, .Buffer, .Vector, .Integer] { let _ = s.add(.Primitive(p)) }
+    for t in [Type.Any, .Unknown, .Never, .Error, .AnyFunction, .Bool(true), .Bool(false)] { let _ = s.add(t) }
+    let falsy = s.list([FALSE, NIL])
+    let _ = s.add(.Union(falsy))
+    let _ = s.add(.Negation(FALSY))
+    let _ = s.add(.Primitive(.Number))
+    let none = s.list([])
+    for p in [Pack.List { types: none, tail: .None }, .Error, .Variadic(ANY)] { let _ = s.add_pack(p) }
+    s
+}
+
+/// Counts work: about one for each type that's looked at.
+fn Store.spend(mut s: Store, work: u64) { s.left -= std.num.min(s.left, work) }
+
+/// Whether the check has used all the work that it may. Whatever goes through types or code then stops where it is.
+fn Store.is_spent(s: Store) -> bool { s.left == 0 }
+
+/// How much work the check has done.
+pub fn Store.work_used(s: Store) -> u64 { s.allowed - s.left - s.unused }
+
+fn Store.work_left(s: Store) -> u64 { s.left }
+
+/// Starts to count anew, with this much work to do at most.
+fn Store.allow(mut s: Store, work: u64) {
+    s.left = work
+    s.allowed = work
+    s.unused = 0
+}
+
+/// Ends the check because something in it is too deep or too large, however much work it may still do.
+fn Store.give_up(mut s: Store) {
+    s.unused += s.left
+    s.left = 0
+}
+
+/// Whether the check would have gone on if it could do more work.
+fn Store.ran_out(s: Store) -> bool { s.left == 0 && s.unused == 0 }
+
+// What making something costs also limits the memory that a check takes: a table with its fields has some 700 bytes.
+priv const TYPE_WORK: u64 = 5
+priv const TABLE_WORK: u64 = 100
+priv const FUNCTION_WORK: u64 = 100
+
+fn Store.add(mut s: Store, t: Type) -> TypeId {
+    s.spend(TYPE_WORK)
+    let _ = s.closed.alloc(false)
+    s.types.alloc(t)
+}
+
+fn Store.add_pack(mut s: Store, p: Pack) -> PackId { s.packs.alloc(p) }
+pub fn Store.len(s: Store) -> u64 { s.types.len() }
+
+fn Store.list(mut s: Store, types: [TypeId]) -> Types {
+    s.spend(types.len() / 8)
+    let start = s.members.len().to_u32()
+    for t in types { s.members.push(t) }
+    Types { start, count: types.len().to_u32() }
+}
+
+@inline
+pub fn Store.member(s: Store, t: Types, at: u64) -> TypeId { s.members[t.start.to_u64() + at] }
+/// A copy of a list, for code that changes the store while it goes through.
+pub fn Store.items(s: Store, t: Types) -> Vec<TypeId> { s.members[t.start.to_u64()..t.start.to_u64() + t.count.to_u64()].to_vec() }
+
+/// The type that `id` ends at. It's never `Bound`.
+pub fn Store.follow(s: Store, id: TypeId) -> TypeId {
+    let at = id
+    while s.types.at(at) is .Bound(next) { at = next }
+    at
+}
+
+@inline
+pub fn Store.get(s: Store, id: TypeId) -> Type { s.types.at(s.follow(id)) }
+
+pub fn Store.follow_pack(s: Store, id: PackId) -> PackId {
+    let at = id
+    while s.packs.at(at) is .Bound(next) { at = next }
+    at
+}
+
+pub fn Store.pack(s: Store, id: PackId) -> Pack { s.packs.at(s.follow_pack(id)) }
+pub fn Store.table(s: Store, id: TableId) -> view TableType { s.tables.at_view(id) }
+pub fn Store.function(s: Store, id: FunctionId) -> view FunctionType { s.functions.at_view(id) }
+pub fn Store.class(s: Store, id: ClassId) -> view ClassType { s.classes.at_view(id) }
+pub fn Store.free(s: Store, id: FreeId) -> FreeType { s.frees.at(id) }
+
+// Making types
+
+fn Store.new_free(mut s: Store, level: u32) -> TypeId {
+    let id = s.frees.alloc(FreeType { level })
+    s.add(.Free(id))
+}
+
+fn Store.new_table(mut s: Store, move t: TableType) -> TypeId {
+    s.spend(TABLE_WORK + 10 * t.props.len())
+    let id = s.tables.alloc(t)
+    s.add(.Table(id))
+}
+
+fn Store.new_function(mut s: Store, move f: FunctionType) -> TypeId {
+    s.spend(FUNCTION_WORK)
+    let id = s.functions.alloc(f)
+    s.add(.Function(id))
+}
+
+fn Store.new_class(mut s: Store, move c: ClassType) -> TypeId {
+    let id = s.classes.alloc(c)
+    s.add(.Class(id))
+}
+
+fn Store.text(mut s: Store, text: view str) -> TypeId {
+    let name = s.names.intern(text)
+    s.add(.Text(name))
+}
+
+fn Store.new_pack(mut s: Store, types: [TypeId], tail: Option<PackId>) -> PackId {
+    if types.len() == 0 { return tail ?? EMPTY_PACK }
+    let list = s.list(types)
+    s.add_pack(.List { types: list, tail })
+}
+
+/// The members of a union, or else just the type.
+pub fn Store.options(s: Store, id: TypeId) -> Vec<TypeId> {
+    if s.get(id) is .Union(types) { return s.items(types) }
+    [s.follow(id)]
+}
+
+/// Turns a placeholder into a function or a table that can contain it.
+fn Store.fill_function(mut s: Store, id: TypeId, move f: FunctionType) {
+    s.spend(FUNCTION_WORK)
+    let function = s.functions.alloc(f)
+    s.set(id, .Function(function))
+}
+
+fn Store.fill_table(mut s: Store, id: TypeId, move t: TableType) {
+    s.spend(TABLE_WORK + 10 * t.props.len())
+    let table = s.tables.alloc(t)
+    s.set(id, .Table(table))
+}
+
+/// Sets the members of a class, once they're known. They can mention the class.
+fn Store.fill_class(mut s: Store, id: ClassId, move c: ClassType) { s.classes.set_at(id, c) }
+
+/// Whether nothing inside the type can change any more: it has no free type, and no table that the script still fills.
+fn Store.is_closed(s: Store, id: TypeId) -> bool { s.closed.at(id) }
+
+/// Notes that a type is closed. An undone trial can open a type again, so nothing is noted while one is open.
+fn Store.close(mut s: Store, id: TypeId) { if s.trials == 0 { s.closed.set_at(id, true) } }
+
+/// Whether two stores have the same types under the same ids.
+fn Store.is_same(a: Store, b: Store) -> bool {
+    if a.types != b.types || a.packs != b.packs || a.members != b.members || a.frees != b.frees { return false }
+    if a.tables.len() != b.tables.len() || a.functions.len() != b.functions.len() || a.classes.len() != b.classes.len() { return false }
+    for id in a.tables.ids() {
+        let (x, y) = (a.tables.at(id), b.tables.at(id))
+        if x.state != y.state || x.indexer != y.indexer || x.name != y.name || x.type_args != y.type_args || x.pack_args != y.pack_args || x.level != y.level || x.origin != y.origin { return false }
+        if x.props.entries_cloned() != y.props.entries_cloned() { return false }
+    }
+    for id in a.functions.ids() { if a.functions.at_view(id) != b.functions.at_view(id) { return false } }
+    for id in a.classes.ids() { if a.classes.at_view(id).name != b.classes.at_view(id).name { return false } }
+    true
+}
+
+// Changing types
+
+fn Store.set(mut s: Store, id: TypeId, t: Type) {
+    if s.trials > 0 { s.log.push(.Type(id, s.types.at(id))) }
+    s.types.set_at(id, t)
+}
+
+/// Makes `id` the same as `to`, unless it already is.
+fn Store.bind(mut s: Store, id: TypeId, to: TypeId) {
+    let from = s.follow(id)
+    let target = s.follow(to)
+    if from != target { s.set(from, .Bound(target)) }
+}
+
+fn Store.bind_pack(mut s: Store, id: PackId, to: PackId) {
+    let from = s.follow_pack(id)
+    let target = s.follow_pack(to)
+    if from == target { return }
+    if s.trials > 0 { s.log.push(.Pack(from, s.packs.at(from))) }
+    s.packs.set_at(from, .Bound(target))
+}
+
+fn Store.set_free(mut s: Store, id: FreeId, f: FreeType) {
+    if s.trials > 0 { s.log.push(.Free(id, s.frees.at(id))) }
+    s.frees.set_at(id, f)
+}
+
+/// Call this before a change to a table, so that a trial can undo it.
+priv fn remember_table(mut s: Store, id: TableId) {
+    if s.trials > 0 { s.log.push(.Table(id, s.tables.at(id))) }
+}
+
+fn Store.set_property(mut s: Store, id: TableId, name: blu.syntax.Name, p: Property) {
+    remember_table(mut s, id)
+    s.tables.update_at(id, |t| { t.props.insert(name, p) })
+}
+
+fn Store.set_indexer(mut s: Store, id: TableId, indexer: Indexer) {
+    remember_table(mut s, id)
+    s.tables.update_at(id, |t| { t.indexer = .Some(indexer) })
+}
+
+/// The table belongs to a function that's further out.
+fn Store.set_level(mut s: Store, id: TableId, level: u32) {
+    remember_table(mut s, id)
+    s.tables.update_at(id, |t| { t.level = level })
+}
+
+fn Store.name_table(mut s: Store, id: TableId, name: blu.syntax.Name, types: [TypeId], packs: [PackId]) {
+    remember_table(mut s, id)
+    s.tables.update_at(id, |t| {
+        t.name = .Some(name)
+        t.type_args = types.to_vec()
+        t.pack_args = packs.to_vec()
+    })
+}
+
+// Trying things
+
+/// Something that may be undone. It ends with `keep` or `undo`, and Blood refuses a program that forgets.
+linear struct Trial {
+    priv changes: u64
+    priv types: u64
+    priv packs: u64
+    tables: u64
+    functions: u64
+    priv frees: u64
+    priv members: u64
+}
+
+fn Store.try_it(mut s: Store) -> Trial {
+    s.trials += 1
+    Trial {
+        changes: s.log.len(), types: s.types.len(), packs: s.packs.len(), tables: s.tables.len(), functions: s.functions.len()
+        frees: s.frees.len(), members: s.members.len()
+    }
+}
+
+fn Trial.keep(move t: Trial, mut s: Store) {
+    let Trial { .. } = t
+    s.trials -= 1
+    if s.trials == 0 { s.log.truncate(0) }
+}
+
+/// Puts everything back as it was. Types made since the start of the trial are gone.
+fn Trial.undo(move t: Trial, mut s: Store) {
+    let Trial { changes, types, packs, tables, functions, frees, members } = t
+    while s.log.len() > changes {
+        let change = s.log.pop() ?? break
+        match move change {
+            .Type(id, old) => s.types.set_at(id, old)
+            .Pack(id, old) => s.packs.set_at(id, old)
+            .Free(id, old) => s.frees.set_at(id, old)
+            .Table(id, old) => s.tables.set_at(id, old)
+        }
+    }
+    s.types.truncate(types)
+    s.closed.truncate(types)
+    s.packs.truncate(packs)
+    s.tables.truncate(tables)
+    s.functions.truncate(functions)
+    s.frees.truncate(frees)
+    s.members.truncate(members)
+    s.trials -= 1
+}

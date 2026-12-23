@@ -1,0 +1,9 @@
+mode strict
+errors
+3:20-3:25 operator Operator '<' could not be applied to operands of types number | string and number | string
+types
+1:35-1:37 ""
+2:35-2:36 number
+3:20-3:25 boolean
+3:20-3:21 number | string
+3:24-3:25 number | string

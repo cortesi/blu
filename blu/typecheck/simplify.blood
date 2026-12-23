@@ -1,0 +1,317 @@
+/// Joining types, and leaving out what a join doesn't need.
+namespace blu.typecheck
+
+/// The type of a value that's one of these.
+fn Checker.union_of(mut c: Checker, types: [TypeId]) -> TypeId {
+    if c.too_much() { return ANY }
+    let level = c.enter()
+    let ty = c.joined(types)
+    c.leave(level)
+    ty
+}
+
+priv fn Checker.joined(mut c: Checker, types: [TypeId]) -> TypeId {
+    let parts: Vec<TypeId> = []
+    // The elements of a list often have one type, and it can be a large union.
+    for i in 0..types.len() { if i == 0 || types[i] != types[i - 1] { c.add_option(mut parts, types[i]) } }
+    let truth = parts.any(|p| c.s.get(p) is .Bool(true)) && parts.any(|p| c.s.get(p) is .Bool(false))
+    if truth {
+        parts.retain(|p| !(c.s.get(p) is .Bool(_)))
+        parts.push(BOOLEAN)
+    }
+    if parts.len() == 0 { return NEVER }
+    if parts.len() == 1 { return parts[0] }
+    if c.fill_gaps(mut parts) { return c.union_of(parts) }
+    let list = c.s.list(parts)
+    c.s.add(.Union(list))
+}
+
+/// Any string but `"a"`, or else `"a"`, is any string. Whether there was something like that.
+priv fn Checker.fill_gaps(mut c: Checker, mut parts: Vec<TypeId>) -> bool {
+    let filled = false
+    for i in 0..parts.len() {
+        if c.s.get(parts[i]) is .Negation(n) && c.s.options(n).all(|o| c.is_one_of(o, parts)) {
+            // Tests split `any` into parts that nobody vouches for. This is all of it again.
+            parts = [if parts.any(|p| c.s.get(p) is .Error) { ANY } else { UNKNOWN }]
+            return true
+        }
+        let .Intersection(types) = c.s.get(parts[i]) else { continue }
+        let left = c.s.items(types)
+        for t in c.s.items(types) {
+            if c.s.get(t) is .Negation(n) && (c.is_one_of(n, parts) || c.s.options(n).all(|o| c.is_one_of(o, parts))) { left.retain(|l| l != t) }
+        }
+        if left.len() == types.len() { continue }
+        parts[i] = c.intersection_of(left)
+        filled = true
+    }
+    // Text is one of the things that aren't a number.
+    for i in 0..parts.len() {
+        let rest = parts[i]
+        if !c.is_rest(rest) { continue }
+        let kept: Vec<TypeId> = []
+        for p in parts { if p == rest || kind_of(c.s.get(p)) == .Other || !c.would_fit(p, rest) { kept.push(p) } }
+        if kept.len() == parts.len() { continue }
+        parts = kept
+        return true
+    }
+    filled
+}
+
+/// Whether a type only says what its values aren't.
+priv fn Checker.is_rest(c: Checker, id: TypeId) -> bool {
+    match c.s.get(id) {
+        .Negation(_) => true
+        .Intersection(types) => c.s.items(types).all(|t| c.s.get(t) is .Negation(_))
+        _ => false
+    }
+}
+
+priv fn Checker.add_option(mut c: Checker, mut parts: Vec<TypeId>, id: TypeId) {
+    let t = c.s.follow(id)
+    if c.too_much() { return }
+    match c.s.get(t) {
+        .Never => return
+        .Union(types) => {
+            let level = c.enter()
+            for m in c.s.items(types) { c.add_option(mut parts, m) }
+            c.leave(level)
+            return
+        }
+        .Text(_) => if parts.contains(STRING) { return }
+        .Bool(_) => if parts.contains(BOOLEAN) { return }
+        .Primitive(.String) => parts.retain(|p| !(c.s.get(p) is .Text(_)))
+        .Primitive(.Boolean) => parts.retain(|p| !(c.s.get(p) is .Bool(_)))
+        .Unknown => { parts = [UNKNOWN]; return }
+        _ => {}
+    }
+    if parts.contains(UNKNOWN) || c.is_one_of(t, parts) { return }
+    if c.s.get(t) is .Table(table) {
+        let origin = c.s.follow(c.s.table(table).origin ?? t)
+        for i in 0..parts.len() {
+            if !c.is_from(parts[i], origin) { continue }
+            if c.rejoin_table(parts[i], t) is .Some(whole) { parts[i] = whole; return }
+        }
+    }
+    parts.push(t)
+}
+
+/// Whether the type is this table, or what a test left of it.
+priv fn Checker.is_from(c: Checker, id: TypeId, origin: TypeId) -> bool {
+    c.s.get(id) is .Table(t) && c.s.follow(c.s.table(t).origin ?? id) == origin
+}
+
+/// What's known of a table where two ways through the script meet that narrowed its fields differently. Both types are from that table.
+priv fn Checker.rejoin_table(mut c: Checker, x: TypeId, y: TypeId) -> Option<TypeId> {
+    let .Table(a) = c.s.get(x) else { return .None }
+    let .Table(b) = c.s.get(y) else { return .None }
+    let origin = c.s.table(a).origin ?? x
+    let .Table(whole) = c.s.get(origin) else { return .None }
+    let table = c.s.tables.at(whole)
+    let is_whole = true
+    for (name, p) in c.s.table(whole).props.entries_cloned() {
+        let .Some(read) = p.read else { continue }
+        let left = if c.s.table(a).props.get_cloned(name) is .Some(q) { q.ty() } else { read }
+        let right = if c.s.table(b).props.get_cloned(name) is .Some(q) { q.ty() } else { read }
+        let both = c.union_of([left, right])
+        if c.same(both, read) || c.would_fit(read, both) { continue }
+        is_whole = false
+        table.props.insert(name, Property { read: .Some(both), write: p.write })
+    }
+    if is_whole { return .Some(origin) }
+    table.name = .None
+    table.origin = .Some(origin)
+    .Some(c.s.new_table(table))
+}
+
+/// Whether two types are written the same, though they were made apart.
+fn Checker.same(mut c: Checker, x: TypeId, y: TypeId) -> bool {
+    let left = MOST_COMPARED
+    let result = c.s.same_within(x, y, 6, mut left)
+    c.s.spend(MOST_COMPARED - left)
+    result
+}
+
+/// Two types that take longer to compare count as different.
+priv const MOST_COMPARED: u64 = 10_000
+
+/// Whether one of these is written the same as the type.
+fn Checker.is_one_of(mut c: Checker, id: TypeId, types: [TypeId]) -> bool {
+    c.s.spend(types.len() / 2)
+    if types.any(|t| t == id) { return true }
+    let ty = c.s.get(id)
+    let may_be_twice = match ty {
+        .Table(t) => c.s.table(t).state == .Sealed
+        .Function(_) | .Union(_) | .Intersection(_) | .Metatable { .. } | .Negation(_) => true
+        _ => false
+    }
+    if !may_be_twice { return types.any(|t| c.s.get(t) == ty) }
+    for t in types { if c.same(t, id) { return true } }
+    false
+}
+
+priv fn Store.same_within(s: Store, x: TypeId, y: TypeId, depth: u32, mut left: u64) -> bool {
+    let p = s.follow(x)
+    let q = s.follow(y)
+    if p == q { return true }
+    let a = s.get(p)
+    let b = s.get(q)
+    if a == b { return true }
+    if depth == 0 || left == 0 { return false }
+    left -= 1
+    match (a, b) {
+        (.Table(t), .Table(u)) => s.same_table(t, u, depth - 1, mut left)
+        (.Function(f), .Function(g)) => {
+            let m = s.function(f)
+            let n = s.function(g)
+            if m.generics.len() + n.generics.len() + m.generic_packs.len() + n.generic_packs.len() > 0 { return false }
+            s.same_pack(m.args, n.args, depth - 1, mut left) && s.same_pack(m.returns, n.returns, depth - 1, mut left)
+        }
+        (.Union(t), .Union(u)) | (.Intersection(t), .Intersection(u)) => {
+            if t.len() != u.len() { return false }
+            for m in s.items(t) { if !s.is_member(m, u, depth - 1, mut left) { return false } }
+            true
+        }
+        (.Metatable { table: t, metatable: m, .. }, .Metatable { table: u, metatable: n, .. }) => {
+            s.same_within(t, u, depth - 1, mut left) && s.same_within(m, n, depth - 1, mut left)
+        }
+        (.Negation(t), .Negation(u)) => s.same_within(t, u, depth - 1, mut left)
+        _ => false
+    }
+}
+
+priv fn Store.is_member(s: Store, id: TypeId, types: Types, depth: u32, mut left: u64) -> bool {
+    for i in 0..types.len() { if s.same_within(id, s.member(types, i), depth, mut left) { return true } }
+    false
+}
+
+priv fn Store.same_table(s: Store, t: TableId, u: TableId, depth: u32, mut left: u64) -> bool {
+    let m = s.table(t)
+    let n = s.table(u)
+    if m.state != n.state || m.state != .Sealed || m.props.len() != n.props.len() { return false }
+    let indexers = match (m.indexer, n.indexer) {
+        (.None, .None) => true
+        (.Some(i), .Some(j)) => i.read_only == j.read_only && s.same_within(i.key, j.key, depth, mut left) && s.same_within(i.value, j.value, depth, mut left)
+        _ => false
+    }
+    if !indexers { return false }
+    for (name, p) in m.props.entries_cloned() {
+        let .Some(q) = n.props.get_cloned(name) else { return false }
+        if !s.same_option(p.read, q.read, depth, mut left) || !s.same_option(p.write, q.write, depth, mut left) { return false }
+    }
+    true
+}
+
+priv fn Store.same_option(s: Store, a: Option<TypeId>, b: Option<TypeId>, depth: u32, mut left: u64) -> bool {
+    match (a, b) {
+        (.None, .None) => true
+        (.Some(x), .Some(y)) => s.same_within(x, y, depth, mut left)
+        _ => false
+    }
+}
+
+priv fn Store.same_pack(s: Store, x: PackId, y: PackId, depth: u32, mut left: u64) -> bool {
+    let a = s.flatten(x)
+    let b = s.flatten(y)
+    if a.types.len() != b.types.len() { return false }
+    for i in 0..a.types.len() { if !s.same_within(a.types[i], b.types[i], depth, mut left) { return false } }
+    match (a.tail, b.tail) {
+        (.None, .None) => true
+        (.Some(p), .Some(q)) => p == q || (s.pack(p) is .Variadic(t) && s.pack(q) is .Variadic(u) && s.same_within(t, u, depth, mut left))
+        _ => false
+    }
+}
+
+/// The type of a value that's all of these at once.
+fn Checker.intersection_of(mut c: Checker, types: [TypeId]) -> TypeId {
+    if c.too_much() { return ANY }
+    let level = c.enter()
+    let ty = c.intersected(types)
+    c.leave(level)
+    ty
+}
+
+priv fn Checker.intersected(mut c: Checker, types: [TypeId]) -> TypeId {
+    let parts: Vec<TypeId> = []
+    for t in types { if !c.add_part(mut parts, t) { return NEVER } }
+    if parts.len() == 0 { return UNKNOWN }
+    if parts.len() == 1 { return parts[0] }
+    // A union among them is spread out, so that each option can be left out on its own.
+    for i in 0..parts.len() {
+        let .Union(options) = c.s.get(parts[i]) else { continue }
+        if options.len() > 64 { break }
+        let made: Vec<TypeId> = []
+        for o in c.s.items(options) {
+            let rest = parts.clone()
+            rest[i] = o
+            made.push(c.intersection_of(rest))
+        }
+        return c.union_of(made)
+    }
+    let list = c.s.list(parts)
+    c.s.add(.Intersection(list))
+}
+
+/// Adds a type to an intersection. False if nothing is left.
+priv fn Checker.add_part(mut c: Checker, mut parts: Vec<TypeId>, id: TypeId) -> bool {
+    let t = c.s.follow(id)
+    if c.too_much() { return true }
+    match c.s.get(t) {
+        .Never => return false
+        .Unknown => return true
+        .Intersection(types) => {
+            let level = c.enter()
+            let some = true
+            for m in c.s.items(types) { some = some && c.add_part(mut parts, m) }
+            c.leave(level)
+            return some
+        }
+        _ => {}
+    }
+    if parts.any(|p| c.same(p, t)) { return true }
+    if !is_plain(c.s, t) {
+        // No value is a function and also a number or a table.
+        if c.s.get(t) is .Function(_) && parts.any(|p| c.disjoint(p, t)) { return false }
+        parts.push(t)
+        return true
+    }
+    // It can rule out any of the parts, so look at them all before leaving something out.
+    for p in parts { if (is_plain(c.s, p) || c.s.get(p) is .Function(_)) && c.disjoint(p, t) { return false } }
+    for p in parts { if is_plain(c.s, p) && c.would_fit(p, t) { return true } }
+    let kept: Vec<TypeId> = []
+    let placed = false
+    for p in parts {
+        if !is_plain(c.s, p) || !c.would_fit(t, p) { kept.push(p); continue }
+        if !placed { kept.push(t) }
+        placed = true
+    }
+    if !placed { kept.push(t) }
+    parts = kept
+    true
+}
+
+/// Whether comparing the type says all there is to say about it.
+priv fn is_plain(s: Store, id: TypeId) -> bool {
+    match s.get(id) {
+        .Primitive(_) | .Text(_) | .Bool(_) | .Class(_) | .AnyFunction | .Never => true
+        .Negation(t) => is_plain(s, t)
+        .Union(types) => s.items(types).all(|t| is_plain(s, t))
+        .Function(_) => false
+        _ => false
+    }
+}
+
+/// What a mutable place holds after getting this value: any string, not just this one.
+fn Checker.widen(mut c: Checker, id: TypeId) -> TypeId {
+    match c.s.get(id) {
+        .Text(_) => STRING
+        .Bool(_) => BOOLEAN
+        .Union(types) => {
+            let members = c.s.items(types)
+            if !members.any(|m| c.s.get(m) is .Text(_) | .Bool(_)) { return id }
+            let parts: Vec<TypeId> = []
+            for m in members { parts.push(c.widen(m)) }
+            c.union_of(parts)
+        }
+        _ => id
+    }
+}

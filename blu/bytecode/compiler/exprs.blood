@@ -1,0 +1,415 @@
+/// Expressions.
+namespace blu.bytecode
+
+/// The highest constant that arithmetic and logic can name directly. The others are loaded first.
+priv const MAX_NEAR_OPERAND: u64 = 255
+
+/// The highest constant that a path such as `math.floor` can be made of.
+priv const MAX_PATH_OPERAND: u64 = 1023
+
+/// How many names a path can have.
+priv const MAX_PATH_NAMES: u64 = 3
+
+/// Puts the value of `id` in `target`.
+priv fn compile_expr(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, target: u32) {
+    if !may_go_on(mut c) { return stop(mut c, ast.expr(id).location) }
+    set_line(mut c, ast, id)
+    if value_of(c, id) is .Some(v) {
+        load_value(mut c, v, target)
+        return
+    }
+    match ast.expr(id).kind {
+        .Varargs => emit_code(mut c, .GetVarargs { dst: r(target), count: ONE })
+        .Local(local) => {
+            let source = local_or_load(mut c, ast, local, target)
+            move_to(mut c, target, source)
+        }
+        .Global(name) => load_global(mut c, name, target)
+        .Group(expr) => compile_expr(mut c, ast, expr, target)
+        .TypeAssertion { expr, .. } => compile_expr(mut c, ast, expr, target)
+        .Instantiate { expr, .. } => compile_expr(mut c, ast, expr, target)
+        .Unary { op, expr } => compile_unary(mut c, ast, op, expr, target)
+        .Binary { op, left, right } => {
+            if op is .And | .Or {
+                compile_logical(mut c, ast, op, left, right, target)
+            } else if is_comparison(op) {
+                compile_comparison(mut c, ast, op, left, right, target)
+            } else if op == .Concat {
+                compile_concat(mut c, ast, id, target)
+            } else {
+                compile_arithmetic(mut c, ast, op, left, right, target)
+            }
+        }
+        .IfElse { condition, true_expr, false_expr, .. } => {
+            if as_logical(c, condition, true_expr, false_expr) is .Some((op, other)) {
+                compile_logical(mut c, ast, op, condition, other, target)
+            } else {
+                compile_branches(mut c, ast, condition, true_expr, false_expr, target)
+            }
+        }
+        .IndexName { expr, index, index_location, .. } => {
+            let path = path_of(c, id)
+            if path.len() > 0 {
+                load_path(mut c, path, target)
+            } else {
+                compile_index_name(mut c, ast, expr, index, index_location.begin.line + 1, target)
+            }
+        }
+        .IndexExpr { expr, index } => compile_index_expr(mut c, ast, expr, index, target)
+        .Call { .. } => compile_call(mut c, ast, id, target, ONE)
+        .Table(items) => compile_table(mut c, ast, id, items, target)
+        .InterpString { strings, expressions } => compile_interpolation(mut c, ast, id, strings, expressions, target, .Statement)
+        .Function(function) => compile_closure(mut c, function, target)
+        // Numbers and the like have known values, and the parser has reported errors.
+        _ => {}
+    }
+}
+
+/// Runs `id` for what it does and throws its value away.
+priv fn compile_effects(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId) {
+    c.budget.spend(1)
+    if value_of(c, id) is .Some(_) || home_of(c, id) is .Some(_) { return }
+    let kind = ast.expr(id).kind
+    if kind is .Global(_) | .Varargs | .Function(_) { return }
+    let saved = c.next
+    let is_logical = kind is .Binary { op, .. } && op is .And | .Or
+    let register = if is_logical { saved } else { reserve(mut c, 1) }
+    compile_expr(mut c, ast, id, register)
+    clear_scratch(mut c, saved, c.next)
+    c.next = saved
+}
+
+/// Computes `id` in a free register, or finds the register of a local.
+priv fn compile_anywhere(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> u32 {
+    if home_of(c, id) is .Some(register) { return register }
+    let register = reserve(mut c, 1)
+    compile_expr(mut c, ast, id, register)
+    register
+}
+
+/// Finds the register of a local, or computes `id` in `fallback`.
+priv fn local_or_compile(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, fallback: u32) -> u32 {
+    if home_of(c, id) is .Some(register) { return register }
+    compile_expr(mut c, ast, id, fallback)
+    fallback
+}
+
+/// `local_or_compile` with a fallback that's free: `register` or above it.
+priv fn local_or_compile_above(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, register: u32) -> u32 {
+    local_or_compile(mut c, ast, id, max_u32(c.next, register))
+}
+
+// Locals and globals
+
+/// The register of the local that `id` names.
+priv fn home_of(c: Compiler, id: blu.syntax.ExprId) -> Option<u32> {
+    let .Some(local) = bare_local(c.ast, id) else { return .None }
+    if c.facts.locals.at(local).exported { .None } else { c.homes.at(local) }
+}
+
+/// The register of `local`. If it isn't in one, loads its value into `fallback`.
+priv fn local_or_load(mut c: Compiler, ast: blu.syntax.Ast, local: blu.syntax.LocalId, fallback: u32) -> u32 {
+    let dst = r(fallback)
+    if c.facts.locals.at(local).exported {
+        let table = if is_outer(c, local) {
+            let upvalue = upvalue_of(mut c, local)
+            emit_code(mut c, .GetUpval { dst, upvalue })
+            fallback
+        } else {
+            exports_table(mut c)
+        }
+        let key = pool_text(mut c.code, name_text(ast.local(local).name))
+        emit_code(mut c, .GetTableKs { dst, table: r(table), key })
+        return fallback
+    }
+    if c.homes.at(local) is .Some(register) { return register }
+    if local_value(c, local) is .Some(v) {
+        load_value(mut c, v, fallback)
+        return fallback
+    }
+    let upvalue = upvalue_of(mut c, local)
+    emit_code(mut c, .GetUpval { dst, upvalue })
+    fallback
+}
+
+priv fn load_global(mut c: Compiler, name: blu.syntax.Name, target: u32) {
+    if c.facts.globals.written.at(name) {
+        let key = pool_text(mut c.code, name_text(name))
+        emit_code(mut c, .GetGlobal { dst: r(target), name: key })
+    } else {
+        load_path(mut c, [name], target)
+    }
+}
+
+/// The names of `id` if it's a path that starts at a library, such as `math.floor`. Empty if it isn't.
+priv fn path_of(c: Compiler, id: blu.syntax.ExprId) -> Vec<blu.syntax.Name> {
+    let names: Vec<blu.syntax.Name> = []
+    let at = id
+    loop {
+        match c.ast.expr(at).kind {
+            .Global(name) => {
+                if !is_stable(c.facts.globals, name) { return [] }
+                names.push(name)
+                names.reverse()
+                return names
+            }
+            .IndexName { expr, index, .. } => {
+                names.push(index)
+                at = expr
+            }
+            .Group(expr) => at = expr
+            .TypeAssertion { expr, .. } => at = expr
+            .Instantiate { expr, .. } => at = expr
+            _ => return []
+        }
+        if names.len() == MAX_PATH_NAMES { return [] }
+    }
+}
+
+priv fn load_path(mut c: Compiler, path: Vec<blu.syntax.Name>, target: u32) {
+    let dst = r(target)
+    let keys: Vec<ConstId> = []
+    let fits = true
+    for name in path {
+        let key = pool_text(mut c.code, name_text(name))
+        if key.index() > MAX_PATH_OPERAND { fits = false }
+        keys.push(key)
+    }
+    if fits {
+        let import = pool(mut c.code, .Import(keys))
+        emit_code(mut c, .GetImport { dst, path: import })
+        return
+    }
+    emit_code(mut c, .GetGlobal { dst, name: keys[0] })
+    for i in 1..keys.len() { emit_code(mut c, .GetTableKs { dst, table: dst, key: keys[i] }) }
+}
+
+// Constants
+
+priv fn load_value(mut c: Compiler, value: Value, target: u32) {
+    let dst = r(target)
+    match value {
+        .Nil => emit_code(mut c, .LoadNil { dst })
+        .Bool(b) => emit_code(mut c, .LoadB { dst, value: b, skip: false })
+        .Number(n) => {
+            if n >= -32768.0 && n <= 32767.0 && n == n.trunc() && n.to_bits() != NEGATIVE_ZERO {
+                emit_code(mut c, .LoadN { dst, value: n.to_i64().to_i16() })
+            } else {
+                let k = pool_number(mut c.code, n)
+                emit_code(mut c, .LoadK { dst, value: k })
+            }
+        }
+        .Text(text) => {
+            let k = pool_text(mut c.code, text)
+            emit_code(mut c, .LoadK { dst, value: k })
+        }
+    }
+}
+
+priv const NEGATIVE_ZERO: u64 = 0x8000_0000_0000_0000
+
+/// `n` as the index of a field that has its own instruction.
+priv fn small_index(n: f64) -> Option<u16> {
+    if n >= 1.0 && n <= 256.0 && n == n.trunc() { .Some(n.to_i64().to_u16()) } else { .None }
+}
+
+// Operators
+
+priv fn compile_unary(mut c: Compiler, ast: blu.syntax.Ast, op: blu.syntax.UnaryOp, expr: blu.syntax.ExprId, target: u32) {
+    let dst = r(target)
+    let scratch = if op == .Not { target } else { scratch_from(c, target + 1) }
+    let source = match ast.expr(expr).kind {
+        .Local(local) => local_or_load(mut c, ast, local, target)
+        _ => {
+            compile_expr(mut c, ast, expr, scratch)
+            scratch
+        }
+    }
+    let src = r(source)
+    emit_code(mut c, match op {
+        .Not => .Not { dst, src }
+        .Minus => .Minus { dst, src }
+        .Len => .Length { dst, src }
+    })
+}
+
+priv fn arithmetic_instr(op: blu.syntax.BinaryOp, dst: Reg, lhs: Reg, rhs: Reg) -> Instr {
+    match op {
+        .Add => .Add { dst, lhs, rhs }
+        .Sub => .Sub { dst, lhs, rhs }
+        .Mul => .Mul { dst, lhs, rhs }
+        .Div => .Div { dst, lhs, rhs }
+        .FloorDiv => .IDiv { dst, lhs, rhs }
+        .Mod => .Mod { dst, lhs, rhs }
+        _ => .Pow { dst, lhs, rhs }
+    }
+}
+
+priv fn arithmetic_constant_instr(op: blu.syntax.BinaryOp, dst: Reg, lhs: Reg, rhs: ConstId) -> Instr {
+    match op {
+        .Add => .AddK { dst, lhs, rhs }
+        .Sub => .SubK { dst, lhs, rhs }
+        .Mul => .MulK { dst, lhs, rhs }
+        .Div => .DivK { dst, lhs, rhs }
+        .FloorDiv => .IDivK { dst, lhs, rhs }
+        .Mod => .ModK { dst, lhs, rhs }
+        _ => .PowK { dst, lhs, rhs }
+    }
+}
+
+priv fn compile_arithmetic(mut c: Compiler, ast: blu.syntax.Ast, op: blu.syntax.BinaryOp, left: blu.syntax.ExprId, right: blu.syntax.ExprId, target: u32) {
+    let dst = r(target)
+    if number_value(c, right) is .Some(n) {
+        let rhs = pool_number(mut c.code, n)
+        if rhs.index() <= MAX_NEAR_OPERAND {
+            let lhs = r(local_or_compile_above(mut c, ast, left, target + 1))
+            emit_code(mut c, arithmetic_constant_instr(op, dst, lhs, rhs))
+            return
+        }
+    }
+    if (op is .Sub | .Div || (op is .Add | .Mul && c.level != .Basic)) && number_value(c, left) is .Some(n) {
+        let lhs = pool_number(mut c.code, n)
+        if lhs.index() <= MAX_NEAR_OPERAND {
+            if c.level != .Basic { set_constant_line(mut c, ast, left) }
+            let rhs = r(local_or_compile_above(mut c, ast, right, target + 1))
+            emit_code(mut c, match op {
+                .Add => .AddRk { dst, rhs, lhs }
+                .Mul => .MulRk { dst, rhs, lhs }
+                .Sub => .SubRk { dst, rhs, lhs }
+                _ => .DivRk { dst, rhs, lhs }
+            })
+            return
+        }
+    }
+    let first = scratch_from(c, target + 1)
+    let second = scratch_from(c, first + 1)
+    let lhs = local_or_compile(mut c, ast, left, if home_of(c, right) == .Some(first) { second } else { first })
+    let rhs = local_or_compile(mut c, ast, right, if lhs == first { second } else { first })
+    emit_code(mut c, arithmetic_instr(op, dst, r(lhs), r(rhs)))
+}
+
+/// The operands of a chain of `..`, which joins them all at once.
+priv fn concat_operands(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Vec<blu.syntax.ExprId> {
+    let operands: Vec<blu.syntax.ExprId> = []
+    let at = id
+    while ast.expr(at).kind is .Binary { op: .Concat, left, right } {
+        operands.push(left)
+        at = right
+    }
+    operands.push(at)
+    operands
+}
+
+/// Computes `operands` in the registers from `first` on, and returns the last.
+priv fn compile_operands(mut c: Compiler, ast: blu.syntax.Ast, operands: Vec<blu.syntax.ExprId>, first: u32) -> u32 {
+    let saved = c.next
+    let register = first
+    for operand in operands {
+        c.next = register + 1
+        compile_expr(mut c, ast, operand, register)
+        register += 1
+    }
+    c.next = saved
+    register - 1
+}
+
+priv fn compile_concat(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, target: u32) {
+    let operands = concat_operands(ast, id)
+    let first = max_u32(c.next, target + 1)
+    let last = compile_operands(mut c, ast, operands, first)
+    emit_code(mut c, .Concat { dst: r(target), first: r(first), last: r(last) })
+}
+
+// Fields
+
+priv fn compile_index_name(mut c: Compiler, ast: blu.syntax.Ast, object: blu.syntax.ExprId, name: blu.syntax.Name, line: u32, target: u32) {
+    let fallback = if holds_visible_local(c, target) { max_u32(c.next, target + 1) } else { target }
+    let table = r(local_or_compile(mut c, ast, object, fallback))
+    c.code.line = line
+    let key = pool_text(mut c.code, name_text(name))
+    emit_code(mut c, .GetTableKs { dst: r(target), table, key })
+}
+
+priv fn compile_index_expr(mut c: Compiler, ast: blu.syntax.Ast, object: blu.syntax.ExprId, index: blu.syntax.ExprId, target: u32) {
+    let source = compile_indexed(mut c, ast, object, target)
+    let (dst, table) = (r(target), r(source))
+    match value_of(c, index) {
+        .Some(.Text(text)) => {
+            set_line(mut c, ast, index)
+            let key = pool_text(mut c.code, text)
+            emit_code(mut c, .GetTableKs { dst, table, key })
+            return
+        }
+        .Some(.Number(n)) => if small_index(n) is .Some(i) {
+            set_line(mut c, ast, index)
+            emit_code(mut c, .GetTableN { dst, table, index: i })
+            return
+        }
+        _ => {}
+    }
+    let scratch = max_u32(c.next, target + 1)
+    let key = local_or_compile(mut c, ast, index, if scratch == source { scratch + 1 } else { scratch })
+    emit_code(mut c, .GetTable { dst, table, key: r(key) })
+}
+
+/// Computes the object of `object[…]`, in `target` if nothing needs that meanwhile.
+priv fn compile_indexed(mut c: Compiler, ast: blu.syntax.Ast, object: blu.syntax.ExprId, target: u32) -> u32 {
+    match ast.expr(bare(ast, object)).kind {
+        .Global(name) => if !holds_visible_local(c, target) {
+            load_global(mut c, name, target)
+            return target
+        }
+        .Call { is_self: false, .. } => return local_or_compile_above(mut c, ast, object, target + 1)
+        _ => {}
+    }
+    local_or_compile_above(mut c, ast, object, target)
+}
+
+// Interpolated strings
+
+/// Compiles to `("…%*…"):format(…)`. A `return` right after it leaves `target` free until the end.
+priv fn compile_interpolation(
+    mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, strings: Vec<Vec<u8>>, expressions: Vec<blu.syntax.ExprId>, target: u32, next: Next,
+) {
+    let format: Vec<u8> = []
+    let args: Vec<blu.syntax.ExprId> = []
+    for i in 0..strings.len() {
+        push_format(mut format, strings[i])
+        if i < expressions.len() {
+            if value_of(c, expressions[i]) is .Some(.Text(text)) {
+                push_format(mut format, c.texts.bytes.at_view(text))
+            } else {
+                format.push_bytes(b"%*")
+                args.push(expressions[i])
+            }
+        }
+    }
+    let count = args.len().to_u32()
+    let output = interpolation_register(c, target, count + 2, next)
+    let value = pool_text(mut c.code, add_text(mut c.texts, format))
+    emit_code(mut c, .LoadK { dst: r(output), value })
+    for i in 0..args.len() { compile_expr(mut c, ast, args[i], output + 2 + i.to_u32()) }
+    set_line(mut c, ast, id)
+    let key = pool_text(mut c.code, add_text(mut c.texts, b"format".to_vec()))
+    emit_code(mut c, .NameCall { dst: r(output), object: r(output), key })
+    emit_code(mut c, .Call { func: r(output), args: exactly(args.len() + 1), results: ONE })
+    move_to(mut c, target, output)
+}
+
+/// Adds text to a format string, where `%` is special.
+priv fn push_format(mut format: Vec<u8>, text: Vec<u8>) {
+    for b in text {
+        if b == '%' { format.push('%') }
+        format.push(b)
+    }
+}
+
+/// Where to build a string that takes `count` registers.
+priv fn interpolation_register(c: Compiler, target: u32, count: u32, next: Next) -> u32 {
+    let first = if next == .Return { target + 1 } else { target }
+    let is_free = !is_reserved(c, if next == .Return { first } else { target + 1 }, first + count)
+    for register in first..std.num.min(first + count, c.held.len().to_u32()) {
+        if holds_visible_local(c, register) || (register != target && holds_local(c, register)) { is_free = false }
+    }
+    if is_free { first } else { max_u32(first_free(c), first) }
+}

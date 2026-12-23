@@ -1,0 +1,12 @@
+mode strict
+errors
+6:48-6:51 type-mismatch Value of type '<a, A...>((a) -> (A...), a) -> (A...)' cannot be used where '(string, string) -> number' is required
+types
+1:8-3:11 ((free@0) -> (freepack@0...), free@0) -> (freepack@0...)
+1:17-1:20 <a, A...>((a) -> (A...), a) -> (A...)
+2:19-2:23 free@0
+2:19-2:20 (free@0) -> (freepack@0...)
+2:21-2:22 free@0
+5:8-7:11 () -> ()
+5:17-5:20 () -> ()
+6:48-6:51 <a, A...>((a) -> (A...), a) -> (A...)

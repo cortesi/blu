@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+4:21-4:55 { f: number, g: U }
+4:27-4:29 number
+4:35-4:53 { h: number, i: T | nil }
+4:41-4:42 number
+4:48-4:51 nil
+5:8-5:13 T
+5:8-5:11 U
+5:8-5:9 T
+5:16-5:17 T
+6:21-6:54 { f: number, g: U }
+6:27-6:28 number
+6:34-6:52 { h: number, i: T | nil }
+6:40-6:41 number
+6:47-6:50 nil
+7:8-7:13 T
+7:8-7:11 U
+7:8-7:9 T
+7:16-7:17 T

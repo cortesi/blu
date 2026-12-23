@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:26-4:1 VehicleParameters
+3:29-3:34 number
+6:0-10:3 () -> ()
+7:24-7:48 any
+7:24-7:29 any
+7:30-7:47 VehicleParameters
+8:8-8:35 number
+8:8-8:25 VehicleParameters
+8:26-8:34 "StrutSpringStiffnessFront"
+8:38-8:43 number

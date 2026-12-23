@@ -1,0 +1,8 @@
+local dom = require("browser/dom")
+const other = require("browser/other")
+export local exported = require("browser/exported")
+export const exported_const = require("browser/exported_const")
+local a, b = require("two")
+local c = require("x", "y")
+local d = require(path)
+local e = other.require("z")

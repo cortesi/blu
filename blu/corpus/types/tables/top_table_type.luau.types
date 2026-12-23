@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+5:26-5:35 { [any]: any }
+5:32-5:33 number
+6:29-6:46 { p: Table | nil }
+6:35-6:44 { [any]: any }
+6:41-6:42 number
+7:32-7:57 { p: HasTable | nil }
+7:38-7:55 { p: Table | nil }
+7:44-7:53 { [any]: any }
+7:50-7:51 number

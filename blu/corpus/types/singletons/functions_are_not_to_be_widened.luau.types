@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+1:8-1:50 ("A" | "B") -> ()

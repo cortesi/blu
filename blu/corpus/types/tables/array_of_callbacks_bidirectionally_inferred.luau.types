@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:61-9:9 { [string]: (nil | string) -> nil | number }
+2:18-8:15 (nil | string) -> nil | number
+3:19-3:24 nil | string
+4:27-4:29 number
+6:27-6:30 nil

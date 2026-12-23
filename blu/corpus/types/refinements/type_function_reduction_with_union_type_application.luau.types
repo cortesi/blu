@@ -1,0 +1,26 @@
+mode strict
+definitions instances
+errors
+types
+1:25-1:26 number
+2:29-2:30 number
+3:29-3:30 number
+5:8-19:11 (number, free@0, free@0) -> ()
+5:17-5:21 (number, free@0, free@0) -> ()
+6:30-6:45 number
+6:30-6:34 number
+6:37-6:45 number
+7:23-7:27 number
+9:15-9:31 boolean
+9:15-9:27 number
+9:30-9:31 number
+10:31-10:55 number
+10:31-10:43 number
+10:46-10:55 number
+13:15-13:36 free@0
+14:31-14:40 number
+14:31-14:35 number
+14:38-14:40 number
+17:15-17:34 boolean
+17:15-17:19 number
+17:22-17:34 number

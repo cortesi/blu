@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+9:14-9:26 any
+9:15-9:25 any
+9:15-9:18 nil
+11:3-11:29 boolean
+11:3-11:22 string
+11:3-11:15 { [string]: string }
+11:3-11:11 A
+11:3-11:4 B
+11:16-11:21 string
+11:26-11:29 nil

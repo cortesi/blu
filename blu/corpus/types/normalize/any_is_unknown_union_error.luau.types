@@ -1,0 +1,4 @@
+mode strict
+errors
+1:20-1:26 parse Malformed number
+types

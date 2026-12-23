@@ -1,0 +1,29 @@
+P0 "f" line 1, params 2, upvalues 0, stack 14
+  @0 2: AddK { dst: R2, lhs: R0, rhs: K0 }
+  @1 3: SubRk { dst: R3, rhs: R1, lhs: K1 }
+  @2 4: DivRk { dst: R4, rhs: R0, lhs: K2 }
+  @3 5: LoadN { dst: R6, value: 3 }
+  @4 5: Mul { dst: R5, lhs: R6, rhs: R0 }
+  @5 6: Add { dst: R9, lhs: R0, rhs: R1 }
+  @6 6: Sub { dst: R10, lhs: R2, rhs: R3 }
+  @7 6: Mul { dst: R8, lhs: R9, rhs: R10 }
+  @8 6: IDiv { dst: R7, lhs: R8, rhs: R4 }
+  @9 6: PowK { dst: R8, lhs: R5, rhs: K1 }
+  @10 6: Mod { dst: R6, lhs: R7, rhs: R8 }
+  @11 6: Minus { dst: R7, src: R0 }
+  @12 6: Length { dst: R8, src: R1 }
+  @13 6: Move { dst: R10, src: R0 }
+  @14 6: Move { dst: R11, src: R1 }
+  @15 6: LoadK { dst: R12, value: K3 }
+  @16 6: Move { dst: R13, src: R2 }
+  @17 6: Concat { dst: R9, first: R10, last: R13 }
+  @18 6: Return { from: R6, count: 4 }
+  K0 1
+  K1 2
+  K2 10
+  K3 "x"
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 8: Return { from: R0, count: 0 }
+  K0 closure P0

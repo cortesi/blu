@@ -1,0 +1,16 @@
+mode strict
+errors
+1:41-1:43 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+1:47-1:49 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+1:78-1:81 unknown-symbol Unknown type 't22'
+1:85-1:87 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+2:19-3:15 generic Function exits without returning the annotated values
+2:33-2:35 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+types
+1:8-4:11 t1 where t1 = <a, b>(a, b) -> (() -> (() -> (() -> () -> {  }, *error-type* | any | t1), any)) & (*error-type* | boolean)
+1:17-1:18 t1 where t1 = <a, b>(a, b) -> (() -> (() -> (() -> () -> {  }, *error-type* | any | t1), any)) & (*error-type* | boolean)
+2:19-3:15 () -> any | t1 where t1 = <a, b>(a, b) -> (() -> (() -> (() -> () -> {  }, *error-type* | any | t1), any)) & (*error-type* | boolean)
+5:31-5:32 t1 where t1 = <a, b>(a, b) -> (() -> (() -> (() -> () -> {  }, *error-type* | any | t1), any)) & (*error-type* | boolean)
+5:50-5:51 t1 where t1 = <a, b>(a, b) -> (() -> (() -> (() -> () -> {  }, *error-type* | any | t1), any)) & (*error-type* | boolean)
+6:8-6:11 t1 where t1 = (() -> (() -> (() -> () -> {  }, (<a, b>(a, b) -> t1) | *error-type* | any), any)) & (*error-type* | boolean)
+6:8-6:9 t1 where t1 = <a, b>(a, b) -> (() -> (() -> (() -> () -> {  }, *error-type* | any | t1), any)) & (*error-type* | boolean)

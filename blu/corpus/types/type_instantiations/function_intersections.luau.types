@@ -1,0 +1,9 @@
+mode strict
+errors
+3:8-3:19 generic Explicit type instantiation requires a function
+types
+2:50-2:60 any
+2:50-2:53 nil
+3:8-3:21 *error-type*
+3:8-3:19 *error-type*
+3:8-3:9 (<T>(T | nil) -> T) & (<T>(T) -> T)

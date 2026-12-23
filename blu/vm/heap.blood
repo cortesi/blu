@@ -1,0 +1,525 @@
+/// Everything that scripts make, and how much memory it takes.
+namespace blu.vm
+
+pub struct Limits {
+    pub max_memory_bytes: u64 = 0x4000_0000_0000_0000
+    pub max_call_depth: u64 = 16_384
+    pub max_varargs: u64 = 1_048_576
+    pub max_string_bytes: u64 = 1_073_741_824
+    pub max_buffer_bytes: u64 = 1_073_741_824
+    pub max_table_elements: u64 = 67_108_864
+    pub max_meta_chain: u64 = 100
+    pub max_pack_bytes: u64 = 134_217_728
+    pub max_pattern_depth: u64 = 200
+    /// How much one search with a pattern may try before it's an error. Some patterns take forever, and a
+    /// search can't stop halfway to let the host decide.
+    pub max_pattern_steps: u64 = 100_000_000
+}
+
+/// What reaches a script from outside. The host chooses it, so a run can be repeated exactly.
+@derive(Copy)
+pub struct Ambient {
+    /// Keep this secret from whoever writes the scripts, or they can choose table keys that collide.
+    pub hash_seed: u64 = 0
+    pub random_seed: u64 = 0
+    /// Seconds since 1970, and seconds of work so far.
+    pub time: f64 = 0.0
+    pub clock: f64 = 0.0
+}
+
+/// An error on its way to whatever catches it.
+pub enum Raise {
+    /// Gets the position of the running code in front.
+    Message(str)
+    /// Gets the position of the `level`th function from the inside, or none if that's 0.
+    Text { bytes: Vec<u8>, level: u64 }
+    Thrown(Value)
+    /// An allocation went over the limit.
+    Memory
+}
+
+/// The main function of a loaded chunk, or one inside it.
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct FunctionId { priv raw: u32 }
+
+@derive(Copy, Eq)
+pub enum Callee {
+    Luau(FunctionId)
+    /// Runs inside the VM, because it changes which code runs next.
+    Control(Control)
+    /// A pure function of the library, by its number there.
+    Library(u16)
+    /// Stops the VM, for the host to answer.
+    Host(HostFunction)
+}
+
+/// A function of the host: which service it belongs to, and its place there. The host numbers its services from 1.
+/// Service 0 is what the library itself needs from a host.
+@derive(Copy, Eq)
+pub struct HostFunction { pub service: u16, pub index: u16 }
+
+/// Each captured variable has a cell, which closures share.
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+priv struct CellId { raw: u32 }
+
+@derive(Copy)
+priv enum Cell {
+    /// The variable is still in a register.
+    Open { thread: ThreadId, at: u32 }
+    Closed(Value)
+}
+
+pub struct Closure {
+    pub callee: Callee
+    priv cells: Vec<CellId> = []
+    /// Its table of globals.
+    pub env: TableId
+}
+
+priv struct Text {
+    bytes: Vec<u8>
+    hash: u64
+    /// Code has looked up an import by this name. See `Heap.note_change`.
+    imported: bool = false
+    /// The library has a table or a function that fast calls reach by this name.
+    fast: bool = false
+}
+
+pub struct Heap {
+    pub limits: Limits
+    pub ambient: Ambient
+    priv texts: Pool<Text> = Pool {}
+    /// Finds a string by its hash: 0, or its id and one.
+    priv text_index: Vec<u32>
+    priv tables: Pool<Table> = Pool {}
+    priv closures: Pool<Closure> = Pool {}
+    priv cells: Pool<Cell> = Pool {}
+    priv buffers: Pool<Vec<u8>> = Pool {}
+    priv threads: Pool<Thread> = Pool {}
+    priv objects: Pool<Object> = Pool {}
+    priv object_types: Vec<TypeEntry> = []
+    /// Finds an object by what it is for the host.
+    priv object_index: std.Map<Object, ObjectId> = std.Map.new()
+    /// The modules that the host made itself, by name.
+    priv given_modules: Option<TableId> = Option.None
+    /// Objects that no script holds any more, if the host asked to hear of them.
+    priv dropped: Vec<Object> = []
+    /// Bytes in use, and when to collect next.
+    priv used: u64 = 0
+    priv collect_at: u64 = FIRST_COLLECTION
+    /// An allocation was refused since the last collection.
+    priv refused: bool = false
+    /// `collectgarbage("stop")`.
+    pub paused: bool = false
+    /// Steps that library functions took, to be paid by the running script.
+    pub work: u64 = 0
+    pub random: u64 = 0
+    /// The names of the events, such as `__index`.
+    priv names: Vec<StringId> = []
+    /// The chunks whose code is loaded, and the numbers of functions that are gone.
+    priv chunks: Pool<Loaded> = Pool {}
+    priv gaps: Vec<Gap> = []
+    priv imports: Vec<Import> = []
+    /// The places in `imports` to use again.
+    priv free_imports: Vec<u32> = []
+    /// Goes up when an import that some code has looked up may have changed.
+    priv imports_epoch: u64 = 1
+    /// No script has replaced a library function that has a fast call.
+    priv fast_calls: bool = true
+    /// No script has given a function an environment of its own, so the functions of a chunk share one.
+    priv plain_envs: bool = true
+    pub string_metatable: Option<TableId> = .None
+    pub vector_metatable: Option<TableId> = .None
+    /// The names of native functions, by id.
+    priv native_names: Vec<(ClosureId, str)> = []
+    /// What the host keeps alive, and the places in it to use again.
+    priv kept: Vec<Value> = []
+    priv kept_free: Vec<u32> = []
+    priv known: Known
+}
+
+/// Keeps a value alive for the host. Give it back with `Heap.release`.
+pub linear struct Ref { priv at: u32 }
+
+pub fn Heap.keep(mut h: Heap, v: Value) -> Ref {
+    if h.kept_free.try_pop() is .Some(at) { h.kept[at.to_u64()] = v; return Ref { at } }
+    h.kept.push(v)
+    Ref { at: (h.kept.len() - 1).to_u32() }
+}
+
+pub fn Heap.kept_value(h: Heap, r: Ref) -> Value { h.kept[r.at.to_u64()] }
+
+pub fn Heap.release(mut h: Heap, move r: Ref) {
+    let Ref { at } = r
+    h.kept[at.to_u64()] = .Nil
+    h.kept_free.push(at)
+}
+
+/// Objects that the VM itself needs to recognize or make.
+@derive(Copy)
+priv struct Known {
+    globals: TableId
+    next: ClosureId
+    inext: ClosureId
+    pairs_next: Option<ClosureId> = .None
+}
+
+priv const FIRST_COLLECTION: u64 = 1_048_576
+priv const TEXT_BYTES: u64 = 48
+priv const CLOSURE_BYTES: u64 = 48
+priv const CELL_BYTES: u64 = 24
+priv const BUFFER_BYTES: u64 = 32
+
+pub fn Heap.new(move limits: Limits, ambient: Ambient) -> Heap {
+    let none = Known { globals: TableId { raw: 0 }, next: ClosureId { raw: 0 }, inext: ClosureId { raw: 0 } }
+    let h = Heap { limits, ambient, text_index: Vec.filled(256, 0), known: none, random: random_from(ambient.random_seed) }
+    for name in EVENT_NAMES { h.names.push(h.name(name)) }
+    // The VM reads these without asking whether they're still there.
+    for name in h.names { h.texts.marks[name.index()] = .Pinned }
+    h
+}
+
+/// PCG32, as in Ruau, so that the same seed gives the same numbers.
+@overflow(wrap)
+priv fn random_step(state: u64) -> u64 { state * 6_364_136_223_846_793_005 + 105 }
+
+@overflow(wrap)
+pub fn random_from(seed: u64) -> u64 { random_step(random_step(0) + seed) }
+
+/// `math.randomseed`.
+pub fn Heap.seed_random(mut h: Heap, seed: u64) { h.random = random_from(seed) }
+
+@overflow(wrap)
+pub fn Heap.next_random(mut h: Heap) -> u32 {
+    let state = h.random
+    h.random = random_step(state)
+    let x = ((((state >> 18) ^ state) >> 27) & 0xffff_ffff).to_u32()
+    let turn = (state >> 59).to_u32()
+    x >> turn | x << ((32 - turn) & 31)
+}
+
+// Memory
+
+/// Asks for memory. Everything that can grow asks first, so nothing has changed when the answer is no.
+@inline
+pub fn Heap.charge(mut h: Heap, bytes: u64) fails { Raise } {
+    if h.used + bytes > h.limits.max_memory_bytes {
+        h.refused = true
+        fail .Memory
+    }
+    h.used += bytes
+}
+
+pub fn Heap.bytes_used(h: Heap) -> u64 { h.used }
+
+/// Adds the steps for work on this many bytes or table slots.
+@inline
+pub fn Heap.spend(mut h: Heap, items: u64) { h.work += items / 16 }
+
+// Strings
+
+/// The string with these bytes. Each is stored once, so equal strings have equal ids.
+pub fn Heap.text(mut h: Heap, bytes: [u8]) -> StringId fails { Raise } {
+    let hash = std.hash.wyhash(bytes, h.ambient.hash_seed)
+    let slot = h.text_slot(bytes, hash)
+    if h.text_index[slot] != 0 { return StringId { raw: h.text_index[slot] - 1 } }
+    h.charge(TEXT_BYTES + bytes.len())?
+    h.add_text(bytes, hash, slot)
+}
+
+/// Part of a string, as a string.
+pub fn Heap.slice(mut h: Heap, id: StringId, from: u64, to: u64) -> StringId fails { Raise } {
+    if to - from == h.bytes(id).len() { return id }
+    if h.find_text(h.bytes(id)[from..to]) is .Some(same) { return same }
+    let piece = h.bytes(id)[from..to].to_vec()
+    h.text(piece)?
+}
+
+/// A string for the VM's own use, whatever the memory limit says: names, and the text of errors.
+pub fn Heap.name(mut h: Heap, text: str) -> StringId { h.own_text(std.bytes.of_str(text)) }
+
+pub fn Heap.own_text(mut h: Heap, bytes: [u8]) -> StringId {
+    let hash = std.hash.wyhash(bytes, h.ambient.hash_seed)
+    let slot = h.text_slot(bytes, hash)
+    if h.text_index[slot] != 0 { return StringId { raw: h.text_index[slot] - 1 } }
+    h.used += TEXT_BYTES + bytes.len()
+    h.add_text(bytes, hash, slot)
+}
+
+/// The string with these bytes, if there is one already.
+fn Heap.find_text(h: Heap, bytes: [u8]) -> Option<StringId> {
+    let at = h.text_index[h.text_slot(bytes, std.hash.wyhash(bytes, h.ambient.hash_seed))]
+    if at == 0 { .None } else { .Some(StringId { raw: at - 1 }) }
+}
+
+/// Where the index holds the string, or the empty slot where it belongs.
+fn Heap.text_slot(h: Heap, bytes: [u8], hash: u64) -> u64 {
+    let mask = h.text_index.len() - 1
+    let slot = hash & mask
+    loop {
+        let at = h.text_index[slot]
+        if at == 0 { return slot }
+        let t = h.texts.items[at.to_u64() - 1]
+        if t.hash == hash && t.bytes == bytes { return slot }
+        slot = (slot + 1) & mask
+    }
+}
+
+fn Heap.add_text(mut h: Heap, bytes: [u8], hash: u64, slot: u64) -> StringId {
+    let id = pool_put(mut h.texts, Text { bytes: bytes.to_vec(), hash }).to_u32()
+    h.text_index[slot] = id + 1
+    if pool_live(h.texts) * 2 > h.text_index.len() { h.index_texts(h.text_index.len() * 2) }
+    StringId { raw: id }
+}
+
+fn Heap.index_texts(mut h: Heap, slots: u64) {
+    h.text_index = Vec.filled(slots, 0)
+    for i in 0..h.texts.items.len() {
+        if h.texts.marks[i] != .Free {
+            let slot = h.texts.items[i].hash & (slots - 1)
+            while h.text_index[slot] != 0 { slot = (slot + 1) & (slots - 1) }
+            h.text_index[slot] = i.to_u32() + 1
+        }
+    }
+}
+
+@inline
+pub fn Heap.bytes(h: Heap, id: StringId) -> [u8] { h.texts.items[id.raw.to_u64()].bytes }
+
+// Tables
+
+@inline(always)
+pub fn Heap.table(h: Heap, id: TableId) -> view Table { h.tables.items[id.raw.to_u64()] }
+
+pub fn Heap.new_table(mut h: Heap, array: u64, entries: u64) -> TableId fails { Raise } {
+    h.charge(TABLE_BYTES + array * VALUE_BYTES + entries_bytes(entries))?
+    let t = Table {}
+    if array > 0 { t.set_array_room(array) }
+    if entries > 0 { t.set_entry_room(entries, h.ambient.hash_seed) }
+    TableId.of(pool_put(mut h.tables, t))
+}
+
+/// The key for reading: a value that can't be a key, or names a vector no table has, finds nothing.
+@inline
+fn Heap.read_key(h: Heap, v: Value) -> Option<Key> {
+    match key_of(v) {
+        .Usable(k) => .Some(k)
+        .IsVector { x, y, z } => {
+            let .Some(id) = h.find_text(vector_bytes(x, y, z)) else { return .None }
+            .Some(Key { bits: TAG_VECTOR | id.raw.to_u64() })
+        }
+        _ => .None
+    }
+}
+
+fn Heap.write_key(mut h: Heap, v: Value) -> Key fails { Raise } {
+    match key_of(v) {
+        .Usable(k) => k
+        .IsVector { x, y, z } => Key { bits: TAG_VECTOR | h.text(vector_bytes(x, y, z))?.raw.to_u64() }
+        .IsNil => fail .Message("table index is nil")
+        .IsNaN => fail .Message("table index is NaN")
+    }
+}
+
+fn Heap.value_of_key(h: Heap, k: Key) -> Value {
+    let v = key_value(k)
+    if k.bits & TAG_MASK == TAG_VECTOR && v is .String(id) { vector_from_bytes(h.bytes(id)) } else { v }
+}
+
+/// `rawget(t, key)`.
+pub fn Heap.get(h: Heap, t: TableId, key: Value) -> Value {
+    if key is .Number(n) { return h.table(t).number_value(n, h.ambient.hash_seed) }
+    let .Some(k) = h.read_key(key) else { return .Nil }
+    h.table(t).entry_value(k, h.ambient.hash_seed)
+}
+
+@inline(always)
+pub fn Heap.field(h: Heap, t: TableId, name: StringId) -> Value { h.table(t).entry_value(string_key(name), h.ambient.hash_seed) }
+
+/// What the table that `__index` names has under this name. Nil says nothing: there may be more to ask.
+@inline
+fn Heap.class_field(h: Heap, t: TableId, name: StringId) -> Value {
+    let .Some(meta) = h.table(t).metatable else { return .Nil }
+    if h.field(meta, h.names[Event.Index.index()]) is .Table(class) { h.field(class, name) } else { .Nil }
+}
+
+/// `rawset(t, key, value)`.
+pub fn Heap.set(mut h: Heap, t: TableId, key: Value, value: Value) fails { Raise } {
+    let k = h.write_key(key)?
+    if h.table(t).guarded { h.before_change(t, k)? }
+    h.store(t, k, value)?
+}
+
+/// Writes that need care: a table may be read only, or code may rely on what's in it.
+fn Heap.before_change(mut h: Heap, t: TableId, k: Key) fails { Raise } {
+    if h.table(t).readonly { fail .Message("attempt to modify a readonly table") }
+    if k.bits & TAG_MASK == TAG_STRING {
+        let text = h.texts.items[k.bits & 0xffff_ffff]
+        if text.imported { h.imports_epoch += 1 }
+        if text.fast && h.table(t).library { h.fast_calls = false }
+    }
+}
+
+fn Heap.store(mut h: Heap, t: TableId, k: Key, value: Value) fails { Raise } {
+    let at = t.raw.to_u64()
+    let seed = h.ambient.hash_seed
+    loop {
+        match h.tables.items[at].store(k, value, seed) {
+            .Yes => return
+            .NeedsArray => h.grow_array(at)?
+            .WantsArray => {
+                // It's no error if memory is short: the entries can stay where they are.
+                while h.tables.items[at].absorb(seed) { if !h.may_grow_array(at) { return } }
+                return
+            }
+            .NeedsEntries => h.grow_entries(at)?
+        }
+    }
+}
+
+/// Grows the array if there's memory for it.
+fn Heap.may_grow_array(mut h: Heap, at: u64) -> bool {
+    let room = h.tables.items[at].more_array()
+    let bytes = (room - h.tables.items[at].array_room.to_u64()) * VALUE_BYTES
+    if room > h.limits.max_table_elements || h.used + bytes > h.limits.max_memory_bytes { return false }
+    h.used += bytes
+    h.tables.items[at].set_array_room(room)
+    true
+}
+
+fn Heap.grow_array(mut h: Heap, at: u64) fails { Raise } {
+    let room = h.tables.items[at].more_array()
+    if room > h.limits.max_table_elements { fail .Message("table overflow") }
+    h.charge((room - h.tables.items[at].array_room.to_u64()) * VALUE_BYTES)?
+    h.tables.items[at].set_array_room(room)
+}
+
+fn Heap.grow_entries(mut h: Heap, at: u64) fails { Raise } {
+    let room = h.tables.items[at].more_entries()
+    if room > h.limits.max_table_elements { fail .Message("table overflow") }
+    h.charge(entries_bytes(room) - entries_bytes(h.tables.items[at].entry_room.to_u64()))?
+    h.tables.items[at].set_entry_room(room, h.ambient.hash_seed)
+}
+
+/// `next(t, key)`: the entry after `key`, or `.None` at the end.
+pub fn Heap.next(mut h: Heap, t: TableId, after: Value) -> Option<(Value, Value)> fails { Raise } {
+    let k: Option<Key> = if after.is_nil() { .None } else {
+        let k = h.read_key(after)
+        if k is .None { fail .Text { bytes: std.bytes.of_str(BAD_NEXT), level: 0 } }
+        k
+    }
+    match h.tables.items[t.raw.to_u64()].next(k, h.ambient.hash_seed) {
+        .Pair { key, value } => .Some((h.value_of_key(key), value))
+        .End => .None
+        .Unknown => fail .Text { bytes: std.bytes.of_str(BAD_NEXT), level: 0 }
+    }
+}
+
+priv const BAD_NEXT: str = "invalid key to 'next'"
+
+/// Everything in a table, in the order of `next`.
+pub fn Heap.pairs(h: Heap, t: TableId) -> Vec<(Value, Value)> {
+    let out: Vec<(Value, Value)> = []
+    for i in 0..h.table(t).array.len() {
+        let v: Value = h.tables.items[t.index()].array[i]
+        if !v.is_nil() { out.push((.Number((i + 1).to_f64()), v)) }
+    }
+    for e in h.table(t).entries { if !e.value.is_nil() { out.push((h.value_of_key(e.key), e.value)) } }
+    out
+}
+
+pub fn Heap.length(h: Heap, t: TableId) -> u64 { h.table(t).length(h.ambient.hash_seed) }
+
+pub fn Heap.set_metatable(mut h: Heap, t: TableId, meta: Option<TableId>) {
+    let table = h.tables.items[t.raw.to_u64()]
+    // An import may have been found in this table because no metatable took part.
+    if table.guarded { h.imports_epoch += 1 }
+    h.tables.items[t.raw.to_u64()].metatable = meta
+}
+
+/// Makes a table read only, for good.
+pub fn Heap.freeze(mut h: Heap, t: TableId) {
+    let at = t.raw.to_u64()
+    h.tables.items[at].readonly = true
+    h.tables.items[at].guarded = true
+}
+
+/// Has every write to this table checked, because code relies on what's in it.
+fn Heap.watch(mut h: Heap, t: TableId) {
+    let at = t.raw.to_u64()
+    h.tables.items[at].watched = true
+    h.tables.items[at].guarded = true
+}
+
+// Metatables
+
+/// What a metatable can change. The order is that of `EVENT_NAMES`.
+@derive(Copy, Eq, std.arena.Ordinal)
+pub enum Event { Index, NewIndex, Add, Sub, Mul, Div, IDiv, Mod, Pow, Unm, Eq, Lt, Le, Len, Call, Concat, ToString, Iter, Mode, Metatable, Type, Name }
+
+priv const EVENT_NAMES: [str; 22] = [
+    "__index", "__newindex", "__add", "__sub", "__mul", "__div", "__idiv", "__mod", "__pow", "__unm", "__eq", "__lt", "__le", "__len"
+    "__call", "__concat", "__tostring", "__iter", "__mode", "__metatable", "__type", "__name"
+]
+
+pub fn Heap.metatable(h: Heap, v: Value) -> Option<TableId> {
+    match v {
+        .Table(id) => h.table(id).metatable
+        .String(_) => h.string_metatable
+        .Vector { .. } => h.vector_metatable
+        .Object(id) => .Some(h.object_types[h.object(id).kind.to_u64()].metatable)
+        _ => .None
+    }
+}
+
+/// What the metatable of `v` has for this event, or nil.
+pub fn Heap.handler(h: Heap, v: Value, event: Event) -> Value {
+    let .Some(meta) = h.metatable(v) else { return .Nil }
+    h.field(meta, h.names[event.index()])
+}
+
+// Closures and the rest
+
+@inline(always)
+pub fn Heap.closure(h: Heap, id: ClosureId) -> view Closure { h.closures.items[id.raw.to_u64()] }
+
+/// A native function. It lives as long as the VM.
+pub fn Heap.new_function(mut h: Heap, name: str, callee: Callee) -> ClosureId {
+    h.used += CLOSURE_BYTES
+    let id = ClosureId.of(pool_put(mut h.closures, Closure { callee, env: h.known.globals }))
+    h.closures.marks[id.index()] = .Pinned
+    h.native_names.push((id, name.clone()))
+    id
+}
+
+/// The anonymous variant of `next` returned by `pairs` is shared by all tables.
+pub fn Heap.pairs_next(mut h: Heap, function: u16) -> ClosureId fails { Raise } {
+    if h.known.pairs_next is .Some(id) { return id }
+    h.expect(CLOSURE_BYTES)?
+    let id = h.new_function("", .Library(function))
+    h.known.pairs_next = .Some(id)
+    id
+}
+
+/// Each call of `ipairs` gives a fresh closure. It has no name and can be collected.
+pub fn Heap.new_inext(mut h: Heap, function: u16) -> ClosureId fails { Raise } {
+    h.charge(CLOSURE_BYTES)?
+    ClosureId.of(pool_put(mut h.closures, Closure { callee: .Library(function), env: h.known.globals }))
+}
+
+fn Heap.native_name(h: Heap, id: ClosureId) -> str {
+    for n in h.native_names { if n.0 == id { return n.1.clone() } }
+    ""
+}
+
+pub fn Heap.new_buffer(mut h: Heap, move bytes: Vec<u8>) -> BufferId fails { Raise } {
+    h.charge(BUFFER_BYTES + bytes.len())?
+    BufferId.of(pool_put(mut h.buffers, bytes))
+}
+
+pub fn Heap.buffer(h: Heap, id: BufferId) -> [u8] { h.buffers.items[id.raw.to_u64()] }
+
+pub fn Heap.buffer_mut(mut h: Heap, id: BufferId) -> [u8] {
+    let n = h.buffers.items[id.raw.to_u64()].len()
+    h.buffers.items[id.raw.to_u64()].slice_mut(0, n)
+}

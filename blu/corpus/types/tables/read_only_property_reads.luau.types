@@ -1,0 +1,20 @@
+mode strict
+errors
+types
+3:32-3:40 { id: number }
+3:38-3:39 number
+5:27-5:39 {number}
+5:29-5:33 number
+5:29-5:30 readonlyTable
+5:37-5:38 number
+6:27-6:47 {number}
+6:29-6:41 number
+6:29-6:33 number
+6:29-6:30 readonlyTable
+6:45-6:46 number
+8:29-8:31 {number}
+9:8-9:17 number
+9:8-9:11 {number}
+9:12-9:16 number
+9:12-9:13 readonlyTable
+9:20-9:21 number

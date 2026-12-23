@@ -1,0 +1,7 @@
+mode strict
+errors
+1:32-1:41 generic Generic alias 't4' expected 1 type argument and 1 type-pack argument, got 0 and 1
+2:36-2:45 generic Generic alias 't4' expected 1 type argument and 1 type-pack argument, got 0 and 1
+2:36-2:45 generic Recursive type alias 't4' cannot be resolved
+2:39-2:44 generic Generic alias 't4' received a type pack where a type was expected
+types

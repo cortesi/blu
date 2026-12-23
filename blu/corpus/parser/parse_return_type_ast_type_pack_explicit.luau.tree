@@ -1,0 +1,3 @@
+options 
+ {0:0-2:4 end
+  (typealias 1:8-1:33 'Foo' (functype 1:19-1:33 [] -> (pack 1:25-1:33 [ (ref 1:26-1:32 'string'@1:26-1:32)])))}

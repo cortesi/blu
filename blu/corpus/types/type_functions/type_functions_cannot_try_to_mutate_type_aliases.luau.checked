@@ -1,0 +1,6 @@
+mode strict
+errors
+7:22-7:43 generic Type function failed: this type belongs to an alias: change a copy, from types.copy
+types
+7:48-7:61 { key: string }
+7:55-7:60 "123"

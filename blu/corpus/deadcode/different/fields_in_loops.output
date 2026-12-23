@@ -1,0 +1,2 @@
+main:17: field `Listed.l` is written but never read [dead_field, 1]
+main:20: field `Safe.k` is written but never read [dead_field, 1]

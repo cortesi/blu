@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+1:8-1:50 ((free@0) -> (freepack@0...), free@0) -> (freepack@0...)
+1:42-1:46 free@0
+1:42-1:43 (free@0) -> (freepack@0...)
+1:44-1:45 free@0
+2:18-2:75 number
+2:18-2:23 ((free@0) -> (freepack@0...), free@0) -> (freepack@0...)
+2:24-2:64 (string) -> number
+2:59-2:60 number
+2:66-2:74 "hello!"
+4:8-4:90 <A, B...>((A) -> (B...), A) -> (B...)
+4:82-4:86 free@0
+4:82-4:83 (A) -> (B...)
+4:84-4:85 A
+5:18-5:84 number
+5:18-5:32 <A, B...>((A) -> (B...), A) -> (B...)
+5:33-5:73 (string) -> number
+5:68-5:69 number
+5:75-5:83 "hello!"

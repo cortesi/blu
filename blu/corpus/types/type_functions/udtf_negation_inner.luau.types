@@ -1,0 +1,9 @@
+mode strict
+errors
+10:0-10:61 generic Type function failed during evaluation: invalid-type-access
+10:26-10:30 generic Type function failed during evaluation: invalid-type-access
+types
+9:0-9:59 (number) -> number
+9:52-9:55 number
+10:0-10:61 (never) -> never
+10:54-10:57 never

@@ -1,0 +1,19 @@
+mode strict
+errors
+2:32-2:41 type-mismatch Type 'function' is missing property 'x'
+3:25-3:35 type-mismatch Value of type 'function' is not a table
+4:18-4:26 type-mismatch Type 'function' is missing property 'x'
+types
+2:0-2:45 () -> *error-type*
+2:32-2:41 *error-type*
+2:32-2:39 () -> *error-type*
+3:0-3:43 () -> ()
+3:25-3:35 number
+3:25-3:32 () -> ()
+3:33-3:34 number
+3:38-3:39 number
+4:0-4:34 () -> ()
+4:9-4:15 () -> ()
+4:18-4:26 number
+4:18-4:24 () -> ()
+4:29-4:30 number

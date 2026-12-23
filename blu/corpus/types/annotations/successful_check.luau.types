@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:37-1:38 number
+1:40-1:45 "two"

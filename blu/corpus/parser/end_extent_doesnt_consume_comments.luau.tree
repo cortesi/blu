@@ -1,0 +1,4 @@
+options 
+ {0:0-4:4 end
+  (typealias 1:8-1:23 'F' (ref 1:17-1:23 'number'@1:17-1:23))
+  (expr 3:8-3:22 (call 3:8-3:22 3:14-3:22 (global 3:8-3:13 'print') [ (string 3:14-3:21 "hello")]))}

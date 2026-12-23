@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+0:0-0:42 () -> { prop: number }
+0:9-0:18 () -> { prop: number }
+0:28-0:38 { prop: number }
+0:34-0:37 number
+0:46-0:62 number
+0:46-0:57 { prop: number }
+0:46-0:55 () -> { prop: number }
+0:65-0:66 number

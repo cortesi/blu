@@ -1,0 +1,18 @@
+mode strict
+types only
+errors
+types
+0:13-0:42 { run: (Analysis, Summary | nil) -> string }
+0:13-0:20 any
+0:21-0:41 "app/audit/analysis"
+1:13-1:39 { analysis_of: (Analysis) -> string, facts_of: (string, nil | { directory: string }) -> Facts }
+1:13-1:20 any
+1:21-1:38 "app/audit/steps"
+2:15-2:36 any
+2:15-2:22 any
+2:23-2:35 "app/report"
+3:15-3:36 any
+3:15-3:22 any
+3:23-3:35 "app/review"
+5:7-5:25 { name: string }
+5:16-5:23 "audit"

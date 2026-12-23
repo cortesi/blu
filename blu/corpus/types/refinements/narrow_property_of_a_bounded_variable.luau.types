@@ -1,0 +1,11 @@
+mode strict
+definitions instances
+errors
+types
+2:32-2:41 { x: nil | number }
+2:37-2:40 nil
+3:12-3:13 { x: nil | number }
+5:11-5:14 nil | number
+5:11-5:12 { x: nil | number }
+6:32-6:35 number
+6:32-6:33 { x: number }

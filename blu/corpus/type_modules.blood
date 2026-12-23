@@ -1,0 +1,107 @@
+/// Compares what blu says of modules that require each other with what Ruau said. A saved case is the folder
+/// `types/modules/NAME`, where each `MODULE.luau` has its `MODULE.luau.types`, or a `MODULE.luau.checked` with blu's own answer.
+namespace blu.corpus
+
+/// A module of a case: its name, its source, and what Ruau said of it, or else what blu did.
+pub struct SavedModule {
+    pub name: str
+    pub source: Vec<u8>
+    pub saved: str
+}
+
+pub fn compare_type_modules(modules: [SavedModule]) -> TypeReport {
+    let report = TypeReport {}
+    if modules.len() == 0 { report.errors.push("no modules"); return report }
+    let config = type_config(read_saved(modules[0].saved))
+    let checks = blu.typecheck.Checks.new(config.clone())
+    for m in modules { checks.add(m.name, m.source) }
+    for m in modules {
+        finish_checks(mut checks, m.name)
+        let one = TypeReport {}
+        let parsed = blu.syntax.parse_bytes_with_config(m.source, blu.syntax.Config { syntax: config.syntax })
+        let .Some(checked) = checks.checked(m.name) else { report.errors.push("${m.name} has no result"); continue }
+        compare_checked(mut one, parsed, checked, read_saved(m.saved))
+        for line in one.errors { report.errors.push("${m.name}: $line") }
+        for line in one.types { report.types.push("${m.name}: $line") }
+    }
+    report
+}
+
+/// What blu says of each module of a case, as its `MODULE.luau.checked` holds it.
+pub fn own_module_answers(modules: [SavedModule]) -> Vec<str> {
+    if modules.len() == 0 { return [] }
+    let config = type_config(read_saved(modules[0].saved))
+    let checks = blu.typecheck.Checks.new(config.clone())
+    for m in modules { checks.add(m.name, m.source) }
+    let out: Vec<str> = []
+    for m in modules {
+        finish_checks(mut checks, m.name)
+        let parsed = blu.syntax.parse_bytes_with_config(m.source, blu.syntax.Config { syntax: config.syntax })
+        out.push(if checks.checked(m.name) is .Some(checked) { answer_text(parsed, checked, m.saved) } else { "no result\n" })
+    }
+    out
+}
+
+/// Checks a module where every source is there already. What's still wanted doesn't exist.
+priv fn finish_checks(mut checks: blu.typecheck.Checks, name: str) {
+    while checks.check(name) is .Wants(names) { for n in names { checks.add_missing(n) } }
+}
+
+/// Checks a case from its embedded files.
+priv fn check_type_modules(name: str, files: [(str, [u8], str)], pending: Pending) needs { std.test.Asserts } {
+    expect_report(name, compare_type_modules(modules_of(files)), pending)
+}
+
+/// Checks a case whose modules have answers of their own.
+priv fn check_own_type_modules(name: str, files: [(str, [u8], str)]) needs { std.test.Asserts } {
+    let modules = modules_of(files)
+    let answers = own_module_answers(modules)
+    for i in 0..modules.len() { compare_output("$name/${modules[i].name}.luau.checked", modules[i].saved, answers[i]) }
+}
+
+priv fn modules_of(files: [(str, [u8], str)]) -> Vec<SavedModule> {
+    [SavedModule { name: module.clone(), source: source.to_vec(), saved: saved.clone() } for (module, source, saved) in files]
+}
+
+/// Changes modules step by step, and says what each step checks again and which errors there are then. What's kept must be
+/// what a fresh start finds.
+priv fn check_type_changes(name: str, steps: [Vec<(str, Option<[u8]>)>], want: str) needs { std.test.Asserts } {
+    let config = blu.typecheck.Config { mode: .Strict, type_only_requires: true }
+    let checks = blu.typecheck.Checks.new(config.clone())
+    let now: std.BTreeMap<str, Vec<u8>> = std.BTreeMap.new()
+    let out: str = ""
+    for i in 0..steps.len() {
+        for (module, change) in steps[i] {
+            if change is .Some(source) {
+                checks.add(module, source)
+                now.insert(module.clone(), source.to_vec())
+            } else {
+                checks.forget(module)
+                let _ = now.remove(module)
+            }
+        }
+        finish_checks(mut checks, "main")
+        let seen = checks.last_checked()
+        out.push("step ${i + 1} checks ${if seen.len() == 0 { "nothing" } else { std.text.join(seen, ", ") }}\n")
+        let fresh = blu.typecheck.Checks.new(config.clone())
+        for (module, source) in now.entries_cloned() { fresh.add(module, source) }
+        finish_checks(mut fresh, "main")
+        out.push(errors_of(checks, now.keys_cloned(), .Kinds))
+        compare_output("$name, step ${i + 1}, against a fresh start", errors_of(fresh, now.keys_cloned(), .Texts), errors_of(checks, now.keys_cloned(), .Texts))
+    }
+    compare_output(name, want, out)
+}
+
+@derive(Copy, Eq)
+priv enum ErrorWords { Kinds, Texts }
+
+priv fn errors_of(checks: blu.typecheck.Checks, modules: [str], words: ErrorWords) -> str {
+    let out: str = ""
+    for m in modules {
+        let .Some(checked) = checks.checked(m) else { continue }
+        for e in checked.errors {
+            out.push("$m ${place_of(e.location)} ${e.category().text()}${if words == .Texts { " ${checked.message(e)}" } else { "" }}\n")
+        }
+    }
+    out
+}

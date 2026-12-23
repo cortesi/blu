@@ -1,0 +1,1 @@
+function five() return 5 end

@@ -1,0 +1,11 @@
+mode nonstrict
+errors
+types
+3:8-5:11 () -> number
+3:17-3:18 () -> number
+4:19-4:22 number
+7:15-9:11 () -> any
+8:19-8:32 any
+8:19-8:30 any
+8:19-8:22 number
+8:19-8:20 () -> number

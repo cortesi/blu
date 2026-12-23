@@ -1,0 +1,12 @@
+mode strict
+errors
+7:12-7:22 type-mismatch Value of type 'nil' cannot be used where 'number' is required
+types
+1:8-8:11 <T>({T}, free@0) -> number
+1:17-1:27 <T>({T}, free@0) -> number
+2:24-2:27 {T}
+3:19-3:26 boolean
+3:19-3:20 T
+3:24-3:26 free@0
+4:27-4:28 number
+7:19-7:22 nil

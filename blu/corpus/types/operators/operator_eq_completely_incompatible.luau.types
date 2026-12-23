@@ -1,0 +1,14 @@
+mode strict
+errors
+4:19-4:25 operator Operator '==' could not be applied to operands of types number | string and nil | { x: string }; there is no corresponding overload for equality
+5:19-5:25 operator Operator '==' could not be applied to operands of types nil | { x: string } and number | string; there is no corresponding overload for equality
+types
+1:35-1:39 "hi"
+2:32-2:43 { x: string }
+2:37-2:42 "bye"
+4:19-4:25 boolean
+4:19-4:20 number | string
+4:24-4:25 nil | { x: string }
+5:19-5:25 boolean
+5:19-5:20 nil | { x: string }
+5:24-5:25 number | string

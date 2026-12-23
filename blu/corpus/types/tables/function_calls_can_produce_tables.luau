@@ -1,0 +1,1 @@
+function get_table() return {prop=999} end    get_table().prop = 0

@@ -1,0 +1,10 @@
+mode strict
+errors
+4:43-4:48 type-mismatch Value of type '"foo"' cannot be used where 'number' is required
+types
+3:29-3:48 { t: T<number> }
+3:35-3:46 { v: number }
+3:41-3:44 number
+4:31-4:52 { t: T<number> }
+4:37-4:50 { v: number }
+4:43-4:48 "foo"

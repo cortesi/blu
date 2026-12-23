@@ -1,0 +1,18 @@
+mode strict
+errors
+types
+1:15-11:9 { new: (string) -> any }
+2:18-10:15 (string) -> any
+3:29-3:50 any
+3:29-3:43 any
+3:29-3:37 @checked (boolean | nil) -> any
+3:38-3:42 true
+5:16-5:45 any
+5:16-5:34 any
+5:16-5:28 any
+5:29-5:33 any
+5:48-7:19 () -> string
+6:27-6:49 string
+6:27-6:41 "Hello, I am "
+6:45-6:49 string
+9:23-9:27 any

@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-1:62 <T>({T}) -> {T}
+1:55-1:58 {T}
+3:18-3:23 {false | true}
+3:18-3:20 <T>({T}) -> {T}
+3:21-3:22 {false | true}

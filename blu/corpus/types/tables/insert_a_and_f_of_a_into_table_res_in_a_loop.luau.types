@@ -1,0 +1,17 @@
+mode strict
+errors
+1:8-8:11 generic Function exits without returning the annotated values
+types
+1:8-8:11 ({ ['iteration-key]: 'iteration-value }) -> (freepack@0...)
+2:24-2:26 { ['iteration-key]: *error-type* }
+4:24-4:25 { ['iteration-key]: 'iteration-value }
+5:16-5:22 free@0
+5:16-5:19 { ['iteration-key]: *error-type* }
+5:20-5:21 'iteration-key
+5:25-5:29 *error-type*
+5:25-5:26 ({ ['iteration-key]: 'iteration-value }) -> (freepack@0...)
+5:27-5:28 'iteration-value
+6:16-6:22 'iteration-value
+6:16-6:19 { ['iteration-key]: *error-type* }
+6:20-6:21 'iteration-key
+6:25-6:26 'iteration-value

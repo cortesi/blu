@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+0:0-0:28 () -> number
+0:9-0:13 () -> number
+0:23-0:24 number

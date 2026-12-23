@@ -1,0 +1,11 @@
+mode strict
+errors
+1:13-1:22 operator Operator '+' could not be applied to operands of types "a" and "b"
+types
+1:13-1:22 *error-type*
+1:13-1:16 "a"
+1:19-1:22 "b"
+2:0-2:13 nil
+2:0-2:5 <T...>(T...) -> ()
+2:6-2:12 *error-type*
+2:6-2:10 *error-type*

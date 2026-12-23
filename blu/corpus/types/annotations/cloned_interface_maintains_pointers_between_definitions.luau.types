@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+2:26-2:60 { location: string, name: string }
+2:33-2:40 "Waldo"
+2:51-2:58 "?????"
+3:26-3:65 { location: string, name: string }
+3:33-3:46 "Santa Claus"
+3:57-3:63 "Maui"
+5:15-5:25 { a: Record, b: Record }
+5:18-5:19 Record
+5:23-5:24 Record

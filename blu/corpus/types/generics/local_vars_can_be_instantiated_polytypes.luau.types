@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-1:41 (free@0) -> free@0
+1:36-1:37 free@0
+2:8-2:30 nil
+2:8-2:13 <T...>(T...) -> ()
+2:14-2:29 "This is bogus"
+3:36-3:38 (free@0) -> free@0
+4:36-4:38 (free@0) -> free@0

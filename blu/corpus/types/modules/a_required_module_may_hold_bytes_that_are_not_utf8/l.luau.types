@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:18-1:22 "\\u{ffff}ffff\\u{ffff}fffe"
+2:7-2:16 { s: string }
+2:13-2:14 string

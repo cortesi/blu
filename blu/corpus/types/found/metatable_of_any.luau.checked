@@ -1,0 +1,32 @@
+mode strict
+errors
+types
+1:0-6:3 (any) -> ()
+2:14-2:38 { @metatable any, { a: number } }
+2:14-2:26 any
+2:27-2:34 { a: number }
+2:32-2:33 number
+2:36-2:37 any
+3:4-3:10 any
+3:4-3:8 any
+3:4-3:5 { @metatable any, { a: number } }
+4:22-4:29 any
+4:22-4:25 any
+4:22-4:23 { @metatable any, { a: number } }
+4:28-4:29 { @metatable any, { a: number } }
+5:4-5:13 *error-type*
+5:4-5:5 { @metatable any, { a: number } }
+5:6-5:7 number
+5:9-5:12 number
+5:9-5:10 { @metatable any, { a: number } }
+7:0-10:3 (any) -> ()
+8:14-8:51 { @metatable any, {  } }
+8:14-8:26 any
+8:27-8:29 {  }
+8:31-8:50 any | {  }
+8:34-8:35 any
+8:41-8:42 any
+8:48-8:50 {  }
+9:4-9:10 any
+9:4-9:8 any
+9:4-9:5 { @metatable any, {  } }

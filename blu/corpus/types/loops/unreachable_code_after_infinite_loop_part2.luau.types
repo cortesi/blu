@@ -1,0 +1,15 @@
+mode strict
+errors
+1:12-8:15 generic Function exits without returning the annotated values
+types
+1:12-8:15 (free@0) -> number
+1:21-1:38 (free@0) -> number
+2:22-2:26 true
+3:23-3:24 free@0
+4:27-4:29 number
+7:16-7:26 nil
+7:16-7:21 <T...>(T...) -> ()
+7:22-7:25 "x"
+9:12-9:32 number
+9:12-9:29 (free@0) -> number
+9:30-9:31 number

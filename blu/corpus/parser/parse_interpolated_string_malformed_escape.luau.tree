@@ -1,0 +1,8 @@
+options 
+ {0:0-2:8 end
+  (let 1:12-1:32 ['a'#0 1:18-1:19 0] [ (error 1:22-1:32 0)])
+  (errorstat 1:32-1:33 [ (error 1:32-1:33 1)])
+  (errorstat 1:33-1:35 [ (error 1:33-1:35 2)])}
+! MalformedSyntax 1:22-1:32 interpolated string literal contains malformed escape sequence
+! ExpectedToken 1:32-1:33 Expected identifier when parsing expression, got '1'
+! ExpectedToken 1:33-1:35 Expected identifier when parsing expression, got }`

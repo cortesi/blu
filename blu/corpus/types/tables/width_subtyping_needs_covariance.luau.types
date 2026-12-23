@@ -1,0 +1,21 @@
+mode strict
+errors
+6:10-6:11 type-mismatch Property 'r' has incompatible read and write types (expected '{ q: number }', got '{ q: number, r: string }'). Annotate the table literal or local with the expected type
+types
+2:8-4:11 ({ p: { q: number } }) -> ()
+2:17-2:18 ({ p: { q: number } }) -> ()
+3:11-3:14 { q: number, r: number }
+3:11-3:12 { p: { q: number } }
+3:17-3:33 { q: number, r: number }
+3:23-3:24 number
+3:30-3:31 number
+5:55-5:82 { p: { q: number, r: string } }
+5:61-5:80 { q: number, r: string }
+5:67-5:68 number
+5:74-5:78 "hi"
+6:8-6:12 nil
+6:8-6:9 ({ p: { q: number } }) -> ()
+6:10-6:11 { p: { q: number, r: string } }
+7:27-7:32 string
+7:27-7:30 { q: number, r: string }
+7:27-7:28 { p: { q: number, r: string } }

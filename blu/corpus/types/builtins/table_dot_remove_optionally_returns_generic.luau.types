@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:18-1:23 t
+1:20-1:21 number
+2:18-2:36 nil | number
+2:18-2:30 <V>({V}, nil | number) -> V | nil
+2:18-2:23 typeof(table)
+2:31-2:32 t
+2:34-2:35 number

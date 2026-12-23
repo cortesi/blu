@@ -1,0 +1,10 @@
+mode strict
+errors
+8:16-8:21 type-mismatch Value of type '"foo"' cannot be used where 'number' is required
+9:16-9:21 type-mismatch Value of type 'false' cannot be used where 'string' is required
+10:16-10:19 type-mismatch Value of type 'number' cannot be used where 'boolean' is required
+types
+7:21-11:9 { a: number, b: string, c: boolean }
+8:16-8:21 "foo"
+9:16-9:21 false
+10:16-10:19 number

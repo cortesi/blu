@@ -1,0 +1,18 @@
+mode strict
+errors
+6:8-11:10 type-mismatch Expected type 'free@0', got 'free@0 | nil'; guard the optional value before use
+types
+1:23-1:25 events
+2:33-4:11 (free@0, free@0, free@0) -> ()
+3:12-3:23 free@0
+3:12-3:18 events
+3:19-3:22 free@0
+3:26-3:34 free@0
+6:8-11:10 free@0
+6:8-6:41 free@0 | nil
+6:8-6:14 events
+6:15-6:40 unknown
+6:42-11:9 { EventArgs: { UserId2: string }, Type: string }
+7:24-9:13 { UserId2: string }
+8:26-8:29 "2"
+10:19-10:39 "FriendshipDeclined"

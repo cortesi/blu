@@ -1,0 +1,62 @@
+/// What a script costs at each stage.
+namespace blu.corpus
+
+/// One line for a script: its bytes, then for each stage the instructions of this computer in thousands, and the work that blu counts.
+priv fn cost_of(name: str, source: [u8]) -> str {
+    let hw = std.perf.HwCounters.open()
+    let out = "$name ${source.len()}b"
+    let budget = blu.syntax.Budget.new(std.u64.MAX)
+    let start = instructions(hw)
+    let parsed = blu.syntax.parse_within(source, blu.syntax.Config {}, mut budget)
+    out.push(" parse ${(instructions(hw) - start) / 1000}k/${budget.used()}")
+    for level in LEVELS {
+        let used = budget.used()
+        start = instructions(hw)
+        let size = try {
+            let chunk = blu.bytecode.compile_within(parsed, config_for(level), mut budget)?
+            let count: u64 = 0
+            for p in chunk.protos.values_view() { count += p.code.len() }
+            "$count"
+        } catch { e => blu.vm.describe("=", e) }
+        out.push(" compile ${(instructions(hw) - start) / 1000}k/${budget.used() - used} $size")
+    }
+    hw.close()
+    out
+}
+
+/// The same for the type checker, with the work that it counted.
+priv fn checking_cost_of(name: str, source: [u8]) -> str {
+    let hw = std.perf.HwCounters.open()
+    let environment = blu.typecheck.Environment.new([], [])
+    let start = instructions(hw)
+    // Some scripts would take forever.
+    let budget = blu.syntax.Budget.new(blu.syntax.MAX_WORK)
+    let checked = environment.check_source_within(source, blu.typecheck.Config {}, mut budget)
+    let cost = (instructions(hw) - start) / 1000
+    hw.close()
+    "$name check ${cost}k/${budget.used()} errors ${checked.errors.len()}"
+}
+
+/// How many steps a run may take here.
+priv const RUN_STEPS: u64 = 5_000_000
+
+/// And for a run of it, with the steps that it took.
+priv fn running_cost_of(name: str, source: [u8]) -> str {
+    let hw = std.perf.HwCounters.open()
+    let out = try {
+        let chunk = blu.bytecode.compile_bytes_with_config(source, blu.bytecode.Config {})?
+        try {
+            let vm = blu.lib.new_vm(blu.vm.Limits {}, blu.vm.Ambient {})?
+            let main = vm.load(chunk, "=$name")
+            vm.start(main, [])
+            let start = instructions(hw)
+            let end = vm.resume(RUN_STEPS, blu.lib.call)
+            let word = match end { .Done(_) => "done", .Failed(_) => "failed", .HostCall { .. } => "called", .OutOfSteps => "stopped" }
+            "$name run ${(instructions(hw) - start) / 1000}k/${vm.steps_used()} $word, ${vm.heap.bytes_used()} bytes"
+        } catch { blu.vm.Raise.Message(_) | blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) | blu.vm.Raise.Memory => "$name: no library" }
+    } catch { e => blu.vm.describe("=$name", e) }
+    hw.close()
+    out
+}
+
+priv fn instructions(hw: std.perf.HwCounters) -> u64 { hw.read().instructions ?? 0 }

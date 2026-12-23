@@ -1,0 +1,6 @@
+mode strict
+errors
+7:4-7:5 type-mismatch
+11:4-11:5 type-mismatch
+14:50-14:56 type-mismatch Value of type '"lost"' cannot be used where '"paid"' is required
+types

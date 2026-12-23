@@ -1,0 +1,10 @@
+P0 "f" line 1, params 1, upvalues 0, stack 3
+  @0 1: AddK { dst: R1, lhs: R0, rhs: K0 }
+  @1 1: LoadN { dst: R2, value: 1 }
+  @2 1: Return { from: R1, count: 2 }
+  K0 1
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 2: Return { from: R0, count: 0 }
+  K0 closure P0

@@ -1,0 +1,142 @@
+namespace sandbox.engine
+
+struct Program {
+    luau: blu.Session
+    json: JsonModule
+    canvas: sandbox.canvas.Canvas
+    gas: u64
+    sources: Vec<(str, str)> = []
+    profile: blu.vm.LineProfile = blu.vm.LineProfile.new()
+}
+
+fn Program.new(r: Request) -> Result<Program, str> {
+    let memory = std.num.min(r.memory ?? 33_554_432, 134_217_728)
+    let limits = blu.vm.Limits {
+        max_memory_bytes: memory
+        max_string_bytes: std.num.min(memory, 8_388_608)
+        max_buffer_bytes: memory
+        max_pack_bytes: std.num.min(memory, 8_388_608)
+        max_pattern_steps: 2_000_000
+        max_table_elements: 2_097_152
+        max_call_depth: 1_024
+        max_varargs: 16_384
+    }
+    let (luau, json) = try {
+        let session = blu.Session.new(limits, blu.vm.Ambient {})?
+        sandbox.canvas.install(mut session.vm)?
+        let json = JsonModule.install(mut session.vm)?
+        (session, json)
+    } catch { _ => return .Err("Memory limit exceeded while opening the Luau libraries") }
+    luau.max_printed_bytes = 65_536
+    luau.vm.load_config = blu.bytecode.Config {
+        optimization_level: if r.optimization == 2 { .Full } else { .Basic }
+        max_work: 50_000_000
+    }
+    let p = Program { luau, json, canvas: sandbox.canvas.Canvas.new(), gas: r.gas ?? 50_000_000 }
+    for f in r.files {
+        let bytes = std.bytes.of_str(f.source)
+        let key = blu.lib.module_name(f.name)
+        p.profile.track(key, 1 + std.bytes.count_byte(bytes, '\n'))
+        p.sources.push((key, f.name.clone()))
+        p.luau.modules.add(f.name, bytes)
+    }
+    .Ok(p)
+}
+
+@derive(std.Json)
+struct Line { file: str, line: u32, gas: u64 }
+
+/// Keep the response bounded even when a script visits many distinct lines.
+priv fn Program.locations(p: Program) -> Vec<Line> {
+    let lines: Vec<Line> = []
+    for (key, name) in p.sources {
+        let counts = p.profile.lines(key)
+        for i in 0..counts.len() {
+            if counts[i] == 0 { continue }
+            lines.push(Line { file: name.clone(), line: (i + 1).to_u32(), gas: counts[i] })
+            if lines.len() == 16_384 { return lines }
+        }
+    }
+    lines
+}
+
+@derive(std.Json)
+struct Report {
+    ok: bool
+    error: str = ""
+    output: str = ""
+    result: str = ""
+    gas: u64 = 0
+    // Steps before the first source line or beyond the response limit.
+    other_gas: u64 = 0
+    memory: u64 = 0
+    lines: Vec<Line> = []
+    draw: std.json.Value = std.json.Value.Null
+    animated: bool = false
+    out_of_gas: bool = false
+}
+
+priv fn advance(
+    mut luau: blu.Session, mut canvas: sandbox.canvas.Canvas, json: JsonModule, grant: u64, mut profile: blu.vm.LineProfile
+) -> blu.Outcome {
+    luau.go_on_profiled(grant, mut profile) { function, args, mut vm =>
+        try {
+            if function.service == JSON_SERVICE {
+                let value = json.call(mut vm.heap, function.index, args)?
+                vm.answer([value])
+            } else {
+                let values = canvas.call(mut vm, function, args)?
+                vm.answer(values)
+            }
+        } catch { e => vm.refuse(e) }
+    }
+}
+
+fn Sandbox.play(mut s: Sandbox, move program: Program, r: Request, entry: Option<u64>) -> str {
+    let gas = std.num.min(r.gas ?? program.gas, 500_000_000)
+    if entry is .Some(i) {
+        let source = r.files[i].source
+        let name = "=${blu.lib.module_name(r.files[i].name)}"
+        let chunk = try {
+            blu.bytecode.compile_bytes_with_config(std.bytes.of_str(source), program.luau.vm.load_config)?
+        } catch { e => return failure(blu.vm.describe(name, e)) }
+        let main = program.luau.vm.load(chunk, name)
+        program.luau.vm.start(main, [])
+    } else {
+        let callback = program.canvas.callback(program.luau.vm) ?? return failure("No active animation")
+        program.luau.vm.start(callback, [.Number(r.time), .Number(r.delta)])
+    }
+    let report = Report { ok: true }
+    program.profile.clear()
+    program.luau.vm.steps_to_come = 0
+    match advance(mut program.luau, mut program.canvas, program.json, gas, mut program.profile) {
+        .Done(values) => report.result = render(program.luau.vm.heap, values)
+        .Failed(error) => {
+            report.ok = false
+            report.error = error.message.clone()
+            if !error.traceback.is_empty() { report.error.push("\n${error.traceback}") }
+        }
+        .OutOfSteps => {
+            report.ok = false
+            report.out_of_gas = true
+            report.error = "Gas limit exceeded ($gas steps)"
+        }
+    }
+    report.lines = program.locations()
+    // Charge paid work only. A failed instruction can still owe work, and
+    // constructing the traceback does not run any script instructions.
+    report.gas = gas - program.luau.vm.steps_left()
+    report.other_gas = report.gas
+    for line in report.lines { report.other_gas -= line.gas }
+    report.memory = program.luau.vm.heap.bytes_used()
+    if report.ok && report.memory > program.luau.vm.heap.limits.max_memory_bytes {
+        report.ok = false
+        report.error = "memory limit exceeded"
+        report.result = ""
+    }
+    report.output = program.luau.take_printed()
+    report.draw = program.canvas.snapshot()
+    report.animated = (report.ok || entry is .None && report.out_of_gas) && program.canvas.callback(program.luau.vm) is .Some(_)
+    if report.animated { s.animation = .Some(program) }
+    std.json.encode(report)
+}

@@ -1,0 +1,7 @@
+mode strict
+errors
+2:11-2:17 unknown-symbol Unknown symbol 'number'
+4:23-4:26 generic Type function failed: unknown global 'number'
+types
+4:0-4:52 (*error-type*) -> number
+4:45-4:48 *error-type*

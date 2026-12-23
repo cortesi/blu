@@ -1,0 +1,19 @@
+mode strict
+definitions classes
+errors
+13:18-13:25 type-mismatch Value of type 'Oopsies' cannot be used where 'BaseClass' is required
+types
+1:8-3:11 (BaseClass) -> BaseClass
+1:17-1:26 (BaseClass) -> BaseClass
+2:19-2:37 BaseClass
+2:19-2:34 (BaseClass) -> BaseClass
+2:19-2:28 typeof(BaseClass)
+2:35-2:36 BaseClass
+7:33-11:9 { BaseMethod: (Oopsies, number) -> () }
+8:25-10:15 (Oopsies, number) -> ()
+9:16-9:34 nil
+9:16-9:21 <T...>(T...) -> ()
+9:22-9:33 "gadzooks!"
+13:8-13:26 BaseClass
+13:8-13:17 (BaseClass) -> BaseClass
+13:18-13:25 Oopsies

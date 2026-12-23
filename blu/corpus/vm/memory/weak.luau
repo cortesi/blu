@@ -1,0 +1,5 @@
+local k = {} local w = setmetatable({}, {__mode = "k"}) w[k] = 1 w[{}] = 2 w.s = {} collectgarbage() local n = 0 for _ in pairs(w) do n += 1 end print(n, w[k])
+local v = setmetatable({}, {__mode = "v"}) v[1] = {} v[2] = k v.x = {} v.y = "string" v.z = 5 v.f = print collectgarbage() print(v[1], v[2] == k, v.x, v.y, v.z, v.f == print)
+local both = setmetatable({}, {__mode = "kv"}) both[{}] = 1 both[1] = {} both[k] = k collectgarbage() print(next(both) == k, next(both, k))
+local t = {} for i = 1, 100 do t[i] = {i} end local keep = t[50] t = nil collectgarbage() print(keep[1]) for i = 1, 2000 do local s = {tostring(i)} end collectgarbage() print(keep[1])
+print(collectgarbage("count") > 0, collectgarbage("collect")) print(pcall(collectgarbage, "x")) print(pcall(collectgarbage, 1)) print(gcinfo() > 0)

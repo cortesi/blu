@@ -1,0 +1,7 @@
+mode strict
+errors
+2:56-2:57 type-mismatch Value of type '<a>(a) -> a | nil' cannot be used where '(<a>(a | nil) -> a | nil) | (<b>(b) -> b)' is required
+types
+1:8-3:11 (<a>(a) -> a | nil) -> ()
+1:17-1:18 (<a>(a) -> a | nil) -> ()
+2:56-2:57 <a>(a) -> a | nil

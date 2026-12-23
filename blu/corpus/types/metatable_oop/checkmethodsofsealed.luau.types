@@ -1,0 +1,11 @@
+mode strict
+errors
+2:9-2:12 type-mismatch Type '{ prop: number }' is missing property 'y'; its properties are 'prop'
+3:22-3:23 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:26-1:37 { prop: number }
+1:32-1:36 number
+2:0-4:3 (free@0, number) -> ()
+2:9-2:12 free@0
+2:9-2:10 { prop: number }
+3:22-3:23 number

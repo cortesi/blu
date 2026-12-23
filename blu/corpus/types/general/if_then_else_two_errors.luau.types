@@ -1,0 +1,9 @@
+mode strict
+errors
+4:39-4:41 type-mismatch Type '{  }' is missing property 'bar'
+4:47-4:49 type-mismatch Value of type 'number' cannot be used where 'foo' is required
+types
+4:25-4:49 number | {  }
+4:28-4:33 false
+4:39-4:41 {  }
+4:47-4:49 number

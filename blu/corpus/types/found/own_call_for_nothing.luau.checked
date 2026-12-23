@@ -1,0 +1,28 @@
+errors
+1:46-1:54 type-pack This call needs a value, but the function returns nothing
+4:22-4:30 type-pack This call needs a value, but the function returns nothing
+6:40-6:44 type-pack This call needs a value, but the function returns nothing
+7:15-7:20 type-mismatch Value of type '(number) -> ()' cannot be used where '(string) -> (number, ...unknown)' is required
+types
+1:0-1:58 (number) -> ()
+1:46-1:54 any
+1:46-1:47 (number) -> (number, ...unknown)
+1:48-1:53 number
+1:48-1:49 number
+1:52-1:53 number
+2:0-5:3 (number) -> ()
+3:4-3:12 any
+3:4-3:9 (number) -> ()
+3:10-3:11 number
+4:22-4:30 any
+4:22-4:27 (number) -> ()
+4:28-4:29 number
+6:0-6:48 (number) -> ()
+6:9-6:10 (number) -> ()
+6:40-6:44 any
+6:40-6:41 (number) -> (number, ...unknown)
+6:42-6:43 number
+7:0-7:64 (number) -> ()
+7:50-7:60 any
+7:50-7:55 (string) -> (number, ...unknown)
+7:56-7:59 "a"

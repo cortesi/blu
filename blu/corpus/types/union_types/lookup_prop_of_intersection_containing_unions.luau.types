@@ -1,0 +1,7 @@
+mode strict
+errors
+2:19-2:36 type-mismatch Type '{  }' is missing property 'variables'
+types
+1:8-3:11 <T>(({  }) & T) -> free@0
+2:19-2:36 free@0
+2:19-2:26 ({  }) & T

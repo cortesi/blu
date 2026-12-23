@@ -1,0 +1,5 @@
+mode strict
+errors
+5:17-5:20 generic Type function failed: the error is a table
+types
+5:25-5:26 number

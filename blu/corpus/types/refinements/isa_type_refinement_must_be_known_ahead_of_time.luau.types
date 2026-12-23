@@ -1,0 +1,12 @@
+mode strict
+definitions instances
+errors
+types
+1:8-9:11 (Instance) -> Instance
+2:15-2:30 free@0
+2:15-2:20 free@0
+2:15-2:16 Instance
+2:21-2:29 "Folder"
+3:28-3:29 never
+5:28-5:29 Instance
+8:19-8:20 Instance

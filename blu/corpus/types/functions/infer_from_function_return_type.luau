@@ -1,0 +1,1 @@
+function take_five() return 5 end    local five = take_five()

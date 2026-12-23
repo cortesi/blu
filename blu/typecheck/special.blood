@@ -1,0 +1,338 @@
+/// Library functions whose results depend on more than their types can say.
+namespace blu.typecheck
+
+/// The name of a library function that a call uses directly.
+priv fn library_name(ast: blu.syntax.Ast, func: blu.syntax.ExprId) -> str {
+    match ast.expr(func).kind {
+        .Global(name) => ast.names.text(name).to_owned()
+        .Group(e) => library_name(ast, e)
+        .IndexName { expr, index, .. } => {
+            let .Global(lib) = ast.expr(expr).kind else { return "" }
+            "${ast.names.text(lib)}.${ast.names.text(index)}"
+        }
+        _ => ""
+    }
+}
+
+fn Checker.special_call(
+    mut c: Checker, ast: blu.syntax.Ast, func: blu.syntax.ExprId, args: [blu.syntax.ExprId], location: blu.syntax.Location, expected: Option<TypeId>
+) -> Option<PackId> {
+    let name = library_name(ast, func)
+    if name == "" || c.library.replaced.contains(name) { return .None }
+    let callee_location = ast.expr(func).location
+    match name {
+        "setmetatable" => {
+            let _ = c.infer(ast, func, .None)
+            .Some(c.set_metatable(ast, args, location, expected))
+        }
+        "getmetatable" => {
+            let _ = c.infer(ast, func, .None)
+            let given = c.argument_pack(c.infer_arguments(ast, args, .None, .None))
+            let ty = c.first_of(given)
+            .Some(c.s.new_pack([if c.s.get(ty) is .Metatable { metatable, .. } { c.named_member(metatable, "__metatable") ?? metatable } else { ANY }], .None))
+        }
+        "assert" => {
+            let _ = c.infer(ast, func, .None)
+            .Some(c.call_assert(ast, args, callee_location))
+        }
+        "select" => c.select(ast, func, args)
+        "require" => {
+            let _ = c.infer(ast, func, .None)
+            for a in args { let _ = c.infer(ast, a, .None) }
+            let module: Option<ImportId> = if args.len() > 0 { c.required.get_cloned(args[0]) } else { .None }
+            .Some(c.s.new_pack([if module is .Some(m) { c.imports.at_view(m).value ?? ERROR } else { ANY }], .None))
+        }
+        "pairs" => {
+            let _ = c.infer(ast, func, .None)
+            let given = c.argument_pack(c.infer_arguments(ast, args, .None, .None))
+            .Some(c.pairs_of(c.first_of(given)))
+        }
+        "next" => {
+            let _ = c.infer(ast, func, .None)
+            let given = c.argument_pack(c.infer_arguments(ast, args, .None, .None))
+            let (key, value) = c.entries(c.first_of(given)) ?? (ANY, ANY)
+            .Some(c.s.new_pack([c.union_of([key, NIL]), value], .None))
+        }
+        "unpack" | "table.unpack" => {
+            let _ = c.infer(ast, func, .None)
+            let given = c.argument_pack(c.infer_arguments(ast, args, .None, .None))
+            let (_, value) = c.entries(c.first_of(given)) ?? (ANY, ANY)
+            .Some(c.s.add_pack(.Variadic(value)))
+        }
+        "table.freeze" => {
+            let _ = c.infer(ast, func, .None)
+            .Some(c.call_freeze(ast, args, location, expected))
+        }
+        _ => .None
+    }
+}
+
+/// What follows an `assert` knows that its first argument holds.
+priv fn Checker.call_assert(mut c: Checker, ast: blu.syntax.Ast, args: [blu.syntax.ExprId], callee_location: blu.syntax.Location) -> PackId {
+    if args.len() == 0 { c.report(callee_location, .ArgumentCount { expected: 1, actual: 0 }); return ERROR_PACK }
+    let Outcome { yes, no: _ } = c.test_expr(ast, args[0])
+    let first = c.recorded(args[0])
+    c.set_flow(yes)
+    let types = [c.narrow(first, .Truthy, .Yes)].to_vec()
+    for a in args[1..] { types.push(c.infer(ast, a, .None)) }
+    if c.s.get(types[0]) is .Never { c.flow.dead = true }
+    c.s.new_pack(types, .None)
+}
+
+priv fn Checker.call_freeze(
+    mut c: Checker, ast: blu.syntax.Ast, args: [blu.syntax.ExprId], location: blu.syntax.Location, expected: Option<TypeId>
+) -> PackId {
+    let given = c.infer_arguments(ast, args, .None, if expected is .Some(e) { .Some(c.s.new_pack([e], .None)) } else { .None })
+    let ty = c.first_of(c.argument_pack(given))
+    if given.len() > 1 || c.is_uncertain(given) || c.s.get(ty) is .Unknown | .Negation(_) || !c.may_be_kind(ty, .Table) || !c.may_be_kind(c.without_nil(ty), .Table) {
+        c.report(location, .BadCall("Only a table can be frozen"))
+    } else if args.len() > 0 && c.is_frozen(ast, args[0]) {
+        c.report(location, .BadCall("This table is frozen already"))
+    } else if args.len() > 0 && c.place_of(ast, args[0]) is .Some(place) { c.freeze(place) }
+    let made = c.frozen(ty)
+    // Where a type says what's needed, that counts, though it lets the script write.
+    if expected is .Some(e) && !c.would_fit(made, e) && c.would_fit(ty, e) { made = ty }
+    c.s.new_pack([made], .None)
+}
+
+/// Notes what `local t = table.freeze(…)` says of `t`.
+fn Checker.note_frozen(mut c: Checker, ast: blu.syntax.Ast, local: blu.syntax.LocalId, value: blu.syntax.ExprId) {
+    let .Call { func, .. } = ast.expr(value).kind else { return }
+    if library_name(ast, func) == "table.freeze" && !c.library.replaced.contains("table.freeze") { c.freeze(c.places.id(.Local(local))) }
+}
+
+/// The same table, but nobody can write to it.
+priv fn Checker.frozen(mut c: Checker, id: TypeId) -> TypeId {
+    match c.s.get(id) {
+        .Table(t) if c.s.table(t).state != .Free => {
+            let table = c.s.tables.at(t)
+            table.state = .Sealed
+            table.origin = .None
+            for (name, p) in table.props.entries_cloned() { table.props.insert(name, Property { read: p.read, write: .None }) }
+            if table.indexer is .Some(i) { table.indexer = .Some(Indexer { key: i.key, value: i.value, read_only: true }) }
+            c.s.new_table(table)
+        }
+        .Metatable { table, metatable, name } => { let inner = c.frozen(table); c.s.add(.Metatable { table: inner, metatable, name }) }
+        .Union(types) => {
+            let made: Vec<TypeId> = []
+            for t in c.s.items(types) { made.push(c.frozen(t)) }
+            c.union_of(made)
+        }
+        _ => id
+    }
+}
+
+/// Whether a call may pass nothing at all.
+priv fn Checker.is_uncertain(c: Checker, given: Arguments) -> bool {
+    given.len() == 0 && !(given.tail is .Some(t) && c.s.pack(t) is .Variadic(_) | .Free | .Error)
+}
+
+/// What `pairs` returns, if a loop over the table is about just one type of key.
+priv fn Checker.pairs_of(mut c: Checker, over: TypeId) -> PackId {
+    let uniform = match c.s.get(over) {
+        .Table(t) => c.s.table(t).indexer is .Some(_) && c.s.table(t).props.len() == 0
+        .Any => true
+        _ => false
+    }
+    if !uniform { return ANY_PACK }
+    let (key, value) = c.entries(over) ?? (ANY, ANY)
+    let next_key = c.union_of([key, NIL])
+    let args = c.s.new_pack([over, next_key], .None)
+    let returns = c.s.new_pack([next_key, value], .None)
+    let step = c.s.new_function(FunctionType { args, returns })
+    c.s.new_pack([step, over, NIL], .None)
+}
+
+/// Keys and values of a table, as a loop sees them.
+fn Checker.entries(mut c: Checker, any_id: TypeId) -> Option<(TypeId, TypeId)> {
+    let id = c.known_shape(any_id)
+    match c.s.get(id) {
+        .Table(t) => {
+            let keys: Vec<TypeId> = []
+            let values: Vec<TypeId> = []
+            if c.s.table(t).indexer is .Some(i) { keys.push(i.key); values.push(i.value) }
+            for name in c.s.sorted_names(c.s.table(t).props) {
+                let .Some(p) = c.s.table(t).props.get_cloned(name) else { continue }
+                keys.push(c.s.add(.Text(name)))
+                values.push(p.ty())
+            }
+            if keys.len() == 0 {
+                // A `{}` that the script wrote down can have fields that its type doesn't tell.
+                if c.s.table(t).state == .Sealed { return .Some((UNKNOWN, UNKNOWN)) }
+                if c.s.table(t).state != .Free { return .Some((NEVER, NEVER)) }
+                let key = c.s.new_free(c.frames.len().to_u32())
+                let value = c.s.new_free(c.frames.len().to_u32())
+                c.s.set_indexer(t, Indexer { key, value })
+                return .Some((key, value))
+            }
+            .Some((c.union_of(keys), c.union_of(values)))
+        }
+        .Metatable { table, .. } => c.entries(table)
+        .Any | .Error => .Some((ANY, ANY))
+        .Union(types) => {
+            let keys: Vec<TypeId> = []
+            let values: Vec<TypeId> = []
+            for t in c.s.items(types) {
+                let (k, v) = c.entries(t) ?? return .None
+                keys.push(k)
+                values.push(v)
+            }
+            .Some((c.union_of(keys), c.union_of(values)))
+        }
+        _ => .None
+    }
+}
+
+priv fn Checker.set_metatable(
+    mut c: Checker, ast: blu.syntax.Ast, args: [blu.syntax.ExprId], location: blu.syntax.Location, expected: Option<TypeId>
+) -> PackId {
+    // A literal gets the types that the result needs.
+    let given = if expected is .Some(e) && c.s.get(e) is .Metatable { table, metatable, .. } {
+        c.infer_list(ast, args, [table, metatable])
+    } else {
+        c.argument_pack(c.infer_arguments(ast, args, .None, .None))
+    }
+    let flat = c.s.flatten(given)
+    if flat.types.len() < 2 {
+        if flat.tail is .None { c.report(location, .ArgumentCount { expected: 2, actual: flat.types.len() }) }
+        return if flat.types.len() == 1 { given } else { ERROR_PACK }
+    }
+    let table = c.known_shape(flat.types[0])
+    let meta = c.known_shape(flat.types[1])
+    match c.s.get(meta) {
+        .Primitive(.Nil) => return c.s.new_pack([table], .None)
+        .Any | .Error | .Table(_) | .Metatable { .. } | .Free(_) | .Generic(_) | .Intersection(_) | .Reduction { .. } | .Blocked => {}
+        .Union(types) if all_tables(c.s, types) => {}
+        _ => {
+            c.report(location, .BadCall("Metatable was not a table"))
+            return ERROR_PACK
+        }
+    }
+    // If nobody knows what one of them has, nobody knows what the object has.
+    if c.s.get(meta) is .Error || c.s.get(meta) is .Union(types) && c.s.items(types).any(|t| c.s.get(t) is .Any | .Error) { meta = ANY }
+    let inner = if c.s.get(table) is .Metatable { table: t, .. } { t } else { table }
+    if c.s.get(meta) is .Union(types) {
+        let made: Vec<TypeId> = []
+        for t in c.s.items(types) { made.push(if c.s.follow(t) == NIL { table } else { c.s.add(.Metatable { table: inner, metatable: t, name: .None }) }) }
+        let one = c.union_of(made)
+        return c.s.new_pack([one], .None)
+    }
+    if c.s.get(table) is .Any | .Error { return c.s.new_pack([table], .None) }
+    let made = c.s.add(.Metatable { table: inner, metatable: meta, name: .None })
+    if args.len() > 0 && ast.expr(args[0]).kind is .Local(l) { c.assign_local(l, made) }
+    c.s.new_pack([made], .None)
+}
+
+priv fn all_tables(s: Store, types: Types) -> bool { s.items(types).all(|t| s.get(t) is .Table(_) | .Metatable { .. } | .Primitive(.Nil) | .Any | .Error) }
+
+/// `select(2, a, b)` gives `b`, when the script says which.
+priv fn Checker.select(mut c: Checker, ast: blu.syntax.Ast, func: blu.syntax.ExprId, args: [blu.syntax.ExprId]) -> Option<PackId> {
+    if args.len() == 0 { c.report(ast.expr(func).location, .ArgumentCount { expected: 1, actual: 0 }); return .Some(ERROR_PACK) }
+    let count: Option<f64> = match ast.expr(args[0]).kind {
+        .Number(n) => .Some(n)
+        .String(b) if b == std.bytes.of_str("#") => .Some(0.0)
+        _ => .None
+    }
+    let _ = c.infer(ast, func, .None)
+    let given = c.s.flatten(c.argument_pack(c.infer_arguments(ast, args, .None, .None)))
+    if given.types.len() == 0 && given.tail is .None {
+        c.report(ast.expr(args[0]).location, .ArgumentCount { expected: 1, actual: 0 })
+        return .Some(ERROR_PACK)
+    }
+    let .Some(from) = count else {
+        let which = if given.types.len() > 0 { given.types[0] } else { ANY }
+        if !c.fits(which, NUMBER) { c.report(ast.expr(args[0]).location, .Mismatch { expected: NUMBER, actual: which }); return .Some(ERROR_PACK) }
+        return .Some(ANY_PACK)
+    }
+    if from == 0.0 { return .Some(c.s.new_pack([NUMBER], .None)) }
+    if from < 1.0 || from > 10_000.0 { return .Some(ERROR_PACK) }
+    if from.to_u64() >= given.types.len() { return .Some(given.tail ?? EMPTY_PACK) }
+    .Some(c.s.new_pack(given.types[from.to_u64()..].to_vec(), given.tail))
+}
+
+/// The results of a string function whose pattern says what it captures.
+fn Checker.captured(mut c: Checker, callee: TypeId, given: Arguments) -> Option<PackId> {
+    if c.library.gmatch is .Some(f) && c.s.follow(f) == callee {
+        let results = captures(std.bytes.of_str(c.constant_text(given, 1) ?? return .None)) ?? return .None
+        let types: Vec<TypeId> = []
+        for t in results { types.push(c.union_of([NIL, t])) }
+        let returns = c.s.new_pack(types, .None)
+        return .Some(c.s.new_pack([c.s.new_function(FunctionType { args: EMPTY_PACK, returns })], .None))
+    }
+    let is_match = c.library.match_ is .Some(f) && c.s.follow(f) == callee
+    let is_find = c.library.find is .Some(g) && c.s.follow(g) == callee
+    if !is_match && !is_find { return .None }
+    let pattern = c.constant_text(given, 1) ?? return .None
+    // With `plain`, `find` takes the pattern as it is.
+    if is_find && given.len() > 3 && !(c.s.get(given.types[3] ?? NIL) is .Bool(false) | .Primitive(.Nil)) { return .None }
+    let found = captures(std.bytes.of_str(pattern)) ?? return .None
+    let types: Vec<TypeId> = if is_find { [c.union_of([NIL, NUMBER]), c.union_of([NIL, NUMBER])].to_vec() } else { [] }
+    if (is_match || pattern.contains("(")) { for t in found { types.push(c.union_of([NIL, t])) } }
+    .Some(c.s.new_pack(types, .None))
+}
+
+fn Checker.constant_text(c: Checker, given: Arguments, at: u64) -> Option<str> {
+    if at >= given.len() { return .None }
+    let ty = given.types[at] ?? return .None
+    if c.s.get(ty) is .Text(name) { .Some(c.text(name)) } else { .None }
+}
+
+/// The types of what a pattern captures: text, or a place for `()`. With no captures it's the whole match. None if the
+/// pattern is wrong.
+priv fn captures(pattern: [u8]) -> Option<Vec<TypeId>> {
+    let out: Vec<TypeId> = []
+    let open: u64 = 0
+    let i: u64 = 0
+    let in_set = false
+    while i < pattern.len() {
+        let b = pattern[i]
+        if b == '%' { i += if i + 1 < pattern.len() && pattern[i + 1] == 'b' && !in_set { 4 } else { 2 }; continue }
+        if in_set { in_set = b != ']' } else if b == '[' {
+            in_set = true
+            if i + 1 < pattern.len() && pattern[i + 1] == ']' { i += 1 }
+        } else if b == ')' {
+            if open == 0 { return .None }
+            open -= 1
+        } else if b == '(' {
+            open += 1
+            out.push(if i + 1 < pattern.len() && pattern[i + 1] == ')' { NUMBER } else { STRING })
+        }
+        i += 1
+    }
+    if in_set || open > 0 { return .None }
+    if out.len() == 0 { out.push(STRING) }
+    .Some(out)
+}
+
+/// Compares the arguments with what a format string asks for.
+fn Checker.check_format(mut c: Checker, ast: blu.syntax.Ast, given: Arguments, format: [u8], location: blu.syntax.Location) {
+    let wants = format_types(format)
+    for i in 0..std.num.min(wants.len(), given.len() - 1) {
+        let ty = given.types[i + 1] ?? ERROR
+        if !c.fits(ty, wants[i]) {
+            c.report(if argument_expr(given, i + 1) is .Some(e) { ast.expr(e).location } else { location }, .Mismatch { expected: wants[i], actual: ty })
+        }
+    }
+    if given.tail is .None && given.len() - 1 != wants.len() || given.len() - 1 > wants.len() {
+        c.report(location, .FormatCount { expected: wants.len() + 1, actual: given.len() })
+    }
+}
+
+priv fn format_types(format: [u8]) -> Vec<TypeId> {
+    let out: Vec<TypeId> = []
+    let i: u64 = 0
+    while i < format.len() {
+        if format[i] != '%' { i += 1; continue }
+        i += 1
+        if i < format.len() && format[i] == '%' { i += 1; continue }
+        while i < format.len() && !std.text.is_ascii_alpha(format[i]) && format[i] != '*' { i += 1 }
+        if i >= format.len() { break }
+        out.push(match format[i] {
+            'q' | 's' => STRING
+            '*' => UNKNOWN
+            _ => NUMBER
+        })
+        i += 1
+    }
+    out
+}

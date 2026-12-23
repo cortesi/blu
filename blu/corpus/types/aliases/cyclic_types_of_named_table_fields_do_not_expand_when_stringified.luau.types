@@ -1,0 +1,9 @@
+mode strict
+errors
+5:26-5:27 type-mismatch Value of type 'number' cannot be used where 'Node | nil' is required
+types
+4:8-6:11 (Node) -> ()
+4:17-4:18 (Node) -> ()
+5:12-5:23 number
+5:12-5:16 Node
+5:26-5:27 number

@@ -1,0 +1,13 @@
+mode strict
+errors
+8:23-8:24 type-mismatch Generic pack call argument type is incompatible
+types
+1:8-3:11 (number) -> string
+1:17-1:22 (number) -> string
+2:19-2:26 "hello"
+5:8-6:11 <A...>((number) -> (A...), A...) -> ()
+5:17-5:24 <A...>((number) -> (A...), A...) -> ()
+8:8-8:25 nil
+8:8-8:15 <A...>((number) -> (A...), A...) -> ()
+8:16-8:21 (number) -> string
+8:23-8:24 number

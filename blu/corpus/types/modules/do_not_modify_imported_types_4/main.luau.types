@@ -1,0 +1,18 @@
+mode strict
+errors
+types
+1:17-1:34 arrayops
+1:17-1:24 any
+1:25-1:33 "game/A"
+3:12-3:14 Table
+4:0-4:5 number
+4:0-4:3 Table
+4:8-4:9 number
+5:0-8:3 ({- read _regions: unknown -}, number, number) -> ()
+5:9-5:16 ({- read _regions: unknown -}, number, number) -> ()
+5:9-5:12 Table
+7:4-7:31 nil
+7:4-7:16 (any) -> ()
+7:4-7:12 arrayops
+7:17-7:30 free@0
+7:17-7:21 {- read _regions: unknown -}

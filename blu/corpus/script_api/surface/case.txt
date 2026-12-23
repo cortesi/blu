@@ -1,0 +1,24 @@
+guide A surface with objects, globals and overloads.
+source host
+description Objects and globals.
+global shop doors find
+declaration host.luau
+example use.luau
+query
+list
+query host
+query doors.open
+query Door
+query Door.knock
+query Door.number
+query Key
+query find
+query shop.save
+query overloaded
+query Big.a.b.c
+query c
+query Tree
+query odd name
+query shop.odd name
+query Base.id
+json {"filter":"Door"}

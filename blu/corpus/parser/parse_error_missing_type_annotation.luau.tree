@@ -1,0 +1,4 @@
+options declare
+ {0:0-0:8 end
+  (let 0:0-0:8 ['x'#0 0:6-0:7 0 (errortype 0:8-0:8 0)] [])}
+! ExpectedToken 0:8-0:8 Expected type, got <eof>

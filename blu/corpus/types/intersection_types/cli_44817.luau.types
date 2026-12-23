@@ -1,0 +1,19 @@
+mode strict
+errors
+types
+8:8-10:11 (XY, XYZ) -> (X & Y, X & Y & Z)
+8:17-8:18 (XY, XYZ) -> (X & Y, X & Y & Z)
+9:19-9:21 XY
+9:23-9:26 XYZ
+12:27-12:67 X & Y
+12:27-12:28 (XY, XYZ) -> (X & Y, X & Y & Z)
+12:29-12:43 { x: number, y: number }
+12:34-12:35 number
+12:41-12:42 number
+12:45-12:66 { x: number, y: number, z: number }
+12:50-12:51 number
+12:57-12:58 number
+12:64-12:65 number
+14:23-14:26 X & Y
+15:23-15:28 X & Y & Z
+16:24-16:29 X & Y & Z

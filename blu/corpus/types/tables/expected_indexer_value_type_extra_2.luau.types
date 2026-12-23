@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+3:21-3:36 { [any]: boolean | string }
+3:29-3:34 "str"

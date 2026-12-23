@@ -1,0 +1,114 @@
+mode strict
+errors
+3:6-3:7 type-mismatch The function takes the length of this, which can't be done with every value of type 'number'
+4:6-4:9 type-mismatch The function takes the length of this, which can't be done with every value of type 'nil'
+5:0-5:5 type-mismatch The function takes the length of this, which can't be done with every value of type 'nil'
+7:6-7:10 type-mismatch The function takes the length of this, which can't be done with every value of type 'true'
+12:5-12:7 type-mismatch The function compares this with `<` or the like, which can't be done with every value of type '{  }'
+12:9-12:11 type-mismatch The function compares this with `<` or the like, which can't be done with every value of type '{  }'
+14:6-14:7 type-mismatch The function takes the length of this, which can't be done with every value of type 'number'
+17:52-17:56 type-mismatch The function takes the length of this, which can't be done with every value of type 'nil | string'
+18:49-18:54 type-mismatch The function takes the length of this, which can't be done with every value of type 'T'
+18:58-18:64 operator Operator '#' could not be applied to operand of type T
+24:38-24:43 type-mismatch Value of type '<a>(a) -> number' cannot be used where '(number) -> number' is required
+26:9-26:14 type-mismatch The iterator can't work with what the loop passes to it
+types
+1:0-1:37 <a>(a) -> number
+1:31-1:33 number
+1:32-1:33 free
+2:0-2:30 nil
+2:0-2:5 <T...>(T...) -> ()
+2:6-2:29 number
+2:6-2:16 number
+2:6-2:11 <a>(a) -> number
+2:12-2:15 {number}
+2:13-2:14 number
+2:19-2:29 number
+2:19-2:24 <a>(a) -> number
+2:25-2:28 "a"
+3:0-3:8 number
+3:0-3:5 <a>(a) -> number
+3:6-3:7 number
+4:0-4:10 number
+4:0-4:5 <a>(a) -> number
+4:6-4:9 nil
+5:0-5:7 number
+5:0-5:5 <a>(a) -> number
+6:0-6:47 <a>(a) -> number
+6:31-6:43 number
+6:31-6:39 number
+6:31-6:36 <a>(a) -> number
+6:37-6:38 free
+6:42-6:43 number
+7:0-7:11 number
+7:0-7:5 <a>(a) -> number
+7:6-7:10 true
+8:0-8:9 number
+8:0-8:5 <a>(a) -> number
+8:6-8:8 {  }
+9:0-9:65 <a, b>(a, b) -> a | b
+9:29-9:34 boolean
+9:29-9:30 free
+9:33-9:34 free
+9:47-9:48 free
+9:60-9:61 free
+10:18-10:28 number
+10:18-10:22 <a, b>(a, b) -> a | b
+10:23-10:24 number
+10:26-10:27 number
+11:18-11:32 "a" | "b"
+11:18-11:22 <a, b>(a, b) -> a | b
+11:23-11:26 "a"
+11:28-11:31 "b"
+12:0-12:12 {  }
+12:0-12:4 <a, b>(a, b) -> a | b
+12:5-12:7 {  }
+12:9-12:11 {  }
+13:0-13:59 <a>(a) -> () -> number
+13:31-13:55 () -> number
+13:49-13:51 number
+13:50-13:51 free
+14:0-14:8 () -> number
+14:0-14:5 <a>(a) -> () -> number
+14:6-14:7 number
+15:0-15:60 <a>(a) -> number
+15:27-15:28 free
+15:41-15:43 number
+15:42-15:43 free & ~(false?)
+15:55-15:56 number
+16:0-16:10 number
+16:0-16:5 <a>(a) -> number
+16:6-16:9 nil
+17:0-17:61 (nil | string) -> number
+17:46-17:57 number
+17:46-17:51 <a>(a) -> number
+17:52-17:56 nil | string
+18:0-18:68 <T>(T) -> number
+18:43-18:64 number
+18:43-18:55 number
+18:43-18:48 <a>(a) -> number
+18:49-18:54 T
+18:58-18:64 number
+18:59-18:64 T
+19:14-19:82 class
+19:23-19:46 () -> number
+19:41-19:42 number
+19:55-19:81 () -> boolean
+19:73-19:77 true
+20:0-20:13 class
+20:0-20:5 class
+20:16-20:21 class
+21:14-21:37 sized
+21:14-21:26 any
+21:27-21:29 {  }
+21:31-21:36 class
+22:0-22:12 number
+22:0-22:5 <a>(a) -> number
+22:6-22:11 sized
+23:0-23:18 sized
+23:0-23:4 <a, b>(a, b) -> a | b
+23:5-23:10 sized
+23:12-23:17 sized
+24:38-24:43 <a>(a) -> number
+25:38-25:43 <a>(a) -> number
+26:9-26:14 <a>(a) -> number

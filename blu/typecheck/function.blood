@@ -1,0 +1,335 @@
+/// Functions that a script defines.
+namespace blu.typecheck
+
+/// The type of a function. `expected` says what it's for, when it's passed to something. `own` is the type of `self`.
+fn Checker.infer_function(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.FunctionId, expected: Option<TypeId>, own: Option<TypeId>, name: str) -> TypeId {
+    let f = ast.function(id)
+    let types_in_reach = c.type_params.len()
+    let packs_in_reach = c.pack_params.len()
+    let (generics, generic_packs) = c.declare_own_generics(f.generics)
+    let want: Option<FunctionId> = if expected is .Some(e) { c.expected_function(e) } else { .None }
+    let one_of_many = want is .None
+    if one_of_many && expected is .Some(e) { want = c.function_taking(e, f.args.len()) }
+    let wanted = if want is .Some(w) { c.s.flatten(c.s.function(w).args) } else { FlatPack {} }
+    c.frames.push(Frame { early: std.mem.take(mut c.early) })
+    let outer = c.flow
+    c.forget_captured()
+    let (params, arg_names) = c.declare_parameters(ast, f, own, want is .Some(_), wanted)
+    if f.return_annotation is .Some(p) {
+        let returns = c.lower_pack(ast, p)
+        let top = c.frames.len() - 1
+        c.frames[top].returns = .Some(returns)
+    } else if !one_of_many && want is .Some(w) && !c.is_open_pack(c.s.functions.at(w).returns) {
+        c.frames[c.frames.len() - 1].returns = .Some(c.s.function(w).returns)
+    }
+    let falls_through = c.check_body(ast, f.body)
+    c.check_parameters(ast, f, name)
+    let returns = c.finish_returns(f.location, falls_through)
+    c.flow = outer
+    let demands = std.mem.take(mut c.frames[c.frames.len() - 1].demands)
+    c.frames.truncate(c.frames.len() - 1)
+    c.type_params.truncate(types_in_reach)
+    c.pack_params.truncate(packs_in_reach)
+    let is_checked = f.attributes.any(|a| ast.names.text(a.name) == "checked")
+    let made = FunctionType { generics, generic_packs, args: params, returns, arg_names, has_self: f.self_arg is .Some(_), is_checked }
+    let ty = c.generalize(move made, demands)
+    c.function_types[id.index()] = .Some(ty)
+    ty
+}
+
+/// Declares the parameters of the function whose frame is on top, and gives the pack of their types and their names.
+/// `wanted` is what the context says of them, if `known`.
+priv fn Checker.declare_parameters(
+    mut c: Checker, ast: blu.syntax.Ast, f: blu.syntax.Function, own: Option<TypeId>, known: bool, wanted: FlatPack
+) -> (PackId, Vec<Option<blu.syntax.Name>>) {
+    let args: Vec<TypeId> = []
+    let arg_names: Vec<Option<blu.syntax.Name>> = []
+    if f.self_arg is .Some(l) {
+        let ty = own ?? c.param_type(wanted, known, 0)
+        c.declare_local(l, .None, ty)
+        args.push(ty)
+        arg_names.push(.Some(c.name(ast.local(l).name)))
+    }
+    for l in f.args {
+        let local = ast.local(l)
+        let at = args.len()
+        let annotation: Option<TypeId> = if local.annotation is .Some(t) { .Some(c.lower(ast, t)) } else { .None }
+        let ty = annotation ?? c.param_type(wanted, known, at)
+        c.declare_local(l, annotation, ty)
+        if annotation is .None && c.s.get(ty) is .Free(_) { c.locals[l.index()].open_param = true }
+        args.push(ty)
+        arg_names.push(.Some(c.name(local.name)))
+    }
+    let tail: Option<PackId> = .None
+    if f.vararg is .Some(v) {
+        let pack = if v.annotation is .Some(p) { c.lower_pack(ast, p) } else { ANY_PACK }
+        c.frames[c.frames.len() - 1].varargs = pack
+        tail = .Some(pack)
+    } else {
+        c.frames[c.frames.len() - 1].varargs = EMPTY_PACK
+    }
+    if known && f.vararg is .None { c.take_rest(ast, f, mut args, mut tail, wanted) }
+    (c.s.new_pack(args, tail), arg_names)
+}
+
+/// Goes through a function's body, which no loop around it can be left from. Whether its end can be reached.
+priv fn Checker.check_body(mut c: Checker, ast: blu.syntax.Ast, body: blu.syntax.BlockId) -> bool {
+    c.flow.dead = false
+    let outer_breaks = std.mem.take(mut c.breaks)
+    let outer_continues = std.mem.take(mut c.continues)
+    c.check_block(ast, body)
+    c.breaks = outer_breaks
+    c.continues = outer_continues
+    !c.flow.dead
+}
+
+/// The type of a function whose body has been checked: what it leaves open and what it needs of that, for each call.
+priv fn Checker.generalize(mut c: Checker, move made: FunctionType, demands: [Demanded]) -> TypeId {
+    // What came after can have left more choice than these allow.
+    for d in demands { if c.s.get(d.ty) is .Free(f) && c.s.free(f).upper is .Some(_) { let _ = c.demand(d.ty, d.what, .None) } }
+    c.close_function(mut made)
+    c.close_demands(mut made, demands)
+    c.find_made(mut made)
+    c.s.new_function(made)
+}
+
+/// A literal such as `function(a, b)` that's passed for a `(...string) -> ()` is one, though a call may pass less.
+priv fn Checker.take_rest(c: Checker, ast: blu.syntax.Ast, f: blu.syntax.Function, mut args: Vec<TypeId>, mut tail: Option<PackId>, wanted: FlatPack) {
+    let own = args.len() - f.args.len()
+    if args.len() <= wanted.types.len() || wanted.types.len() < own { return }
+    if !(wanted.tail is .Some(t) && c.s.pack(t) is .Variadic(_)) { return }
+    if f.args[wanted.types.len() - own..].any(|l| ast.local(l).annotation is .Some(_)) { return }
+    args.truncate(wanted.types.len())
+    tail = wanted.tail
+}
+
+/// A parameter with no annotation: what the context says, or else unknown until the body uses it.
+priv fn Checker.param_type(mut c: Checker, wanted: FlatPack, known: bool, at: u64) -> TypeId {
+    if known {
+        if at < wanted.types.len() { return c.settle(wanted.types[at]) }
+        if wanted.tail is .Some(t) && c.s.pack(t) is .Variadic(v) { return v }
+    }
+    c.new_param()
+}
+
+priv fn Checker.new_param(mut c: Checker) -> TypeId { c.s.new_free(c.frames.len().to_u32()) }
+
+/// The function type to expect of a literal, if there's just one.
+priv fn Checker.expected_function(mut c: Checker, id: TypeId) -> Option<FunctionId> {
+    match c.s.get(id) {
+        .Function(f) => .Some(f)
+        .Union(types) => {
+            let found: Option<FunctionId> = .None
+            for t in c.s.items(types) {
+                if c.expected_function(t) is .Some(f) { if found is .Some(_) { return .None }; found = .Some(f) }
+            }
+            found
+        }
+        .Free(f) => {
+            let free = c.s.free(f)
+            if free.upper is .Some(u) { return c.expected_function(u) }
+            if free.lower is .Some(l) { return c.expected_function(l) }
+            .None
+        }
+        _ => .None
+    }
+}
+
+/// The one function of a union that takes so many arguments.
+priv fn Checker.function_taking(c: Checker, id: TypeId, count: u64) -> Option<FunctionId> {
+    let .Union(types) = c.s.get(id) else { return .None }
+    let found: Option<FunctionId> = .None
+    for t in c.s.items(types) {
+        let .Function(f) = c.s.get(t) else { continue }
+        let flat = c.s.flatten(c.s.function(f).args)
+        if flat.types.len() != count || flat.tail is .Some(_) { continue }
+        if found is .Some(_) { return .None }
+        found = .Some(f)
+    }
+    found
+}
+
+/// Whether a pack has parts that aren't known, so that it can't say what to return.
+priv fn Checker.is_open_pack(mut c: Checker, pack: PackId) -> bool {
+    let walk = Walk { search: .Open }
+    walk.add_pack(c.s, pack)
+    let found = false
+    while !found && walk.next() is .Some(step) {
+        match step {
+            .Type(t) => { found = c.s.get(t) is .Free(_); walk.add_parts(c.s, t) }
+            .Pack(p) => { found = c.s.pack(p) is .Free; walk.add_pack_parts(c.s, p) }
+        }
+    }
+    c.s.spend(walk.work())
+    found
+}
+
+/// What a function returns, once its body has been checked.
+priv fn Checker.finish_returns(mut c: Checker, location: blu.syntax.Location, falls_through: bool) -> PackId {
+    let top = c.frames.len() - 1
+    if c.frames[top].returns is .Some(returns) {
+        if falls_through && !c.may_return_nothing(returns) {
+            c.report(location, .MissingReturn)
+        }
+        return returns
+    }
+    let paths = c.frames[top].inferred.clone()
+    // Returning what a call of itself gives adds nothing.
+    let own: Vec<PackId> = []
+    if c.frames[top].early is .Some(e) {
+        if c.s.get(e) is .Function(f) { own.push(c.s.follow_pack(c.s.function(f).returns)) }
+        for u in c.own_uses { if u.early == e && c.s.get(u.needs) is .Function(f) { own.push(c.s.follow_pack(c.s.function(f).returns)) } }
+    }
+    if paths.any(|p| !is_among(c.s, p, own)) { paths.retain(|p| !is_among(c.s, p, own)) }
+    if paths.len() == 0 { return if falls_through { EMPTY_PACK } else { c.s.add_pack(.Variadic(NEVER)) } }
+    if falls_through && c.mode == .Strict {
+        // What each call decides can be `nil` too, but the end of the function gives `nil` in every call.
+        if !c.may_return_nothing(paths[0]) { c.report(location, .MissingReturn) }
+        else if c.s.flatten(paths[0]).types.any(|t| c.s.get(t) is .Free(_)) { paths.push(c.s.new_pack([NIL], .None)) }
+    }
+    c.join_packs(paths)
+}
+
+priv fn is_among(s: Store, pack: PackId, packs: [PackId]) -> bool { packs.any(|o| s.follow_pack(pack) == o) }
+
+/// Whether a function with these results may end without `return`.
+priv fn Checker.may_return_nothing(c: Checker, returns: PackId) -> bool {
+    let flat = c.s.flatten(returns)
+    if flat.types.len() == 0 { return true }
+    flat.types.all(|t| c.s.get(t) is .Any | .Unknown | .Error | .Free(_))
+}
+
+/// Finds the empty tables that a function makes inside its results, such as the list in a new object.
+priv fn Checker.find_made(mut c: Checker, mut f: FunctionType) {
+    let level = c.frames.len().to_u32()
+    let whole: Vec<TypeId> = []
+    for t in c.s.flatten(f.returns).types { whole.push(c.s.follow(if c.s.get(t) is .Metatable { table, .. } { table } else { t })) }
+    let walk = Walk { search: .Open }
+    walk.add_pack(c.s, f.returns)
+    while walk.next() is .Some(step) {
+        match step {
+            .Type(t) => {
+                if c.s.get(t) is .Function(_) { continue }
+                if c.s.get(t) is .Table(x) && c.s.table(x).state == .Unsealed {
+                    if c.s.table(x).level <= level { f.shared.push(t); continue }
+                    if c.s.table(x).props.len() == 0 && c.s.table(x).indexer is .None && !whole.any(|w| w == t) { f.made.push(t) }
+                }
+                walk.add_parts(c.s, t)
+            }
+            .Pack(p) => walk.add_pack_parts(c.s, p)
+        }
+    }
+    c.s.spend(walk.work())
+}
+
+/// Notes that the function being checked needs this of a type, if nothing says yet what the type is. Whether something else rules it out.
+fn Checker.demand(mut c: Checker, id: TypeId, what: Demand, location: Option<blu.syntax.Location>) -> bool {
+    if what is .OrderWith(other) { return c.demand_order(id, other, location) }
+    let ty = c.s.follow(id)
+    match c.s.get(ty) {
+        .Free(f) if c.s.free(f).upper is .None && c.s.free(f).lower is .None => {
+            // What's only tried may not be so.
+            if c.frames.len() == 0 || c.s.trials > 0 { return true }
+            let top = c.frames.len() - 1
+            if !c.frames[top].demands.any(|d| d.ty == ty && d.what == what && d.location == location) { c.frames[top].demands.push(Demanded { ty, what, location }) }
+            true
+        }
+        .Free(f) => {
+            let free = c.s.free(f)
+            let .Some(upper) = free.upper else { return true }
+            // Of what it may be so far, only some can do this.
+            if free.lower is .None && c.s.get(upper) is .Union(types) {
+                let parts = c.s.items(types)
+                let all = parts.len()
+                parts.retain(|t| c.demand(t, what, .None))
+                if parts.len() == 0 { return false }
+                if parts.len() < all { let less = c.union_of(parts); c.s.set_free(f, FreeType { upper: .Some(less), ..free }) }
+                return true
+            }
+            c.demand(upper, what, location)
+        }
+        .Any | .Error | .Never | .Reduction { .. } | .Blocked => true
+        .Union(types) => c.s.items(types).all(|t| c.demand(t, what, location))
+        _ => match what {
+            .Length => c.has_length(ty) || c.metamethod(ty, "__len") is .Some(_)
+            .OrderWith(_) => true
+            .Order => c.would_fit(ty, NUMBER) || c.would_fit(ty, STRING) || c.metamethod(ty, "__lt") is .Some(_) || c.metamethod(ty, "__le") is .Some(_)
+        }
+    }
+}
+
+/// Notes that the function being checked compares two values with `<`. False if what's known of them rules that out, though each
+/// could be compared with something.
+priv fn Checker.demand_order(mut c: Checker, x: TypeId, y: TypeId, location: Option<blu.syntax.Location>) -> bool {
+    let a = c.s.follow(x)
+    let b = c.s.follow(y)
+    if a == b { return true }
+    if c.is_unbound(a) && c.is_unbound(b) {
+        if c.frames.len() == 0 || c.s.trials > 0 { return true }
+        let top = c.frames.len() - 1
+        if !c.frames[top].demands.any(|d| d.ty == a && d.what == .OrderWith(b)) { c.frames[top].demands.push(Demanded { ty: a, what: .OrderWith(b), location }) }
+        return true
+    }
+    for ty in [a, b] {
+        // An operator of an object decides for itself what it takes. What can't be compared at all is reported as such.
+        if c.s.get(ty) is .Any | .Error | .Never | .Free(_) | .Reduction { .. } | .Blocked | .Metatable { .. } | .Class(_) { return true }
+        if !c.demand(ty, .Order, .None) { return true }
+    }
+    let (p, q) = if c.mode == .Nonstrict { (c.without_nil(a), c.without_nil(b)) } else { (a, b) }
+    c.would_fit(p, NUMBER) && c.would_fit(q, NUMBER) || c.would_fit(p, STRING) && c.would_fit(q, STRING)
+}
+
+priv fn Checker.is_unbound(c: Checker, id: TypeId) -> bool { c.s.get(id) is .Free(f) && c.s.free(f).upper is .None && c.s.free(f).lower is .None }
+
+/// Splits what the body needs: the function says what it needs of the types that it leaves open, and the rest is up to the one around it.
+priv fn Checker.close_demands(mut c: Checker, mut f: FunctionType, demands: [Demanded]) {
+    for d in demands {
+        let id = c.s.follow(d.ty)
+        if c.s.get(id) is .Free(_) && f.open.any(|o| c.s.follow(o) == id) {
+            // If only one side is open, all that a call can say is about that one.
+            let is_whole = if d.what is .OrderWith(other) { f.open.any(|o| c.s.follow(o) == c.s.follow(other)) } else { true }
+            if is_whole { f.demands.push((id, d.what)) }
+            continue
+        }
+        if c.demand(id, d.what, d.location) { continue }
+        // What came after said what it is.
+        if d.location is .Some(at) { c.report(at, .UnaryOperator { op: if d.what == .Length { "#" } else { "<" }, operand: id }) }
+    }
+}
+
+/// Finds what the function leaves open. Each call can fill that in for itself.
+priv fn Checker.close_function(mut c: Checker, mut f: FunctionType) {
+    let level = c.frames.len().to_u32()
+    let walk = Walk { search: .Open }
+    walk.add_pack(c.s, f.args)
+    walk.add_pack(c.s, f.returns)
+    // What a function inside leaves open is up to those who call that one.
+    let inner: std.BTreeSet<TypeId> = std.BTreeSet.new()
+    while walk.next() is .Some(step) {
+        match step {
+            .Type(t) => {
+                if inner.contains(t) { continue }
+                match c.s.get(t) {
+                    .Function(g) => for o in c.s.functions.at(g).open { let _ = inner.insert(c.s.follow(o)) }
+                    .Free(x) if c.s.free(x).level > level => {
+                        let free = c.s.free(x)
+                        // What it's used as decides it. Nothing else can.
+                        if (free.lower is .Some(_) || free.upper is .Some(_)) {
+                            let decided = c.settle(t)
+                            if decided != t { walk.add(c.s, decided); continue }
+                        }
+                        f.open.push(t)
+                    }
+                    .Table(x) if c.s.table(x).state == .Free && c.s.table(x).level > level => f.open.push(t)
+                    _ => {}
+                }
+                walk.add_parts(c.s, t)
+            }
+            .Pack(p) => {
+                if c.s.pack(p) is .Free { f.open_packs.push(p) }
+                walk.add_pack_parts(c.s, p)
+            }
+        }
+    }
+    c.s.spend(walk.work())
+}

@@ -1,0 +1,24 @@
+mode strict
+errors
+16:8-16:27 call Expected 2 values, got 0
+types
+1:26-1:28 someTable
+3:8-9:11 (number) -> number
+4:15-4:20 boolean
+4:15-4:16 number
+4:19-4:20 number
+5:23-5:25 number
+5:24-5:25 number
+7:23-7:24 number
+11:8-11:27 (number, number) -> ()
+11:8-11:17 someTable
+11:30-14:11 (number, number) -> ()
+12:12-12:21 number
+12:12-12:15 (number) -> number
+12:16-12:20 number
+13:12-13:21 number
+13:12-13:15 (number) -> number
+13:16-13:20 number
+16:8-16:29 nil
+16:8-16:27 (number, number) -> ()
+16:8-16:17 someTable

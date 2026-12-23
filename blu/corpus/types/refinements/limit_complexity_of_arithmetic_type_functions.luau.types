@@ -1,0 +1,81 @@
+mode strict
+definitions instances
+errors
+types
+1:24-1:26 Hermite
+3:8-19:11 ({{free@0}}, {- read x: free@0, read y: free@0, read z: free@0 -}, {- read x: free@0, read y: free@0, read z: free@0 -}, {- read x: free@0, read y: free@0, read z: free@0 -}, {- read x: free@0, read y: free@0, read z: free@0 -}) -> ()
+3:17-3:31 ({{free@0}}, {- read x: free@0, read y: free@0, read z: free@0 -}, {- read x: free@0, read y: free@0, read z: free@0 -}, {- read x: free@0, read y: free@0, read z: free@0 -}, {- read x: free@0, read y: free@0, read z: free@0 -}) -> ()
+3:17-3:24 Hermite
+4:12-4:19 {free@0}
+4:12-4:16 {{free@0}}
+4:17-4:18 number
+4:22-8:13 {free@0}
+5:16-5:20 free@0
+5:16-5:18 {- read x: free@0, read y: free@0, read z: free@0 -}
+6:16-6:20 free@0
+6:16-6:18 {- read x: free@0, read y: free@0, read z: free@0 -}
+7:16-7:20 free@0
+7:16-7:18 {- read x: free@0, read y: free@0, read z: free@0 -}
+9:12-9:19 {free@0}
+9:12-9:16 {{free@0}}
+9:17-9:18 number
+9:22-13:13 {free@0}
+10:16-10:20 free@0
+10:16-10:18 {- read x: free@0, read y: free@0, read z: free@0 -}
+11:16-11:20 free@0
+11:16-11:18 {- read x: free@0, read y: free@0, read z: free@0 -}
+12:16-12:20 free@0
+12:16-12:18 {- read x: free@0, read y: free@0, read z: free@0 -}
+14:12-14:19 {number}
+14:12-14:16 {{free@0}}
+14:17-14:18 number
+14:22-18:13 {number}
+15:16-15:47 number
+15:16-15:40 number
+15:16-15:31 number
+15:16-15:17 number
+15:18-15:31 number
+15:19-15:30 number
+15:19-15:23 free@0
+15:19-15:21 {- read x: free@0, read y: free@0, read z: free@0 -}
+15:26-15:30 free@0
+15:26-15:28 {- read x: free@0, read y: free@0, read z: free@0 -}
+15:34-15:40 number
+15:34-15:35 number
+15:36-15:40 free@0
+15:36-15:38 {- read x: free@0, read y: free@0, read z: free@0 -}
+15:43-15:47 free@0
+15:43-15:45 {- read x: free@0, read y: free@0, read z: free@0 -}
+16:16-16:47 number
+16:16-16:40 number
+16:16-16:31 number
+16:16-16:17 number
+16:18-16:31 number
+16:19-16:30 number
+16:19-16:23 free@0
+16:19-16:21 {- read x: free@0, read y: free@0, read z: free@0 -}
+16:26-16:30 free@0
+16:26-16:28 {- read x: free@0, read y: free@0, read z: free@0 -}
+16:34-16:40 number
+16:34-16:35 number
+16:36-16:40 free@0
+16:36-16:38 {- read x: free@0, read y: free@0, read z: free@0 -}
+16:43-16:47 free@0
+16:43-16:45 {- read x: free@0, read y: free@0, read z: free@0 -}
+17:16-17:47 number
+17:16-17:40 number
+17:16-17:31 number
+17:16-17:17 number
+17:18-17:31 number
+17:19-17:30 number
+17:19-17:23 free@0
+17:19-17:21 {- read x: free@0, read y: free@0, read z: free@0 -}
+17:26-17:30 free@0
+17:26-17:28 {- read x: free@0, read y: free@0, read z: free@0 -}
+17:34-17:40 number
+17:34-17:35 number
+17:36-17:40 free@0
+17:36-17:38 {- read x: free@0, read y: free@0, read z: free@0 -}
+17:43-17:47 free@0
+17:43-17:45 {- read x: free@0, read y: free@0, read z: free@0 -}
+21:15-21:22 Hermite

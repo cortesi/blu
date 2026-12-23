@@ -1,0 +1,19 @@
+mode strict
+errors
+4:28-4:42 type-mismatch Type '{ name: string }' is missing property 'size'; its properties are 'name'
+7:24-7:36 type-mismatch Type '{ size: number }' is missing property 'name'; its properties are 'size'
+types
+1:11-1:24 {  }
+1:11-1:18 any
+1:19-1:23 "fs"
+3:15-3:31 {  }
+3:15-3:22 any
+3:23-3:30 "other"
+4:28-4:42 { name: string }
+4:37-4:40 "a"
+5:4-5:16 nil
+5:4-5:9 <T...>(T...) -> ()
+5:10-5:15 Entry
+7:24-7:36 { size: number }
+7:33-7:34 number
+8:7-8:12 Entry

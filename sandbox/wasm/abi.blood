@@ -1,0 +1,38 @@
+namespace sandbox.wasm
+
+priv struct State {
+    engine: sandbox.engine.Sandbox
+    output: Vec<u8> = []
+}
+
+/// One opaque handle per session. In wasm32 the handle is a JS BigInt.
+@export("sandbox_open")
+pub fn open() -> u64 {
+    std.hot.box_new(State { engine: sandbox.engine.Sandbox.new() })
+}
+
+/// Process one UTF-8 JSON request. Return the number of bytes to allocate for
+/// the reply, or zero for invalid UTF-8 or a closed handle.
+@export("sandbox_request")
+pub fn request(handle: u64, input: [u8]) -> u32 {
+    let body = std.text.from_utf8_slice(input) ?? return 0
+    let size = std.hot.try_with_box_mut<State, u32>(handle) { mut state =>
+        state.output = std.bytes.of_str(state.engine.request(body))
+        state.output.len().to_u32()
+    }
+    size ?? 0
+}
+
+/// Take the pending reply. A short destination leaves it available for retry.
+@export("sandbox_read")
+pub fn read(handle: u64, mut output: [u8]) -> u32 {
+    let capacity = output.len()
+    let bytes = std.hot.try_with_box_mut<State, Vec<u8>>(handle) { mut state =>
+        if capacity < state.output.len() { [] } else { std.mem.take(mut state.output) }
+    }
+    std.slice.copy_from(mut output, bytes ?? []).to_u32()
+}
+
+/// Release a session, including any reply that has not been read.
+@export("sandbox_close")
+pub fn close(handle: u64) { let _ = std.hot.try_box_drop<State>(handle) }

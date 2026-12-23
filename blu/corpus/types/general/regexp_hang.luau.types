@@ -1,0 +1,192 @@
+mode strict
+errors
+6:7-6:15 unknown-symbol Unknown symbol 'escape_c'
+7:7-7:15 unknown-symbol Unknown symbol 'escape_c'
+7:26-7:34 unknown-symbol Unknown symbol 'escape_c'
+8:7-8:15 unknown-symbol Unknown symbol 'escape_c'
+9:7-9:15 unknown-symbol Unknown symbol 'escape_c'
+10:7-10:15 unknown-symbol Unknown symbol 'escape_c'
+11:7-11:12 unknown-symbol Unknown symbol 'codes'
+11:13-11:14 unknown-symbol Unknown symbol 'i'
+11:26-11:27 unknown-symbol Unknown symbol 'i'
+11:31-11:38 unknown-symbol Unknown symbol 'start_i'
+13:24-13:34 unknown-symbol Unknown symbol 'code_point'
+14:7-14:15 unknown-symbol Unknown symbol 'escape_c'
+14:25-14:33 unknown-symbol Unknown symbol 'escape_c'
+15:7-15:17 unknown-symbol Unknown symbol 'script_set'
+16:15-16:31 unknown-symbol Unknown symbol 'valid_categories'
+16:32-16:38 unknown-symbol Unknown symbol 'c_name'
+18:42-18:48 unknown-symbol Unknown symbol 'negate'
+18:50-18:56 unknown-symbol Unknown symbol 'c_name'
+20:7-20:15 unknown-symbol Unknown symbol 'escape_c'
+20:28-20:33 unknown-symbol Unknown symbol 'codes'
+20:34-20:35 unknown-symbol Unknown symbol 'i'
+20:51-20:56 unknown-symbol Unknown symbol 'codes'
+20:57-20:58 unknown-symbol Unknown symbol 'i'
+20:74-20:79 unknown-symbol Unknown symbol 'codes'
+20:80-20:81 unknown-symbol Unknown symbol 'i'
+21:7-21:15 unknown-symbol Unknown symbol 'escape_c'
+22:7-22:15 unknown-symbol Unknown symbol 'escape_c'
+24:24-24:32 unknown-symbol Unknown symbol 'esc_char'
+24:36-24:44 unknown-symbol Unknown symbol 'escape_c'
+types
+1:36-1:38 {{*error-type* | string}}
+1:40-1:42 {  }
+1:44-5:1 { newline: number, newline_seq: number, not_empty: number }
+2:14-2:15 number
+3:18-3:19 number
+4:16-4:17 number
+6:3-6:15 boolean
+6:7-6:15 *error-type*
+7:7-7:40 boolean
+7:7-7:21 boolean
+7:7-7:15 *error-type*
+7:19-7:21 number
+7:26-7:40 boolean
+7:26-7:34 *error-type*
+7:38-7:40 number
+8:7-8:21 boolean
+8:7-8:15 *error-type*
+8:19-8:21 number
+9:7-9:21 boolean
+9:7-9:15 *error-type*
+9:19-9:21 number
+10:7-10:21 boolean
+10:7-10:15 *error-type*
+10:19-10:21 number
+11:7-11:38 boolean
+11:7-11:22 boolean
+11:7-11:15 *error-type*
+11:7-11:12 *error-type*
+11:13-11:14 *error-type*
+11:19-11:22 number
+11:26-11:38 boolean
+11:26-11:27 *error-type*
+11:31-11:38 *error-type*
+13:4-13:35 free@0
+13:4-13:16 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+13:4-13:9 typeof(table)
+13:17-13:22 {{*error-type* | string}}
+13:24-13:34 *error-type*
+14:7-14:40 boolean
+14:7-14:21 boolean
+14:7-14:15 *error-type*
+14:19-14:21 number
+14:25-14:40 boolean
+14:25-14:33 *error-type*
+14:37-14:40 number
+15:7-15:17 *error-type*
+16:11-16:39 boolean
+16:15-16:39 *error-type*
+16:15-16:31 *error-type*
+16:32-16:38 *error-type*
+18:8-18:59 free@0
+18:8-18:20 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+18:8-18:13 typeof(table)
+18:21-18:26 {{*error-type* | string}}
+18:28-18:58 {*error-type* | string}
+18:30-18:40 "category"
+18:42-18:48 *error-type*
+18:50-18:56 *error-type*
+20:7-20:93 boolean
+20:7-20:22 boolean
+20:7-20:15 *error-type*
+20:19-20:22 number
+20:27-20:93 boolean
+20:28-20:92 boolean
+20:28-20:47 boolean
+20:28-20:40 *error-type*
+20:28-20:33 *error-type*
+20:34-20:39 any
+20:34-20:35 *error-type*
+20:38-20:39 number
+20:44-20:47 number
+20:51-20:92 boolean
+20:51-20:69 boolean
+20:51-20:63 *error-type*
+20:51-20:56 *error-type*
+20:57-20:62 any
+20:57-20:58 *error-type*
+20:61-20:62 number
+20:67-20:69 number
+20:74-20:92 boolean
+20:74-20:86 *error-type*
+20:74-20:79 *error-type*
+20:80-20:85 any
+20:80-20:81 *error-type*
+20:84-20:85 number
+20:90-20:92 number
+21:7-21:22 boolean
+21:7-21:15 *error-type*
+21:19-21:22 number
+22:7-22:22 boolean
+22:7-22:15 *error-type*
+22:19-22:22 number
+24:4-24:45 free@0
+24:4-24:16 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+24:4-24:9 typeof(table)
+24:17-24:22 {{*error-type* | string}}
+24:24-24:44 *error-type*
+24:24-24:32 *error-type*
+24:36-24:44 *error-type*
+27:12-27:25 ({{*error-type* | string}}, number) -> (nil | number, {*error-type* | string})
+27:12-27:18 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+27:19-27:24 {{*error-type* | string}}
+28:7-28:110 boolean
+28:7-28:25 boolean
+28:7-28:14 string
+28:7-28:11 <T>(T) -> string
+28:12-28:13 {*error-type* | string}
+28:18-28:25 "table"
+28:30-28:110 boolean
+28:31-28:109 boolean
+28:31-28:41 boolean
+28:31-28:35 *error-type* | string
+28:31-28:32 {*error-type* | string}
+28:33-28:34 number
+28:39-28:41 number
+28:45-28:109 boolean
+28:45-28:91 boolean
+28:45-28:65 boolean
+28:45-28:49 *error-type* | string
+28:45-28:46 {*error-type* | string}
+28:47-28:48 number
+28:53-28:65 "quantifier"
+28:70-28:91 boolean
+28:70-28:80 string
+28:70-28:74 <T>(T) -> string
+28:75-28:79 *error-type* | string
+28:75-28:76 {*error-type* | string}
+28:77-28:78 number
+28:84-28:91 "table"
+28:96-28:109 boolean
+28:96-28:103 free@0
+28:96-28:100 *error-type* | string
+28:96-28:97 {*error-type* | string}
+28:98-28:99 number
+28:101-28:102 number
+28:107-28:109 number
+29:12-29:16 *error-type* | string
+29:12-29:13 {*error-type* | string}
+29:14-29:15 number
+30:11-30:77 boolean
+30:11-30:29 boolean
+30:11-30:18 string
+30:11-30:15 <T>(T) -> string
+30:16-30:17 {*error-type* | string}
+30:22-30:29 "table"
+30:34-30:77 boolean
+30:35-30:76 boolean
+30:35-30:52 boolean
+30:35-30:39 *error-type* | string
+30:35-30:36 {*error-type* | string}
+30:37-30:38 number
+30:43-30:52 "backref"
+30:56-30:76 boolean
+30:56-30:60 *error-type* | string
+30:56-30:57 {*error-type* | string}
+30:58-30:59 number
+30:64-30:76 "recurmatch"
+31:22-31:35 ({{*error-type* | string}}, number) -> (nil | number, {*error-type* | string})
+31:22-31:28 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+31:29-31:34 {{*error-type* | string}}

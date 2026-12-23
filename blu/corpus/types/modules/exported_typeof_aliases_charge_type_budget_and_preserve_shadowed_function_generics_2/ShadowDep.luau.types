@@ -1,0 +1,5 @@
+mode strict
+errors
+10:25-10:35 unknown-symbol Unknown type 'U'
+types
+11:7-11:9 {  }

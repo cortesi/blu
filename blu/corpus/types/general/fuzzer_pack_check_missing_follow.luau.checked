@@ -1,0 +1,38 @@
+mode strict
+errors
+1:0-1:1 unknown-symbol Unknown symbol '_'
+1:4-1:8 unknown-symbol Unknown symbol 'n255'
+3:0-3:15 call Expected 2 values, got 1
+types
+1:0-1:1 *error-type*
+1:4-1:8 *error-type*
+2:0-5:3 () -> ()
+2:9-2:10 () -> ()
+3:0-3:49 *error-type*
+3:0-3:15 *error-type*
+3:0-3:12 any
+3:13-3:14 *error-type*
+3:16-3:48 *error-type*
+3:16-3:17 *error-type*
+3:18-3:47 boolean
+3:18-3:24 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+3:25-3:26 *error-type*
+3:27-3:46 *error-type*
+3:27-3:39 any
+3:40-3:41 *error-type*
+3:42-3:45 *error-type*
+3:42-3:43 *error-type*
+3:53-3:64 boolean
+3:53-3:59 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+3:60-3:61 *error-type*
+3:62-3:63 *error-type*
+4:0-4:16 *error-type*
+4:0-4:10 *error-type*
+4:0-4:5 *error-type*
+4:0-4:1 *error-type*
+4:6-4:7 *error-type*
+4:8-4:9 *error-type*
+4:11-4:15 *error-type*
+4:11-4:12 *error-type*
+4:13-4:14 *error-type*
+4:20-4:21 *error-type*

@@ -1,0 +1,7 @@
+0..1 Punctuation [
+1..4 Number 1e5
+4..5 Punctuation ,
+6..10 Number 1E+2
+10..11 Punctuation ,
+12..13 Number 1
+13..14 Invalid e

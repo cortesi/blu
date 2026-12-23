@@ -1,0 +1,7 @@
+mode strict
+errors
+1:39-1:46 type-mismatch Value of type '"hello"' cannot be used where 'number' is required
+types
+1:8-1:50 (free@0) -> number
+1:17-1:20 (free@0) -> number
+1:39-1:46 "hello"

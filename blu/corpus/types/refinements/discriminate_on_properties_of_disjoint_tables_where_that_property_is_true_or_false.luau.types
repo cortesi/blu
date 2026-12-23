@@ -1,0 +1,15 @@
+mode strict
+definitions instances
+errors
+types
+5:8-11:11 <T, E>(Err<E> | Ok<T>, (T) -> (), (E) -> ()) -> ()
+6:15-6:19 false | true
+6:15-6:16 Err<E> | Ok<T>
+7:16-7:26 nil
+7:16-7:17 (T) -> ()
+7:18-7:25 T
+7:18-7:19 Ok<T>
+9:16-9:26 nil
+9:16-9:17 (E) -> ()
+9:18-9:25 E
+9:18-9:19 Err<E>

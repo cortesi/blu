@@ -1,0 +1,11 @@
+mode strict
+definitions classes
+errors
+2:8-2:16 type-mismatch Type 'BaseClass' is missing property 'Method'; its properties are 'BaseMethod', 'BaseField', 'Touched'
+types
+1:18-1:33 BaseClass
+1:18-1:31 () -> BaseClass
+1:18-1:27 typeof(BaseClass)
+2:8-2:18 free@0
+2:8-2:16 free@0
+2:8-2:9 BaseClass

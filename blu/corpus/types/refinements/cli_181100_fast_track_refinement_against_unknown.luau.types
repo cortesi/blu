@@ -1,0 +1,19 @@
+mode strict
+definitions instances
+errors
+types
+3:22-3:24 Class
+4:8-4:21 Class
+4:8-4:13 Class
+4:24-4:29 Class
+8:8-14:11 (Class, Class, Class) -> ()
+8:17-8:26 (Class, Class, Class) -> ()
+8:17-8:22 Class
+9:15-9:21 boolean
+9:15-9:16 Class
+9:20-9:21 Class
+12:24-12:27 number
+12:24-12:25 Class
+13:12-13:22 nil
+13:12-13:17 <T...>(T...) -> ()
+13:18-13:21 number

@@ -1,0 +1,4 @@
+mode strict
+errors
+2:27-2:30 type-mismatch Expected type '(boolean | string)?', got '{number}'
+types

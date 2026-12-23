@@ -1,0 +1,25 @@
+mode strict
+errors
+0:13-0:30 resolver module 'gone' not found
+1:15-1:36 resolver module 'lib/broken' has syntax errors
+7:18-7:31 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+0:13-0:30 any
+0:13-0:20 any
+0:21-0:29 "./gone"
+1:15-1:36 any
+1:15-1:22 any
+1:23-1:35 "lib/broken"
+2:16-2:35 { value: string }
+2:16-2:23 any
+2:24-2:34 "lib/user"
+3:18-3:31 any
+3:18-3:22 any
+4:30-4:31 number
+5:18-5:33 any
+5:18-5:24 any
+6:23-6:24 number
+7:18-7:31 string
+7:18-7:25 { value: string }
+8:7-8:22 { gone: any }
+8:16-8:20 any

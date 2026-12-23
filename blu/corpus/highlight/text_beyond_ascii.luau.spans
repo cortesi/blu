@@ -1,0 +1,12 @@
+0..5 Keyword local
+6..7 Name x
+8..9 Operator =
+10..17 String "café"
+18..26 Comment -- café
+27..41 Comment --[[ 日本 ]]
+42..48 Keyword return
+49..54 String 'ナ'
+54..55 Punctuation ,
+56..60 String `é{
+60..61 Name x
+61..65 String }é`

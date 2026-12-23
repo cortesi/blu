@@ -1,0 +1,14 @@
+mode strict
+errors
+17:19-17:27 operator Operator '==' could not be applied to operands of types Foo and Bar; there is no corresponding overload for equality
+types
+1:20-3:9 mm1
+2:16-2:21 "foo"
+5:20-7:9 mm2
+6:16-6:21 "bar"
+17:19-17:27 boolean
+17:19-17:21 Foo
+17:25-17:27 Bar
+18:19-18:27 boolean
+18:19-18:21 Foo | nil
+18:25-18:27 Bar | nil

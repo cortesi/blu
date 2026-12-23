@@ -1,0 +1,74 @@
+mode nonstrict
+errors
+types
+2:8-26:11 ({ [any]: free@0 }, {'V}, {'V}) -> (boolean, string)
+2:17-2:25 ({ [any]: free@0 }, {'V}, {'V}) -> (boolean, string)
+3:28-3:30 { [any]: boolean }
+5:23-5:35 free@0
+5:23-5:29 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+5:30-5:34 {'V}
+6:19-6:50 boolean
+6:23-6:50 boolean | nil
+6:24-6:49 boolean | nil
+6:24-6:32 free@0
+6:24-6:29 { [any]: free@0 }
+6:30-6:31 any
+6:37-6:49 boolean
+6:37-6:45 number
+6:37-6:42 { [any]: free@0 }
+6:43-6:44 any
+6:48-6:49 number
+7:27-7:32 false
+7:34-7:80 string
+7:34-7:47 @checked (string, ...unknown) -> string
+7:34-7:40 typeof(string)
+7:48-7:76 "expected line %d to be hit"
+7:78-7:79 any
+9:16-9:26 true
+9:16-9:23 { [any]: boolean }
+9:24-9:25 any
+9:29-9:33 true
+12:23-12:37 free@0
+12:23-12:29 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+12:30-12:36 {'V}
+13:19-13:51 boolean
+13:23-13:51 boolean | nil
+13:24-13:50 boolean | nil
+13:24-13:32 any
+13:24-13:29 { [any]: free@0 }
+13:30-13:31 any
+13:37-13:50 boolean
+13:37-13:45 any
+13:37-13:42 { [any]: free@0 }
+13:43-13:44 any
+13:49-13:50 number
+14:27-14:32 false
+14:34-14:83 string
+14:34-14:47 @checked (string, ...unknown) -> string
+14:34-14:40 typeof(string)
+14:48-14:79 "expected line %d to be missed"
+14:81-14:82 any
+16:16-16:26 true
+16:16-16:23 { [any]: boolean }
+16:24-16:25 any
+16:29-16:33 true
+19:23-19:35 any
+19:23-19:28 any
+19:29-19:34 { [any]: free@0 }
+20:19-20:57 boolean
+20:19-20:38 boolean
+20:19-20:26 string
+20:19-20:23 <T>(T) -> string
+20:24-20:25 any
+20:30-20:38 "number"
+20:43-20:57 boolean
+20:47-20:57 boolean
+20:47-20:54 { [any]: boolean }
+20:55-20:56 *error-type* | number
+21:27-21:32 false
+21:34-21:83 string
+21:34-21:47 @checked (string, ...unknown) -> string
+21:34-21:40 typeof(string)
+21:48-21:79 "expected line %d to be absent"
+21:81-21:82 *error-type* | number
+25:19-25:23 true

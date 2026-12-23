@@ -1,0 +1,158 @@
+> query
+overview
+  entry dom (browser/dom) [ready] require browser/dom
+  entry network (browser/network) [ready] require browser/network
+| Discover the checked API before you write a script.
+| 
+| Tasks:
+| - Network: Request network.capture, then load browser/network.
+| 
+| Sources:
+| - dom [ready]: browser/dom API. Load: require("browser/dom")
+| - network [ready]: browser/network API. Load: require("browser/network")
+> list
+list
+  entry dom (browser/dom) [ready] require browser/dom
+  entry dom.Node (browser/dom) [ready] require browser/dom
+  entry dom.Node.id (browser/dom) [ready] require browser/dom
+  entry dom.find (browser/dom) [ready] require browser/dom
+  entry network (browser/network) [ready] require browser/network
+  entry network.Options (browser/network) [ready] require browser/network
+  entry network.Options.node (browser/network) [ready] require browser/network
+  entry network.capture (browser/network) [ready] require browser/network
+| dom:
+| - dom.Node
+| - dom.Node.id
+| - dom.find
+| network:
+| - network.Options
+| - network.Options.node
+| - network.capture
+> query network
+detail network
+  entry network (browser/network) [ready] require browser/network
+| -- Source: browser/network
+| -- Purpose: browser/network API.
+| -- Load: require("browser/network")
+| 
+| local dom = require("browser/dom")
+| -- Capture options.
+| export type Options = { node: dom.Node }
+| export type Module = { capture: (options: Options) -> {string} }
+| return {} :: Module
+| 
+> query network.capture
+detail network.capture
+  entry network.capture (browser/network) [ready] require browser/network
+  entry dom.Node (browser/dom) [ready] require browser/dom
+  entry network.Options (browser/network) [ready] require browser/network
+| local dom = require("browser/dom")
+| 
+| -- dom.Node (browser/dom)
+| export type Node = { id: string }
+| 
+| -- network.Options (browser/network)
+| -- Capture options.
+| export type Options = { node: dom.Node }
+| 
+| -- network.capture (browser/network)
+| capture: (options: Options) -> {string}
+> query browser/network
+detail browser/network
+  entry network (browser/network) [ready] require browser/network
+| -- Source: browser/network
+| -- Purpose: browser/network API.
+| -- Load: require("browser/network")
+| 
+| local dom = require("browser/dom")
+| -- Capture options.
+| export type Options = { node: dom.Node }
+| export type Module = { capture: (options: Options) -> {string} }
+| return {} :: Module
+| 
+> query browser.network
+detail browser.network
+  entry network (browser/network) [ready] require browser/network
+| -- Source: browser/network
+| -- Purpose: browser/network API.
+| -- Load: require("browser/network")
+| 
+| local dom = require("browser/dom")
+| -- Capture options.
+| export type Options = { node: dom.Node }
+| export type Module = { capture: (options: Options) -> {string} }
+| return {} :: Module
+| 
+> query  dom 
+detail dom
+  entry dom (browser/dom) [ready] require browser/dom
+| -- Source: browser/dom
+| -- Purpose: browser/dom API.
+| -- Load: require("browser/dom")
+| 
+| export type Node = { id: string }
+| export type Module = { find: (id: string) -> Node }
+| return {} :: Module
+| 
+> query unknown
+error not_found: script API source or symbol was not found: unknown
+  candidate dom
+  candidate dom.Node
+  candidate dom.Node.id
+  candidate dom.find
+  candidate network
+  candidate network.Options
+  candidate network.Options.node
+  candidate network.capture
+> both network
+error invalid_input: script API list and filter are mutually exclusive
+> query \s
+error invalid_input: script API filter must not be empty
+> query Node.id
+detail Node.id
+  entry dom.Node.id (browser/dom) [ready] require browser/dom
+| -- dom.Node.id (browser/dom)
+| id: string
+> query id
+detail id
+  entry dom.Node.id (browser/dom) [ready] require browser/dom
+| -- dom.Node.id (browser/dom)
+| id: string
+> query etwork
+error not_found: script API source or symbol was not found: etwork
+  candidate network
+  candidate network.Options
+  candidate network.Options.node
+  candidate network.capture
+  candidate dom
+  candidate dom.Node
+  candidate dom.Node.id
+  candidate dom.find
+> ready network.capture
+detail network.capture
+  entry network.capture (browser/network) [ready] require browser/network
+  entry dom.Node (browser/dom) [ready] require browser/dom
+  entry network.Options (browser/network) [ready] require browser/network
+| local dom = require("browser/dom")
+| 
+| -- dom.Node (browser/dom)
+| export type Node = { id: string }
+| 
+| -- network.Options (browser/network)
+| -- Capture options.
+| export type Options = { node: dom.Node }
+| 
+| -- network.capture (browser/network)
+| capture: (options: Options) -> {string}
+> json
+bad query
+> json {"list":true}
+{"mode":"list","query":null,"complete":true,"content":"dom:\n- dom.Node\n- dom.Node.id\n- dom.find\nnetwork:\n- network.Options\n- network.Options.node\n- network.capture","entries":[{"path":"dom","source":"browser/dom","load":{"require":{"path":"browser/dom"}},"availability":"ready"},{"path":"dom.Node","source":"browser/dom","load":{"require":{"path":"browser/dom"}},"availability":"ready"},{"path":"dom.Node.id","source":"browser/dom","load":{"require":{"path":"browser/dom"}},"availability":"ready"},{"path":"dom.find","source":"browser/dom","load":{"require":{"path":"browser/dom"}},"availability":"ready"},{"path":"network","source":"browser/network","load":{"require":{"path":"browser/network"}},"availability":"ready"},{"path":"network.Options","source":"browser/network","load":{"require":{"path":"browser/network"}},"availability":"ready"},{"path":"network.Options.node","source":"browser/network","load":{"require":{"path":"browser/network"}},"availability":"ready"},{"path":"network.capture","source":"browser/network","load":{"require":{"path":"browser/network"}},"availability":"ready"}],"candidates":[]}
+> json {"filter":"network.capture","list":false}
+{"mode":"detail","query":"network.capture","complete":true,"content":"local dom = require(\"browser/dom\")\n\n-- dom.Node (browser/dom)\nexport type Node = { id: string }\n\n-- network.Options (browser/network)\n-- Capture options.\nexport type Options = { node: dom.Node }\n\n-- network.capture (browser/network)\ncapture: (options: Options) -> {string}","entries":[{"path":"network.capture","source":"browser/network","load":{"require":{"path":"browser/network"}},"availability":"ready"},{"path":"dom.Node","source":"browser/dom","load":{"require":{"path":"browser/dom"}},"availability":"ready"},{"path":"network.Options","source":"browser/network","load":{"require":{"path":"browser/network"}},"availability":"ready"}],"candidates":[]}
+> json {"filter":"nope"}
+{"kind":"not_found","message":"script API source or symbol was not found: nope","candidates":["dom","dom.Node","dom.Node.id","dom.find","network","network.Options","network.Options.node","network.capture"],"remediation":null,"actual_bytes":null,"limit_bytes":null}
+> json {"filter":null}
+{"mode":"overview","query":null,"complete":true,"content":"Discover the checked API before you write a script.\n\nTasks:\n- Network: Request network.capture, then load browser/network.\n\nSources:\n- dom [ready]: browser/dom API. Load: require(\"browser/dom\")\n- network [ready]: browser/network API. Load: require(\"browser/network\")","entries":[{"path":"dom","source":"browser/dom","load":{"require":{"path":"browser/dom"}},"availability":"ready"},{"path":"network","source":"browser/network","load":{"require":{"path":"browser/network"}},"availability":"ready"}],"candidates":[]}
+> json {"unknown":true}
+bad query

@@ -1,0 +1,25 @@
+mode strict
+errors
+types
+1:22-1:24 TABLE
+2:8-2:20 "the fooest of bars!"
+2:8-2:13 TABLE
+2:23-2:44 "the fooest of bars!"
+3:8-3:17 number
+3:8-3:13 TABLE
+3:20-3:24 number
+4:8-7:11 (number, string) -> boolean
+4:17-4:31 <a, b>(a, b) -> boolean
+4:17-4:22 TABLE
+5:12-5:45 nil
+5:12-5:17 <T...>(T...) -> ()
+5:18-5:29 number
+5:18-5:26 @checked (number) -> number
+5:18-5:22 typeof(math)
+5:27-5:28 number
+5:31-5:44 number
+5:31-5:41 @checked (string) -> number
+5:31-5:37 typeof(string)
+5:42-5:43 string
+6:19-6:23 true
+9:15-9:20 TABLE

@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+2:29-2:32 number
+2:29-2:30 Bar
+3:38-3:41 number
+3:38-3:39 Bar
+4:31-4:39 number
+4:31-4:36 ((Bar, number) -> number) & ((Bar, string) -> string)
+4:31-4:32 Bar
+4:37-4:38 number
+5:32-5:47 string
+5:32-5:37 ((Bar, number) -> number) & ((Bar, string) -> string)
+5:32-5:33 Bar
+5:38-5:46 "string"
+6:32-6:37 Bar
+6:32-6:33 Bar
+6:36-6:37 Bar
+7:40-7:55 number
+7:40-7:53 (Foo) -> number
+7:40-7:41 Bar

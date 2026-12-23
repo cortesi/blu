@@ -1,0 +1,10 @@
+mode nonstrict
+errors
+types
+2:27-2:28 () -> any
+2:29-2:33 typeof(math)
+3:6-3:7 () -> any
+4:0-4:3 free@0
+4:0-4:1 (() -> any) & ~(false?)
+6:0-7:3 () -> any
+6:9-6:10 () -> any

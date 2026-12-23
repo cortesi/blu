@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+5:24-5:34 any
+5:24-5:27 nil
+6:8-6:16 nil
+6:8-6:13 <T...>(T...) -> ()
+6:14-6:15 number & ~(string | ~((() -> ()) | number))

@@ -1,0 +1,25 @@
+mode strict
+errors
+2:4-2:8 type-mismatch Value of type 'unknown' cannot be used where '{  }' is required
+3:10-3:12 operator Operator '#' could not be applied to operand of type unknown
+5:10-5:12 operator Operator '#' could not be applied to operand of type ~(false?)
+types
+1:0-6:3 (unknown) -> ()
+2:4-2:8 number
+2:4-2:5 unknown
+2:6-2:7 number
+2:11-2:12 number
+3:4-3:13 nil
+3:4-3:9 <T...>(T...) -> ()
+3:10-3:12 number
+3:11-3:12 unknown
+4:4-4:13 ~(false?)
+4:4-4:10 any
+4:11-4:12 unknown
+5:4-5:13 nil
+5:4-5:9 <T...>(T...) -> ()
+5:10-5:12 number
+5:11-5:12 ~(false?)
+7:0-7:4 nil
+7:0-7:1 (unknown) -> ()
+7:2-7:3 number

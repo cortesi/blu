@@ -1,0 +1,17 @@
+mode strict
+definitions instances
+errors
+types
+5:8-11:11 <T, U, E>(Err<E> | Ok<T>, (T) -> U) -> Err<E> | Ok<U>
+5:17-5:25 <T, U, E>(Err<E> | Ok<T>, (T) -> U) -> Err<E> | Ok<U>
+6:15-6:28 boolean
+6:15-6:20 "err" | "ok"
+6:15-6:16 Err<E> | Ok<T>
+6:24-6:28 "ok"
+7:23-7:57 { tag: "ok", value: U }
+7:31-7:35 "ok"
+7:45-7:55 U
+7:45-7:46 (T) -> U
+7:47-7:54 T
+7:47-7:48 Ok<T>
+9:23-9:24 Err<E>

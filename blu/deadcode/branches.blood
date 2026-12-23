@@ -1,0 +1,158 @@
+/// Branches that the types rule out: a variable has no type left there, as in the `else` after all cases were tried.
+namespace blu.deadcode
+
+@derive(Copy)
+priv struct Branch {
+    place: blu.syntax.Location
+    /// That it reads a variable that can't hold anything, before anything else could have narrowed that.
+    node: NodeId
+    /// That the condition before it does.
+    check: Option<NodeId> = .None
+    /// That the condition looks at `type(x)`.
+    checks_type: NodeId
+    side: Side
+    /// It only says that it should never run, by calling something that never returns.
+    is_guard: bool
+}
+
+@derive(Copy, Eq)
+priv enum Side { Then, Else }
+
+priv fn Side.message(s: Side) -> str {
+    match s {
+        .Then => "unreachable branch: condition narrows to `never`"
+        .Else => "unreachable branch: else branch narrows to `never`"
+    }
+}
+
+priv struct Branches {
+    ids: Graph = Graph {}
+    parts: Parts = Parts {}
+    tests: Parts = Parts {}
+    list: Vec<Branch> = []
+}
+
+/// Finds them in a strict module without errors. A test of `type(x)` is for callers that the checker doesn't see, so it stays.
+priv fn unreachable_branches(m: Module, ast: blu.syntax.Ast, checked: blu.typecheck.Checked) -> Vec<Found> {
+    if checked.mode != .Strict || !is_free_of_errors(checked) { return [] }
+    let b = Branches {}
+    b.read_statements(m, ast, checked)
+    b.read_expressions(m, ast, checked)
+    b.add_barriers(m, ast, checked)
+    b.parts.sort()
+    b.tests.sort()
+    let empty: std.BTreeSet<NodeId> = std.BTreeSet.new()
+    let typed: std.BTreeSet<NodeId> = std.BTreeSet.new()
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        let at = ast.expr(id).location.begin
+        if reads_never(m, ast, checked, id) && b.parts.owner_at(at) is .Some(n) { let _ = empty.insert(n) }
+        if ast.expr(id).kind is .Call { func, .. } && (m.library_name(ast, func) is "type" | "typeof") && b.tests.owner_at(at) is .Some(n) { let _ = typed.insert(n) }
+    }
+    [Found { kind: .UnreachableBranch, places: [x.place], message: x.side.message() } for x in b.list
+        if !x.is_guard && !typed.contains(x.checks_type) && (empty.contains(x.node) || x.check is .Some(t) && empty.contains(t))]
+}
+
+/// A `require` of a module that isn't there says nothing about the rest.
+priv fn is_free_of_errors(checked: blu.typecheck.Checked) -> bool { checked.errors.all({ e => e.category() == .Resolver }) }
+
+/// Whether it's a variable that can't hold anything. One that gets other values could hold them by now, and so could a field.
+priv fn reads_never(m: Module, ast: blu.syntax.Ast, checked: blu.typecheck.Checked, id: blu.syntax.ExprId) -> bool {
+    let .Local(l) = ast.expr(id).kind else { return false }
+    if m.changing.contains(l) || !is_never(checked, id) { return false }
+    // The script says itself that such a parameter holds nothing.
+    let .Some(t) = ast.local(l).annotation else { return true }
+    !(ast.type_node(t).kind is .Reference { prefix: .None, name, .. } && ast.names.text(name) == "never")
+}
+
+priv fn is_never(checked: blu.typecheck.Checked, id: blu.syntax.ExprId) -> bool { checked.expr_type(id) is .Some(t) && checked.store.get(t) is .Never }
+
+/// Whether a call never comes back.
+priv fn never_returns(m: Module, ast: blu.syntax.Ast, checked: blu.typecheck.Checked, id: blu.syntax.ExprId) -> bool {
+    let at = plain_value(ast, id)
+    ast.expr(at).kind is .Call { func, .. } && (m.library_name(ast, func) == "error" || is_never(checked, at))
+}
+
+priv fn Branches.add(mut b: Branches, place: blu.syntax.Location, check: NodeId, side: Side, is_guard: bool) {
+    let node = b.ids.add()
+    b.parts.add(place, node)
+    b.list.push(Branch { place, node, check: if side == .Then { .Some(check) } else { .None }, checks_type: check, side, is_guard })
+}
+
+priv fn Branches.add_test(mut b: Branches, place: blu.syntax.Location) -> NodeId {
+    let check = b.ids.add()
+    b.parts.add(place, check)
+    b.tests.add(place, check)
+    check
+}
+
+priv fn Branches.read_statements(mut b: Branches, m: Module, ast: blu.syntax.Ast, checked: blu.typecheck.Checked) {
+    for i in 0..ast.stat_count() {
+        let .If { condition, then_body, else_body, .. } = ast.stat(blu.syntax.StatId.of(i)).kind else { continue }
+        let check = b.add_test(ast.expr(condition).location)
+        b.add(ast.block(then_body).location, check, .Then, ends_in_guard(m, ast, checked, then_body))
+        if else_body is .Some(.Block(other)) { b.add(ast.block(other).location, check, .Else, ends_in_guard(m, ast, checked, other)) }
+    }
+}
+
+priv fn Branches.read_expressions(mut b: Branches, m: Module, ast: blu.syntax.Ast, checked: blu.typecheck.Checked) {
+    for i in 0..ast.expr_count() {
+        let .IfElse { condition, true_expr, false_expr, .. } = ast.expr(blu.syntax.ExprId.of(i)).kind else { continue }
+        let check = b.add_test(ast.expr(condition).location)
+        b.add(ast.expr(true_expr).location, check, .Then, never_returns(m, ast, checked, true_expr))
+        if !(ast.expr(plain_value(ast, false_expr)).kind is .IfElse { .. }) {
+            b.add(ast.expr(false_expr).location, check, .Else, never_returns(m, ast, checked, false_expr))
+        }
+    }
+}
+
+priv fn ends_in_guard(m: Module, ast: blu.syntax.Ast, checked: blu.typecheck.Checked, block: blu.syntax.BlockId) -> bool {
+    let at = block
+    loop {
+        let body = ast.block(at).body
+        if body.len() == 0 { return false }
+        match ast.stat(body[body.len() - 1]).kind {
+            .Expr(e) => return never_returns(m, ast, checked, e)
+            .Return(values) => return values.len() == 1 && never_returns(m, ast, checked, values[0])
+            .Block(inner) => at = inner
+            _ => return false
+        }
+    }
+}
+
+/// What's read in these parts of a branch says nothing about the whole of it: it may never run, or something else narrowed the variable.
+priv fn Branches.add_barriers(mut b: Branches, m: Module, ast: blu.syntax.Ast, checked: blu.typecheck.Checked) {
+    let none = b.ids.add()
+    for i in 0..ast.function_count() { b.parts.add(ast.function(blu.syntax.FunctionId.of(i)).location, none) }
+    let asserts: Vec<blu.syntax.Position> = []
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        match ast.expr(id).kind {
+            .IfElse { .. } => b.parts.add(ast.expr(id).location, none)
+            .Binary { op: .And, right, .. } | .Binary { op: .Or, right, .. } => b.parts.add(ast.expr(right).location, none)
+            .Call { func, .. } => {
+                if never_returns(m, ast, checked, id) { b.parts.add(ast.expr(id).location, none) }
+                if m.library_name(ast, func) == "assert" { asserts.push(ast.expr(id).location.begin) }
+            }
+            _ => {}
+        }
+    }
+    for i in 0..ast.stat_count() {
+        let stat = ast.stat(blu.syntax.StatId.of(i))
+        if stat.kind is .If { .. } { b.parts.add(stat.location, none) }
+    }
+    for i in 0..ast.block_count() {
+        let body = ast.block(blu.syntax.BlockId.of(i)).body
+        for n in 0..body.len() {
+            let stat = ast.stat(body[n])
+            let is_plain = stat.kind is .Local { .. } | .Assign { .. } | .CompoundAssign { .. } | .Expr(_) | .Return(_) | .Function { .. } | .LocalFunction { .. } | .TypeAlias { .. }
+            if is_plain && !asserts.any({ a => stat.location.contains(a) }) { continue }
+            if n + 1 < body.len() {
+                let rest = ast.stat(body[n + 1]).location
+                rest.extend(ast.stat(body[body.len() - 1]).location)
+                b.parts.add(rest, none)
+            }
+            break
+        }
+    }
+}

@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+0:11-0:28 "top"
+0:11-0:18 any
+0:19-0:27 "../top"
+1:13-1:29 number
+1:13-1:20 any
+1:21-1:28 "./two"
+2:7-2:31 { near: number, up: string }
+2:14-2:16 string
+2:25-2:29 number

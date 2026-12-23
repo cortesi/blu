@@ -1,0 +1,6 @@
+mode strict
+errors
+12:17-12:29 generic Type function failed during evaluation: error
+13:17-13:29 generic Type function failed during evaluation: error
+14:17-14:29 generic Type function failed during evaluation: error
+types

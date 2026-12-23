@@ -1,0 +1,7 @@
+mode strict
+errors
+4:27-4:56 type-mismatch Type '{ howls: boolean, tag: "Cat" }' is missing property 'meows'; its properties are 'howls', 'tag'
+types
+4:27-4:56 { howls: boolean, tag: "Cat" }
+4:35-4:40 "Cat"
+4:50-4:54 true

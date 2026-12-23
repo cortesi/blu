@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+6:50-6:60 any
+6:50-6:53 nil
+7:7-7:13 { mk: <T>(T) -> Rowset<T> }

@@ -1,0 +1,34 @@
+mode strict
+definitions classes
+errors
+types
+4:18-4:47 A
+4:18-4:42 { x: ChildClass }
+4:24-4:40 ChildClass
+4:24-4:38 () -> ChildClass
+4:24-4:34 typeof(ChildClass)
+5:22-5:29 A | nil
+5:22-5:23 A
+6:18-6:46 B
+6:18-6:41 { x: BaseClass }
+6:24-6:39 BaseClass
+6:24-6:37 () -> BaseClass
+6:24-6:33 typeof(BaseClass)
+7:22-7:29 B | nil
+7:22-7:23 B
+8:25-8:31 B
+8:25-8:26 A
+9:29-9:39 B
+9:29-9:34 A | nil
+10:29-10:36 B | nil
+10:29-10:30 A
+11:33-11:44 B | nil
+11:33-11:38 A | nil
+12:25-12:31 A
+12:25-12:26 B
+13:29-13:39 A
+13:29-13:34 B | nil
+14:29-14:36 A | nil
+14:29-14:30 B
+15:33-15:44 A | nil
+15:33-15:38 B | nil

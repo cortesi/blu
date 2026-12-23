@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:8-5:11 ({ [string]: number } | {number}) -> *error-type*
+4:19-4:26 *error-type*
+4:19-4:20 { [string]: number } | {number}
+4:21-4:25 true

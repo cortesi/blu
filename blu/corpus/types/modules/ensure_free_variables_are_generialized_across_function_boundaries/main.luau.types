@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:29-1:46 ReactShallowRenderer
+1:29-1:36 any
+1:37-1:45 "game/A"

@@ -1,0 +1,5 @@
+mode strict
+errors
+3:27-3:28 type-mismatch Value of type 'number' cannot be used where 'Wrapped' is required
+types
+3:27-3:28 number

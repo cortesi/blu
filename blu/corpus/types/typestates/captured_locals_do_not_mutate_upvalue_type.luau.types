@@ -1,0 +1,14 @@
+mode strict
+errors
+5:16-5:22 type-mismatch Value of type '"five"' cannot be used where 'number' is required
+types
+1:18-1:21 nil
+3:8-6:11 () -> ()
+3:17-3:18 () -> ()
+4:12-4:20 nil
+4:12-4:17 <T...>(T...) -> ()
+4:18-4:19 nil | number
+5:16-5:22 "five"
+8:12-8:13 number
+9:8-9:11 nil
+9:8-9:9 () -> ()

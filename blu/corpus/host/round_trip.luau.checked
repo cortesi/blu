@@ -1,0 +1,12 @@
+# This works, because the host has an order 7. But `find` gives an `Order?`, and the script doesn't look whether it got one.
+# `typed.luau` does the same with an `assert`.
+round_trip:3: Value of type 'Order | nil' could be nil when reading 'id'
+round_trip:3: Value of type 'Order | nil' could be nil when reading 'status'
+round_trip:3: Value of type 'Order | nil' could be nil when reading 'isGift'
+round_trip:3: Value of type 'Order | nil' could be nil when reading 'is_gift'
+round_trip:3: Value of type 'Order | nil' could be nil when reading 'note'
+round_trip:4: Value of type 'Order | nil' could be nil when reading 'lines'
+round_trip:6: Value of type 'Order | nil' is not always a table; guard the optional value before use
+round_trip:7: Value of type 'Order | nil' is not always a table; guard the optional value before use
+round_trip:8: Value of type 'Order | nil' could be nil when reading 'lines'
+round_trip:9: Value of type 'Order | nil' cannot be used where 'OrderLike' is required; guard the optional value before use

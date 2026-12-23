@@ -1,0 +1,27 @@
+mode strict
+errors
+4:16-4:28 call Available overloads: <V>({V}, V) -> (); <V>({V}, number, V) -> ()
+4:16-4:28 call No overload matched the call after checking 0 candidates
+types
+1:8-7:11 (string) -> string
+2:24-2:26 {  }
+3:20-3:21 number
+3:23-3:27 number
+3:24-3:27 string
+4:16-4:54 free@0
+4:16-4:28 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+4:16-4:21 typeof(table)
+4:29-4:32 {  }
+4:34-4:53 number
+4:34-4:45 @checked (string, nil | number, nil | number) -> (...number)
+4:34-4:40 typeof(string)
+4:46-4:49 string
+4:51-4:52 number
+6:19-6:41 string
+6:19-6:31 <V>({V}, nil | string, nil | number, nil | number) -> string
+6:19-6:24 typeof(table)
+6:32-6:35 {  }
+6:37-6:40 ","
+9:18-9:39 string
+9:18-9:32 (string) -> string
+9:33-9:38 "xoo"

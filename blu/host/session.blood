@@ -1,0 +1,207 @@
+/// Runs scripts one after another in one VM, and does what every host would otherwise write itself.
+namespace blu
+
+/// A VM with the library and `require`, and what its scripts have printed.
+///
+///     let session = blu.Session.new(blu.vm.Limits {}, blu.vm.Ambient {})?
+///     Shop.install(1, .Library("shop"), mut session.vm)?
+///     let outcome = session.eval(source, "=main", 1_000_000) { function, args, mut vm => Shop.answer(function.index, args, mut vm) }
+///
+/// The closure does the calls of the host's own services. For a host without any, `blu.no_calls` does.
+///
+/// `session.vm.load_config.max_work` limits what it takes to compile and check a script, with all the modules that a check needs. It
+/// also limits each source that a running script compiles, with `loadstring` or `require`. A script pays for that with its steps.
+pub struct Session {
+    pub vm: blu.vm.Vm
+    /// What `require` finds.
+    pub modules: blu.lib.Modules
+    /// Passes a `HostCall` of `blu.lib.READ` to the closure for a module that `modules` doesn't have. Answer it with
+    /// `blu.lib.give_module`.
+    pub asks_for_modules: bool = false
+    /// What `print` wrote. The host may take it out at any time.
+    pub printed: Vec<u8> = []
+    /// `print` fails when `printed` would get longer.
+    pub max_printed_bytes: u64 = 1_000_000
+    /// See `Session.with_checking`.
+    priv checking: Checking = Checking.Off
+    /// How to check a script that doesn't say, as `--!strict` does.
+    pub check_mode: blu.typecheck.Mode = blu.typecheck.Mode.Strict
+    /// What the last check found out, once there was one.
+    priv checks: Vec<SessionChecks> = []
+    priv used: Used = Used {}
+}
+
+/// What a script used, so that a host can charge for it. The same script uses the same each time, except that modules which were
+/// checked before, and haven't changed, are free. One unit of work takes a computer about as long as one or two steps.
+@derive(Copy, Eq, Show)
+pub struct Used {
+    /// To compile the script and check it with its modules.
+    pub work: u64 = 0
+    /// To run, with what it still owes. That can be more than the host allowed: see `blu.vm.Vm.resume`.
+    pub steps: u64 = 0
+}
+
+/// How a run ended, or paused.
+pub enum Outcome {
+    /// What the function returned. A collection may free these once the next run starts: convert what you need, or keep a
+    /// value with `session.vm.heap.keep`.
+    Done(Vec<blu.vm.Value>)
+    Failed(ScriptError)
+    /// `Session.go_on` continues, or the next run drops this one.
+    OutOfSteps
+}
+
+/// An error that no script caught, or a script that doesn't compile.
+pub struct ScriptError {
+    /// With the place, as in `main:3: attempt to index nil with 'x'`.
+    pub message: str
+    /// One line for each function that was running, the innermost first.
+    pub traceback: str = ""
+    /// What the script threw.
+    pub value: blu.vm.Value = blu.vm.Value.Nil
+    /// Why the script didn't get to run, if it was checked first.
+    pub diagnostics: Vec<blu.typecheck.ModuleDiagnostic> = []
+}
+
+/// It only fails if the memory limit has no room for the library.
+pub fn Session.new(move limits: blu.vm.Limits, ambient: blu.vm.Ambient) -> Session fails { blu.vm.Raise } {
+    let vm = blu.lib.new_vm(limits, ambient)?
+    blu.lib.open_modules(mut vm)?
+    Session { vm, modules: blu.lib.Modules.new() }
+}
+
+/// A session that checks scripts. It keeps the types of all that the host installs, so it has to know from the start.
+pub fn Session.with_checking(move limits: blu.vm.Limits, ambient: blu.vm.Ambient, checking: Checking) -> Session fails { blu.vm.Raise } {
+    let s = Session.new(limits, ambient)?
+    s.checking = checking
+    if checking != .Off { s.vm.keep_types() }
+    s
+}
+
+/// Makes a host's value a global, such as the arguments of a script.
+pub fn Session.set_global<T: blu.vm.IntoLua>(mut s: Session, name: str, x: T) -> () fails { blu.vm.Raise } {
+    let value = blu.vm.IntoLua.into_lua(x, mut s.vm.heap)?
+    let globals = s.vm.globals()
+    s.vm.heap.set(globals, .String(s.vm.heap.name(name)), value)?
+    s.vm.declare_global<T>(name)
+}
+
+/// Takes out what scripts have printed so far.
+pub fn Session.take_printed(mut s: Session) -> str {
+    let taken = std.mem.take(mut s.printed)
+    std.text.from_utf8_lossy(taken)
+}
+
+/// Result `at` of a run, counting from 0. A missing one is nil.
+pub fn Session.result<T: blu.vm.FromLua>(s: Session, values: [blu.vm.Value], at: u64) -> T from {} fails { blu.vm.Raise } {
+    blu.vm.FromLua.from_lua(if at < values.len() { values[at] } else { .Nil }, s.vm.heap)?
+}
+
+/// For a host without services.
+pub fn no_calls(function: blu.vm.HostFunction, args: [blu.vm.Value], mut vm: blu.vm.Vm) { vm.refuse(blu.vm.no_function()) }
+
+/// What the last `eval`, `check` or `call` has used so far, also if it failed.
+pub fn Session.used(s: Session) -> Used { s.used }
+
+/// Compiles and runs a script, and checks it first if the session is one that does. Its name is `=name`, `@file`, or the
+/// source itself. A relative `require` counts from it.
+pub fn Session.eval(
+    mut s: Session, source: str, name: str, steps: u64, host: |blu.vm.HostFunction, [blu.vm.Value], mut blu.vm.Vm| -> ()
+) -> Outcome {
+    let budget = blu.syntax.Budget.new(s.vm.load_config.max_work)
+    let chunk = try { blu.bytecode.compile_bytes_within(std.bytes.of_str(source), s.vm.load_config, mut budget)? } catch {
+        e => {
+            s.used = Used { work: budget.used() }
+            return .Failed(ScriptError { message: blu.vm.describe(name, e) })
+        }
+    }
+    let refusal: Option<ScriptError> = if s.checking == .RefuseErrors { s.refusal(source, name, mut budget, host) } else { .None }
+    s.used = Used { work: budget.used() }
+    if refusal is .Some(why) { return .Failed(why) }
+    let main = s.vm.load(chunk, name)
+    s.vm.start(main, [])
+    s.go_on(steps, host)
+}
+
+/// Runs a function, such as one that a script returned earlier.
+pub fn Session.call(
+    mut s: Session, function: blu.vm.Value, args: [blu.vm.Value], steps: u64, host: |blu.vm.HostFunction, [blu.vm.Value], mut blu.vm.Vm| -> ()
+) -> Outcome {
+    s.used = Used {}
+    s.vm.start(function, args)
+    s.go_on(steps, host)
+}
+
+/// Goes on after `Outcome.OutOfSteps`, for this many more steps. A host with a time limit runs a script in slices, and looks
+/// at its clock between them.
+pub fn Session.go_on(mut s: Session, steps: u64, host: |blu.vm.HostFunction, [blu.vm.Value], mut blu.vm.Vm| -> ()) -> Outcome {
+    let meter = ()
+    let outcome = s.run_on(steps, mut meter, host)
+    s.used.steps = s.vm.steps_used()
+    outcome
+}
+
+/// Continue a run and count each source line that executes.
+pub fn Session.go_on_profiled(
+    mut s: Session, steps: u64, mut profile: blu.vm.LineProfile,
+    host: |blu.vm.HostFunction, [blu.vm.Value], mut blu.vm.Vm| -> ()
+) -> Outcome {
+    let outcome = s.run_on(steps, mut profile, host)
+    s.used.steps = s.vm.steps_used()
+    outcome
+}
+
+priv trait Resume {
+    fn resume(mut meter: Self, mut vm: blu.vm.Vm, more: u64) -> blu.vm.Step
+}
+
+impl Resume for () {
+    @inline(always)
+    fn resume(mut _meter: (), mut vm: blu.vm.Vm, more: u64) -> blu.vm.Step {
+        vm.resume(more, blu.lib.call)
+    }
+}
+
+impl Resume for blu.vm.LineProfile {
+    fn resume(mut profile: blu.vm.LineProfile, mut vm: blu.vm.Vm, more: u64) -> blu.vm.Step {
+        vm.resume_profiled(more, mut profile, blu.lib.call)
+    }
+}
+
+priv fn Session.run_on<M: Resume>(
+    mut s: Session, steps: u64, mut meter: M, host: |blu.vm.HostFunction, [blu.vm.Value], mut blu.vm.Vm| -> ()
+) -> Outcome {
+    let more = steps
+    loop {
+        match Resume.resume(mut meter, mut s.vm, more) {
+            .Done(values) => return .Done(values)
+            .Failed(value) => {
+                let text: Vec<u8> = []
+                blu.vm.push_text(mut text, s.vm.heap, value)
+                if !(value is .String(_) | .Number(_)) { text.push_str("the error is a ${value.type_name()}") }
+                return .Failed(ScriptError { message: std.text.from_utf8_lossy(text), traceback: s.vm.last_traceback(), value })
+            }
+            .OutOfSteps => return .OutOfSteps
+            .HostCall { function, args } => {
+                if function == blu.lib.PRINT { s.print(args) }
+                else if function.service == 0 && !s.is_for_host(function, args) { s.modules.answer(function, args, mut s.vm) }
+                else { host(function, args, mut s.vm) }
+            }
+        }
+        more = 0
+    }
+}
+
+priv fn Session.print(mut s: Session, args: [blu.vm.Value]) {
+    let line: Vec<u8> = []
+    blu.vm.push_text(mut line, s.vm.heap, args[0])
+    if s.printed.len() + line.len() > s.max_printed_bytes { s.vm.refuse(.Message("output limit exceeded")); return }
+    s.printed.push_bytes(line)
+    s.vm.answer([])
+}
+
+/// Whether this asks for a module that only the host can have.
+priv fn Session.is_for_host(s: Session, function: blu.vm.HostFunction, args: [blu.vm.Value]) -> bool {
+    if function != blu.lib.READ || !s.asks_for_modules { return false }
+    !(args[0] is .String(id) && s.modules.has(std.text.from_utf8_lossy(s.vm.heap.bytes(id))))
+}

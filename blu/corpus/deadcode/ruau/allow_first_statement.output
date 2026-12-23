@@ -1,0 +1,1 @@
+init:6: local `still_dead_second` is unreachable from live code [dead_local, 3]

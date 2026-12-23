@@ -1,0 +1,49 @@
+mode strict
+errors
+types
+3:21-3:23 Base
+4:8-4:20 {  }
+4:8-4:12 Base
+4:23-4:25 {  }
+8:8-10:11 (Instance) -> Class
+8:17-8:25 (Instance) -> Class
+8:17-8:21 Base
+9:19-9:63 { @metatable Base, { instance: Instance } }
+9:19-9:31 any
+9:32-9:56 { instance: Instance }
+9:45-9:53 Instance
+9:58-9:62 Base
+12:8-14:11 (Class, string) -> ()
+12:17-12:32 (Class, string) -> ()
+12:17-12:21 Base
+13:12-13:39 never
+13:12-13:17 (any, nil | number) -> never
+13:18-13:38 "Override required."
+16:24-16:46 Derived
+16:24-16:36 any
+16:37-16:39 { ChangeName: (Subclass, string) -> (), __index: Derived, new: (Instance) -> Subclass }
+16:41-16:45 Base
+17:8-17:23 Derived
+17:8-17:15 Derived
+17:26-17:33 Derived
+21:8-23:11 (Instance) -> Subclass
+21:17-21:28 (Instance) -> Subclass
+21:17-21:24 Derived
+22:19-22:74 { @metatable Derived, { read instance: Instance } }
+22:19-22:31 <T>(T) -> T
+22:19-22:24 typeof(table)
+22:32-22:73 { @metatable Derived, { read instance: Instance } }
+22:32-22:44 any
+22:45-22:63 Class
+22:45-22:53 (Instance) -> Class
+22:45-22:49 Base
+22:54-22:62 Instance
+22:65-22:72 Derived
+25:8-27:11 (Subclass, string) -> ()
+25:17-25:35 (Subclass, string) -> ()
+25:17-25:24 Derived
+26:12-26:30 string
+26:12-26:25 Instance
+26:12-26:16 Subclass
+26:33-26:37 string
+29:15-29:22 Derived

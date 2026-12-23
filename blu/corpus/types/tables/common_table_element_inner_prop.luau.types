@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+6:37-12:2 {{ x: Table, y: Table }}
+6:38-9:1 { x: Table, y: Table }
+7:8-7:17 { a: number }
+7:14-7:15 number
+8:8-8:24 { a: number, b: nil | number }
+8:14-8:15 number
+8:21-8:22 number
+9:2-12:1 { x: Table, y: Table }
+10:8-10:17 { a: number }
+10:14-10:15 number
+11:8-11:17 { a: number }
+11:14-11:15 number

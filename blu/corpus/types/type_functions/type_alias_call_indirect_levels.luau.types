@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+12:32-12:41 { a: number }
+12:38-12:39 number
+13:32-13:41 { b: number }
+13:38-13:39 number
+15:4-15:15 nil
+15:4-15:9 <T...>(T...) -> ()
+15:10-15:11 nil | { a: number }
+15:13-15:14 nil | { b: number }

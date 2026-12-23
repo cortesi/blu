@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+2:8-2:71 string
+2:8-2:21 @checked (string, ...unknown) -> string
+2:8-2:14 typeof(string)
+2:22-2:35 "%* %* %* %*"
+2:37-2:45 "string"
+2:47-2:48 number
+2:50-2:54 true
+2:56-2:70 () -> ()

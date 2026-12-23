@@ -1,0 +1,5 @@
+direct:3: local `dead` is unreachable from live code [dead_local, 1]
+direct:4: export `test_only` is referenced only by tests [test_only_export, 1]
+direct:4: export `dead` is never referenced [unused_export, 1]
+mutated:3: export `test_only` is referenced only by tests [test_only_export, 1]
+mutated:4: export `dead` is never referenced [unused_export, 1]

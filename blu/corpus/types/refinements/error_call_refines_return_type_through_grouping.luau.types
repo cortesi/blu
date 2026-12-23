@@ -1,0 +1,28 @@
+mode strict
+definitions instances
+errors
+types
+1:8-6:11 (nil | number) -> number
+2:15-2:20 boolean
+2:19-2:20 nil | number
+3:16-3:24 never
+3:16-3:21 (any, nil | number) -> never
+3:22-3:23 nil
+5:19-5:20 number
+8:8-13:11 (nil | number) -> number
+9:15-9:20 boolean
+9:19-9:20 nil | number
+10:16-10:26 never
+10:16-10:23 (any, nil | number) -> never
+10:17-10:22 (any, nil | number) -> never
+10:24-10:25 nil
+12:19-12:20 number
+15:8-20:11 (nil | number) -> number
+16:15-16:20 boolean
+16:19-16:20 nil | number
+17:16-17:28 never
+17:16-17:25 (any, nil | number) -> never
+17:17-17:24 (any, nil | number) -> never
+17:18-17:23 (any, nil | number) -> never
+17:26-17:27 nil
+19:19-19:20 number

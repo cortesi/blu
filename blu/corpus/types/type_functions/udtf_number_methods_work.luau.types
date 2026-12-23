@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+9:8-9:66 (number) -> number
+9:59-9:62 number

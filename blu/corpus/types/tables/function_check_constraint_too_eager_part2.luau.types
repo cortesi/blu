@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+3:26-6:9 { [string]: unknown }
+4:13-4:34 string
+4:13-4:26 @checked (string, ...unknown) -> string
+4:13-4:19 "%s"
+4:14-4:18 "%s"
+4:27-4:33 "3.14"
+4:36-4:37 number
+5:13-5:26 "stringField"
+5:28-5:34 "Heyo"

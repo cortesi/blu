@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+8:8-10:11 <T>({ [T]: (free@0 <: index<ST, T>) }, T) -> index<ST, T>
+9:19-9:27 (free@0 <: index<ST, T>)
+9:19-9:20 { [T]: (free@0 <: index<ST, T>) }
+9:21-9:26 T
+12:23-12:25 {  }
+13:19-13:52 number
+13:19-13:38 ({ [T]: (free@0 <: index<ST, T>) }, "Member1") -> number
+13:19-13:25 <T>({ [T]: (free@0 <: index<ST, T>) }, T) -> index<ST, T>
+13:39-13:40 any
+13:42-13:51 "Member1"

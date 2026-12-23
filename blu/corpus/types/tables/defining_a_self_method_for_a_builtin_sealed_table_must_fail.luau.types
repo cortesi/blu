@@ -1,0 +1,7 @@
+mode strict
+errors
+1:17-1:25 type-mismatch Type 'typeof(string)' is missing property 'm'; its properties are 'byte', 'char', 'find', 'format', 'gmatch', 'gsub', 'len', 'lower', 'match', 'pack', 'packsize', 'rep', 'reverse', 'split', 'sub', 'unpack', 'upper'
+types
+1:8-1:31 (free@0) -> ()
+1:17-1:25 (free@0) -> ()
+1:17-1:23 typeof(string)

@@ -1,0 +1,11 @@
+mode strict
+types only
+errors
+5:30-5:33 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:12-1:26 any
+1:12-1:19 any
+1:20-1:25 "dep"
+4:32-4:36 "ok"
+5:30-5:33 number
+6:7-6:12 string

@@ -1,0 +1,14 @@
+mode strict
+types only
+errors
+4:11-4:22 unknown-symbol Unknown type 'm.OnlyFirst'
+types
+1:10-1:26 {  }
+1:10-1:17 any
+1:18-1:25 "first"
+2:10-2:27 any
+2:10-2:17 any
+2:18-2:26 "second"
+3:25-3:29 "ok"
+4:25-4:26 number
+5:7-5:9 string

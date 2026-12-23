@@ -1,0 +1,14 @@
+mode strict
+errors
+7:18-7:21 type-mismatch Value of type '{ foo: number }' cannot be used where 'AB' is required
+types
+3:8-4:11 (AB, unknown) -> ()
+6:8-8:11 ({ foo: number }) -> ()
+7:12-7:54 nil
+7:12-7:17 (AB, unknown) -> ()
+7:18-7:21 { foo: number }
+7:23-7:53 { @metatable { bar: number }, { foo: number } }
+7:23-7:35 any
+7:36-7:39 { foo: number }
+7:41-7:52 { bar: number }
+7:49-7:50 number

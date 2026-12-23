@@ -1,0 +1,61 @@
+mode strict
+errors
+1:0-1:1 unknown-symbol Unknown symbol '_'
+1:6-1:7 unknown-symbol Unknown symbol '_'
+1:10-1:11 unknown-symbol Unknown symbol '_'
+1:22-1:23 unknown-symbol Unknown symbol '_'
+1:24-1:25 unknown-symbol Unknown symbol '_'
+1:35-1:36 unknown-symbol Unknown symbol '_'
+1:52-1:53 unknown-symbol Unknown symbol '_'
+1:54-1:55 unknown-symbol Unknown symbol '_'
+1:56-1:57 unknown-symbol Unknown symbol '_'
+1:60-1:61 unknown-symbol Unknown symbol '_'
+1:63-1:64 unknown-symbol Unknown symbol '_'
+1:73-1:74 unknown-symbol Unknown symbol '_'
+1:87-1:88 unknown-symbol Unknown symbol '_'
+1:92-1:93 unknown-symbol Unknown symbol '_'
+1:94-1:95 unknown-symbol Unknown symbol '_'
+1:97-1:98 unknown-symbol Unknown symbol '_'
+1:100-1:101 unknown-symbol Unknown symbol '_'
+1:104-1:108 unknown-symbol Unknown symbol 'l255'
+types
+1:0-1:1 { [*error-type* | number | { _: nil, [*error-type*]: boolean }]: *error-type* | { [*error-type* | any | number]: *error-type* | boolean } }
+1:4-1:110 { [*error-type* | number | { _: nil, [*error-type*]: boolean }]: *error-type* | { [*error-type* | any | number]: *error-type* | boolean } }
+1:6-1:20 *error-type*
+1:6-1:7 *error-type*
+1:8-1:19 string
+1:10-1:17 any
+1:10-1:11 *error-type*
+1:14-1:17 any
+1:22-1:23 *error-type*
+1:24-1:25 *error-type*
+1:27-1:48 { _: nil, [*error-type*]: boolean }
+1:30-1:33 nil
+1:35-1:39 *error-type*
+1:35-1:36 *error-type*
+1:41-1:46 false
+1:50-1:90 { [*error-type* | any | number]: *error-type* | boolean }
+1:52-1:71 *error-type*
+1:52-1:62 *error-type*
+1:52-1:59 *error-type*
+1:52-1:53 *error-type*
+1:54-1:58 *error-type*
+1:54-1:55 *error-type*
+1:56-1:57 *error-type*
+1:60-1:61 *error-type*
+1:63-1:70 any
+1:63-1:64 *error-type*
+1:67-1:70 any
+1:73-1:74 *error-type*
+1:76-1:79 any
+1:81-1:86 false
+1:87-1:88 *error-type*
+1:92-1:102 *error-type*
+1:92-1:99 *error-type*
+1:92-1:96 *error-type*
+1:92-1:93 *error-type*
+1:94-1:95 *error-type*
+1:97-1:98 *error-type*
+1:100-1:101 *error-type*
+1:104-1:108 *error-type*
+1:111-1:113 ""

@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+1:18-1:20 T
+2:8-2:13 "hello"
+2:8-2:9 T
+2:16-2:23 "hello"
+3:8-5:11 ({- read baz: unknown -}) -> ()
+3:17-3:25 ({- read baz: unknown -}) -> ()
+3:17-3:18 T
+4:22-4:30 free@0
+4:22-4:26 {- read baz: unknown -}
+6:8-6:18 nil
+6:8-6:16 ({- read baz: unknown -}) -> ()
+6:8-6:9 T

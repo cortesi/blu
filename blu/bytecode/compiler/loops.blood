@@ -1,0 +1,344 @@
+/// Loops, `break` and `continue`.
+namespace blu.bytecode
+
+@derive(Copy, Eq)
+priv enum LoopControl { Break, Continue }
+
+/// Whether all that a block does is leave the loop, or go on with the next round.
+priv fn loop_control(c: Compiler, id: blu.syntax.BlockId) -> Option<LoopControl> {
+    let body = c.ast.block(id).body
+    if body.len() == 0 { return .None }
+    match c.ast.stat(body[0]).kind {
+        .Block(inner) => loop_control(c, inner)
+        .If { condition, then_body, .. } => if truth_of(c, condition) == .Some(true) { loop_control(c, then_body) } else { .None }
+        .Break => .Some(.Break)
+        .Continue => .Some(.Continue)
+        _ => .None
+    }
+}
+
+priv fn start_loop(c: Compiler) -> Loop {
+    let first = c.active.len()
+    Loop { break_to: Label.of(0), continue_to: Label.of(0), first_local: first, first_continued: first }
+}
+
+priv fn push_loop(mut c: Compiler, move loop_: Loop) {
+    loop_.break_to = new_label(mut c.code)
+    loop_.continue_to = new_label(mut c.code)
+    c.loops.push(loop_)
+}
+
+/// The loop around this code. The parser reports a `break` or `continue` outside one.
+priv fn current_loop(c: Compiler) -> Loop { c.loops[c.loops.len() - 1] }
+
+priv fn pop_loop(mut c: Compiler) -> Loop {
+    let l = current_loop(c)
+    c.loops.truncate(c.loops.len() - 1)
+    l
+}
+
+priv fn compile_break(mut c: Compiler) {
+    let l = current_loop(c)
+    detach_locals(mut c, l.first_local)
+    clear_locals(mut c, l.first_local)
+    if l.returns { emit_return(mut c, 0, NONE) } else { jump(mut c, l.break_to) }
+}
+
+priv fn compile_continue(mut c: Compiler) {
+    let l = current_loop(c)
+    c.loops[c.loops.len() - 1].continued = true
+    detach_locals(mut c, l.first_continued)
+    if l.runs_once {
+        if l.returns { emit_return(mut c, 0, NONE) } else { jump(mut c, l.break_to) }
+    } else if l.start is .Some(start) {
+        emit_code(mut c, .JumpBack { target: goal(start) })
+    } else {
+        jump(mut c, l.continue_to)
+    }
+}
+
+/// Compiles `if … then break end` and `if … then continue end` to a single jump where it can.
+priv fn compile_loop_control(
+    mut c: Compiler, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, then_body: blu.syntax.BlockId, else_body: Option<blu.syntax.Else>,
+) -> bool {
+    let .Some(control) = loop_control(c, then_body) else { return false }
+    let scratch = c.next
+    if else_body is .Some(body) {
+        if !is_empty_else(ast, body) { return false }
+        let otherwise = new_label(mut c.code)
+        jump_if(mut c, ast, condition, false, scratch, otherwise)
+        if control == .Break { compile_break(mut c) } else { compile_continue(mut c) }
+        place(mut c.code, otherwise)
+        return true
+    }
+    let l = current_loop(c)
+    if control == .Break {
+        if first_captured(c, l.first_local) is .Some(_) { return false }
+        jump_if(mut c, ast, condition, true, scratch, l.break_to)
+        return true
+    }
+    if first_captured(c, l.first_continued) is .Some(_) || (l.runs_once && l.returns) { return false }
+    c.loops[c.loops.len() - 1].continued = true
+    jump_if(mut c, ast, condition, true, scratch, if l.runs_once { l.break_to } else { l.continue_to })
+    true
+}
+
+priv fn compile_while(mut c: Compiler, ast: blu.syntax.Ast, at: blu.syntax.Location, condition: blu.syntax.ExprId, body: blu.syntax.BlockId, next: Next) {
+    let truth = truth_of(c, condition)
+    if truth == .Some(false) || (truth == .Some(true) && loop_control(c, body) == .Some(.Break)) { return }
+    let start = new_label(mut c.code)
+    let exit = new_label(mut c.code)
+    place(mut c.code, start)
+    let scratch = c.next
+    let first = here(c.code)
+    if truth is .None { jump_if(mut c, ast, condition, false, scratch, exit) }
+    let l = start_loop(c)
+    l.start = .Some(start)
+    l.returns = next == .Return
+    push_loop(mut c, l)
+    let uncleared = compile_round(mut c, ast, body, first, exit)
+    let done = pop_loop(mut c)
+    c.code.line = at.begin.line + 1
+    place(mut c.code, done.continue_to)
+    emit_code(mut c, .JumpBack { target: goal(start) })
+    place(mut c.code, exit)
+    place(mut c.code, done.break_to)
+    clear_all(mut c, uncleared)
+}
+
+priv fn compile_repeat(mut c: Compiler, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, body: blu.syntax.BlockId, next: Next) {
+    let truth = truth_of(c, condition)
+    let start = new_label(mut c.code)
+    place(mut c.code, start)
+    // The condition can read the locals of the body, so their scope ends after it.
+    let scope = open_scope(c)
+    let first = c.active.len()
+    let l = start_loop(c)
+    l.runs_once = truth == .Some(true)
+    l.returns = next == .Return
+    push_loop(mut c, l)
+    let skipped = compile_repeat_body(mut c, ast, body)
+    let done = pop_loop(mut c)
+    if skipped is .Some(local) { drop_skipped(mut c, ast, body, local) }
+    if truth != .Some(true) { place(mut c.code, done.continue_to) }
+    set_line(mut c, ast, condition)
+
+    // If the body always leaves the loop, some locals that the condition reads may not exist.
+    let is_reached = done.continued || !block_stops(ast, body, c.facts.stops)
+    if is_reached && truth is .None {
+        let exit = new_label(mut c.code)
+        let scratch = c.next
+        jump_if(mut c, ast, condition, true, scratch, exit)
+        detach_locals(mut c, first)
+        emit_code(mut c, .JumpBack { target: goal(start) })
+        place(mut c.code, exit)
+        detach_locals(mut c, first)
+    } else {
+        detach_locals(mut c, first)
+        if is_reached && truth == .Some(false) { emit_code(mut c, .JumpBack { target: goal(start) }) }
+    }
+    place(mut c.code, done.break_to)
+    close_scope(mut c, move scope)
+}
+
+/// Compiles the body of a `repeat` in the scope of the caller. Returns the first local that a `continue`
+/// can skip, if any can. The condition can't use such locals.
+priv fn compile_repeat_body(mut c: Compiler, ast: blu.syntax.Ast, body: blu.syntax.BlockId) -> Option<u64> {
+    let skipped: Option<u64> = .None
+    for stat in ast.block(body).body {
+        compile_stat(mut c, ast, stat, .Statement)
+        let top = c.loops.len() - 1
+        if !c.loops[top].continued {
+            c.loops[top].first_continued = c.active.len()
+        } else if skipped is .None {
+            skipped = .Some(c.active.len())
+        }
+        if c.facts.stops.at(stat) { break }
+    }
+    skipped
+}
+
+/// Ends the scope of the locals from `first` on before the condition.
+priv fn drop_skipped(mut c: Compiler, ast: blu.syntax.Ast, body: blu.syntax.BlockId, first: u64) {
+    if last_line(ast, body) is .Some(line) { c.code.line = line }
+    if first >= c.active.len() { return }
+    let next = c.active[first].register
+    detach_locals(mut c, first)
+    drop_locals(mut c, first)
+    c.next = next
+}
+
+/// `range` is the first and the last value of the loop variable.
+priv fn compile_for(
+    mut c: Compiler, ast: blu.syntax.Ast, at: blu.syntax.Location, var: blu.syntax.LocalId, range: Vec<blu.syntax.ExprId>, step: Option<blu.syntax.ExprId>,
+    body: blu.syntax.BlockId,
+) {
+    let rounds = rounds_of(mut c, ast, var, range, step, body)
+    if rounds.len() > 0 { return compile_unrolled(mut c, ast, at, var, rounds, body) }
+    let scope = open_scope(c)
+    // The loop keeps its limit, its step and its index here. If the body changes the variable, it gets a
+    // copy of the index.
+    let base = reserve(mut c, 3)
+    let index = base + 2
+    let is_written = c.facts.locals.at(var).written
+    let value = if is_written { reserve(mut c, 1) } else { index }
+    compile_loop_value(mut c, ast, range[0], index)
+    c.reserved.push(Range { low: base, high: value + 1 })
+    compile_loop_value(mut c, ast, range[1], base)
+    if step is .Some(expr) {
+        compile_loop_value(mut c, ast, expr, base + 1)
+    } else {
+        emit_code(mut c, .LoadN { dst: r(base + 1), value: 1 })
+    }
+
+    let start = new_label(mut c.code)
+    let after = new_label(mut c.code)
+    emit_code(mut c, .ForNPrep { base: r(base), target: goal(after) })
+    let l = start_loop(c)
+    declare(mut c, var, value)
+    c.next = value + 1
+    place(mut c.code, start)
+    if is_written { move_to(mut c, value, index) }
+    let (done, uncleared) = compile_loop_body(mut c, ast, l, body, at)
+    emit_code(mut c, .ForNLoop { base: r(base), target: goal(start) })
+    place(mut c.code, after)
+    end_for(mut c, move scope, done, uncleared)
+}
+
+/// Computes a value of the head of a numeric `for`. A call would overwrite the values above it, so it
+/// runs above them all.
+priv fn compile_loop_value(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, register: u32) {
+    let top = c.next
+    let is_call = ast.expr(bare(ast, id)).kind is .Call { .. }
+    if is_call && register + 1 != top && value_of(c, id) is .None {
+        compile_expr(mut c, ast, id, top)
+        move_to(mut c, register, top)
+    } else {
+        compile_expr(mut c, ast, id, register)
+    }
+}
+
+priv fn compile_loop_body(mut c: Compiler, ast: blu.syntax.Ast, l: Loop, body: blu.syntax.BlockId, at: blu.syntax.Location) -> (Loop, Vec<u32>) {
+    push_loop(mut c, l)
+    let uncleared = compile_round(mut c, ast, body, here(c.code), current_loop(c).break_to)
+    c.reserved.truncate(c.reserved.len() - 1)
+    let done = pop_loop(mut c)
+    detach_locals(mut c, done.first_local)
+    c.code.line = at.begin.line + 1
+    place(mut c.code, done.continue_to)
+    (done, uncleared)
+}
+
+/// Compiles the body of a loop whose rounds start at `start`. Returns the registers that it didn't clear, because each
+/// round overwrites them first. They have to be cleared after `exit`, where the loop ends.
+priv fn compile_round(mut c: Compiler, ast: blu.syntax.Ast, body: blu.syntax.BlockId, start: Pc, exit: Label) -> Vec<u32> {
+    if c.level == .Basic { compile_block(mut c, ast, body, .Statement); return [] }
+    c.code.line = ast.block(body).location.begin.line + 1
+    let scope = open_scope(c)
+    compile_body(mut c, ast, body, .Statement)
+    let uncleared: Vec<u32> = []
+    if !ends(c.code) {
+        detach_locals(mut c, scope.first_local)
+        for register in dead_registers(c, scope.first_local) {
+            if is_overwritten(mut c, start, exit, r(register)) { uncleared.push(register) } else { emit_code(mut c, .LoadNil { dst: r(register) }) }
+        }
+    }
+    close_scope(mut c, move scope)
+    uncleared
+}
+
+/// Whether the code from `start` on writes the register before it does anything else with it. A jump to `exit` is fine.
+priv fn is_overwritten(mut c: Compiler, start: Pc, exit: Label, reg: Reg) -> bool {
+    for i in start.index()..c.code.instrs.len() {
+        if i % 16 == 0 { c.budget.spend(1) }
+        let instr = c.code.instrs[i]
+        if effect_on(instr, reg) is .Writes { return true }
+        if effect_on(instr, reg) is .Other | .Ends || instr is .LoadB { skip: true, .. } { return false }
+        if instr.target() is .Some(target) && target != goal(exit) { return false }
+    }
+    false
+}
+
+priv fn end_for(mut c: Compiler, move scope: Scope, done: Loop, uncleared: Vec<u32>) {
+    place(mut c.code, done.break_to)
+    clear_all(mut c, uncleared)
+    clear_locals(mut c, done.first_local)
+    close_scope(mut c, move scope)
+}
+
+priv fn compile_for_in(
+    mut c: Compiler, ast: blu.syntax.Ast, at: blu.syntax.Location, vars: Vec<blu.syntax.LocalId>, values: Vec<blu.syntax.ExprId>, body: blu.syntax.BlockId,
+) {
+    let scope = open_scope(c)
+    // The function, what it goes through, and where it is, then the variables.
+    let base = c.next
+    let known = known_iterator(c, vars.len(), values)
+    compile_iterator(mut c, ast, values, base)
+    let start = new_label(mut c.code)
+    let next = new_label(mut c.code)
+    let target = goal(next)
+    emit_code(mut c, match known {
+        .Some(.List) => .ForGPrepInext { base: r(base), target }
+        .Some(.Table) => .ForGPrepNext { base: r(base), target }
+        .None => .ForGPrep { base: r(base), target }
+    })
+    let l = start_loop(c)
+    for i in 0..vars.len() { declare(mut c, vars[i], base + 3 + i.to_u32()) }
+    c.next = base + 3 + max_u32(vars.len().to_u32(), 2)
+    c.reserved.push(Range { low: base, high: c.next })
+    place(mut c.code, start)
+    let (done, uncleared) = compile_loop_body(mut c, ast, l, body, at)
+    place(mut c.code, next)
+    let inext = known == .Some(.List)
+    emit_code(mut c, .ForGLoop { base: r(base), vars: small(vars.len()), inext, target: goal(start) })
+    end_for(mut c, move scope, done, uncleared)
+}
+
+priv fn compile_iterator(mut c: Compiler, ast: blu.syntax.Ast, values: Vec<blu.syntax.ExprId>, base: u32) {
+    if known_iterator(c, 2, values) is .None { c.calls_strangers = true }
+    if values.len() == 1 && ast.expr(values[0]).kind is .Call { func, args, is_self: false, .. } {
+        // Not a fast call: `pairs` and `ipairs` aren't built-ins of that kind.
+        compile_callee(mut c, ast, func, base)
+        let given = compile_args(mut c, ast, args, base + 1)
+        emit_call(mut c, base, given, .Exactly(3))
+        return
+    }
+    for i in 0..values.len() {
+        // More than three run for what they do.
+        let register = base + if i < 3 { i.to_u32() } else { 3 }
+        if i + 1 == values.len() && i < 2 {
+            compile_multi(mut c, ast, values[i], register, exactly(3 - i))
+        } else {
+            compile_expr(mut c, ast, values[i], register)
+        }
+    }
+}
+
+/// What the interpreter can go through without calling a function for each step.
+@derive(Copy, Eq)
+priv enum KnownIterator {
+    /// `ipairs(t)`
+    List
+    /// `pairs(t)`, or `next, t`
+    Table
+}
+
+priv fn known_iterator(c: Compiler, vars: u64, values: Vec<blu.syntax.ExprId>) -> Option<KnownIterator> {
+    if vars > 2 { return .None }
+    let is_call = values.len() == 1
+    if !is_call && values.len() != 2 { return .None }
+    let func = if is_call {
+        let .Call { func, .. } = c.ast.expr(values[0]).kind else { return .None }
+        func
+    } else {
+        values[0]
+    }
+    let .Some(name) = library_name(c.ast, c.facts.globals, c.facts.locals, func) else { return .None }
+    if name.library is .Some(_) { return .None }
+    match c.ast.names.text(name.name) {
+        "ipairs" => if is_call { .Some(.List) } else { .None }
+        "pairs" => if is_call { .Some(.Table) } else { .None }
+        "next" => if is_call || c.facts.globals.uses_fenv { .None } else { .Some(.Table) }
+        _ => .None
+    }
+}

@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:0-6:3 (any, free@0) -> any
+1:9-1:12 (any, free@0) -> any
+2:7-2:8 any
+3:15-3:24 any
+3:15-3:16 any
+5:11-5:12 free@0

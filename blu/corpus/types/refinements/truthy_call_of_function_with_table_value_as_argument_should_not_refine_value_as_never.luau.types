@@ -1,0 +1,11 @@
+mode strict
+definitions instances
+errors
+types
+3:8-5:11 (Item) -> boolean
+4:19-4:23 true
+7:8-11:11 (Item) -> ()
+8:15-8:31 boolean
+8:15-8:24 (Item) -> boolean
+8:25-8:30 Item
+9:26-9:31 Item

@@ -1,0 +1,12 @@
+mode strict
+definitions instances
+errors
+3:37-3:38 type-mismatch Value of type 'Part' cannot be used where 'Folder' is required
+types
+1:8-5:11 (Part) -> ()
+2:15-2:38 boolean
+2:15-2:24 string
+2:15-2:21 <T>(T) -> string
+2:22-2:23 Part
+2:28-2:38 "Instance"
+3:37-3:38 Part

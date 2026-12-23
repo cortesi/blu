@@ -1,0 +1,7 @@
+mode strict
+errors
+1:17-1:23 type-mismatch Type 'typeof(os)' is missing property 'bad'; its properties are 'clock', 'date', 'difftime', 'time'
+types
+1:8-1:29 (free@0) -> ()
+1:17-1:23 (free@0) -> ()
+1:17-1:19 typeof(os)

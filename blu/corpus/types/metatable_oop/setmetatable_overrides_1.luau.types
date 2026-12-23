@@ -1,0 +1,25 @@
+mode strict
+errors
+12:21-12:31 type-mismatch Type '{ @metatable mt2, root }' is missing property 'propA'; its properties are 'propB'
+types
+1:21-1:23 root
+2:20-2:48 mt1
+2:32-2:46 { propA: number }
+2:42-2:44 number
+3:20-3:51 mt2
+3:32-3:49 { propB: string }
+3:42-3:47 "hmm"
+5:8-5:31 { @metatable mt1, root }
+5:8-5:20 any
+5:21-5:25 root
+5:27-5:30 mt1
+7:25-7:35 number
+7:25-7:29 { @metatable mt1, root }
+9:8-9:31 { @metatable mt2, root }
+9:8-9:20 any
+9:21-9:25 { @metatable mt1, root }
+9:27-9:30 mt2
+11:25-11:35 string
+11:25-11:29 { @metatable mt2, root }
+12:21-12:31 any
+12:21-12:25 { @metatable mt2, root }

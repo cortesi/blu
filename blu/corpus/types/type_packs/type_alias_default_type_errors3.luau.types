@@ -1,0 +1,4 @@
+mode strict
+errors
+2:17-2:18 generic Type parameters must come before type pack parameters in alias 'Y'
+types

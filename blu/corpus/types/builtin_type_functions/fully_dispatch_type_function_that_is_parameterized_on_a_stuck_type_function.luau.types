@@ -1,0 +1,14 @@
+mode strict
+errors
+7:22-7:27 operator Operator '+' could not be applied to operands of types nil and nil; there is no corresponding overload for __add
+9:22-9:23 unknown-symbol Unknown symbol 'd'
+types
+3:8-10:11 () -> ()
+7:22-7:27 number
+7:22-7:23 nil
+7:26-7:27 nil
+9:12-9:24 nil
+9:12-9:17 <T...>(T...) -> ()
+9:18-9:23 any
+9:18-9:19 number
+9:22-9:23 *error-type*

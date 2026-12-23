@@ -1,0 +1,8 @@
+mode strict
+errors
+2:8-2:24 call Invalid call
+types
+2:8-2:24 *error-type*
+2:8-2:20 <T>(T) -> T
+2:8-2:13 typeof(table)
+2:21-2:23 number

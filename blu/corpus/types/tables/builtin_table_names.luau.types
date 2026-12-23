@@ -1,0 +1,11 @@
+mode strict
+errors
+1:8-1:12 type-mismatch Type 'typeof(os)' is missing property 'h'; its properties are 'clock', 'date', 'difftime', 'time'
+2:8-2:16 type-mismatch Type 'typeof(string)' is missing property 'k'; its properties are 'byte', 'char', 'find', 'format', 'gmatch', 'gsub', 'len', 'lower', 'match', 'pack', 'packsize', 'rep', 'reverse', 'split', 'sub', 'unpack', 'upper'
+types
+1:8-1:12 number
+1:8-1:10 typeof(os)
+1:15-1:16 number
+2:8-2:16 number
+2:8-2:14 typeof(string)
+2:19-2:20 number

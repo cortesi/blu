@@ -1,0 +1,1 @@
+local a: {[string]: {number | string}}? = {a = {2, 's'}}

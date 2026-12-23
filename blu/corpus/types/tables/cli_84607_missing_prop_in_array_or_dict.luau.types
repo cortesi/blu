@@ -1,0 +1,11 @@
+mode strict
+errors
+4:12-4:26 type-mismatch Type '{ name: string }' is missing property 'prop'; its properties are 'name'
+8:16-8:30 type-mismatch Type '{ name: string }' is missing property 'prop'; its properties are 'name'
+types
+3:40-5:9 {Thing}
+4:12-4:26 { name: string }
+4:21-4:24 "a"
+7:49-9:9 { [string]: Thing }
+8:16-8:30 { name: string }
+8:25-8:28 "a"

@@ -1,0 +1,4 @@
+mode strict
+errors
+2:0-2:6 parse 3:1: Expected identifier when parsing expression, got 'return'
+types

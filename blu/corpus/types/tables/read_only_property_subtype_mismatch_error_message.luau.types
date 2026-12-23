@@ -1,0 +1,6 @@
+mode strict
+errors
+2:19-2:20 type-mismatch Property 'woof' has incompatible read and write types
+types
+1:8-3:11 ({ read woof: number }) -> { woof: number }
+2:19-2:20 { read woof: number }

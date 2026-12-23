@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+0:10-0:39 { hello: any }
+0:10-0:17 any
+0:18-0:38 "game/Gui/Modules/A"
+1:10-1:39 { hello: string }
+1:10-1:17 any
+1:18-1:38 "game/Gui/Modules/B"
+2:20-2:21 number
+3:25-3:26 number

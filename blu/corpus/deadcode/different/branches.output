@@ -1,0 +1,2 @@
+main:47: unreachable branch: condition narrows to `never` [unreachable_branch, 3]
+main:29: unreachable branch: condition narrows to `never` [unreachable_branch, 1]

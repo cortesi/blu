@@ -1,0 +1,7 @@
+mode strict
+definitions classes
+errors
+2:19-2:20 type-mismatch Indexer key type is incompatible
+types
+1:8-3:11 (Color3) -> {Color3}
+2:19-2:20 Color3

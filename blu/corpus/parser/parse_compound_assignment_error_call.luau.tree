@@ -1,0 +1,5 @@
+options 
+ {0:0-2:8 end
+  (expr 1:12-1:15 (call 1:12-1:15 1:14-1:15 (global 1:12-1:13 'a') []))
+  (compound 1:16-1:20 Add (error 1:16-1:18 0 (error 1:16-1:18 0)) (number 1:19-1:20 5))}
+! ExpectedToken 1:16-1:18 Expected identifier when parsing expression, got '+='

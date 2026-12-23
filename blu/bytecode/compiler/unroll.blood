@@ -1,0 +1,168 @@
+/// Short loops that become their rounds, one after another. The loop's variable is then known in each round.
+namespace blu.bytecode
+
+priv const MAX_ROUNDS: u64 = 8
+
+/// The largest weight of all rounds together.
+priv const MAX_UNROLLED: u64 = 320
+
+/// The values of the variable in each round, if the loop is worth unrolling.
+priv fn rounds_of(
+    mut c: Compiler, ast: blu.syntax.Ast, var: blu.syntax.LocalId, range: Vec<blu.syntax.ExprId>, step: Option<blu.syntax.ExprId>, body: blu.syntax.BlockId,
+) -> Vec<f64> {
+    let facts = c.facts.locals.at(var)
+    if c.level == .Basic || c.copied >= MAX_COPIED_CODE || facts.written || facts.captured { return [] }
+    let rounds = round_values(c, range, step)
+    if rounds.len() == 0 { return [] }
+    let left = Weight { weight: MAX_UNROLLED / rounds.len(), parts: MAX_PARTS }
+    weigh_block(c, ast, body, mut left)
+    c.budget.spend((MAX_PARTS - left.parts) / 4)
+    if left.weight == 0 { [] } else { rounds }
+}
+
+/// Counts just as the VM does. Returns nothing for a loop with no rounds, or with too many.
+priv fn round_values(c: Compiler, range: Vec<blu.syntax.ExprId>, step: Option<blu.syntax.ExprId>) -> Vec<f64> {
+    let .Some(first) = number_value(c, range[0]) else { return [] }
+    let .Some(last) = number_value(c, range[1]) else { return [] }
+    let by: f64 = 1.0
+    if step is .Some(expr) {
+        let .Some(n) = number_value(c, expr) else { return [] }
+        by = n
+    }
+    let rounds: Vec<f64> = []
+    let at = first
+    while if by > 0.0 { at <= last } else { last <= at } {
+        if rounds.len() == MAX_ROUNDS { return [] }
+        rounds.push(at)
+        at += by
+    }
+    rounds
+}
+
+priv fn compile_unrolled(mut c: Compiler, ast: blu.syntax.Ast, at: blu.syntax.Location, var: blu.syntax.LocalId, rounds: Vec<f64>, body: blu.syntax.BlockId) {
+    let exit = new_label(mut c.code)
+    let (start, used) = (here(c.code), c.budget.used())
+    for n in rounds {
+        let first_known = c.known.len()
+        c.known.push(Known { local: var, value: .Number(n) })
+        push_loop(mut c, start_loop(c))
+        c.loops[c.loops.len() - 1].break_to = exit
+        compile_block(mut c, ast, body, .Statement)
+        place(mut c.code, pop_loop(mut c).continue_to)
+        c.known.truncate(first_known)
+        c.code.line = at.begin.line + 1
+    }
+    place(mut c.code, exit)
+    // The code of a call around this counts this too.
+    if c.inlining.len() == 0 { c.copied += copied_since(c, start, used) }
+}
+
+// How much code something makes, roughly. Each part takes its weight from what is `left`, and stops at 0.
+
+@derive(Copy)
+priv struct Weight {
+    weight: u64
+    /// How many more parts to look at. Many have no weight.
+    parts: u64
+}
+
+/// How many parts of a loop to look at before it's too much to weigh.
+priv const MAX_PARTS: u64 = 1024
+
+priv fn Weight.stop(mut w: Weight) { w.weight = 0 }
+
+priv fn take(mut left: Weight, weight: u64) { left.weight = left.weight.saturating_sub(weight) }
+
+/// Counts a part to look at.
+priv fn look(mut left: Weight) {
+    left.parts = left.parts.saturating_sub(1)
+    if left.parts == 0 { left.stop() }
+}
+
+priv fn weigh_block(c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.BlockId, mut left: Weight) {
+    for stat in ast.block(id).body {
+        if left.weight == 0 { return }
+        weigh_stat(c, ast, stat, mut left)
+    }
+}
+
+priv fn weigh_stat(c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.StatId, mut left: Weight) {
+    look(mut left)
+    take(mut left, 1)
+    match ast.stat(id).kind {
+        .Block(body) => weigh_block(c, ast, body, mut left)
+        .Return(list) => weigh_all(c, ast, list, mut left)
+        .Expr(expr) => weigh(c, ast, expr, mut left)
+        .Local { values, .. } => weigh_all(c, ast, values, mut left)
+        .Assign { vars, values } => {
+            weigh_all(c, ast, vars, mut left)
+            weigh_all(c, ast, values, mut left)
+        }
+        .CompoundAssign { var, value, .. } => weigh_all(c, ast, [var, value], mut left)
+        .If { condition, then_body, else_body, .. } => {
+            weigh(c, ast, condition, mut left)
+            weigh_block(c, ast, then_body, mut left)
+            match else_body {
+                .Some(.Block(body)) => weigh_block(c, ast, body, mut left)
+                .Some(.If(next)) => weigh_stat(c, ast, next, mut left)
+                .None => {}
+            }
+        }
+        .While { condition, body, .. } | .Repeat { condition, body } => {
+            weigh(c, ast, condition, mut left)
+            weigh_block(c, ast, body, mut left)
+        }
+        .For { from, to, step, body, .. } => {
+            weigh_all(c, ast, [from, to], mut left)
+            // This loop may become its rounds as well.
+            let rounds = std.num.max(round_values(c, [from, to], step).len(), 1)
+            left.weight /= rounds
+            weigh_block(c, ast, body, mut left)
+            left.weight *= rounds
+        }
+        .ForIn { values, body, .. } => {
+            take(mut left, 4)
+            weigh_all(c, ast, values, mut left)
+            weigh_block(c, ast, body, mut left)
+        }
+        // Closures would each be made in several places.
+        .Function { .. } | .LocalFunction { .. } | .Class(_) => left.stop()
+        .Break | .Continue | .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Error { .. } => {}
+    }
+}
+
+priv fn weigh_all(c: Compiler, ast: blu.syntax.Ast, list: Vec<blu.syntax.ExprId>, mut left: Weight) {
+    for id in list { weigh(c, ast, id, mut left) }
+}
+
+priv fn weigh(c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, mut left: Weight) {
+    look(mut left)
+    if left.weight == 0 || value_of(c, id) is .Some(_) { return }
+    match ast.expr(id).kind {
+        .Local(_) => return
+        .Group(expr) => return weigh(c, ast, expr, mut left)
+        .TypeAssertion { expr, .. } => return weigh(c, ast, expr, mut left)
+        .Instantiate { expr, .. } => return weigh(c, ast, expr, mut left)
+        .Function(_) => left.stop()
+        .Unary { expr, .. } | .IndexName { expr, .. } => weigh(c, ast, expr, mut left)
+        .Binary { left: a, right: b, .. } | .IndexExpr { expr: a, index: b } => weigh_all(c, ast, [a, b], mut left)
+        .IfElse { condition, true_expr, false_expr, .. } => weigh_all(c, ast, [condition, true_expr, false_expr], mut left)
+        .Call { func, args, .. } => {
+            weigh(c, ast, func, mut left)
+            weigh_all(c, ast, args, mut left)
+            take(mut left, args.len() + 2)
+            if inline_candidate(c, func) is .Some(function) && c.compiled.at_view(function).proto is .Some(proto) { take(mut left, c.chunk.proto(proto).code.len()) }
+        }
+        .InterpString { expressions, .. } => {
+            weigh_all(c, ast, expressions, mut left)
+            take(mut left, expressions.len() + 3)
+        }
+        .Table(items) => for item in items {
+            if item is .General { key, .. } { weigh(c, ast, key, mut left) }
+            weigh(c, ast, value_in(item), mut left)
+            take(mut left, 1)
+        }
+        .Nil | .Bool(_) | .Number(_) | .String(_) | .Varargs | .Global(_) | .Error { .. } => {}
+    }
+    take(mut left, 1)
+}

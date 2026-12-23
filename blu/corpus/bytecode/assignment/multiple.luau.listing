@@ -1,0 +1,65 @@
+P0 "f" line 1, params 3, upvalues 1, stack 6
+  @0 2: Move { dst: R3, src: R1 }
+  @1 2: Move { dst: R1, src: R0 }
+  @2 2: Move { dst: R0, src: R3 }
+  @3 2: LoadNil { dst: R3 }
+  @4 3: GetTableKs { dst: R3, table: R2, key: K0 }
+  @5 3: SetTableKs { src: R0, table: R2, key: K0 }
+  @6 3: Move { dst: R0, src: R3 }
+  @7 3: LoadNil { dst: R3 }
+  @8 4: LoadN { dst: R3, value: 1 }
+  @9 4: LoadN { dst: R4, value: 2 }
+  @10 4: SetTable { src: R4, table: R2, key: R0 }
+  @11 4: Move { dst: R0, src: R3 }
+  @12 4: LoadNil { dst: R3 }
+  @13 4: LoadNil { dst: R4 }
+  @14 5: GetUpval { dst: R3, upvalue: U0 }
+  @15 5: Call { func: R3, args: 0, results: 3 }
+  @16 5: Move { dst: R0, src: R3 }
+  @17 5: Move { dst: R1, src: R4 }
+  @18 5: Move { dst: R2, src: R5 }
+  @19 5: LoadNil { dst: R3 }
+  @20 5: LoadNil { dst: R4 }
+  @21 5: LoadNil { dst: R5 }
+  @22 6: LoadN { dst: R0, value: 1 }
+  @23 6: LoadN { dst: R1, value: 2 }
+  @24 6: GetUpval { dst: R3, upvalue: U0 }
+  @25 6: Call { func: R3, args: 0, results: 1 }
+  @26 6: LoadNil { dst: R3 }
+  @27 7: LoadNil { dst: R3 }
+  @28 7: LoadNil { dst: R4 }
+  @29 7: LoadNil { dst: R5 }
+  @30 7: SetTableKs { src: R5, table: R2, key: K1 }
+  @31 7: Move { dst: R0, src: R3 }
+  @32 7: Move { dst: R1, src: R4 }
+  @33 7: LoadNil { dst: R3 }
+  @34 7: LoadNil { dst: R4 }
+  @35 7: LoadNil { dst: R5 }
+  @36 8: GetTableKs { dst: R3, table: R2, key: K1 }
+  @37 8: GetTableKs { dst: R4, table: R2, key: K2 }
+  @38 8: SetTableKs { src: R4, table: R2, key: K0 }
+  @39 8: Move { dst: R2, src: R3 }
+  @40 8: LoadNil { dst: R3 }
+  @41 8: LoadNil { dst: R4 }
+  @42 9: GetUpval { dst: R3, upvalue: U0 }
+  @43 9: Move { dst: R4, src: R0 }
+  @44 9: Call { func: R3, args: 1, results: 1 }
+  @45 9: Move { dst: R0, src: R3 }
+  @46 9: NewTable { dst: R3, hash_size: 0, array_size: 1 }
+  @47 9: Move { dst: R4, src: R1 }
+  @48 9: SetList { table: R3, from: R4, count: 1, index: 1 }
+  @49 9: Move { dst: R1, src: R3 }
+  @50 10: SetGlobal { src: R0, name: K3 }
+  @51 10: SetGlobal { src: R1, name: K4 }
+  @52 11: Return { from: R0, count: 0 }
+  K0 "x"
+  K1 "y"
+  K2 "z"
+  K3 "g"
+  K4 "h"
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 1: CaptureVal { src: R0 }
+  @3 12: Return { from: R0, count: 0 }
+  K0 closure P0

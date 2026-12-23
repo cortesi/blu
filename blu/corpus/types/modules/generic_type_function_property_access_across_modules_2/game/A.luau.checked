@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+3:24-3:26 Example
+10:8-11:11 <T>(Example, notUnion<T>) -> ()
+10:17-10:28 <T>(Example, notUnion<T>) -> ()
+10:17-10:24 Example
+13:30-13:37 Example
+16:15-16:22 Example

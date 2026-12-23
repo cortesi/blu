@@ -1,0 +1,31 @@
+mode strict
+errors
+types
+1:24-1:26 MyClass
+2:33-2:54 MyClassMetatable
+2:45-2:52 MyClass
+3:8-3:38 MyClassMetatable
+3:8-3:20 <T>(T) -> T
+3:8-3:13 typeof(table)
+3:21-3:37 MyClassMetatable
+8:8-10:11 (string) -> setmetatable<CommonFields<string>, MyClassMetatable>
+8:17-8:28 (string) -> setmetatable<CommonFields<string>, MyClassMetatable>
+8:17-8:24 MyClass
+9:19-9:66 { @metatable MyClassMetatable, { name: string } }
+9:19-9:31 any
+9:32-9:47 { name: string }
+9:41-9:45 string
+9:49-9:65 MyClassMetatable
+12:8-14:11 (setmetatable<CommonFields<string>, MyClassMetatable>) -> string
+12:17-12:30 (setmetatable<CommonFields<string>, MyClassMetatable>) -> string
+12:17-12:24 MyClass
+13:19-13:40 string
+13:28-13:37 string
+13:28-13:32 { @metatable MyClassMetatable, CommonFields<string> }
+16:25-16:45 setmetatable<CommonFields<string>, MyClassMetatable>
+16:25-16:36 (string) -> setmetatable<CommonFields<string>, MyClassMetatable>
+16:25-16:32 MyClass
+16:37-16:44 "World"
+17:18-17:34 string
+17:18-17:32 (setmetatable<CommonFields<string>, MyClassMetatable>) -> string
+17:18-17:26 setmetatable<CommonFields<string>, MyClassMetatable>

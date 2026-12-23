@@ -1,0 +1,5 @@
+mode strict
+errors
+6:34-6:39 type-mismatch Value of type '~number' cannot be used where '~string' is required
+types
+6:34-6:39 ~number

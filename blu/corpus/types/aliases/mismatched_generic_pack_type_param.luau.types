@@ -1,0 +1,4 @@
+mode strict
+errors
+1:24-1:25 generic Generic type pack parameter 'A' was used where a type was expected
+types

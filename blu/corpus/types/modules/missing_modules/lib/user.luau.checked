@@ -1,0 +1,11 @@
+mode strict
+errors
+0:11-0:34 resolver module '../../top' not found
+1:22-1:23 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+0:11-0:34 any
+0:11-0:18 any
+0:19-0:33 "../../../top"
+1:22-1:23 number
+2:7-2:24 { value: string }
+2:17-2:22 string

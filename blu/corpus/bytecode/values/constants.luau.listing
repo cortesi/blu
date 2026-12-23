@@ -1,0 +1,33 @@
+P0 "" line 1, params 0 and ..., upvalues 0, stack 9
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: GetImport { dst: R0, path: K1 }
+  @2 2: LoadN { dst: R1, value: 7 }
+  @3 2: LoadK { dst: R2, value: K2 }
+  @4 2: LoadK { dst: R3, value: K3 }
+  @5 2: LoadK { dst: R4, value: K4 }
+  @6 2: LoadN { dst: R5, value: -32768 }
+  @7 2: LoadK { dst: R6, value: K5 }
+  @8 2: LoadK { dst: R7, value: K6 }
+  @9 2: LoadK { dst: R8, value: K7 }
+  @10 2: Call { func: R0, args: 8, results: 0 }
+  @11 3: LoadK { dst: R1, value: K8 }
+  @12 3: LoadK { dst: R2, value: K9 }
+  @13 3: LoadN { dst: R3, value: 1 }
+  @14 3: Concat { dst: R0, first: R1, last: R3 }
+  @15 4: GetImport { dst: R1, path: K1 }
+  @16 4: Move { dst: R2, src: R0 }
+  @17 4: Length { dst: R3, src: R0 }
+  @18 4: LoadNil { dst: R4 }
+  @19 4: LoadB { dst: R5, value: true, skip: false }
+  @20 4: Call { func: R1, args: 4, results: 0 }
+  @21 5: Return { from: R0, count: 0 }
+  K0 "print"
+  K1 import K0
+  K2 40000
+  K3 0x3fe0000000000000
+  K4 0x8000000000000000
+  K5 32768
+  K6 0x7e37e43c8800759c
+  K7 0x7ff8000000000000
+  K8 "a"
+  K9 "b"

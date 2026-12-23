@@ -1,0 +1,13 @@
+options 
+ {0:0-14:4 end
+  (let 1:8-1:20 ['v1'#0 1:14-1:16 0] [ (number 1:19-1:20 1)])
+  (typefunction 2:8-12:11 'foo'@2:22-2:25 (function 2:13-12:11 1 'foo' {2:27-12:8 end
+   (let 3:12-3:24 ['v2'#1 3:18-3:20 1] [ (number 3:23-3:24 2)])
+   (localfunc 4:12-8:15 ['bar'#2 4:27-4:30 1] (function 4:12-8:15 2 'bar' {4:32-8:12 end
+    (compound 5:16-5:23 Add (local 5:16-5:18 'v2'#1) (number 5:22-5:23 1))
+    (typefunction 6:16-6:41 'inner'@6:30-6:35 (function 6:21-6:41 3 'inner' {6:37-6:38 end}))
+    (compound 7:16-7:23 Add (local 7:16-7:18 'v2'#1) (number 7:22-7:23 2))}))
+   (localfunc 9:12-11:15 ['bar2'#3 9:27-9:31 1] (function 9:12-11:15 2 'bar2' {9:33-11:12 end
+    (compound 10:16-10:23 Add (local 10:16-10:18 'v2'#1) (number 10:22-10:23 3))}))}))
+  (localfunc 13:8-13:40 ['bar'#4 13:23-13:26 0] (function 13:8-13:40 1 'bar' {13:28-13:37 end
+   (compound 13:29-13:36 Add (local 13:29-13:31 'v1'#0) (number 13:35-13:36 1))}))}

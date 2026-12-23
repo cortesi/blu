@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+5:26-10:9 { handler: (number) -> string, label: nil | string }
+6:22-8:15 (number) -> string
+7:23-7:38 string
+7:23-7:31 <T>(T) -> string
+7:32-7:37 number
+9:20-9:26 "test"

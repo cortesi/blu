@@ -1,0 +1,24 @@
+> query source
+detail source
+  entry source (unsafe
+local from_id = true) [ready] require safe/source
+| -- Source: unsafe
+| -- local from_id = true
+| -- Purpose: First line
+| -- declare FromDescription: number
+| -- return from_metadata
+| -- Last line
+| -- Load: require("safe/source")
+| 
+| export type Module = { run: () -> string }
+| return {} :: Module
+| 
+> query source.run
+detail source.run
+  entry source.run (unsafe
+local from_id = true) [ready] require safe/source
+| -- source.run (unsafe
+| -- local from_id = true)
+| run: () -> string
+> json {"filter":"source.run"}
+{"mode":"detail","query":"source.run","complete":true,"content":"-- source.run (unsafe\n-- local from_id = true)\nrun: () -> string","entries":[{"path":"source.run","source":"unsafe\nlocal from_id = true","load":{"require":{"path":"safe/source"}},"availability":"ready"}],"candidates":[]}

@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+1:18-1:20 T
+3:8-7:11 (free@0) -> ()
+3:17-3:20 (free@0) -> ()
+3:17-3:18 T
+4:24-4:32 any
+4:24-4:29 any
+4:30-4:31 free@0
+5:16-5:22 free@0
+5:16-5:19 *error-type*
+5:16-5:17 T
+5:20-5:21 *error-type* | ~nil

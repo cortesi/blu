@@ -1,0 +1,9 @@
+mode strict
+errors
+4:21-4:25 type-mismatch Value of type 'true' cannot be used where 'string' is required
+4:21-4:25 type-mismatch Value of type 'true' cannot be used where 'number' is required
+types
+1:8-5:11 ({ [string]: number } | {number}) -> number
+4:19-4:26 number
+4:19-4:20 { [string]: number } | {number}
+4:21-4:25 true

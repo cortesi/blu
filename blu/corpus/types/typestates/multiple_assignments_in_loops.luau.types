@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:18-1:21 nil
+3:16-3:17 number
+3:19-3:21 number
+4:16-4:17 number
+5:16-5:23 "hello"
+8:8-8:16 nil
+8:8-8:13 <T...>(T...) -> ()
+8:14-8:15 string

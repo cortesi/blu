@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+3:8-5:11 ({ y: number }) -> ()
+3:17-3:18 ({ y: number }) -> ()
+4:12-4:15 number
+4:12-4:13 { y: number }
+4:18-4:19 number
+7:8-9:11 ({ x: number, y: number, [any]: any } | { y: number }) -> ()
+7:17-7:18 ({ x: number, y: number, [any]: any } | { y: number }) -> ()
+8:12-8:16 nil
+8:12-8:13 ({ y: number }) -> ()
+8:14-8:15 { x: number, y: number, [any]: any } | { y: number }

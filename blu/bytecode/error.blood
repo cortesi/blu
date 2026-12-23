@@ -1,0 +1,33 @@
+/// Why a script couldn't be compiled.
+namespace blu.bytecode
+
+@derive(Copy)
+pub struct Config {
+    /// Whether to leave out each top-level `local Name = require("…")` that the script only uses for its
+    /// types. Its module then doesn't run.
+    pub type_only_requires: bool = false
+    pub optimization_level: OptimizationLevel = .Full
+    /// How much work parsing and compiling a script may take. See `blu.syntax.Budget`.
+    pub max_work: u64 = blu.syntax.MAX_WORK
+}
+
+/// How much the compiler does to make scripts faster. What they print, their errors and the lines in those
+/// stay the same.
+@derive(Copy, Eq)
+pub enum OptimizationLevel {
+    /// The code that Ruau makes at its level 1.
+    Basic
+    Full
+}
+
+@derive(Show, Eq)
+pub enum CompileError {
+    /// The source isn't Luau. This is the first mistake in it.
+    Syntax(blu.syntax.ParseError)
+    /// The source is Luau, but the compiler refuses it at this place.
+    Refused { location: blu.syntax.Location, message: str }
+    /// One function needs more of something than an instruction can count.
+    TooLarge { location: blu.syntax.Location, what: str }
+    /// The script takes more work than it may. This is the place that was too much.
+    TooComplex(blu.syntax.Location)
+}

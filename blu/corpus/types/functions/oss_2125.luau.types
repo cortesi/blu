@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+21:8-27:11 <Properties>((Properties) -> ()) -> ({ read test: nil | string, [number | string]: any }) -> ()
+26:19-26:50 (Properties) -> ()
+29:21-31:15 ({ read test: nil | string, [number | string]: any }) -> ()
+29:21-29:30 <Properties>((Properties) -> ()) -> ({ read test: nil | string, [number | string]: any }) -> ()
+29:31-31:14 ({ meow: number }) -> ()
+33:8-35:10 nil
+33:8-33:12 ({ read test: nil | string, [number | string]: any }) -> ()
+33:13-35:9 { [number | string]: any }
+34:19-34:20 number

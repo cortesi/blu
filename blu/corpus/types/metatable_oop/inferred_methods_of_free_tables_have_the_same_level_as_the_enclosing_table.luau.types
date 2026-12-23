@@ -1,0 +1,4 @@
+mode strict
+errors
+23:16-23:37 parse Incomplete statement: expected assignment or a function call
+types

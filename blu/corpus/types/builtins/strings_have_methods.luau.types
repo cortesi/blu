@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:18-1:62 string
+1:18-1:53 @checked (string, ...unknown) -> string
+1:18-1:46 "RoactHostChangeEvent(%s)"
+1:19-1:45 "RoactHostChangeEvent(%s)"
+1:54-1:61 "hello"

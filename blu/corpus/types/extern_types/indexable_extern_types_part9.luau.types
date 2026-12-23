@@ -1,0 +1,8 @@
+mode strict
+definitions classes
+errors
+2:24-2:28 type-mismatch Value of type 'true' cannot be used where 'number | string' is required
+types
+2:22-2:29 free@0
+2:22-2:23 IndexableClass
+2:24-2:28 true

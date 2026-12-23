@@ -1,0 +1,362 @@
+/// Fields: what a type has, what reading one gives, and what writing one changes.
+namespace blu.typecheck
+
+/// The type of a field, if every value of the type has it.
+fn Checker.read_member(mut c: Checker, any_id: TypeId, name: blu.syntax.Name) -> Option<TypeId> {
+    c.s.spend(1)
+    let level = c.enter()
+    // An `__index` can lead back to its own table. Then there's no such field, however deep one looks.
+    let found = if c.nesting > DEEPEST_TYPE || c.s.is_spent() { .None } else { c.find_member(any_id, name) }
+    c.leave(level)
+    found
+}
+
+priv fn Checker.find_member(mut c: Checker, any_id: TypeId, name: blu.syntax.Name) -> Option<TypeId> {
+    let id = c.s.follow(any_id)
+    match c.s.get(id) {
+        .Any => .Some(ANY)
+        .Error => .Some(ERROR)
+        .Never => .Some(NEVER)
+        .Table(t) => {
+            if c.s.table(t).props.get_cloned(name) is .Some(p) { return p.read }
+            let .Some(i) = c.s.table(t).indexer else { return .None }
+            let key = c.s.add(.Text(name))
+            if c.would_fit(key, i.key) { .Some(i.value) } else { .None }
+        }
+        .Metatable { table, metatable, .. } => {
+            if c.read_member(table, name) is .Some(found) { return .Some(found) }
+            let index = c.named_member(metatable, "__index") ?? return .None
+            if c.s.get(index) is .Function(f) { return .Some(c.first_result(f)) }
+            c.read_member(index, name)
+        }
+        .Class(k) => {
+            if c.s.class(k).props.get_cloned(name) is .Some(p) { return p.read }
+            if c.s.class(k).parent is .Some(p) && c.read_member(p, name) is .Some(found) { return .Some(found) }
+            let .Some(i) = c.s.class(k).indexer else { return .None }
+            let key = c.s.add(.Text(name))
+            if c.would_fit(key, i.key) { .Some(i.value) } else { .None }
+        }
+        .Primitive(.String) | .Text(_) => if c.library.string is .Some(t) { c.read_member(t, name) } else { .None }
+        .Primitive(.Vector) => match c.text(name) {
+            "x" | "y" | "z" | "X" | "Y" | "Z" => .Some(NUMBER)
+            _ => .None
+        }
+        .Union(types) => {
+            let found: Vec<TypeId> = []
+            if c.s.items(types).any(|t| c.s.get(t) is .Any | .Error) { return .Some(ANY) }
+            for t in c.s.items(types) { found.push(c.read_member(t, name) ?? return .None) }
+            .Some(c.union_of(found))
+        }
+        .Intersection(types) => {
+            let found: Vec<TypeId> = []
+            for t in c.s.items(types) { if c.read_member(t, name) is .Some(m) { found.push(m) } }
+            if found.len() == 0 { .None } else { .Some(c.intersection_of(found)) }
+        }
+        .Free(f) => {
+            let free = c.s.free(f)
+            if free.lower is .Some(t) { return c.read_member(t, name) }
+            if free.upper is .Some(t) { return c.read_member(t, name) }
+            .None
+        }
+        _ => .None
+    }
+}
+
+fn Checker.named_member(mut c: Checker, id: TypeId, name: str) -> Option<TypeId> {
+    let known = c.s.names.intern(name)
+    c.read_member(id, known)
+}
+
+/// What an operator or a call uses for a type, such as `__add`.
+fn Checker.metamethod(mut c: Checker, id: TypeId, name: str) -> Option<TypeId> {
+    match c.s.get(id) {
+        .Metatable { metatable, .. } => c.named_member(metatable, name)
+        .Class(_) => c.named_member(id, name)
+        _ => .None
+    }
+}
+
+fn Checker.first_result(mut c: Checker, f: FunctionId) -> TypeId {
+    let (_, returns) = c.open_function(f)
+    c.s.pack_item(returns, 0)
+}
+
+/// Reads a field in the script, and reports what's wrong with that.
+fn Checker.index_name(mut c: Checker, base: TypeId, name: blu.syntax.Name, location: blu.syntax.Location) -> TypeId {
+    let id = c.known_shape(base)
+    if c.s.get(id) is .Table(t) && c.s.table(t).state == .Free && c.s.table(t).props.get_cloned(name) is .None && c.s.table(t).indexer is .None {
+        let ty = c.s.new_free(c.s.table(t).level)
+        c.s.set_property(t, name, Property { read: .Some(ty), write: .None })
+        return ty
+    }
+    if c.read_member(id, name) is .Some(ty) {
+        // `type(x) == "table"` doesn't say what's in it.
+        return if c.s.get(ty) is .Unknown && c.library.table is .Some(t) && c.s.follow(t) == id { ERROR } else { ty }
+    }
+    let text = c.text(name)
+    if c.s.get(id) is .Primitive(.Nil) {
+        c.report(location, .Mismatch { expected: c.s.new_table(TableType {}), actual: id })
+        return ERROR
+    }
+    if c.s.may_be_nil(id) {
+        c.report(location, .NilRead { owner: id, name: text })
+        let rest = c.without_nil(id)
+        return if c.s.get(rest) is .Union(_) { c.index_name(rest, name, location) } else { c.read_member(rest, name) ?? ERROR }
+    }
+    if c.s.get(id) is .Table(_) | .Class(_) && c.writable_member(id, name) is .Some(_) {
+        c.report(location, .WriteOnly(text))
+        return ERROR
+    }
+    if c.s.get(id) is .Union(types) && c.s.items(types).any(|t| c.is_open(t)) {
+        let found: Vec<TypeId> = []
+        for t in c.s.items(types) { found.push(c.index_name(t, name, location)) }
+        return c.union_of(found)
+    }
+    if c.s.get(id) is .Intersection(types) {
+        for t in c.s.items(types) { if c.is_open(t) { return c.index_name(t, name, location) } }
+    }
+    // A type parameter can have any field, for all that's known here.
+    if c.s.get(id) is .Union(types) && c.s.items(types).any(|t| c.has_parameter(t)) { return ERROR }
+    if c.s.get(id) is .Generic(_) | .Free(_) | .Reduction { .. } | .Blocked { return ERROR }
+    // A function can use a field that the script sets further down.
+    if (c.frames.len() > 0 || c.looking > 0) && c.is_growing(id) && c.fields.contains(name) { return if c.looking > 0 { ERROR } else { ANY } }
+    c.report(location, .MissingProperty { owner: id, name: text })
+    // Some of the options may have it.
+    let found: Vec<TypeId> = []
+    if c.s.get(id) is .Union(types) {
+        for t in c.s.items(types) { if c.read_member(t, name) is .Some(m) { found.push(m) } }
+    }
+    if found.len() > 0 { return c.union_of(found) }
+    match kind_of(c.s.get(id)) { .Table | .Class => ANY, _ => ERROR }
+}
+
+priv fn Checker.has_parameter(c: Checker, id: TypeId) -> bool {
+    match c.s.get(id) {
+        .Generic(_) => true
+        .Intersection(types) => c.s.items(types).any(|t| c.has_parameter(t))
+        _ => false
+    }
+}
+
+/// Whether nothing but its use says yet what a type is.
+priv fn Checker.is_open(c: Checker, id: TypeId) -> bool {
+    match c.s.get(id) {
+        .Free(f) => c.s.free(f).lower is .None && c.s.free(f).upper is .None
+        .Table(t) => c.s.table(t).state == .Free
+        .Intersection(types) => c.s.items(types).any(|t| c.is_open(t))
+        _ => false
+    }
+}
+
+/// Whether a table is still being filled by the script.
+fn Checker.is_growing(c: Checker, id: TypeId) -> bool {
+    match c.s.get(id) {
+        .Table(t) => c.s.table(t).state != .Sealed
+        .Metatable { table, metatable, .. } => c.is_growing(table) || c.is_growing(metatable)
+        _ => false
+    }
+}
+
+/// A type that's about to be used as a table. If nothing is known of it, it becomes one that needs what's used.
+fn Checker.known_shape(mut c: Checker, base: TypeId) -> TypeId {
+    let id = c.s.follow(base)
+    if c.s.get(id) is .Intersection(types) { return c.optional_shape(id, types) }
+    let .Free(f) = c.s.get(id) else { return id }
+    if c.known_function(id) == ANY_FUNCTION { return ANY_FUNCTION }
+    let free = c.s.free(f)
+    if free.lower is .Some(t) { return c.s.follow(t) }
+    if free.upper is .Some(t) { return c.s.follow(t) }
+    let table = c.s.new_table(TableType { state: .Free, level: free.level })
+    c.s.bind(id, table)
+    c.s.follow(id)
+}
+
+/// Inside a function's body, its type isn't known yet, but it's no table and no number. A `typeof` there never runs.
+fn Checker.known_function(c: Checker, id: TypeId) -> TypeId {
+    if c.looking > 0 { return id }
+    for frame in c.frames { if frame.early is .Some(e) && c.s.get(e) is .Free(_) && c.s.follow(e) == c.s.follow(id) { return ANY_FUNCTION } }
+    // After `if f then`, it's still the same function.
+    if c.s.get(id) is .Intersection(types) && c.s.items(types).any(|t| c.s.follow(t) != id && c.known_function(t) == ANY_FUNCTION) { return ANY_FUNCTION }
+    id
+}
+
+/// After `if t then`, `t` is used as a table. Without the test it can still be `nil`.
+priv fn Checker.optional_shape(mut c: Checker, id: TypeId, types: Types) -> TypeId {
+    let parts = c.s.items(types)
+    if parts.len() != 2 || !parts.any(|t| c.s.follow(t) == TRUTHY) { return id }
+    for t in parts {
+        let .Free(f) = c.s.get(t) else { continue }
+        let free = c.s.free(f)
+        if free.lower is .Some(_) { return id }
+        if free.upper is .Some(u) { return c.narrow(u, .Truthy, .Yes) }
+        let table = c.s.new_table(TableType { state: .Free, level: free.level })
+        let taken = c.union_of([table, FALSY])
+        let _ = c.fits(t, taken)
+        return table
+    }
+    id
+}
+
+fn Checker.without_nil(mut c: Checker, id: TypeId) -> TypeId {
+    let .Union(types) = c.s.get(id) else { return if c.s.follow(id) == NIL { NEVER } else { id } }
+    let rest = c.s.items(types)
+    rest.retain(|t| c.s.follow(t) != NIL)
+    c.union_of(rest)
+}
+
+/// Whether a class has no such field, but does have an indexer that may take the name.
+priv fn Checker.has_only_keys(mut c: Checker, base: TypeId, name: blu.syntax.Name) -> bool {
+    c.s.get(base) is .Class(k) && c.s.class(k).indexer is .Some(_) && c.read_member(base, name) is .None
+}
+
+/// The names that a key can be, as `"x" | "y"` can. It's empty if the key can be anything else, or is a single name.
+fn Checker.names_in(c: Checker, key: TypeId) -> Vec<blu.syntax.Name> {
+    let .Union(types) = c.s.get(key) else { return [] }
+    let names: Vec<blu.syntax.Name> = []
+    for t in c.s.items(types) { if c.s.get(t) is .Text(name) { names.push(name) } else { return [] } }
+    names
+}
+
+/// Reads the field that has one of these names.
+priv fn Checker.index_names(mut c: Checker, base: TypeId, names: [blu.syntax.Name], location: blu.syntax.Location) -> TypeId {
+    let found: Vec<TypeId> = []
+    for name in names { found.push(c.index_name(base, name, location)) }
+    c.union_of(found)
+}
+
+/// Reads `base[key]`.
+fn Checker.index_with(mut c: Checker, base: TypeId, key: TypeId, location: blu.syntax.Location, key_location: blu.syntax.Location) -> TypeId {
+    if c.s.get(key) is .Text(name) && !(c.s.get(base) is .Table(t) && c.s.table(t).indexer is .Some(_) && c.s.table(t).props.get_cloned(name) is .None) && !c.has_only_keys(base, name) {
+        return c.index_name(base, name, location)
+    }
+    let id = c.known_shape(base)
+    let names = c.names_in(key)
+    if names.len() > 0 && names.all(|name| c.read_member(id, name) is .Some(_)) { return c.index_names(id, names, location) }
+    match c.s.get(id) {
+        .Any => ANY
+        .Error => ERROR
+        .Never => NEVER
+        .Table(t) => c.index_table(id, t, key, location, key_location)
+        .Metatable { table, metatable, .. } => {
+            if c.s.get(table) is .Table(t) && c.s.table(t).indexer is .Some(i) && c.fits(key, i.key) { return i.value }
+            let .Some(index) = c.named_member(metatable, "__index") else { return c.index_with(table, key, location, key_location) }
+            if c.s.get(index) is .Function(f) { c.first_result(f) } else { c.index_with(index, key, location, key_location) }
+        }
+        .Class(k) => c.index_class(k, key, key_location)
+        .Union(types) => {
+            if c.s.items(types).any(|t| c.s.get(t) is .Any | .Error) { return ERROR }
+            if c.s.may_be_nil(id) {
+                c.report(location, .Mismatch { expected: c.s.new_table(TableType {}), actual: id })
+                return c.index_with(c.without_nil(id), key, location, key_location)
+            }
+            let found: Vec<TypeId> = []
+            for t in c.s.items(types) { found.push(c.index_with(t, key, location, key_location)) }
+            c.union_of(found)
+        }
+        .Intersection(types) => {
+            for t in c.s.items(types) { if c.s.get(t) is .Table(x) && c.s.table(x).indexer is .Some(_) { return c.index_with(t, key, location, key_location) } }
+            ERROR
+        }
+        .Generic(_) | .Free(_) | .Reduction { .. } | .Blocked | .Bound(_) => ERROR
+        _ => {
+            c.report(location, .Mismatch { expected: c.s.new_table(TableType {}), actual: id })
+            ERROR
+        }
+    }
+}
+
+/// Reads `base[key]`, where `base` is the table `id`. One that the script is still filling gets an indexer.
+priv fn Checker.index_table(mut c: Checker, id: TypeId, t: TableId, key: TypeId, location: blu.syntax.Location, key_location: blu.syntax.Location) -> TypeId {
+    if c.s.table(t).indexer is .Some(i) {
+        if !c.fits(key, i.key) { c.report(key_location, .Mismatch { expected: i.key, actual: key }) }
+        return i.value
+    }
+    if c.s.table(t).state == .Sealed {
+        if c.s.get(key) is .Any | .Error { return ANY }
+        // Then only some of them are missing.
+        let names = c.names_in(key)
+        if names.any(|name| c.read_member(id, name) is .Some(_)) { return c.index_names(id, names, location) }
+        c.report(key_location, .NoIndexer { owner: id, key })
+        return ERROR
+    }
+    let value = c.s.new_free(if c.s.table(t).state == .Free { c.s.table(t).level } else { c.frames.len().to_u32() })
+    c.s.set_indexer(t, Indexer { key: c.widen(key), value })
+    value
+}
+
+/// Reads `object[key]`, which only the indexer of the class or of one that it extends can take.
+priv fn Checker.index_class(mut c: Checker, k: ClassId, key: TypeId, key_location: blu.syntax.Location) -> TypeId {
+    let at: Option<ClassId> = .Some(k)
+    while at is .Some(class) {
+        if c.s.class(class).indexer is .Some(i) {
+            if !c.fits(key, i.key) { c.report(key_location, .Mismatch { expected: i.key, actual: key }) }
+            return i.value
+        }
+        at = if c.s.class(class).parent is .Some(p) && c.s.get(p) is .Class(next) { .Some(next) } else { .None }
+    }
+    if !(c.s.get(key) is .Any | .Error) {
+        c.report(key_location, .Mismatch { expected: NEVER, actual: key })
+    }
+    ERROR
+}
+
+/// What a field of `base` accepts, if it has the field. `None` for the write type means that it can't be written.
+fn Checker.writable_member(mut c: Checker, any_id: TypeId, name: blu.syntax.Name) -> Option<Property> {
+    let id = c.s.follow(any_id)
+    match c.s.get(id) {
+        .Table(t) => {
+            if c.s.table(t).props.get_cloned(name) is .Some(p) { return .Some(p) }
+            let .Some(i) = c.s.table(t).indexer else { return .None }
+            let key = c.s.add(.Text(name))
+            if !c.would_fit(key, i.key) { return .None }
+            .Some(if i.read_only { Property { read: .Some(i.value), write: .None } } else { Property.of(i.value) })
+        }
+        .Metatable { table, .. } => c.writable_member(table, name)
+        .Class(k) => {
+            if c.s.class(k).props.get_cloned(name) is .Some(p) { return .Some(p) }
+            if c.s.class(k).parent is .Some(p) && c.writable_member(p, name) is .Some(found) { return .Some(found) }
+            let .Some(i) = c.s.class(k).indexer else { return .None }
+            let key = c.s.add(.Text(name))
+            if c.would_fit(key, i.key) { .Some(Property.of(i.value)) } else { .None }
+        }
+        .Intersection(types) => {
+            let writes: Vec<TypeId> = []
+            let reads: Vec<TypeId> = []
+            let is_read = false
+            for t in c.s.items(types) {
+                let .Some(p) = c.writable_member(t, name) else { continue }
+                if p.write is .Some(w) { writes.push(w); is_read = is_read || p.read is .Some(_) }
+                if p.read is .Some(r) { reads.push(r) }
+            }
+            if writes.len() + reads.len() == 0 { return .None }
+            let read: Option<TypeId> = if reads.len() > 0 { .Some(c.intersection_of(reads)) } else { .None }
+            if writes.len() == 0 { return .Some(Property { read, write: .None }) }
+            // Whoever reads the field by one of the types must find what that type says.
+            let write = if is_read { read ?? c.intersection_of(writes) } else { c.intersection_of(writes) }
+            .Some(Property { read, write: .Some(write) })
+        }
+        .Union(types) => {
+            let parts: Vec<TypeId> = []
+            for t in c.s.items(types) {
+                let p = c.writable_member(t, name) ?? return .None
+                parts.push(p.write ?? return .Some(p))
+            }
+            .Some(Property.of(c.intersection_of(parts)))
+        }
+        .Any | .Error => .Some(Property.of(ANY))
+        _ => .None
+    }
+}
+
+/// Puts a new field in a table that the script is still filling. False if the type can't get one.
+fn Checker.add_member(mut c: Checker, any_id: TypeId, name: blu.syntax.Name, ty: TypeId) -> bool {
+    let id = c.known_shape(any_id)
+    match c.s.get(id) {
+        .Table(t) if c.s.table(t).state != .Sealed => {
+            c.s.set_property(t, name, Property.of(ty))
+            true
+        }
+        .Metatable { table, .. } => c.add_member(table, name, ty)
+        _ => false
+    }
+}

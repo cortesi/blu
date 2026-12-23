@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+2:15-2:17 {  }

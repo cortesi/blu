@@ -1,0 +1,12 @@
+errors
+3:9-3:14 generic Recursive type alias 'A' cannot be resolved
+4:9-4:18 generic Recursive type alias 'B' cannot be resolved
+5:9-5:26 generic Recursive type alias 'C' cannot be resolved
+types
+11:13-11:14 number
+12:19-12:46 { value: t1 } where t1 = Box<t1> | nil
+12:29-12:44 { value: t1 } where t1 = Box<t1> | nil
+12:39-12:42 nil
+13:7-13:29 { d: number, tree: Box<Box | nil> }
+13:13-13:14 number
+13:23-13:27 Box<Box | nil>

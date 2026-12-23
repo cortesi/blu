@@ -1,0 +1,14 @@
+mode strict
+errors
+9:27-9:30 unknown-symbol Unknown type 'Foo'
+types
+1:8-11:11 ({{ value: nil | string }}) -> ()
+2:29-2:30 {{ value: nil | string }}
+3:19-3:51 boolean
+3:19-3:39 string
+3:19-3:25 <T>(T) -> string
+3:26-3:38 nil | string
+3:26-3:32 { value: nil | string }
+3:43-3:51 "string"
+9:33-9:45 nil
+9:33-9:39 { value: nil }

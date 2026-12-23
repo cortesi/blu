@@ -1,0 +1,4 @@
+mode strict
+errors
+6:20-6:24 generic Type function failed during evaluation: invalid-type-access
+types

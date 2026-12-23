@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:18-1:19 number
+2:18-2:19 number
+2:20-2:23 nil

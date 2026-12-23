@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+2:29-2:53 { a: string, b: string }
+2:35-2:40 "foo"
+2:46-2:51 "bar"

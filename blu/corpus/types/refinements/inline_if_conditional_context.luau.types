@@ -1,0 +1,23 @@
+mode strict
+definitions instances
+errors
+types
+8:8-12:11 <T>(T | Value<T>) -> T
+9:19-11:31 T
+9:22-9:72 boolean
+9:22-9:46 boolean
+9:22-9:35 string
+9:22-9:28 <T>(T) -> string
+9:29-9:34 T | Value<T>
+9:39-9:46 "table"
+9:51-9:72 boolean
+9:51-9:61 free@0
+9:51-9:56 (T & table) | Value<T>
+9:65-9:72 "value"
+10:21-10:51 T
+10:21-10:46 T
+10:21-10:40 Value<T>
+10:22-10:39 Value<T>
+10:22-10:27 ((T | Value<T>) & T & table) | (T & Value<T>) | Value<T>
+11:21-11:31 T
+11:21-11:26 T

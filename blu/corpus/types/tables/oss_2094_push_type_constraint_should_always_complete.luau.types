@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+9:8-13:11 <T>(T) -> Interface<T>
+10:19-12:13 { _t: T }
+11:21-11:31 any
+11:21-11:24 nil

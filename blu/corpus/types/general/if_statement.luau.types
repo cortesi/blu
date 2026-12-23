@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+4:11-4:15 true
+5:16-5:23 "hello"
+7:16-7:19 number

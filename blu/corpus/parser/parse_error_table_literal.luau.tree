@@ -1,0 +1,9 @@
+options 
+ {0:0-5:8 end
+  (func 1:0-4:3 (global 1:9-1:23 'stringifyTable') (function 1:0-4:3 1 'stringifyTable' ['t'#0 1:24-1:25 1] {1:26-4:0 end
+   (let 2:4-2:21 ['foo'#1 2:10-2:13 1] [ (group 2:16-2:21 (global 2:17-2:21 'name'))])
+   (assign 2:22-2:25 [ (error 2:22-2:23 0 (error 2:22-2:23 0))] [ (local 2:24-2:25 't'#0)])
+   (errorstat 2:25-2:26 [ (error 2:25-2:26 1)])
+   (return 3:4-3:14 [ (local 3:11-3:14 'foo'#1)])}))}
+! ExpectedToken 2:22-2:23 Expected ')' (to close '(' at column 17), got '='; did you mean to use '{' when defining a table?
+! ExpectedToken 2:25-2:26 Expected identifier when parsing expression, got ')'

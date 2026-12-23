@@ -1,0 +1,208 @@
+/// The functions without a library name, and the pure parts of `coroutine`.
+namespace blu.lib
+
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Basic {
+    Type, Typeof, TextOf, Assert, Error, SetMetatable, GetMetatable, ToNumber, RawEqual, RawGet, RawSet, RawLen, Select, GcInfo
+    Next, INext, Pairs, IPairs, Create, Status, LineOf, PairsNext
+}
+
+priv const BASIC: [str; 22] = [
+    "type", "typeof", "tostring", "assert", "error", "setmetatable", "getmetatable", "tonumber", "rawequal", "rawget", "rawset", "rawlen"
+    "select", "gcinfo", "next", "", "pairs", "ipairs", "create", "status", "line_of", ""
+]
+
+priv fn basic(f: Basic, mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    match f {
+        .Type => push_name(mut heap, mut out, any_arg(args, 0)?.type_name())?
+        .Typeof => type_of(mut heap, args, mut out)?
+        .TextOf => text_of(mut heap, args, mut out)?
+        .Assert => assert_true(heap, args, mut out)?
+        .Error => fail raised(mut heap, args)?
+        .SetMetatable => set_metatable(mut heap, args, mut out)?
+        .GetMetatable => {
+            let meta = heap.metatable(any_arg(args, 0)?)
+            let shown = heap.handler(arg(args, 0), .Metatable)
+            out.push(if !shown.is_nil() { shown } else if meta is .Some(t) { .Table(t) } else { .Nil })
+        }
+        .ToNumber => to_number(mut heap, args, mut out)?
+        .RawEqual => out.push(.Bool(blu.vm.raw_equal(any_arg(args, 0)?, any_arg(args, 1)?)))
+        .RawGet => {
+            let t = table_arg(args, 0, "rawget")?
+            out.push(heap.get(t, any_arg(args, 1)?))
+        }
+        .RawSet => {
+            let t = table_arg(args, 0, "rawset")?
+            let key = any_arg(args, 1)?
+            heap.set(t, key, any_arg(args, 2)?)?
+            out.push(args[0])
+        }
+        .RawLen => match arg(args, 0) {
+            .Table(t) => out.push(.Number(heap.length(t).to_f64()))
+            .String(s) => out.push(.Number(heap.bytes(s).len().to_f64()))
+            _ => fail wrong_value(0, "rawlen", "table or string expected")
+        }
+        .Select => select(mut heap, args, mut out)?
+        .GcInfo => out.push(.Number(heap.bytes_used().to_f64() / 1024.0))
+        .Next | .PairsNext => {
+            let t = table_arg(args, 0, BASIC[f.index()])?
+            if heap.next(t, arg(args, 1))? is .Some(pair) { out.push(pair.0); out.push(pair.1) } else { out.push(.Nil) }
+        }
+        .INext => {
+            let key: blu.vm.Value = .Number(blu.vm.inext_next_index(number_arg(mut heap, args, 1, "")?))
+            let v = heap.get(table_arg(args, 0, "")?, key)
+            if !v.is_nil() { out.push(key); out.push(v) }
+        }
+        .Pairs => {
+            let t = table_arg(args, 0, "pairs")?
+            out.push(.Function(heap.pairs_next(Basic.PairsNext.index().to_u16())?))
+            out.push(.Table(t))
+            out.push(.Nil)
+        }
+        .IPairs => {
+            let t = table_arg(args, 0, "ipairs")?
+            out.push(.Function(heap.new_inext(Basic.INext.index().to_u16())?))
+            out.push(.Table(t))
+            out.push(.Number(0.0))
+        }
+        .LineOf => {
+            let line: Vec<u8> = []
+            for i in 1..=int_arg(mut heap, args, 1, "print")? {
+                if i > 1 { line.push('\t') }
+                blu.vm.push_text(mut line, heap, heap.get(table_arg(args, 0, "print")?, .Number(i.to_f64())))
+            }
+            line.push('\n')
+            push_string(mut heap, mut out, line, "print")?
+        }
+        .Create => {
+            if !(arg(args, 0) is .Function(_)) { fail wrong_type(args, 0, "create", "function") }
+            out.push(.Thread(heap.new_thread(args[0])?))
+        }
+        .Status => {
+            if !(arg(args, 0) is .Thread(_)) { fail wrong_type(args, 0, "status", "thread") }
+            if args[0] is .Thread(id) { push_name(mut heap, mut out, blu.vm.status_name(heap.thread(id).status))? }
+        }
+    }
+}
+
+priv fn type_of(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let v = any_arg(args, 0)?
+    if !(v is .Table(_)) && heap.handler(v, .Type) is .String(name) { out.push(.String(name)) } else { push_name(mut heap, mut out, v.type_name())? }
+}
+
+/// The text of a value. If a metatable has `__tostring` it's nil and that function, for the prelude to call.
+priv fn text_of(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let v = any_arg(args, 0)?
+    let handler = heap.handler(v, .ToString)
+    if !handler.is_nil() { out.push(.Nil); out.push(handler); return }
+    if v is .String(_) { out.push(v); return }
+    push_name(mut heap, mut out, plain_text(heap, v))?
+}
+
+/// The text of anything but a string, whatever its metatable says.
+priv fn plain_text(heap: blu.vm.Heap, v: blu.vm.Value) -> str {
+    match v {
+        .Nil | .String(_) => "nil"
+        .Bool(b) => if b { "true" } else { "false" }
+        .Number(n) => blu.vm.number_text(n)
+        .Vector { x, y, z } => blu.vm.vector_text(x, y, z)
+        .Table(id) => address("table", id.index())
+        .Function(id) => address("function", id.index())
+        .Thread(id) => address("thread", id.index())
+        .Buffer(id) => address("buffer", id.index())
+        .Object(id) => address(heap.object_type(id).name, id.index())
+    }
+}
+
+/// Shows which object it is, but not where in memory.
+priv fn address(kind: str, at: u64) -> str {
+    let digits = ""
+    let left = at
+    loop {
+        digits = "${"0123456789abcdef"[left & 15..(left & 15) + 1]}$digits"
+        left = left >> 4
+        if left == 0 { return "$kind: 0x$digits" }
+    }
+}
+
+priv fn assert_true(heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    if any_arg(args, 0)?.truthy() { for v in args { out.push(v) }; return }
+    match arg(args, 1) {
+        .Nil => fail .Message("assertion failed!")
+        .String(id) => fail .Text { bytes: heap.bytes(id).to_vec(), level: 1 }
+        .Number(n) => fail .Message(blu.vm.number_text(n))
+        _ => fail wrong_type(args, 1, "assert", "string")
+    }
+}
+
+/// The error that `error` raises.
+priv fn raised(mut heap: blu.vm.Heap, args: [blu.vm.Value]) -> blu.vm.Raise fails { blu.vm.Raise } {
+    let level = optional_int(mut heap, args, 1, "error", 1)?
+    if level <= 0 { return .Thrown(arg(args, 0)) }
+    match arg(args, 0) {
+        .String(id) => .Text { bytes: heap.bytes(id).to_vec(), level: level.to_u64() }
+        .Number(n) => .Text { bytes: std.bytes.of_str(blu.vm.number_text(n)), level: level.to_u64() }
+        _ => .Thrown(arg(args, 0))
+    }
+}
+
+priv fn set_metatable(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let t = table_arg(args, 0, "setmetatable")?
+    let meta: Option<blu.vm.TableId> = match arg(args, 1) {
+        .Table(m) => .Some(m)
+        .Nil => { if args.len() < 2 { fail wrong_type(args, 1, "setmetatable", "nil or table") }; .None }
+        _ => fail wrong_type(args, 1, "setmetatable", "nil or table")
+    }
+    if heap.table(t).readonly { fail .Message("attempt to modify a readonly table") }
+    if !heap.handler(args[0], .Metatable).is_nil() { fail .Message("cannot change a protected metatable") }
+    heap.set_metatable(t, meta)
+    out.push(args[0])
+}
+
+priv fn to_number(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let base = optional_int(mut heap, args, 1, "tonumber", 10)?
+    if base == 10 {
+        out.push(if heap.to_number(any_arg(args, 0)?) is .Some(n) { .Number(n) } else { .Nil })
+        return
+    }
+    if base < 2 || base > 36 { fail wrong_value(1, "tonumber", "base out of range") }
+    let text = string_arg(heap, args, 0, "tonumber")?
+    heap.spend(text.len())
+    out.push(if parse_radix(text, base.to_u64()) is .Some(n) { .Number(n) } else { .Nil })
+}
+
+/// A whole number written in some base. It wraps around at 64 bits.
+@overflow(wrap)
+priv fn parse_radix(text: [u8], base: u64) -> Option<f64> {
+    let at: u64 = 0
+    while at < text.len() && blu.vm.is_space(text[at]) { at += 1 }
+    let negative = at < text.len() && text[at] == '-'
+    if at < text.len() && (text[at] == '-' || text[at] == '+') { at += 1 }
+    if base == 16 && at + 1 < text.len() && text[at] == '0' && text[at + 1] | 0x20 == 'x' { at += 2 }
+    let start = at
+    let value: u64 = 0
+    while at < text.len() {
+        let d = blu.vm.digit_of(text[at]) ?? base
+        if d >= base { break }
+        value = value * base + d
+        at += 1
+    }
+    if at == start { return .None }
+    while at < text.len() && blu.vm.is_space(text[at]) { at += 1 }
+    if at < text.len() { return .None }
+    .Some(if negative { (0 - value).to_f64() } else { value.to_f64() })
+}
+
+priv fn select(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    if arg(args, 0) is .String(id) && heap.bytes(id).len() > 0 && heap.bytes(id)[0] == '#' {
+        out.push(.Number((args.len() - 1).to_f64()))
+        return
+    }
+    let count = args.len().to_i64()
+    let n = number_arg(mut heap, args, 0, "select")?
+    if !n.is_finite() { fail wrong_type(args, 0, "select", "number") }
+    let at = std.num.max(std.num.min(n.to_i64(), count), -count)
+    if at < 0 { at += count }
+    if at < 1 { fail wrong_value(0, "select", "index out of range") }
+    for i in at.to_u64()..args.len() { out.push(args[i]) }
+}

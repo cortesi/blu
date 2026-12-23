@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:18-1:27 "a" | number
+1:18-1:21 "a"
+1:25-1:27 number
+2:32-2:33 "a" | number
+3:18-3:26 number | string
+3:18-3:19 number | string
+3:23-3:26 "s"

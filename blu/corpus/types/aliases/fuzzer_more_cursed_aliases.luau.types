@@ -1,0 +1,7 @@
+mode strict
+errors
+1:19-1:21 generic Generic alias 't0' expected 4 type arguments and 0 type-pack arguments, got 1 and 0
+1:19-1:27 generic Generic alias 't0' expected 4 type arguments and 0 type-pack arguments, got 1 and 0
+1:19-1:27 generic Recursive type alias 't138' cannot be resolved
+2:22-2:25 generic Generic alias 't0' declares parameter 't10' more than once
+types

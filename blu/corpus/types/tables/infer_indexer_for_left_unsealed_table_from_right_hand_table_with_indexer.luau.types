@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-1:62 () -> {string}
+1:56-1:58 {string}
+3:18-3:20 t
+4:12-4:15 {string}
+4:12-4:13 () -> {string}

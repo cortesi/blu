@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-3:11 (nil, nil & ~nil) -> boolean
+2:19-2:37 boolean
+2:19-2:27 boolean
+2:19-2:20 nil
+2:24-2:27 nil
+2:32-2:37 boolean
+2:32-2:33 nil & ~nil
+2:36-2:37 nil & ~nil

@@ -1,0 +1,15 @@
+mode nonstrict
+errors
+types
+2:8-9:11 () -> (any, any)
+3:22-3:44 { p: number, q: string }
+3:28-3:29 number
+3:35-3:42 "hello"
+4:24-4:25 { p: number, q: string }
+5:23-5:24 any
+5:26-5:27 any
+8:12-8:21 never
+8:12-8:17 (any, nil | number) -> never
+8:18-8:20 ""
+11:21-11:24 any
+11:21-11:22 () -> (any, any)

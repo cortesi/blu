@@ -1,0 +1,63 @@
+errors
+3:13-3:16 type-mismatch The function compares these with `<` or the like, which can't be done with 'number' and '"a"'
+3:30-3:31 type-mismatch The function compares these with `<` or the like, which can't be done with '"a"' and 'number'
+3:38-3:40 type-mismatch The function compares this with `<` or the like, which can't be done with every value of type '{  }'
+types
+1:0-1:64 <a, b>(a, b) -> a | b
+1:28-1:33 boolean
+1:28-1:29 free
+1:32-1:33 free
+1:46-1:47 free
+1:59-1:60 free
+2:0-2:47 <a, b>(a, b) -> a | b
+2:34-2:43 free
+2:34-2:37 <a, b>(a, b) -> a | b
+2:38-2:39 free
+2:41-2:42 free
+3:0-3:45 nil
+3:0-3:5 <T...>(T...) -> ()
+3:6-3:17 "a" | number
+3:6-3:9 <a, b>(a, b) -> a | b
+3:10-3:11 number
+3:13-3:16 "a"
+3:19-3:32 "a" | number
+3:19-3:24 <a, b>(a, b) -> a | b
+3:25-3:28 "a"
+3:30-3:31 number
+3:34-3:44 number | {  }
+3:34-3:37 <a, b>(a, b) -> a | b
+3:38-3:40 {  }
+3:42-3:43 number
+5:0-5:44 nil
+5:0-5:5 <T...>(T...) -> ()
+5:6-5:15 number
+5:6-5:9 <a, b>(a, b) -> a | b
+5:10-5:11 number
+5:13-5:14 number
+5:17-5:30 "a" | "b"
+5:17-5:20 <a, b>(a, b) -> a | b
+5:21-5:24 "a"
+5:26-5:29 "b"
+5:32-5:43 number
+5:32-5:37 <a, b>(a, b) -> a | b
+5:38-5:39 number
+5:41-5:42 number
+6:14-6:83 later
+6:14-6:26 any
+6:27-6:29 {  }
+6:31-6:82 { __lt: (any, any) -> boolean }
+6:40-6:80 (any, any) -> boolean
+6:72-6:76 true
+7:0-7:24 nil
+7:0-7:5 <T...>(T...) -> ()
+7:6-7:23 later
+7:6-7:9 <a, b>(a, b) -> a | b
+7:10-7:15 later
+7:17-7:22 later
+8:21-8:22 number
+9:0-9:24 nil
+9:0-9:5 <T...>(T...) -> ()
+9:6-9:23 "a" | any
+9:6-9:9 <a, b>(a, b) -> a | b
+9:10-9:17 any
+9:19-9:22 "a"

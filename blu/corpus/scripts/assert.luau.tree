@@ -1,0 +1,25 @@
+options export
+ {0:0-34:0 end
+  (expr 1:0-1:24 (call 1:0-1:24 1:6-1:24 (global 1:0-1:5 'print') [ (string 1:6-1:23 "testing asserts")]))
+  (if 3:0-5:3 then (binary 3:3-3:62 Or (call 3:3-3:23 3:9-3:23 (global 3:3-3:8 'pcall') [ (global 3:9-3:15 'assert') (false 3:17-3:22)]) (call 3:27-3:62 3:33-3:62 (global 3:27-3:32 'pcall') [ (function 3:33-3:61 1 '' {3:43-3:58 end
+   (expr 3:44-3:57 (call 3:44-3:57 3:51-3:57 (global 3:44-3:50 'assert') [ (false 3:51-3:56)]))})])) {3:67-5:0 end
+   (expr 4:2-4:41 (call 4:2-4:41 4:8-4:41 (global 4:2-4:7 'error') [ (string 4:8-4:40 "catastrophic assertion failure")]))})
+  (func 7:0-11:3 (global 7:9-7:14 'ecall') (function 7:0-11:3 1 'ecall' ['fn'#0 7:15-7:17 1] ...7:19-7:22 {7:23-11:0 end
+   (let 8:2-8:32 ['ok'#1 8:8-8:10 1] ['err'#2 8:12-8:15 1] [ (call 8:18-8:32 8:24-8:32 (global 8:18-8:23 'pcall') [ (local 8:24-8:26 'fn'#0) (varargs 8:28-8:31)])])
+   (expr 9:2-9:16 (call 9:2-9:16 9:9-9:16 (global 9:2-9:8 'assert') [ (unary 9:9-9:15 Not (local 9:13-9:15 'ok'#1))]))
+   (return 10:2-10:42 [ (call 10:9-10:42 self 10:17-10:42 (indexname 10:9-10:16 : 'sub'@10:13-10:16 (local 10:9-10:12 'err'#2)) [ (binary 10:17-10:35 Add (call 10:17-10:31 self 10:26-10:31 (indexname 10:17-10:25 : 'find'@10:21-10:25 (local 10:17-10:20 'err'#2)) [ (string 10:26-10:30 ": ")]) (number 10:34-10:35 2)) (unary 10:37-10:41 Len (local 10:38-10:41 'err'#2))])])}))
+  (expr 14:0-14:9 (call 14:0-14:9 14:7-14:9 (global 14:0-14:6 'assert') [ (number 14:7-14:8 1)]))
+  (expr 15:0-15:12 (call 15:0-15:12 15:7-15:12 (global 15:0-15:6 'assert') [ (true 15:7-15:11)]))
+  (expr 18:0-18:22 (call 18:0-18:22 18:7-18:22 (global 18:0-18:6 'assert') [ (binary 18:7-18:21 CompareEq (call 18:7-18:16 18:14-18:16 (global 18:7-18:13 'assert') [ (number 18:14-18:15 1)]) (number 18:20-18:21 1))]))
+  (expr 19:0-19:35 (call 19:0-19:35 19:7-19:35 (global 19:0-19:6 'assert') [ (binary 19:7-19:34 CompareEq (call 19:7-19:23 19:12-19:23 (global 19:7-19:11 'type') [ (call 19:12-19:22 19:19-19:22 (global 19:12-19:18 'assert') [ (table 19:19-19:21)])]) (string 19:27-19:34 "table"))]))
+  (expr 22:0-22:63 (call 22:0-22:63 22:7-22:63 (global 22:0-22:6 'assert') [ (binary 22:7-22:62 CompareEq (call 22:7-22:37 22:13-22:37 (global 22:7-22:12 'ecall') [ (function 22:13-22:36 1 '' {22:23-22:33 end
+   (expr 22:24-22:32 (call 22:24-22:32 22:31-22:32 (global 22:24-22:30 'assert') []))})]) (string 22:41-22:62 "missing argument #1"))]))
+  (expr 23:0-23:64 (call 23:0-23:64 23:7-23:64 (global 23:0-23:6 'assert') [ (binary 23:7-23:63 CompareEq (call 23:7-23:40 23:13-23:40 (global 23:7-23:12 'ecall') [ (function 23:13-23:39 1 '' {23:23-23:36 end
+   (expr 23:24-23:35 (call 23:24-23:35 23:31-23:35 (global 23:24-23:30 'assert') [ (nil 23:31-23:34)]))})]) (string 23:44-23:63 "assertion failed!"))]))
+  (expr 24:0-24:66 (call 24:0-24:66 24:7-24:66 (global 24:0-24:6 'assert') [ (binary 24:7-24:65 CompareEq (call 24:7-24:42 24:13-24:42 (global 24:7-24:12 'ecall') [ (function 24:13-24:41 1 '' {24:23-24:38 end
+   (expr 24:24-24:37 (call 24:24-24:37 24:31-24:37 (global 24:24-24:30 'assert') [ (false 24:31-24:36)]))})]) (string 24:46-24:65 "assertion failed!"))]))
+  (expr 27:0-27:69 (call 27:0-27:69 27:7-27:69 (global 27:0-27:6 'assert') [ (binary 27:7-27:68 CompareEq (call 27:7-27:53 27:13-27:53 (global 27:7-27:12 'ecall') [ (function 27:13-27:52 1 '' {27:23-27:49 end
+   (expr 27:24-27:48 (call 27:24-27:48 27:31-27:48 (global 27:24-27:30 'assert') [ (nil 27:31-27:34) (string 27:36-27:47 "epic fail")]))})]) (string 27:57-27:68 "epic fail"))]))
+  (expr 30:0-30:41 (call 30:0-30:41 30:7-30:41 (global 30:0-30:6 'assert') [ (binary 30:7-30:40 CompareEq (call 30:7-30:35 30:14-30:35 (global 30:7-30:13 'select') [ (string 30:14-30:17 "#") (call 30:19-30:34 30:26-30:34 (global 30:19-30:25 'assert') [ (number 30:26-30:27 1) (number 30:29-30:30 2) (number 30:32-30:33 3)])]) (number 30:39-30:40 3))]))
+  (expr 31:0-31:62 (call 31:0-31:62 31:7-31:62 (global 31:0-31:6 'assert') [ (binary 31:7-31:61 CompareEq (call 31:7-31:52 31:20-31:52 (indexname 31:7-31:19 . 'concat'@31:13-31:19 (global 31:7-31:12 'table')) [ (call 31:20-31:47 31:31-31:47 (indexname 31:20-31:30 . 'pack'@31:26-31:30 (global 31:20-31:25 'table')) [ (call 31:31-31:46 31:38-31:46 (global 31:31-31:37 'assert') [ (number 31:38-31:39 1) (number 31:41-31:42 2) (number 31:44-31:45 3)])]) (string 31:49-31:51 "")]) (string 31:56-31:61 "123"))]))
+  (return 33:0-33:12 [ (group 33:6-33:12 (string 33:7-33:11 "OK"))])}

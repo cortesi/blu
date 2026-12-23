@@ -1,0 +1,30 @@
+mode strict
+errors
+1:0-1:1 unknown-symbol Unknown symbol '_'
+1:17-1:18 unknown-symbol Unknown symbol '_'
+1:21-1:22 unknown-symbol Unknown symbol '_'
+1:25-1:26 unknown-symbol Unknown symbol '_'
+1:31-1:32 unknown-symbol Unknown symbol '_'
+1:36-1:37 unknown-symbol Unknown symbol '_'
+1:41-1:42 unknown-symbol Unknown symbol 'f'
+5:14-5:16 generic Type function failed: the type function returned nil, not a type
+5:25-5:32 unknown-symbol Unknown type 'Vector3'
+5:49-5:54 unknown-symbol Unknown type 'l0.t0'
+types
+1:0-1:1 *error-type*
+1:4-1:23 *error-type*
+1:4-1:16 any
+1:17-1:20 *error-type*
+1:17-1:18 *error-type*
+1:21-1:22 *error-type*
+1:24-1:42 *error-type* | true
+1:24-1:37 *error-type* | boolean
+1:24-1:27 *error-type*
+1:25-1:26 *error-type*
+1:31-1:37 boolean
+1:31-1:32 *error-type*
+1:36-1:37 *error-type*
+1:41-1:42 *error-type*
+2:6-2:9 *error-type*
+2:6-2:7 *error-type*
+5:46-5:47 *error-type*

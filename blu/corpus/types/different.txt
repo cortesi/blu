@@ -1,0 +1,280 @@
+# A body that `until` repeats starts with what didn't end it.
+errors found/repeated_with_nil
+
+# A call can change the variables that a function inside gives values to.
+errors found/changed_by_a_call
+
+# A call can give any number of values.
+errors general/multiple_assignment
+
+# A field that a test spoke of can still change.
+errors found/field_set_after_a_test
+
+# A key that's one of several names reads one of those fields.
+errors found/one_of_several_fields
+errors found/one_of_several_fields_misused
+
+# A frozen table is read-only.
+errors found/written_after_freeze
+types builtins/table_freeze_is_generic
+
+# A function fits a type with parameters that it doesn't need.
+errors generics/error_detailed_function_mismatch_generic_pack
+errors generics/error_detailed_function_mismatch_generic_types
+errors generics/generic_function_mismatch_with_argument
+errors generics/generic_type_pack_unification2
+errors union_types/union_of_generic_functions
+
+# A function isn't its own operand.
+errors found/function_as_its_own_operand
+errors found/own_body_as_a_table
+
+# A function passed for a union needs to fit just one of its types.
+errors functions/bidi_inference_union_of_functions_distinguished_by_return_type
+
+# A function returns everything that its `return`s give.
+errors annotations/unifier3_supertail_covariant_with_sub
+errors functions/num_is_solved_after_num_or_str
+errors functions/num_is_solved_before_num_or_str
+errors functions/occurs_check_failure_in_function_return_type
+errors functions/recursive_calls_must_refer_to_the_ungeneralized_type
+errors functions/tf_suggest_return_type
+errors functions/unifier_should_not_bind_free_types
+errors provisional/we_cannot_infer_functions_that_return_inconsistently
+errors tables/insert_a_and_f_of_a_into_table_res_in_a_loop
+errors unknownnever/math_operators_and_never
+
+# A function that calculates takes more than numbers.
+errors functions/let_generalization_assign_statement
+errors functions/let_generalization_direct
+errors functions/let_generalization_direct_one_level
+
+# A function that returns itself takes anything each time.
+errors found/returns_itself
+errors type_packs/dont_ice_if_a_typepack_is_an_error
+
+# A function with several types gives something of all their results.
+errors intersection_types/intersect_saturate_overloaded_functions
+errors intersection_types/overloaded_functions_mentioning_generic
+errors intersection_types/overloaded_functions_mentioning_generics
+errors intersection_types/overloaded_functions_returning_intersections
+errors intersection_types/overloadeded_functions_with_never_arguments
+
+# A key must fit every type that a table may have.
+errors provisional/cli_181248_union_of_indexers_should_error
+errors provisional/cli_181248_union_of_indexers_with_one_good_option_should_error
+errors provisional/indexing_union_of_indexers
+
+# A loop starts by passing `nil`.
+errors found/loop_over_a_function
+
+# A parameter that must hold itself is a table.
+errors found/value_inside_itself
+
+# A script can define a function that the library has.
+errors functions/instantiated_type_packs_must_have_a_non_null_scope
+
+# A test gives a number no fields.
+errors found/tested_number_as_a_table
+
+# A test shows what a parameter can be.
+errors tables/metatable_union_type
+types functions/dont_infer_parameter_types_for_functions_from_their_call_site
+
+# A type can contain itself.
+errors builtins/typeof_unresolved_function
+
+# A type function runs where Ruau gives up.
+errors modules/generic_type_function_property_access_across_modules
+errors modules/generic_type_function_property_access_across_modules_2
+errors type_functions/udtf_areequal_stack_overflow_on_deep_types
+
+# A type parameter stands for all that the arguments need.
+errors tables/oss_2669_infer_read_only_indexers_1
+
+# A type says each thing once.
+types builtin_type_functions/oss_2634_negation_of_nontestable_type_doesnt_crash_3
+types builtin_type_functions/oss_negation_of_nontestable_type_doesnt_crash_1
+
+# A variable without an annotation can change its type.
+errors loops/for_in_loop_with_custom_iterator
+errors operators/compound_assign_metatable_with_changing_return_type
+errors operators/compound_assign_result_must_be_compatible_with_var
+errors typestates/captured_locals_do_not_mutate_upvalue_type
+errors typestates/captured_locals_do_not_mutate_upvalue_type_2
+
+# Aliases can use each other with other parameters.
+errors modules/aliases_that_grow
+
+# An error points at the part that's wrong.
+errors found/element_of_no_table
+errors found/freeze_of_unknown
+errors found/own_call_for_nothing
+errors found/two_types_with_one_name
+errors functions/param_1_and_2_both_takes_the_same_generic_but_their_arguments_are_incompatible
+errors functions/unify_type_pack_stack_overflow
+errors general/free_types_introduced_within_control_flow_constructs_do_not_get_an_elevated_typelevel
+errors general/fuzz_generalize_one_remove_type_assert
+errors general/fuzz_missing_follow_table_freeze
+errors general/fuzzer_allow_failing_to_bind_generic
+errors general/fuzzer_bind_generic_sigsegv
+errors general/fuzzer_found_this
+errors general/fuzzer_missing_follow_in_checking_generic_mapping_part2
+errors general/fuzzer_missing_type_pack_follow_part2
+errors general/no_heap_use_after_free_error
+errors generics/duplicate_generic_type_packs
+errors generics/duplicate_generic_types
+errors generics/reject_clashing_generic_and_pack_names
+errors intersection_types/intersect_metatable_subtypes
+errors intersection_types/intersect_metatables_with_properties
+errors metatable_oop/dont_suggest_using_colon_rather_than_dot_if_it_wont_help_2
+errors metatable_oop/dont_suggest_using_colon_rather_than_dot_if_not_defined_with_colon
+errors modules/exported_generic_alias_reads_the_values_of_its_own_module
+errors operators/unknownglobalcompoundassign_part2
+errors operators/unknownglobalcompoundassign_part3
+errors primitives/string_index
+errors singletons/tagged_unions_immutable_tag
+errors tables/dont_crash_when_setmetatable_does_not_produce_a_metatabletypevar
+errors tables/dont_extend_unsealed_tables_in_rvalue_position
+errors tables/function_call_in_indexer_with_compound_assign
+errors tables/fuzz_table_unify_instantiated_table
+errors tables/fuzz_table_unify_instantiated_table_with_prop_realloc
+errors tables/intersection_of_read_only_and_read_write_indexer_allows_writes
+errors tables/subtyping_with_a_metatable_table_path
+errors tables/unifying_tables_shouldnt_uaf2
+errors tables/write_to_union_property_not_all_present
+errors try_unify/table_unification_full_restart_recursion
+errors type_instantiations/anonymous_type_inferred
+errors type_instantiations/method_call_incomplete
+errors type_packs/cyclic_type_packs
+errors type_packs/cyclic_type_packs_part2
+errors type_packs/fuzz_typepack_iter_follow
+errors type_packs/type_alias_type_packs_errors_part5
+errors type_packs/type_alias_type_packs_errors_part6
+errors type_packs/unify_variadic_tails_in_arguments_free
+errors typestates/fuzzer_normalized_type_variables_are_bad
+errors union_types/optional_call_error
+errors union_types/optional_index_error
+
+# Modules that need each other's types know them all.
+errors modules/types_that_need_each_other
+
+# More mistakes are found.
+errors found/loop_over_no_fields
+errors found/alias_of_its_parameter
+errors aliases/bound_type_in_alias_segfault
+errors aliases/corecursive_aliases
+errors builtin_type_functions/oss_2634_negation_of_nontestable_type_doesnt_crash_2
+errors found/bounds_of_a_loop
+errors found/returned_in_one_branch
+errors found/select_of_nothing
+errors found/tested_unknown
+errors functions/fuzz_unwind_mutually_recursive_union_type_func
+errors functions/overload_resolution_crash_when_argexprs_is_smaller_than_type_args
+errors functions/table_containing_factorial_assign_later
+errors general/cyclic_follow_2
+errors general/fuzz_dont_double_solve_compound_assignment
+errors general/fuzz_free_table_type_change_during_index_check
+errors general/fuzzer_found_this_2
+errors general/fuzzer_has_indexer_can_create_cyclic_union
+errors general/no_infinite_loop_when_trying_to_unify_uh_this
+errors general/no_stack_overflow_from_isoptional
+errors generalization/generalization_fuzzer_crash
+errors generics/generic_function_parameter_nested_in_table_accepts_incompatible_property
+errors intersection_types/no_stack_overflow_from_flattenintersection
+errors loops/pairs_should_not_retroactively_add_an_indexer
+errors refinements/typeof_instance_error
+errors subtyping/fuzzer_non_generics_in_function_generics
+errors tables/fuzz_table_extra_prop_unification_can_bound_owner_to_string
+errors tables/fuzz_table_indexer_unification_can_bound_owner_to_string
+errors tables/fuzz_table_unify_prop_realloc
+errors tables/fuzz_typelevel_promote_on_changed_table_type
+errors tables/instantiate_table_cloning
+errors tables/report_sensible_error_when_adding_a_value_to_a_nonexistent_prop
+errors tables/right_table_missing_key
+errors type_functions/udtf_metatable_serialization_follows
+errors type_packs/type_pack_hidden_free_tail_infinite_growth
+errors typestates/parameter_x_was_constrained_by_two_types_2
+
+# One mistake gives one error.
+errors aliases/fuzzer_cursed_type_aliases
+errors aliases/fuzzer_more_cursed_aliases
+errors aliases/recursive_type_alias_bad_pack_use_warns
+errors builtin_type_functions/has_prop_on_irreducible_type_function
+errors extern_types/optional_class_field_access_error
+errors found/after_a_mistake
+errors found/endless_alias_with_parameters
+errors found/told_once
+errors functions/oss_2670_generic_leaking_indexer_1
+errors general/convoluted_case_where_two_typevars_were_bound_to_each_other
+errors general/fuzz_generalize_one_remove_type_assert_2
+errors general/fuzz_local_before_declaration_ice
+errors general/fuzz_simplify_combinatorial_explosion
+errors general/fuzz_simplify_combinatorial_explosion_part2
+errors general/fuzzer_avoid_emplacing_blocked_types_you_dont_own
+errors general/fuzzer_globals_in_type_functions_arent_defined
+errors general/fuzzer_pack_check_missing_follow
+errors general/fuzzer_simplify_table_indexer
+errors general/no_stack_overflow_from_isoptional2
+errors general/type_remover_heap_use_after_free_part3
+errors modules/exporting_erroneous_type_function_is_error_type
+errors modules/types_that_only_name_each_other
+errors operators/typecheck_unary_minus_error
+errors tables/length_operator_union_errors
+errors type_functions/non_string_error_value
+errors type_functions/type_functions_cannot_try_to_mutate_type_aliases
+errors type_functions/udtf_createtable_bad_metatable
+errors type_functions/udtf_setmetatable_wrong_error_tag
+errors union_types/optional_length_error
+errors union_types/unify_sealed_table_union_check
+types type_functions/no_eq_field
+types type_functions/no_metatable_writes
+types type_functions/no_types_functions_on_type
+types type_functions/type_alias_not_enough_arguments
+types type_functions/type_alias_not_too_many_globals
+types type_functions/udtf_calling_each_other_3
+types type_functions/udtf_calling_illegal_global
+types type_functions/udtf_function_type_cant_call_get_props
+types type_functions/udtf_generic_api_error_1
+types type_functions/udtf_generic_api_error_2
+types type_functions/udtf_generic_api_error_3
+types type_functions/udtf_generic_api_error_4
+types type_functions/udtf_generic_api_error_5
+types type_functions/udtf_generic_api_error_6
+types type_functions/udtf_generic_api_error_7
+types type_functions/udtf_negation_inner
+
+# Operators and loops check what they pass on.
+errors found/function_with_any
+errors found/length_and_order
+errors functions/fuzzer_missing_follow_in_ast_stat_fun
+errors loops/for_in_loop_with_incompatible_args_to_iterator
+errors operators/error_on_invalid_operand_types_to_relational_operators2
+errors operators/typecheck_overloaded_multiply_that_is_an_intersection_on_rhs
+errors provisional/loop_unsoundness
+errors tables/meta_add_both_ways
+errors tables/meta_add_both_ways_lti
+
+# What works on a value of unknown type is allowed.
+errors builtins/bad_select_should_not_crash
+errors extern_types/luau_analyze_cli_crashes_on_this_test
+errors found/metatable_of_any
+errors functions/fuzz_must_follow_in_overload_resolution
+errors functions/setmetatable_lambda_generalizes_across_calls
+errors loops/properly_infer_iteratee_is_a_free_table
+errors metatable_oop/metatable_field_disallows_invalid_upcast
+errors metatable_oop/promise_type_error_too_complex
+errors refinements/cannot_call_a_function_single
+errors refinements/indexing_unknown_refined_to_table_reports_missing_indexer
+errors tables/a_free_shape_can_turn_into_a_scalar_directly
+errors tables/okay_to_add_property_to_unsealed_tables_by_function_call
+errors tables/setindexer_multiple_tables_intersection
+errors type_packs/detect_cyclic_typepacks
+
+# `local f` can come before `function f`.
+errors functions/another_higher_order_function
+errors functions/another_recursive_local_function
+errors functions/captured_local_is_assigned_a_function
+errors functions/local_function_fwd_decl_doesnt_crash
+errors general/promote_tail_type_packs
+errors typestates/prototyped_recursive_functions_but_has_future_assignments

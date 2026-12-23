@@ -1,0 +1,15 @@
+mode strict
+types only
+errors
+4:11-4:22 type-mismatch Property 'seconds' has incompatible read and write types (expected '(Reads, Other | { behavior: "life", units: number }) -> number', got '(Reads, Other | { behavior: "life", seconds: number }) -> number'). Annotate the table literal or local with the expected type
+types
+1:14-1:30 any
+1:14-1:21 any
+1:22-1:29 "reads"
+2:14-2:30 any
+2:14-2:21 any
+2:22-2:29 "rules"
+3:0-5:3 (Ruleset) -> Reads
+4:11-4:22 { rule: (Reads) -> Other | { behavior: "life", seconds: number }, test: (Reads, Other | { behavior: "life", seconds: number }) -> number }
+4:11-4:16 Ruleset
+6:7-6:15 (Ruleset) -> Reads

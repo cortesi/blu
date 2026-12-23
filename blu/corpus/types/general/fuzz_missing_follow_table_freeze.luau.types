@@ -1,0 +1,48 @@
+mode strict
+errors
+1:11-1:12 unknown-symbol Unknown symbol '_'
+1:20-1:21 unknown-symbol Unknown symbol '_'
+1:23-1:24 unknown-symbol Unknown symbol '_'
+1:26-1:27 unknown-symbol Unknown symbol '_'
+5:11-5:12 unknown-symbol Unknown symbol '_'
+5:27-5:28 unknown-symbol Unknown symbol '_'
+5:30-5:31 unknown-symbol Unknown symbol '_'
+9:8-9:9 unknown-symbol Unknown symbol '_'
+9:23-9:24 unknown-symbol Unknown symbol '_'
+9:25-9:30 unknown-symbol Unknown symbol 'lower'
+11:8-11:21 type-mismatch Value of type 'typeof(table)' cannot be used where '{ [typeof(table)]: number }' is required
+11:19-11:20 type-mismatch Value of type 'typeof(table)' cannot be used where '{ [typeof(table)]: free@0 }' is required
+11:25-11:31 operator Operator '>' could not be applied to operands of types {  } and typeof(table); there is no corresponding overload for relational
+11:25-11:31 operator Operator '>' could not be applied to operands of types {|  |} and typeof(table); there is no corresponding overload for relational
+types
+1:11-1:28 any
+1:11-1:25 any
+1:11-1:22 any
+1:11-1:19 *error-type*
+1:11-1:12 *error-type*
+1:20-1:21 *error-type*
+1:23-1:24 *error-type*
+1:26-1:27 *error-type*
+5:11-5:32 any
+5:11-5:29 any
+5:11-5:26 any
+5:11-5:19 *error-type*
+5:11-5:12 *error-type*
+5:20-5:25 nil
+5:21-5:24 nil
+5:27-5:28 *error-type*
+5:30-5:31 *error-type*
+9:8-9:9 typeof(table)
+9:12-9:17 typeof(table)
+9:18-9:22 true
+9:23-9:31 *error-type*
+9:23-9:24 *error-type*
+9:25-9:30 *error-type*
+11:8-11:21 free@0
+11:8-11:18 typeof(table)
+11:8-11:16 <T>(T) -> T
+11:8-11:9 typeof(table)
+11:19-11:20 typeof(table)
+11:25-11:31 boolean
+11:25-11:27 {  }
+11:30-11:31 typeof(table)

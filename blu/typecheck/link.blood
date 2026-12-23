@@ -1,0 +1,235 @@
+/// Modules that require each other for their types. None of them can be checked first, so their aliases are read together, in one
+/// store and without looking at values. That gives each module the types of the others before any of them is checked.
+namespace blu.typecheck
+
+/// A module that's being linked.
+priv struct Member {
+    module: ImportId
+    scope: ScopeId
+    aliases: Vec<AliasId>
+}
+
+/// Starts reading some modules together. `link_module` adds each, then `read_linked` goes through each in turn for every
+/// `Pass`, and `end_linking` ties it all up.
+fn Checker.start_linking(mut c: Checker) {
+    c.linking = true
+    c.quiet = 1
+    c.instances.open = 1
+}
+
+/// Makes the names of a module's types known. Its tree must be open, and `required` must say what its prefixes stand for.
+fn Checker.link_module(mut c: Checker, ast: blu.syntax.Ast, module: ImportId) -> Member {
+    let body = ast.block(ast.root).body.clone()
+    c.declare_types(ast, body)
+    for text in exported_types(ast) {
+        let name = c.s.names.intern(text)
+        let .Some(what) = c.find_type(name) else { continue }
+        c.imports.update_at(module, |i| { i.types.insert(name, what) })
+    }
+    let aliases: Vec<AliasId> = []
+    for id in body {
+        let .TypeAlias { name, .. } = ast.stat(id).kind else { continue }
+        if c.find_type(c.name(name)) is .Some(.Alias(alias)) && c.aliases.at_view(alias).state == .Waiting { aliases.push(alias) }
+    }
+    Member { module, scope: c.scope, aliases }
+}
+
+/// Uses what a check found out about an alias, because it needs the module's values.
+fn Checker.take_alias(mut c: Checker, member: Member, name: blu.syntax.Name, found: TypeName) {
+    let .Alias(known) = found else { return }
+    let old = c.aliases.at(known)
+    for id in member.aliases {
+        if c.aliases.at_view(id).name != name { continue }
+        c.s.bind(c.aliases.at_view(id).ty, old.ty)
+        c.aliases.update_at(id, |a| {
+            a.generics = old.generics.clone()
+            a.generic_packs = old.generic_packs.clone()
+            a.defaults = old.defaults.clone()
+            a.pack_defaults = old.pack_defaults.clone()
+            a.state = .Done
+        })
+    }
+}
+
+/// What's read of every module before the next thing is read of any: a use of an alias must know its parameters, and a use
+/// with fewer arguments must know the defaults. What the alias stands for can come later.
+@derive(Copy, Eq)
+priv enum Pass { Parameters, Defaults, Bodies }
+
+fn Checker.read_linked(mut c: Checker, ast: blu.syntax.Ast, member: Member, pass: Pass) {
+    c.read_names(ast.names)
+    c.scope = member.scope
+    for id in member.aliases {
+        if c.aliases.at_view(id).state != .Waiting { continue }
+        let .TypeAlias { generics, value, .. } = ast.stat(c.aliases.at_view(id).stat).kind else { continue }
+        if pass == .Parameters {
+            let (types, packs) = c.declare_generics(generics)
+            c.aliases.update_at(id, |a| { a.generics = types.clone(); a.generic_packs = packs.clone() })
+        } else {
+            let (types, packs) = { let a = c.aliases.at_view(id); (a.generics.clone(), a.generic_packs.clone()) }
+            for t in types { if c.s.get(t) is .Generic(name) { c.type_params.push((name, t)) } }
+            for p in packs { if c.s.pack(p) is .Generic(name) { c.pack_params.push((name, p)) } }
+            if pass == .Defaults {
+                c.read_defaults(ast, id, generics)
+            } else {
+                c.aliases.update_at(id, |a| { a.state = .Open })
+                c.reading_aliases.push(id)
+                c.read_body(ast, id, value)
+                c.reading_aliases.truncate(c.reading_aliases.len() - 1)
+            }
+        }
+        c.type_params = []
+        c.pack_params = []
+    }
+    if pass == .Bodies { c.prepare_exported(ast) }
+}
+
+/// Fills in the uses of aliases with parameters, and then the type functions, which must see whole types.
+fn Checker.end_linking(mut c: Checker) {
+    c.instances.open = 0
+    c.fill_instances()
+    let done: std.BTreeSet<TypeId> = std.BTreeSet.new()
+    for id in c.aliases.ids() {
+        let inside: Vec<TypeId> = []
+        c.refuse_endless_type(c.aliases.at_view(id).ty, mut inside, mut done)
+    }
+    c.linking = false
+    let left = c.waiting.len() + 1
+    // One type function can wait for another.
+    while c.waiting.len() > 0 && c.waiting.len() < left {
+        left = c.waiting.len()
+        for ty in std.mem.take(mut c.waiting) {
+            c.reduce_again(ty)
+            if c.s.get(ty) is .Reduction { .. } { c.waiting.push(ty) }
+        }
+    }
+}
+
+/// A type such as `A | number`, where `A` is the type itself, says nothing. Every alias on the way round becomes an error.
+priv fn Checker.refuse_endless_type(mut c: Checker, any_id: TypeId, mut inside: Vec<TypeId>, mut done: std.BTreeSet<TypeId>) {
+    let id = c.s.follow(any_id)
+    if done.contains(id) { return }
+    if inside.find_index(|t| t == id) is .Some(from) {
+        for t in inside[from..] { c.s.set(t, .Error) }
+        return
+    }
+    if c.too_much() { return }
+    let level = c.enter()
+    match c.s.get(id) {
+        .Union(types) | .Intersection(types) => {
+            inside.push(id)
+            for t in c.s.items(types) { c.refuse_endless_type(t, mut inside, mut done) }
+            inside.truncate(inside.len() - 1)
+        }
+        .Blocked => c.s.set(id, .Error)
+        _ => {}
+    }
+    c.leave(level)
+    let _ = done.insert(id)
+}
+
+/// What's wrong with the aliases of a module because of others that it's linked with. The module has its own errors besides.
+fn Checker.linking_errors(c: Checker, ast: blu.syntax.Ast, member: Member) -> Vec<(blu.syntax.Location, str)> {
+    let out: Vec<(blu.syntax.Location, str)> = []
+    if c.gave_up() { out.push((c.stopped_in(ast, member), TOO_COMPLEX)); return out }
+    for id in member.aliases {
+        let a = c.aliases.at_view(id)
+        let .TypeAlias { value, .. } = ast.stat(a.stat).kind else { continue }
+        let ty = c.s.follow(a.ty)
+        // A type that's merely unknown is always `ERROR` itself.
+        if ty != ERROR && c.s.get(ty) is .Error {
+            out.push((ast.type_node(value).location, "Recursive type alias '${c.text(a.name)}' cannot be resolved"))
+        } else if c.instances.growing.contains(id) {
+            out.push((growing_part(ast, value), growing_text(c.text(a.name))))
+        }
+    }
+    out
+}
+
+/// The first alias of a module, for an error that's about all that it's linked with.
+priv fn Checker.stopped_in(c: Checker, ast: blu.syntax.Ast, member: Member) -> blu.syntax.Location {
+    if member.aliases.len() == 0 { ast.block(ast.root).location } else { ast.stat(c.aliases.at_view(member.aliases[0]).stat).location }
+}
+
+// What a module exports
+
+/// The names of a module's exported types.
+priv fn exported_types(ast: blu.syntax.Ast) -> Vec<str> {
+    let out: Vec<str> = []
+    for id in ast.block(ast.root).body {
+        match ast.stat(id).kind {
+            .TypeAlias { name, exported: true, .. } => out.push(ast.names.text(name).to_owned())
+            .TypeFunction(f) if f.exported => out.push(ast.names.text(f.name).to_owned())
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Gets the exported type functions ready to run without their tree.
+fn Checker.prepare_exported(mut c: Checker, ast: blu.syntax.Ast) {
+    for text in exported_types(ast) {
+        if c.find_type(c.s.names.intern(text)) is .Some(.Function(function)) { c.prepare_function(ast, function) }
+    }
+}
+
+/// The aliases of a module that depend on its values.
+priv fn types_of_values(ast: blu.syntax.Ast) -> Vec<str> {
+    let at: Vec<blu.syntax.Position> = []
+    for i in 0..ast.type_count() {
+        let node = ast.type_node(blu.syntax.TypeId.of(i))
+        if node.kind is .Typeof(_) { at.push(node.location.begin) }
+    }
+    let out: Vec<str> = []
+    if at.len() == 0 { return out }
+    for id in ast.block(ast.root).body {
+        let node = ast.stat(id)
+        let .TypeAlias { name, .. } = node.kind else { continue }
+        if at.any(|p| node.location.begin <= p && p < node.location.end) { out.push(ast.names.text(name).to_owned()) }
+    }
+    out
+}
+
+/// What the module returns first: any of the values that its `return`s can give.
+fn Checker.module_value(mut c: Checker) -> Option<TypeId> {
+    let types: Vec<TypeId> = []
+    for pack in c.returned.clone() {
+        let flat = c.s.flatten(pack)
+        if flat.types.len() > 0 || flat.tail is .Some(_) { types.push(c.first_of(pack)) }
+    }
+    if types.len() == 0 { .None } else if types.len() == 1 { .Some(types[0]) } else { .Some(c.union_of(types)) }
+}
+
+/// What a module returns that nobody checked: only the names in its table are sure.
+fn Checker.unchecked_value(mut c: Checker, ast: blu.syntax.Ast) -> Option<TypeId> {
+    let values = returned_values(ast, ast.root) ?? return .None
+    if values.len() == 0 { .None } else { .Some(c.unchecked_type(ast, values[0])) }
+}
+
+priv fn returned_values(ast: blu.syntax.Ast, block: blu.syntax.BlockId) -> Option<Vec<blu.syntax.ExprId>> {
+    for id in ast.block(block).body {
+        match ast.stat(id).kind {
+            .Return(values) => return .Some(values.clone())
+            .Block(inner) => if returned_values(ast, inner) is .Some(values) { return .Some(values) }
+            _ => {}
+        }
+    }
+    .None
+}
+
+priv fn Checker.unchecked_type(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> TypeId {
+    match ast.expr(id).kind {
+        .Group(inner) => c.unchecked_type(ast, inner)
+        .TypeAssertion { expr, .. } => c.unchecked_type(ast, expr)
+        .Table(items) => {
+            let table = TableType {}
+            for i in items {
+                let .Record { key, value, .. } = i else { continue }
+                let ty = if ast.expr(value).kind is .Table(_) { c.unchecked_type(ast, value) } else { ANY }
+                table.props.insert(c.name(key), Property.of(ty))
+            }
+            c.s.new_table(table)
+        }
+        _ => ANY
+    }
+}

@@ -1,0 +1,2 @@
+loop_a:2: export `y` is never referenced [unused_export, 1]
+unclear: early

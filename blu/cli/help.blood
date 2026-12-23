@@ -1,0 +1,47 @@
+/// What `--help` prints.
+namespace blu.cli
+
+pub fn help_of(command: Option<Command>) -> str {
+    let .Some(known) = command else {
+        return """
+            Luau experimentation tool
+
+            Usage: blu <COMMAND>
+
+            Commands:
+              check      Type-check source and print diagnostics
+              run        Type-check source, and run it if it has no error
+              parse      Parse source and report parser errors
+              highlight  Print source, in color on a terminal
+              help       Print this message or the help of the given command
+
+            Options:
+              -h, --help     Print help
+              -V, --version  Print version
+
+            """
+    }
+    match known {
+        .Check => "Type-check source and print diagnostics\n\nUsage: blu check [OPTIONS] [PATH]\n\n$SOURCE_HELP"
+        .Run(_) => "Type-check source, and run it if it has no error\n\nUsage: blu run [OPTIONS] [PATH]\n\n$SOURCE_HELP\n$RUN_HELP"
+        .Highlight => "Print source, in color on a terminal\n\nUsage: blu highlight [OPTIONS] [PATH]\n\n$SOURCE_HELP"
+        .Parse => "Parse source and report parser errors\n\nUsage: blu parse [OPTIONS] [PATH]\n\n$SOURCE_HELP"
+    }
+}
+
+priv const RUN_HELP: str = """
+    Limits:
+          --steps <N>      How many steps the script may run [default: 1000000000]
+          --memory <SIZE>  How many bytes it may hold, as 1000000, 64K, 16M or 2G [default: 256M]
+
+    """
+
+priv const SOURCE_HELP: str = """
+    Arguments:
+      [PATH]  File path. Use `-` to read from stdin
+
+    Options:
+      -e, --expr <EXPR>  Inline Luau snippet
+      -h, --help         Print help
+
+    """

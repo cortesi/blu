@@ -1,0 +1,105 @@
+/// Any query on any catalog ends, stays within its limits, and gives the same answer twice. The cases with answers are in
+/// `corpus/script_api`.
+namespace blu.script_api
+
+/// Declarations in pieces, so that many parse. Names repeat, to make references, cycles and clashes.
+priv fn declarations(mut t: std.Tape) -> str {
+    let statements: [str; 16] = [
+        "type A = { b: B, c: C? }\n", "export type B = { a: A } | { a: number, b: (B) -> A }\n", "export type C<T = A> = T\n", "-- Doc.\ntype A = B\n"
+        "export type Module = { run: (a: A) -> C, b: { c: B } }\n", "declare a: { b: A, run: () -> B }\n", "declare b: B\n", "declare function run(c: C): A\n"
+        "declare extern type C with\n    read a: A\n    function run(self, b: B): C\nend\n", "declare class A extends C\n    [B]: a.B\nend\n", "local a = require(\"m/a\")\n", "local b = require(\"m/b\")\n"
+        "export type D = a.B | b.A | a.D\n", "local m: { run: (a.A) -> D, c: C } = nil :: any\nreturn m\n", "return {} :: Module\n", "--[[ b ]] declare run: <A>(A, ...B) -> ...C\n"
+    ]
+    let out = ""
+    while t.pick(4) > 0 { out.push(statements[t.pick(16)]) }
+    out
+}
+
+priv fn source(mut t: std.Tape, at: u64) -> ScriptApiSource {
+    let names: [str; 4] = ["a", "b", "run", "m/a"]
+    let ids: [str; 6] = ["m/a", "m/b", "a", "b", "g", "x.a"]
+    let id: str = ids[t.pick(6)].clone()
+    let load: ScriptApiLoad = if t.pick(2) == 0 {
+        .Require { path: ids[t.pick(6)].clone() }
+    } else {
+        .Global { roots: [names[t.pick(4)].clone()] }
+    }
+    let availability: ScriptApiAvailability = match t.pick(8) { 6 => .Materializable, 7 => .Blocked, _ => .Ready }
+    let declaration: Option<str> = if availability == .Ready { .Some(declarations(mut t)) } else { .None }
+    ScriptApiSource { id: if at == 0 { id } else { "$id$at" }, description: "A source.\nOf two lines.", load, availability, declaration }
+}
+
+priv fn limit(mut t: std.Tape, common: u64) -> u64 { if t.pick(2) == 0 { common } else { 1 + t.pick(200) } }
+
+priv fn query(mut t: std.Tape, paths: [str]) -> ScriptApiQuery {
+    let words: [str; 12] = ["a", "b", "run", "A", "B", "C", "Module", "m/a", "m.a", ".", " ", "a.b"]
+    if t.pick(8) == 0 { return ScriptApiQuery { list: true, filter: if t.pick(4) == 0 { .Some("a") } else { .None } } }
+    if t.pick(8) == 0 { return ScriptApiQuery {} }
+    if paths.len() > 0 && t.pick(2) == 0 { return ScriptApiQuery.detail(paths[t.pick(paths.len())]) }
+    let filter = ""
+    while t.pick(3) > 0 { filter.push(words[t.pick(12)]) }
+    ScriptApiQuery.detail(filter)
+}
+
+priv fn asked(catalog: ScriptApiCatalog, q: ScriptApiQuery) -> Result<ScriptApiResolution, ScriptApiError> {
+    try catalog.query(q)
+}
+
+priv fn check_response(response: ScriptApiResponse, limits: ScriptApiLimits) needs { std.test.Asserts } {
+    let most = match response.mode { .Overview => limits.overview_bytes, .List => limits.list_bytes, .Detail => limits.detail_bytes }
+    assert response.content.len() <= most
+    assert response.complete
+    assert response.candidates.len() <= limits.candidates
+}
+
+priv fn check_answer(catalog: ScriptApiCatalog, q: ScriptApiQuery, limits: ScriptApiLimits) needs { std.test.Asserts } {
+    let first = asked(catalog, q)
+    assert first == asked(catalog, q)
+    match first {
+        .Ok(.Response(response)) => {
+            check_response(response, limits)
+            assert ScriptApiResponse.to_json(response).starts_with("{\"mode\":")
+        }
+        .Ok(.SourceRequired(request)) => {
+            try {
+                check_response(catalog.complete(request, "export type Module = { run: () -> a.B }\n")?, limits)
+            } catch { e => assert e.candidates.len() <= limits.candidates }
+        }
+        .Err(e) => {
+            assert e.candidates.len() <= limits.candidates
+            // A message says what was asked, and little else.
+            assert e.message.len() <= 200 + if q.filter is .Some(filter) { filter.len() } else { 0 }
+            if e.kind == .Limit { assert (e.actual_bytes ?? 0) > (e.limit_bytes ?? 0) }
+        }
+    }
+}
+
+/// Every listed path can be asked for.
+priv fn check_listed(catalog: ScriptApiCatalog, paths: [str]) needs { std.test.Asserts } {
+    for path in paths {
+        if asked(catalog, ScriptApiQuery.detail(path)) is .Err(e) { assert e.kind != .NotFound && e.kind != .InvalidInput }
+    }
+}
+
+test "any query on any catalog keeps its limits and gives the same answer twice" (seed: u64, mut t: std.Tape) {
+    let sources: Vec<ScriptApiSource> = [source(mut t, 0)]
+    while t.pick(3) > 0 { sources.push(source(mut t, sources.len())) }
+    let limits = ScriptApiLimits {
+        overview_bytes: limit(mut t, 8192), list_bytes: limit(mut t, 65_536), detail_bytes: limit(mut t, 32_768),
+        candidates: 1 + t.pick(4)
+    }
+    let guide = ScriptApiGuide { introduction: "Look first." }
+    let built = try ScriptApiCatalog.with_limits(guide.clone(), sources.clone(), limits)
+    match built {
+        .Ok(catalog) => {
+            let listed: Vec<str> = []
+            if asked(catalog, ScriptApiQuery.list()) is .Ok(.Response(list)) { listed = [e.path.clone() for e in list.entries] }
+            check_listed(catalog, listed)
+            while t.pick(8) > 0 { check_answer(catalog, query(mut t, listed), limits) }
+        }
+        .Err(e) => {
+            assert e.kind == .InvalidInput
+            assert (try ScriptApiCatalog.with_limits(guide, sources, limits)).err() == .Some(e.clone())
+        }
+    }
+}

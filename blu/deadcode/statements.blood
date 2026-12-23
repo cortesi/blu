@@ -1,0 +1,59 @@
+/// Statements that can't run, because the one before them always leaves the block.
+namespace blu.deadcode
+
+@derive(Copy, Eq)
+priv enum Leaving { Return, Break, Continue, Error }
+
+priv fn Leaving.text(l: Leaving) -> view str {
+    match l {
+        .Return => "`return`"
+        .Break => "`break`"
+        .Continue => "`continue`"
+        .Error => "`error(...)`"
+    }
+}
+
+priv fn unreachable_statements(m: Module, ast: blu.syntax.Ast) -> Vec<Found> {
+    let ways: Vec<Option<Leaving>> = []
+    // What's inside a statement comes before it.
+    for i in 0..ast.stat_count() { ways.push(way_out(m, ast, ways, ast.stat(blu.syntax.StatId.of(i)))) }
+    let out: Vec<Found> = []
+    for i in 0..ast.block_count() {
+        let body = ast.block(blu.syntax.BlockId.of(i)).body
+        for n in 0..body.len() {
+            let .Some(way) = ways[body[n].index()] else { continue }
+            if n + 1 < body.len() {
+                let place = ast.stat(body[n + 1]).location
+                place.extend(ast.stat(body[body.len() - 1]).location)
+                out.push(Found { kind: .UnreachableStatement, places: [place], message: "unreachable statement after ${way.text()}" })
+            }
+            break
+        }
+    }
+    out
+}
+
+/// How a statement leaves its block, if it always does.
+priv fn way_out(m: Module, ast: blu.syntax.Ast, ways: [Option<Leaving>], stat: blu.syntax.StatNode) -> Option<Leaving> {
+    match stat.kind {
+        .Return(_) => .Some(.Return)
+        .Break => .Some(.Break)
+        .Continue => .Some(.Continue)
+        .Expr(e) => if ast.expr(plain_value(ast, e)).kind is .Call { func, is_self: false, .. } && m.library_name(ast, func) == "error" { .Some(.Error) } else { .None }
+        .Block(b) => block_way_out(ast, ways, b)
+        .If { then_body, else_body: .Some(other), .. } => {
+            let first = block_way_out(ast, ways, then_body)
+            let second = match other {
+                .Block(b) => block_way_out(ast, ways, b)
+                .If(s) => ways[s.index()]
+            }
+            if second is .Some(_) { first } else { .None }
+        }
+        _ => .None
+    }
+}
+
+priv fn block_way_out(ast: blu.syntax.Ast, ways: [Option<Leaving>], block: blu.syntax.BlockId) -> Option<Leaving> {
+    for s in ast.block(block).body { if ways[s.index()] is .Some(way) { return .Some(way) } }
+    .None
+}

@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:8-5:11 ({- read x: free@0, read y: free@0 -}) -> {- read x: free@0, read y: free@0 -}
+1:17-1:20 ({- read x: free@0, read y: free@0 -}) -> {- read x: free@0, read y: free@0 -}
+2:22-2:25 free@0
+2:22-2:23 {- read x: free@0, read y: free@0 -}
+3:22-3:25 free@0
+3:22-3:23 {- read x: free@0, read y: free@0 -}
+4:19-4:20 {- read x: free@0, read y: free@0 -}
+7:8-7:37 free@0
+7:8-7:11 ({- read x: free@0, read y: free@0 -}) -> {- read x: free@0, read y: free@0 -}
+7:12-7:36 { w: number, x: free@0, y: free@0 }
+7:15-7:17 number
+7:21-7:24 nil
+7:28-7:35 number

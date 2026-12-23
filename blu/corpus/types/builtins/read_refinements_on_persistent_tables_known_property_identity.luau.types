@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:11-1:21 @checked (number) -> number
+1:11-1:16 typeof(bit32)

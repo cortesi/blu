@@ -1,0 +1,31 @@
+mode strict
+errors
+2:9-2:14 type-mismatch Value of type 'nil' cannot be used where '{- read x: unknown -}' is required; guard the optional value before use
+4:9-4:13 type-mismatch Value of type 'nil' cannot be used where 'number' is required; guard the optional value before use
+types
+1:0-1:38 <a>({- read x: a -}) -> a
+1:31-1:34 free
+1:31-1:32 {- read x: free -}
+2:9-2:14 <a>({- read x: a -}) -> a
+2:18-2:26 nil
+2:18-2:23 <T...>(T...) -> ()
+2:24-2:25 unknown
+3:0-3:97 (number, nil | number) -> nil | number
+3:66-3:93 nil | number
+3:69-3:73 nil | number
+3:79-3:82 nil
+3:88-3:93 number
+4:9-4:13 (number, nil | number) -> nil | number
+4:17-4:25 nil
+4:17-4:22 <T...>(T...) -> ()
+4:23-4:24 number
+5:9-5:13 (number, nil | number) -> nil | number
+5:15-5:16 number
+5:20-5:28 nil
+5:20-5:25 <T...>(T...) -> ()
+5:26-5:27 number
+6:9-6:43 () -> nil | number
+6:36-6:39 nil
+6:47-6:55 nil
+6:47-6:52 <T...>(T...) -> ()
+6:53-6:54 number

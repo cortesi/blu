@@ -1,0 +1,13 @@
+mode strict
+errors
+9:24-9:29 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+2:8-4:11 () -> any
+2:17-2:24 () -> any
+3:19-3:21 {  }
+6:8-6:49 (string) -> ()
+8:29-8:38 any
+8:29-8:36 () -> any
+9:12-9:30 nil
+9:12-9:23 (string) -> ()
+9:24-9:29 number

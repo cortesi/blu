@@ -1,0 +1,18 @@
+mode strict
+errors
+5:2-5:7 type-mismatch Value of type 'false' cannot be used where 't1 where t1 = {- x: t1 -}' is required
+types
+1:0-4:3 (t1) -> () where t1 = {- x: t1 -}
+2:4-2:46 ({- x: t1 -}) -> {- x: t1 -} where t1 = {- x: t1 -}
+2:26-2:29 t1 where t1 = {- x: t1 -}
+2:26-2:27 {- x: t1 -} where t1 = {- x: t1 -}
+2:32-2:33 t1 where t1 = {- x: t1 -}
+2:41-2:42 {- x: t1 -} where t1 = {- x: t1 -}
+3:4-3:17 nil
+3:4-3:9 <T...>(T...) -> ()
+3:10-3:16 t1 where t1 = {- x: t1 -}
+3:10-3:13 ({- x: t1 -}) -> {- x: t1 -} where t1 = {- x: t1 -}
+3:14-3:15 t1 where t1 = {- x: t1 -}
+5:0-5:8 nil
+5:0-5:1 (t1) -> () where t1 = {- x: t1 -}
+5:2-5:7 false

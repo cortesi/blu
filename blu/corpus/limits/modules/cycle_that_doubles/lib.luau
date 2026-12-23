@@ -1,0 +1,35 @@
+--!strict
+-- Two modules whose aliases use each other twice, with different types.
+local main = require("./main")
+export type A0<T> = { a: T, b: T }
+export type A1<T> = { l: main.B0<T>, r: main.B0<{T}> }
+export type A2<T> = { l: main.B1<T>, r: main.B1<{T}> }
+export type A3<T> = { l: main.B2<T>, r: main.B2<{T}> }
+export type A4<T> = { l: main.B3<T>, r: main.B3<{T}> }
+export type A5<T> = { l: main.B4<T>, r: main.B4<{T}> }
+export type A6<T> = { l: main.B5<T>, r: main.B5<{T}> }
+export type A7<T> = { l: main.B6<T>, r: main.B6<{T}> }
+export type A8<T> = { l: main.B7<T>, r: main.B7<{T}> }
+export type A9<T> = { l: main.B8<T>, r: main.B8<{T}> }
+export type A10<T> = { l: main.B9<T>, r: main.B9<{T}> }
+export type A11<T> = { l: main.B10<T>, r: main.B10<{T}> }
+export type A12<T> = { l: main.B11<T>, r: main.B11<{T}> }
+export type A13<T> = { l: main.B12<T>, r: main.B12<{T}> }
+export type A14<T> = { l: main.B13<T>, r: main.B13<{T}> }
+export type A15<T> = { l: main.B14<T>, r: main.B14<{T}> }
+export type A16<T> = { l: main.B15<T>, r: main.B15<{T}> }
+export type A17<T> = { l: main.B16<T>, r: main.B16<{T}> }
+export type A18<T> = { l: main.B17<T>, r: main.B17<{T}> }
+export type A19<T> = { l: main.B18<T>, r: main.B18<{T}> }
+export type A20<T> = { l: main.B19<T>, r: main.B19<{T}> }
+export type A21<T> = { l: main.B20<T>, r: main.B20<{T}> }
+export type A22<T> = { l: main.B21<T>, r: main.B21<{T}> }
+export type A23<T> = { l: main.B22<T>, r: main.B22<{T}> }
+export type A24<T> = { l: main.B23<T>, r: main.B23<{T}> }
+export type A25<T> = { l: main.B24<T>, r: main.B24<{T}> }
+export type A26<T> = { l: main.B25<T>, r: main.B25<{T}> }
+export type A27<T> = { l: main.B26<T>, r: main.B26<{T}> }
+export type A28<T> = { l: main.B27<T>, r: main.B27<{T}> }
+export type A29<T> = { l: main.B28<T>, r: main.B28<{T}> }
+export type A30<T> = { l: main.B29<T>, r: main.B29<{T}> }
+return { value = 1 }

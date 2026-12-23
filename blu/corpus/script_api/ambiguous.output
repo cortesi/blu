@@ -1,0 +1,15 @@
+> query shared
+error ambiguous: script API query is ambiguous: shared
+  candidate alpha
+  candidate beta
+> query symbol
+error ambiguous: script API query is ambiguous: symbol
+  candidate alpha
+  candidate symbol
+> query shared
+error ambiguous: script API query is ambiguous: shared
+  candidate first
+  candidate second
+> query shared
+error ambiguous: script API query is ambiguous: shared
+  candidate first

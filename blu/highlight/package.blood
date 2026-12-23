@@ -1,0 +1,6 @@
+/// Classes for the parts of a source, so that an editor or a terminal can color them.
+Package {
+    name: "blu_highlight"
+    deps: [Dep { name: "blu_syntax" }]
+    caps: []
+}

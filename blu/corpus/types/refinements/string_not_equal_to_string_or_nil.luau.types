@@ -1,0 +1,17 @@
+mode strict
+definitions instances
+errors
+types
+1:28-1:37 {string}
+1:29-1:36 "hello"
+3:26-3:30 string
+3:26-3:27 {string}
+3:28-3:29 number
+4:27-4:30 nil
+5:11-5:17 boolean
+5:11-5:12 string
+5:16-5:17 nil | string
+6:29-6:30 string
+6:32-6:33 nil | string
+8:29-8:30 string
+8:32-8:33 nil | string

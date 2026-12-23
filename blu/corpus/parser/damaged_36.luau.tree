@@ -1,0 +1,27 @@
+options export comments
+ {0:0-12:0 end
+  (let 1:2-6:6 ['co'#0 1:8-1:10 0] [ (call 1:13-6:6 1:30-6:6 (indexname 1:13-1:29 . 'create'@1:23-1:29 (global 1:13-1:22 'coroutine')) [ (function 1:30-6:5 1 '' {1:40-6:2 end
+   (let 2:4-2:4 [])
+   (errorstat 2:10-2:12 [ (error 2:10-2:12 0)])
+   (assign 2:14-2:25 [ (global 2:14-2:20 'result')] [ (unary 2:23-2:25 Len (error 2:24-2:25 1))])
+   (forin 2:25-4:7 in do ['k'#1 2:29-2:30 1] ['v'#2 2:32-2:33 1] [ (global 2:37-2:40 'obj')] {2:43-4:4 end
+    (expr 3:6-3:29 (call 3:6-3:29 3:19-3:29 (indexname 3:6-3:18 . 'insert'@3:12-3:18 (global 3:6-3:11 'table')) [ (global 3:19-3:25 'result') (local 3:27-3:28 'v'#2)]))})
+   (return 5:4-5:36 [ (call 5:11-5:36 5:24-5:36 (indexname 5:11-5:23 . 'concat'@5:17-5:23 (global 5:11-5:16 'table')) [ (global 5:24-5:30 'result') (string 5:32-5:35 ",")])])})])])
+  (forin 8:2-12:0 ['i'#3 8:6-8:7 0] [ (error 8:8-8:10 2)] {8:12-12:0
+   (assign 8:12-8:15 [ (error 8:12-8:13 3 (error 8:12-8:13 3))] [ (number 8:14-8:15 1)])
+   (errorstat 8:15-8:16 [ (error 8:15-8:16 4)])
+   (errorstat 8:17-8:18 [ (error 8:17-8:18 5)])
+   (do 8:19-11:5 {8:19-11:5 end
+    (let 9:4-9:9 ['ok'#4 9:10-9:12 0] ['%error-id%'#5 9:13-9:17 0] [])
+    (errorstat 9:18-9:19 [])
+    (assign 9:18-9:41 [ (error 9:18-9:19 7 (error 9:18-9:19 7))] [ (binary 9:20-9:41 Concat (global 9:20-9:29 'coroutine') (call 9:31-9:41 9:38-9:41 (global 9:31-9:37 'resume') [ (local 9:38-9:40 'co'#0)]))])
+    (expr 10:4-10:27 (call 10:4-10:27 10:11-10:27 (global 10:4-10:10 'assert') [ (binary 10:11-10:26 And (local 10:11-10:13 'ok'#4) (binary 10:18-10:26 CompareEq (global 10:18-10:21 'val') (local 10:25-10:26 'i'#3)))]))})})}
+! ExpectedToken 2:10-2:12 Expected identifier when parsing variable name, got '=='
+! ExpectedToken 2:24-2:25 Expected identifier when parsing expression, got '}'
+! ExpectedToken 8:8-8:10 expected 'in'
+! ExpectedToken 8:12-8:13 expected 'do'
+! ExpectedToken 8:15-8:16 Expected identifier when parsing expression, got ','
+! ExpectedToken 8:17-8:18 Expected identifier when parsing expression, got '3'
+! ExpectedToken 9:13-9:17 Expected identifier when parsing variable name, got 'val'
+! ExpectedToken 9:18-9:19 Expected 'function', 'local function', 'declare function' or a function type declaration after attribute, but got '=' instead
+! ExpectedToken 12:0-12:0 expected 'end'

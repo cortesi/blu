@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+2:25-2:27 MyModule
+3:8-3:27 boolean
+3:8-3:16 MyModule
+3:30-3:45 boolean
+3:30-3:34 true
+5:8-5:50 true
+5:8-5:14 any
+5:15-5:34 boolean
+5:15-5:23 MyModule
+5:36-5:49 "type solver"
+6:8-6:27 false
+6:8-6:16 MyModule
+6:30-6:35 false

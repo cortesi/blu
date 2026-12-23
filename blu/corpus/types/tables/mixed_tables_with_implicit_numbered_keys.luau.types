@@ -1,0 +1,10 @@
+mode strict
+errors
+1:42-1:43 type-mismatch Unexpected array-like table item: the indexer key type of this table is not `number`.
+1:45-1:46 type-mismatch Unexpected array-like table item: the indexer key type of this table is not `number`.
+1:48-1:49 type-mismatch Unexpected array-like table item: the indexer key type of this table is not `number`.
+types
+1:40-1:51 { [string]: number }
+1:42-1:43 number
+1:45-1:46 number
+1:48-1:49 number

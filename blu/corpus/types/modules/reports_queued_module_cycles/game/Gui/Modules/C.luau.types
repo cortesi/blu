@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:7-1:22 { c_value: number }
+1:19-1:20 number

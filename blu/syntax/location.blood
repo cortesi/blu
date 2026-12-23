@@ -1,0 +1,89 @@
+/// Places in Luau source. Lines and columns start at zero, and columns count bytes.
+namespace blu.syntax
+
+/// Marks a position that has no place in the source.
+priv const MISSING: u32 = 0xffff_ffff
+
+/// A place in the source. Positions order by line, then by column.
+@derive(Copy, Eq, Ord, Hash, Show, Default)
+pub struct Position {
+    pub line: u32
+    pub column: u32
+}
+
+pub fn Position.new(line: u32, column: u32) -> Position {
+    Position { line, column }
+}
+
+/// The position of syntax that isn't in the source.
+pub fn Position.missing() -> Position {
+    Position { line: MISSING, column: MISSING }
+}
+
+/// Whether this is a real position, not `missing`.
+pub fn Position.has_value(p: Position) -> bool {
+    p.line != MISSING || p.column != MISSING
+}
+
+/// The byte offset of this position, given where each line starts (see `source_line_starts`).
+/// `.None` when it's missing, or past the end of its line or of the source.
+pub fn Position.byte_offset(p: Position, source: [u8], line_starts: [u64]) -> Option<u64> {
+    let line = p.line.to_u64()
+    if !p.has_value() || line >= line_starts.len() { return .None }
+    let offset = line_starts[line] + p.column.to_u64()
+    let end = if line + 1 < line_starts.len() { line_starts[line + 1] - 1 } else { source.len() }
+    if offset <= end { .Some(offset) } else { .None }
+}
+
+/// A half-open range of the source.
+@derive(Copy, Eq, Hash, Show, Default)
+pub struct Location {
+    pub begin: Position
+    pub end: Position
+}
+
+pub fn Location.new(begin: Position, end: Position) -> Location {
+    Location { begin, end }
+}
+
+pub fn Location.encloses(l: Location, other: Location) -> bool {
+    l.begin <= other.begin && l.end >= other.end
+}
+
+pub fn Location.contains(l: Location, p: Position) -> bool {
+    l.begin <= p && p < l.end
+}
+
+/// Grows this range to cover `other` too.
+pub fn Location.extend(mut l: Location, other: Location) {
+    if other.begin < l.begin { l.begin = other.begin }
+    if other.end > l.end { l.end = other.end }
+}
+
+/// The bytes this range covers. `.None` when either end is outside the source, or it's reversed.
+pub fn Location.byte_range(l: Location, source: [u8], line_starts: [u64]) -> Option<Span> {
+    let .Some(begin) = l.begin.byte_offset(source, line_starts) else { return .None }
+    let .Some(end) = l.end.byte_offset(source, line_starts) else { return .None }
+    if begin <= end { .Some(Span { begin, end }) } else { .None }
+}
+
+/// A half-open range of byte offsets.
+@derive(Copy, Eq, Show)
+pub struct Span {
+    pub begin: u64
+    pub end: u64
+}
+
+/// The text this span covers in `source`.
+pub fn Span.text(s: Span, source: str) -> view str {
+    source[s.begin..s.end]
+}
+
+/// The byte offset where each line starts.
+pub fn source_line_starts(source: [u8]) -> Vec<u64> {
+    let starts: Vec<u64> = [0]
+    for i in 0..source.len() {
+        if source[i] == '\n' { starts.push(i + 1) }
+    }
+    starts
+}

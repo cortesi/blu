@@ -1,0 +1,35 @@
+0..49 Comment -- Every class that a script has, for the colors.
+50..86 Comment --[[ One comment\n\nover some lines ]]
+87..94 Attribute @native
+95..100 Keyword local
+101..109 Keyword function
+110..114 Function area
+114..115 Punctuation (
+115..120 Name shape
+120..121 Punctuation )
+126..131 Keyword local
+132..136 Name note
+137..138 Operator =
+139..146 String [[é\n]]
+147..149 Operator ..
+150..152 String `{
+152..157 Name shape
+157..158 Punctuation .
+158..159 Field w
+159..161 String }`
+166..172 Keyword return
+173..177 Builtin math
+177..178 Punctuation .
+178..181 Function abs
+181..182 Punctuation (
+182..187 Name shape
+187..188 Punctuation .
+188..189 Field w
+190..191 Operator *
+192..193 Number 2
+193..194 Punctuation )
+195..197 Operator ==
+198..201 Literal nil
+202..204 Keyword or
+205..206 Invalid $
+207..210 Keyword end

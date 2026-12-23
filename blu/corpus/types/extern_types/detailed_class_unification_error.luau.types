@@ -1,0 +1,19 @@
+mode strict
+definitions classes
+errors
+7:2-7:3 type-mismatch Value of type 'Vector2' cannot be used where '{- read X: free@0, read Y: string -}' is required
+types
+1:0-3:3 ({- read X: free@0, read Y: string -}) -> number
+2:11-2:42 number
+2:11-2:24 number
+2:11-2:14 free@0
+2:11-2:12 {- read X: free@0, read Y: string -}
+2:27-2:42 number
+2:27-2:37 @checked (string) -> number
+2:27-2:33 typeof(string)
+2:38-2:41 string
+2:38-2:39 {- read X: free@0, read Y: string -}
+6:10-6:13 ({- read X: free@0, read Y: string -}) -> number
+7:0-7:4 number
+7:0-7:1 ({- read X: free@0, read Y: string -}) -> number
+7:2-7:3 Vector2

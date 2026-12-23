@@ -1,0 +1,4 @@
+mode strict
+errors
+6:6-6:13 type-mismatch Value of type 'number' cannot be used where '{  }' is required
+types

@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-1:24 never
+1:8-1:13 (any, nil | number) -> never
+1:14-1:23 "message"
+2:8-2:27 never
+2:8-2:13 (any, nil | number) -> never
+2:14-2:23 "message"
+2:25-2:26 number

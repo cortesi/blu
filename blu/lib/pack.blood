@@ -1,0 +1,246 @@
+/// `string.pack` and its two relatives.
+namespace blu.lib
+
+@derive(Copy)
+priv enum Item {
+    Signed, Unsigned, Float
+    /// A string in a fixed number of bytes, after its own length, and up to a zero.
+    Fixed, Counted, Ended
+    /// One zero, and as many as an item would need to be aligned.
+    Zero, Align
+    Nothing
+}
+
+/// Which byte of a number comes first.
+@derive(Copy, Eq)
+priv enum Order { Little, Big }
+
+/// Reads a format.
+@derive(Copy)
+priv struct Shape {
+    at: u64 = 0
+    order: Order = Order.Little
+    max_align: u64 = 1
+}
+
+/// What comes next: `skip` zeros, and then an item of `size` bytes.
+@derive(Copy)
+priv struct Part { item: Item, size: u64, skip: u64 }
+
+priv const MAX_PACKED: u64 = 1_073_741_824
+
+priv fn Shape.item(mut s: Shape, shape: [u8]) -> (Item, u64) fails { blu.vm.Raise } {
+    let letter = shape[s.at]
+    s.at += 1
+    match letter {
+        'b' => (.Signed, 1)
+        'B' => (.Unsigned, 1)
+        'h' => (.Signed, 2)
+        'H' => (.Unsigned, 2)
+        'l' => (.Signed, 8)
+        'L' => (.Unsigned, 8)
+        'j' => (.Signed, 4)
+        'J' | 'T' => (.Unsigned, 4)
+        'f' => (.Float, 4)
+        'd' | 'n' => (.Float, 8)
+        'i' => (.Signed, s.width(shape, 4)?)
+        'I' => (.Unsigned, s.width(shape, 4)?)
+        's' => (.Counted, s.width(shape, 4)?)
+        'c' => {
+            let .Some(size) = s.number(shape)? else { fail .Message("missing size for format option 'c'") }
+            (.Fixed, size)
+        }
+        'z' => (.Ended, 0)
+        'x' => (.Zero, 1)
+        'X' => (.Align, 0)
+        ' ' => (.Nothing, 0)
+        '<' | '=' => { s.order = .Little; (.Nothing, 0) }
+        '>' => { s.order = .Big; (.Nothing, 0) }
+        '!' => { s.max_align = s.width(shape, 8)?; (.Nothing, 0) }
+        _ => {
+            let shown = ""
+            std.text.push_scalar(mut shown, letter.to_u32())
+            fail .Message("invalid format option '$shown'")
+        }
+    }
+}
+
+priv fn Shape.number(mut s: Shape, shape: [u8]) -> Option<u64> fails { blu.vm.Raise } {
+    let first = s.at
+    let n: u64 = 0
+    while s.at < shape.len() && shape[s.at] >= '0' && shape[s.at] <= '9' {
+        n = n * 10 + (shape[s.at] - '0').to_u64()
+        if n > MAX_PACKED { fail .Message("size specifier is too large") }
+        s.at += 1
+    }
+    if s.at == first { .None } else { .Some(n) }
+}
+
+/// How many bytes a whole number takes.
+priv fn Shape.width(mut s: Shape, shape: [u8], default: u64) -> u64 fails { blu.vm.Raise } {
+    let size = s.number(shape)? ?? default
+    if size < 1 || size > 16 { fail .Message("integral size ($size) out of limits [1,16]") }
+    size
+}
+
+/// The next part, if the parts before it take `done` bytes.
+priv fn Shape.next(mut s: Shape, shape: [u8], done: u64) -> Part fails { blu.vm.Raise } {
+    let first = s.item(shape)?
+    let align = first.1
+    if first.0 is .Align {
+        if s.at >= shape.len() { fail .Message("invalid next option for option 'X'") }
+        let next = s.item(shape)?
+        if next.0 is .Fixed || next.1 == 0 { fail .Message("invalid next option for option 'X'") }
+        align = next.1
+    }
+    align = std.num.min(align, s.max_align)
+    if first.0 is .Fixed || align <= 1 { return Part { item: first.0, size: first.1, skip: 0 } }
+    if align & (align - 1) != 0 { fail .Message("format asks for alignment not power of 2") }
+    Part { item: first.0, size: first.1, skip: (align - (done & (align - 1))) & (align - 1) }
+}
+
+priv fn string_packsize(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let shape = heap.bytes(text_arg(mut heap, args, 0, "packsize")?)
+    let s = Shape {}
+    let total: u64 = 0
+    while s.at < shape.len() {
+        let part = s.next(shape, total)?
+        if part.item is .Counted | .Ended { fail .Message("variable-length format") }
+        total += part.size + part.skip
+        if total > MAX_PACKED { fail .Message("format result too large") }
+    }
+    out.push(.Number(total.to_f64()))
+}
+
+priv fn string_pack(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let id = text_arg(mut heap, args, 0, "pack")?
+    let s = Shape {}
+    let packed: Vec<u8> = []
+    let used: u64 = 0
+    while s.at < heap.bytes(id).len() {
+        let part = s.next(heap.bytes(id), packed.len())?
+        let has_value = !(part.item is .Zero | .Align | .Nothing)
+        if has_value { used += 1 }
+        let size = part.skip + part.size
+        if part.item is .Counted | .Ended { size += heap.bytes(text_arg(mut heap, args, used, "pack")?).len() + 1 }
+        if packed.len() + size > heap.limits.max_pack_bytes { fail .Message("pack result too large") }
+        heap.spend(size)
+        for _ in 0..part.skip { packed.push(0) }
+        if part.item is .Zero { packed.push(0) }
+        if has_value { push_packed(mut packed, mut heap, args, used, part, s.order)? }
+    }
+    out.push(.String(heap.text(packed)?))
+}
+
+priv fn push_packed(mut out: Vec<u8>, mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, part: Part, order: Order) -> () fails { blu.vm.Raise } {
+    let bits = part.size.to_u32() * 8
+    match part.item {
+        .Signed => {
+            let n = int_arg(mut heap, args, at, "pack")?
+            if part.size < 8 {
+                let most: i64 = 1 << (bits - 1).to_i64()
+                if n < -most || n >= most { fail .Message("integer overflow") }
+            }
+            push_whole(mut out, n.cast_unsigned(), part.size, order, if n < 0 { 255 } else { 0 })
+        }
+        .Unsigned => {
+            let n = int_arg(mut heap, args, at, "pack")?.cast_unsigned()
+            if !fits(n, part.size) { fail .Message("unsigned overflow") }
+            push_whole(mut out, n, part.size, order, 0)
+        }
+        .Float => {
+            let n = number_arg(mut heap, args, at, "pack")?
+            push_whole(mut out, float_bits(n, part.size), part.size, order, 0)
+        }
+        .Fixed => {
+            let text = heap.bytes(text_arg(mut heap, args, at, "pack")?)
+            if text.len() > part.size { fail .Message("string longer than given size") }
+            out.push_bytes(text)
+            for _ in text.len()..part.size { out.push(0) }
+        }
+        .Counted => {
+            let text = heap.bytes(text_arg(mut heap, args, at, "pack")?)
+            if !fits(text.len(), part.size) { fail .Message("string length does not fit in given size") }
+            push_whole(mut out, text.len(), part.size, order, 0)
+            out.push_bytes(text)
+        }
+        .Ended => {
+            let text = heap.bytes(text_arg(mut heap, args, at, "pack")?)
+            if std.bytes.find_byte_opt(text, 0) is .Some(_) { fail .Message("string contains zeros") }
+            out.push_bytes(text)
+            out.push(0)
+        }
+        .Zero | .Align | .Nothing => {}
+    }
+}
+
+/// Both string.pack and buffer writes store the same quiet NaN on every host, as folded constants do.
+priv fn float_bits(n: f64, size: u64) -> u64 {
+    if size == 4 { return if n.is_nan() { 0x7fc0_0000 } else { n.to_f32().to_bits().to_u64() } }
+    if n.is_nan() { 0x7ff8_0000_0000_0000 } else { n.to_bits() }
+}
+
+priv fn fits(n: u64, size: u64) -> bool {
+    let one: u64 = 1
+    size >= 8 || n < one << (size.to_u32() * 8)
+}
+
+/// Bytes after the eighth are `fill`.
+priv fn push_whole(mut out: Vec<u8>, n: u64, size: u64, order: Order, fill: u8) {
+    for i in 0..size {
+        let which = if order == .Little { i } else { size - 1 - i }
+        out.push(if which < 8 { ((n >> (which.to_u32() * 8)) & 255).to_u8() } else { fill })
+    }
+}
+
+priv fn string_unpack(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let shape = text_arg(mut heap, args, 0, "unpack")?
+    let data = text_arg(mut heap, args, 1, "unpack")?
+    let len = heap.bytes(data).len()
+    let at = std.num.max(from_end(optional_int(mut heap, args, 2, "unpack", 1)?, len), 1).to_u64() - 1
+    if at > len { fail .Message("initial position out of string") }
+    let s = Shape {}
+    while s.at < heap.bytes(shape).len() {
+        if out.len() >= heap.limits.max_varargs { fail .Message("too many results to unpack") }
+        let part = s.next(heap.bytes(shape), at)?
+        if part.skip + part.size > len - at { fail .Message("data string too short") }
+        at += part.skip
+        let whole: u64 = 0
+        if part.item is .Signed | .Unsigned | .Float | .Counted { whole = read_whole(heap.bytes(data)[at..at + part.size], part.item, s.order)? }
+        at += part.size
+        match part.item {
+            .Signed => out.push(.Number(whole.cast_signed().to_f64()))
+            .Unsigned => out.push(.Number(whole.to_f64()))
+            .Float => out.push(.Number(if part.size == 4 { std.f32.from_bits(whole.to_u32()).to_f64() } else { std.f64.from_bits(whole) }))
+            .Fixed => out.push(.String(heap.slice(data, at - part.size, at)?))
+            .Counted => {
+                if whole > len - at { fail .Message("data string too short") }
+                out.push(.String(heap.slice(data, at, at + whole)?))
+                at += whole
+            }
+            .Ended => {
+                let end = std.bytes.find_byte(heap.bytes(data), at, len, 0)
+                if end == len { fail .Message("unfinished string for format 'z'") }
+                out.push(.String(heap.slice(data, at, end)?))
+                at = end + 1
+            }
+            .Zero | .Align | .Nothing => {}
+        }
+    }
+    heap.spend(len)
+    out.push(.Number(at.to_f64() + 1.0))
+}
+
+priv fn read_whole(bytes: [u8], item: Item, order: Order) -> u64 fails { blu.vm.Raise } {
+    let size = bytes.len()
+    let n: u64 = 0
+    for i in 0..std.num.min(size, 8) { n |= bytes[if order == .Little { i } else { size - 1 - i }].to_u64() << (i.to_u32() * 8) }
+    if size < 8 {
+        // Copies the sign bit into the bits above.
+        let unused = 64 - size.to_u32() * 8
+        return if item is .Signed { ((n << unused).cast_signed() >> unused.to_i64()).cast_unsigned() } else { n }
+    }
+    let fill: u8 = if item is .Signed && n >> 63 == 1 { 255 } else { 0 }
+    for i in 8..size { if bytes[if order == .Little { i } else { size - 1 - i }] != fill { fail .Message("$size-byte integer does not fit into Lua Integer") } }
+    n
+}

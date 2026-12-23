@@ -1,0 +1,21 @@
+/// A service for `check_tests.blood`, and two types that share a name.
+namespace blu.corpus
+
+@derive(blu.vm.LuaValue)
+pub struct Spot { name: str, @blu.vm.LuaValue(rename: "how far") far: Option<f64> }
+
+namespace blu.corpus.other
+
+/// Not the `Spot` above.
+@derive(Copy, blu.vm.IntoLua)
+pub struct Spot { @blu.vm.LuaValue(rename: "how far") far: f64 }
+
+@derive(blu.vm.HostFunctions)
+pub service Places {
+    fn spot() -> blu.corpus.Spot
+    fn distance(from_here: blu.corpus.Spot) -> Spot
+    @blu.vm.HostFunctions(rename: "1st")
+    fn first() -> Spot
+    @blu.vm.HostFunctions(rename: "move")
+    fn step(end: blu.corpus.Spot) -> ()
+}

@@ -1,0 +1,8 @@
+options export
+ {0:0-13:0 end
+  (let 2:0-2:13 ['foo'#0 2:6-2:9 0] [ (number 2:12-2:13 5)])
+  (func 3:0-8:3 (global 3:9-3:17 'clo_test') (function 3:0-8:3 1 'clo_test' {3:19-8:0 end
+   (expr 5:4-5:14 (call 5:4-5:14 5:10-5:14 (global 5:4-5:9 'print') [ (local 5:10-5:13 'foo'#0)]))
+   (expr 7:4-7:21 (call 7:4-7:21 7:20-7:21 (indexname 7:4-7:19 . 'yield'@7:14-7:19 (global 7:4-7:13 'coroutine')) []))}))
+  (expr 10:0-10:10 (call 10:0-10:10 10:9-10:10 (global 10:0-10:8 'clo_test') []))
+  (return 12:0-12:11 [ (string 12:7-12:11 "OK")])}

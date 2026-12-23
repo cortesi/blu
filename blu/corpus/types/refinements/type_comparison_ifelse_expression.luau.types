@@ -1,0 +1,31 @@
+mode strict
+definitions instances
+errors
+types
+1:8-3:11 (free@0) -> number
+1:17-1:26 (free@0) -> number
+2:19-2:20 number
+5:8-7:11 (any) -> *error-type* | number
+5:17-5:18 (any) -> *error-type* | number
+6:19-6:68 *error-type* | number
+6:22-6:43 boolean
+6:22-6:31 string
+6:22-6:28 <T>(T) -> string
+6:29-6:30 any
+6:35-6:43 "number"
+6:49-6:50 *error-type* | number
+6:56-6:68 number
+6:56-6:65 (free@0) -> number
+6:66-6:67 *error-type* | ~number
+9:8-11:11 (unknown) -> number
+9:17-9:18 (unknown) -> number
+10:19-10:68 number
+10:22-10:43 boolean
+10:22-10:31 string
+10:22-10:28 <T>(T) -> string
+10:29-10:30 unknown
+10:35-10:43 "number"
+10:49-10:50 number
+10:56-10:68 number
+10:56-10:65 (free@0) -> number
+10:66-10:67 ~number

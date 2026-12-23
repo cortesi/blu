@@ -1,0 +1,17 @@
+mode strict
+errors
+6:16-6:29 type-mismatch Value of type 'boolean' cannot be used where 'string' is required
+types
+1:8-10:11 ({- read thing: free@0 -}) -> string
+1:17-1:20 ({- read thing: free@0 -}) -> string
+2:35-2:49 free@0
+2:35-2:47 free@0
+2:35-2:41 {- read thing: free@0 -}
+3:14-3:23 'callback-result
+3:15-3:22 'callback-result
+4:23-4:53 "Successfully posted message."
+5:18-5:30 boolean
+5:19-5:29 boolean
+5:23-5:29 ('callback-result <: string)
+6:23-6:28 false
+8:23-8:29 ('callback-result <: string)

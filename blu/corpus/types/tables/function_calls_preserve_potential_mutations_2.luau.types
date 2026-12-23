@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-4:11 ({- read g: () -> (nil | number, free-callee-returns...) -}) -> ()
+2:22-2:27 nil | number
+2:22-2:25 () -> (nil | number, free-callee-returns...)
+2:22-2:23 {- read g: () -> (nil | number, free-callee-returns...) -}
+3:31-3:36 nil | number
+3:31-3:34 () -> (nil | number, free-callee-returns...)
+3:31-3:32 {- read g: () -> (nil | number, free-callee-returns...) -}

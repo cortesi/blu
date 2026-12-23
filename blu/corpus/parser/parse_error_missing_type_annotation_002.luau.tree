@@ -1,0 +1,4 @@
+options declare
+ {0:0-2:4 end
+  (let 1:0-1:11 ['x'#0 1:6-1:7 0 (errortype 1:8-1:8 0)] [ (number 1:9-1:11 42)])}
+! ExpectedToken 1:8-1:9 Expected type, got '='

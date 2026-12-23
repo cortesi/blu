@@ -1,0 +1,11 @@
+mode strict
+errors
+2:12-2:13 unknown-symbol Unknown symbol 'a'
+2:12-2:18 type-mismatch Value of type 'any' cannot be used where '*error-type*' is required
+3:18-3:19 unknown-symbol Unknown symbol 'a'
+types
+2:12-2:13 *error-type*
+2:17-2:18 number
+3:12-3:20 free@0
+3:12-3:17 <T...>(T...) -> ()
+3:18-3:19 *error-type*

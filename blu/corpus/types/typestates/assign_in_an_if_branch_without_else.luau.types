@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+3:41-3:53 any
+3:42-3:52 any
+3:42-3:45 nil
+5:11-5:22 boolean
+5:11-5:19 () -> boolean
+6:16-6:24 "I win."
+9:8-9:16 nil
+9:8-9:13 <T...>(T...) -> ()
+9:14-9:15 nil | string

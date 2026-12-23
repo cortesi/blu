@@ -1,0 +1,56 @@
+/// Runs `blu.deadcode` over the programs in the folder `deadcode`.
+namespace blu.corpus
+
+/// Compares what's found in a program with its `.output`: a line for each finding, with how many lines it takes and its kind, and
+/// then the modules whose exports can't be told. `roots` is the case's `roots.txt`, which says where the host starts:
+///
+///     entry main
+///     entry tools: open, close; Handle
+///     test tests/spec
+///     outside json
+///
+/// The second line lists the exports that the host uses, and then the types. All modules in `tests` are there for the tests.
+priv fn check_deadcode(name: str, files: [(str, [u8])], roots: str, want: str) needs { std.test.Asserts } {
+    compare_output(name, want, unused_text([(n.clone(), s.to_vec()) for (n, s) in files], roots))
+}
+
+pub fn unused_text(files: Vec<(str, Vec<u8>)>, roots: str) -> str {
+    let checks = blu.typecheck.Checks.new(blu.typecheck.Config { mode: .Strict })
+    for (module, source) in files { checks.add(module, source) }
+    let report = unused_in(mut checks, program_of([m.clone() for (m, _) in files], roots))
+    let out: str = ""
+    for f in report.findings { out.push("${f.text()} [${f.kind.text()}, ${f.lines}]\n") }
+    if report.unclear.len() > 0 { out.push("unclear: ${std.text.join(report.unclear, ", ")}\n") }
+    out
+}
+
+priv fn unused_in(mut checks: blu.typecheck.Checks, program: blu.deadcode.Program) -> blu.deadcode.Report {
+    loop {
+        match blu.deadcode.analyze(mut checks, program) {
+            .Wants(names) => for n in names { checks.add_missing(n) }
+            .Done(report) => return report
+        }
+    }
+}
+
+priv fn program_of(move modules: Vec<str>, roots: str) -> blu.deadcode.Program {
+    let test_modules = [m.clone() for m in modules if m.starts_with("tests/")]
+    let program = blu.deadcode.Program { entries: [], modules, test_modules }
+    for line in roots.split("\n") {
+        let words = line.split(" ")
+        if words.len() < 2 { continue }
+        let (module, visible) = (words[1].clone(), blu.deadcode.Visible.Everything)
+        if module.ends_with(":") {
+            module = module.replace(":", "")
+            let lists = std.text.join(words[2..].to_vec(), "").split(";")
+            visible = .Only { values: lists[0].split(","), types: if lists.len() > 1 { lists[1].split(",") } else { [] } }
+        }
+        match words[0] {
+            "entry" => program.entries.push(blu.deadcode.Entry { module, visible })
+            "test" => program.tests.push(blu.deadcode.Entry { module, visible })
+            "outside" => program.outside.push(module)
+            _ => {}
+        }
+    }
+    program
+}

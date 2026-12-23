@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+1:57-1:67 any
+1:57-1:60 nil
+2:8-8:9 nil
+2:8-2:9 ({(number, ...string) -> ()}) -> ()
+3:12-7:13 {(number, ...string) -> ()}
+4:16-6:19 (number, ...string) -> ()
+5:20-5:45 nil
+5:20-5:25 <T...>(T...) -> ()
+5:26-5:31 number
+5:33-5:37 string
+5:39-5:44 string

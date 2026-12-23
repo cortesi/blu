@@ -1,0 +1,1 @@
+local a: {[string]: {[string]: {string?}}?} = {["a"] = {["b"] = {"a", "b"}}}

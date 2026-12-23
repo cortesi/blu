@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+5:26-5:31 "foo"
+7:38-11:9 { ["bar" | "foo" | "toto"]: "bar" | "foo" | "toto" }
+8:13-8:18 "foo"
+8:22-8:27 "bar"
+9:13-9:18 "bar"
+9:22-9:28 "toto"
+10:13-10:19 "toto"
+10:23-10:28 "foo"
+13:8-19:11 () -> ()
+14:22-14:41 "bar" | "foo" | "toto"
+14:22-14:33 { ["bar" | "foo" | "toto"]: "bar" | "foo" | "toto" }
+14:34-14:40 "bar" | "foo" | "toto"
+16:15-16:16 "bar" | "foo" | "toto"
+17:25-17:26 "bar" | "foo" | "toto"

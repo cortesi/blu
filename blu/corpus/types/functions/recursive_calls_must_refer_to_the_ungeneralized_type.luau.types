@@ -1,0 +1,13 @@
+mode strict
+errors
+1:8-3:11 generic Function exits without returning the annotated values
+types
+1:8-3:11 () -> (freepack@0...)
+1:17-1:20 () -> (freepack@0...)
+2:12-2:48 string
+2:12-2:25 @checked (string, ...unknown) -> string
+2:12-2:18 typeof(string)
+2:26-2:34 "%s: %s"
+2:36-2:40 "51"
+2:42-2:47 *error-type*
+2:42-2:45 () -> (freepack@0...)

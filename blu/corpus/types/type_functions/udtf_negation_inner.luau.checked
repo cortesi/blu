@@ -1,0 +1,8 @@
+mode strict
+errors
+10:26-10:30 generic Type function failed: a type of the kind 'number' has no 'inner'
+types
+9:0-9:59 (number) -> number
+9:52-9:55 number
+10:0-10:61 (*error-type*) -> never
+10:54-10:57 *error-type*

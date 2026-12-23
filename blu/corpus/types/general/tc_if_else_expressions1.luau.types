@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+0:10-0:42 "false" | "true"
+0:13-0:17 true
+0:23-0:29 "true"
+0:35-0:42 "false"

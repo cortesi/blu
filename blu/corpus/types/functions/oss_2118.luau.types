@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:64-1:76 any
+1:65-1:75 any
+1:65-1:68 nil
+2:19-4:12 ({ test: true }) -> any
+2:19-2:22 <P>((P) -> any) -> (P) -> any
+2:23-4:11 ({ test: true }) -> boolean
+3:19-3:29 true
+3:19-3:24 { test: true }

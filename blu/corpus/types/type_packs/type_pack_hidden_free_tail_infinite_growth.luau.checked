@@ -1,0 +1,29 @@
+mode nonstrict
+errors
+2:3-2:4 unknown-symbol Unknown symbol '_'
+3:4-3:5 unknown-symbol Unknown symbol '_'
+3:28-3:29 unknown-symbol Unknown symbol '_'
+4:7-4:8 unknown-symbol Unknown symbol '_'
+7:7-7:8 unknown-symbol Unknown symbol '_'
+8:12-8:13 unknown-symbol Unknown symbol '_'
+types
+2:3-2:4 *error-type*
+3:4-3:22 *error-type*
+3:4-3:5 *error-type*
+3:6-3:21 <a>(a) -> ()
+3:23-3:25 nil
+3:28-3:29 *error-type*
+4:7-4:8 *error-type*
+5:11-5:18 any
+5:11-5:13 any
+5:14-5:17 nil
+6:7-6:18 any
+6:7-6:8 number
+6:11-6:18 any
+6:11-6:13 any
+6:14-6:17 nil
+7:7-7:8 *error-type*
+8:11-8:13 number
+8:12-8:13 *error-type*
+8:14-8:18 any
+8:14-8:16 any

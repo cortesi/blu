@@ -1,0 +1,21 @@
+mode strict
+errors
+2:15-2:16 unknown-symbol Unknown symbol '_'
+5:30-5:33 type-mismatch Expected type 'table', got 'true'
+6:12-7:15 generic Function exits without returning the annotated values
+types
+1:18-2:16 boolean
+1:18-2:11 <t0...>() -> ()
+2:15-2:16 *error-type*
+4:14-4:17 boolean
+4:15-4:16 boolean
+5:30-5:33 free@0
+5:30-5:31 true
+5:38-5:41 nil
+6:12-7:15 (...any) -> <t0...>() -> ()
+6:21-6:22 nil
+8:12-10:15 <t0...>(...any) -> any
+8:21-8:22 nil
+9:16-9:17 nil
+9:22-9:25 any
+11:36-11:39 nil

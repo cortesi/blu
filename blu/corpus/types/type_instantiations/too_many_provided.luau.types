@@ -1,0 +1,8 @@
+mode strict
+errors
+4:8-4:27 generic Explicit type instantiation expected 1 type argument and 0 type-pack arguments, got 2 and 0
+types
+2:8-2:33 <T>() -> ()
+4:8-4:29 *error-type*
+4:8-4:27 *error-type*
+4:8-4:9 <T>() -> ()

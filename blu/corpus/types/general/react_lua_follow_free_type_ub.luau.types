@@ -1,0 +1,42 @@
+mode strict
+errors
+types
+1:15-15:11 ({- read Component: {- read extend: free@0 -}, read createElement: (free@0, {  }) -> (free-callee-returns...) -}) -> ()
+2:25-2:55 { render: ({- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}) -> () }
+2:25-2:47 free@0
+2:25-2:40 {- read extend: free@0 -}
+2:25-2:30 {- read Component: {- read extend: free@0 -}, read createElement: (free@0, {  }) -> (free-callee-returns...) -}
+2:48-2:54 "Tree"
+4:12-14:15 ({- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}) -> ()
+4:21-4:32 ({- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}) -> ()
+4:21-4:25 { render: ({- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}) -> () }
+6:20-6:38 free@0
+6:20-6:30 {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -}
+6:20-6:24 {- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}
+6:40-6:61 free@0
+6:40-6:50 {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -}
+6:40-6:44 {- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}
+6:63-6:79 free@0
+6:63-6:73 {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -}
+6:63-6:67 {- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}
+6:81-6:94 free@0
+6:81-6:91 {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -}
+6:81-6:85 {- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}
+6:96-6:111 free@0
+6:96-6:106 {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -}
+6:96-6:100 {- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}
+7:28-7:42 free@0
+7:28-7:38 { read Box: free@0 }
+8:19-8:29 boolean
+8:19-8:24 free@0
+8:28-8:29 number
+9:20-9:48 free@0
+9:20-9:39 (free@0, {  }) -> (free-callee-returns...)
+9:20-9:25 {- read Component: {- read extend: free@0 -}, read createElement: (free@0, {  }) -> (free-callee-returns...) -}
+9:40-9:43 free@0
+9:45-9:47 {  }
+11:20-11:49 free@0
+11:20-11:39 (free@0, {  }) -> (free-callee-returns...)
+11:20-11:25 {- read Component: {- read extend: free@0 -}, read createElement: (free@0, {  }) -> (free-callee-returns...) -}
+11:40-11:44 { render: ({- read props: {- read breadth: free@0, read components: free@0, read depth: free@0, read id: free@0, read wrap: free@0 -} -}) -> () }
+11:46-11:48 {  }

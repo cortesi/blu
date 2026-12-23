@@ -1,0 +1,348 @@
+/// `string`. The parts that call a script are in the prelude, around the last few functions here.
+namespace blu.lib
+
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Text {
+    Byte, Char, Find, Len, Lower, Match, Pack, PackSize, Rep, Reverse, Split, Sub, Unpack, Upper
+    Format, Gsub, GsubMatches, GsubJoin, GmatchStart, GmatchNext
+}
+
+/// Scripts get the first ones, and the prelude the others.
+priv const TEXT: [str; 20] = [
+    "byte", "char", "find", "len", "lower", "match", "pack", "packsize", "rep", "reverse", "split", "sub", "unpack", "upper"
+    "format", "gsub", "gsub_matches", "gsub_join", "gmatch_start", "gmatch_next"
+]
+
+priv const PUBLIC_TEXT: u64 = 14
+
+priv fn string(f: Text, mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    match f {
+        .Byte => string_byte(mut heap, args, mut out)?
+        .Char => {
+            let bytes: Vec<u8> = []
+            for i in 0..args.len() {
+                let n = int_arg(mut heap, args, i, "char")?
+                if n < 0 || n > 255 { fail wrong_value(i, "char", "invalid value") }
+                bytes.push(n.to_u8())
+            }
+            push_string(mut heap, mut out, bytes, "string.char")?
+        }
+        .Find => string_find(mut heap, args, mut out)?
+        .Len => {
+            let id = text_arg(mut heap, args, 0, "len")?
+            out.push(.Number(heap.bytes(id).len().to_f64()))
+        }
+        .Lower => map_bytes(mut heap, args, mut out, "lower", |b: u8| -> u8 { if b >= 'A' && b <= 'Z' { b + 32 } else { b } })?
+        .Upper => map_bytes(mut heap, args, mut out, "upper", |b: u8| -> u8 { if b >= 'a' && b <= 'z' { b - 32 } else { b } })?
+        .Match => string_match(mut heap, args, mut out)?
+        .Pack => string_pack(mut heap, args, mut out)?
+        .PackSize => string_packsize(mut heap, args, mut out)?
+        .Unpack => string_unpack(mut heap, args, mut out)?
+        .Rep => string_rep(mut heap, args, mut out)?
+        .Reverse => {
+            let id = text_arg(mut heap, args, 0, "reverse")?
+            let bytes = heap.bytes(id).to_vec()
+            bytes.reverse()
+            push_string(mut heap, mut out, bytes, "string.reverse")?
+        }
+        .Split => string_split(mut heap, args, mut out)?
+        .Sub => {
+            let id = text_arg(mut heap, args, 0, "sub")?
+            let range = range_arg(mut heap, args, heap.bytes(id).len(), "sub", int_arg(mut heap, args, 1, "sub")?, -1)?
+            heap.spend(range.1 - range.0)
+            out.push(.String(heap.slice(id, range.0, range.1)?))
+        }
+        .Format => format(mut heap, args, mut out)?
+        .Gsub => gsub(mut heap, args, mut out)?
+        .GsubMatches => gsub_matches(mut heap, args, mut out)?
+        .GsubJoin => gsub_join(mut heap, args, mut out)?
+        .GmatchStart => {
+            // Where to look next, and where the last match ended.
+            let state = heap.new_table(4, 0)?
+            let parts: Vec<blu.vm.Value> = [.String(text_arg(mut heap, args, 0, "gmatch")?), .String(text_arg(mut heap, args, 1, "gmatch")?), .Number(0.0), .Number(-1.0)]
+            for i in 0..4 { heap.set(state, .Number(i.to_f64() + 1.0), parts[i])? }
+            out.push(.Table(state))
+        }
+        .GmatchNext => gmatch_next(mut heap, args, mut out)?
+    }
+}
+
+/// The part of a string between two positions that scripts give: the first is `first`, and argument 3 the last.
+priv fn range_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value], len: u64, name: str, first: i64, default: i64) -> (u64, u64) fails { blu.vm.Raise } {
+    let from = std.num.max(from_end(first, len), 1).to_u64() - 1
+    let to = std.num.min(from_end(optional_int(mut heap, args, 2, name, default)?, len).to_u64(), len)
+    if from < to { (from, to) } else { (0, 0) }
+}
+
+priv fn string_byte(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let id = text_arg(mut heap, args, 0, "byte")?
+    let len = heap.bytes(id).len()
+    let first = from_end(optional_int(mut heap, args, 1, "byte", 1)?, len)
+    let range = range_arg(mut heap, args, len, "byte", first, first)?
+    if range.1 - range.0 > heap.limits.max_varargs { fail .Message("string slice too long") }
+    heap.spend(range.1 - range.0)
+    for b in heap.bytes(id)[range.0..range.1] { out.push(.Number(b.to_f64())) }
+}
+
+priv fn map_bytes(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>, name: str, change: |u8| -> u8) -> () fails { blu.vm.Raise } {
+    let id = text_arg(mut heap, args, 0, name)?
+    let bytes = heap.bytes(id).to_vec()
+    for b in mut bytes { b = change(b) }
+    push_string(mut heap, mut out, bytes, "string.$name")?
+}
+
+priv fn string_rep(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let id = text_arg(mut heap, args, 0, "rep")?
+    let count = std.num.max(int_arg(mut heap, args, 1, "rep")?, 0).to_u64()
+    let len = heap.bytes(id).len()
+    if len == 0 || count == 0 { out.push(.String(heap.text([])?)); return }
+    if count > heap.limits.max_string_bytes / len { fail .Message("string.rep result too large") }
+    // The copy that isn't in the heap yet counts too.
+    heap.expect(len * count)?
+    let bytes = heap.bytes(id).to_vec()
+    while bytes.len() < len * count {
+        let more = std.num.min(bytes.len(), len * count - bytes.len())
+        let copy = bytes[..more].to_vec()
+        bytes.push_bytes(copy)
+    }
+    push_string(mut heap, mut out, bytes, "string.rep")?
+}
+
+priv fn string_split(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let id = text_arg(mut heap, args, 0, "split")?
+    let separator = if arg(args, 1).is_nil() { heap.name(",") } else { text_arg(mut heap, args, 1, "split")? }
+    let len = heap.bytes(id).len()
+    let skip = heap.bytes(separator).len()
+    let parts = heap.new_table(0, 0)?
+    let count: f64 = 0.0
+    let start: u64 = 0
+    while skip > 0 || start < len {
+        let end = if skip == 0 { start + 1 } else { find_bytes(heap.bytes(id), heap.bytes(separator), start) ?? len }
+        count += 1.0
+        heap.spend(end - start + 16)
+        let part = heap.slice(id, start, end)?
+        heap.set(parts, .Number(count), .String(part))?
+        if skip > 0 && end + skip > len { break }
+        start = end + skip
+    }
+    out.push(.Table(parts))
+}
+
+priv fn find_bytes(text: [u8], part: [u8], from: u64) -> Option<u64> {
+    if part.len() == 0 { return .Some(from) }
+    if from + part.len() > text.len() { return .None }
+    let at = std.bytes.find(text, from, text.len(), part)
+    if at < text.len() { .Some(at) } else { .None }
+}
+
+// Patterns
+
+/// Where a search starts: argument 3, or none if that's after the end.
+priv fn start_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value], len: u64, name: str) -> Option<u64> fails { blu.vm.Raise } {
+    let at = std.num.max(from_end(optional_int(mut heap, args, 2, name, 1)?, len), 1).to_u64() - 1
+    if at > len { .None } else { .Some(at) }
+}
+
+priv fn search(mut heap: blu.vm.Heap, text: blu.vm.StringId, pattern: blu.vm.StringId, from: u64) -> Option<Match> fails { blu.vm.Raise } {
+    let m = new_matcher(heap.limits)
+    let found = m.search(heap.bytes(text), heap.bytes(pattern), from)?
+    heap.spend(m.steps * 16)
+    found
+}
+
+priv fn string_find(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let text = text_arg(mut heap, args, 0, "find")?
+    let pattern = text_arg(mut heap, args, 1, "find")?
+    let .Some(from) = start_arg(mut heap, args, heap.bytes(text).len(), "find")? else { out.push(.Nil); return }
+    if arg(args, 3).truthy() || is_plain(heap.bytes(pattern)) {
+        let len = heap.bytes(pattern).len()
+        if find_bytes(heap.bytes(text), heap.bytes(pattern), from) is .Some(at) {
+            heap.spend(at - from + len)
+            out.push(.Number(at.to_f64() + 1.0))
+            out.push(.Number((at + len).to_f64()))
+        } else {
+            heap.spend(heap.bytes(text).len() - from)
+            out.push(.Nil)
+        }
+        return
+    }
+    let .Some(found) = search(mut heap, text, pattern, from)? else { out.push(.Nil); return }
+    out.push(.Number(found.from.to_f64() + 1.0))
+    out.push(.Number(found.to.to_f64()))
+    for i in 0..found.captures.len() { out.push(capture_value(mut heap, text, found, i)?) }
+}
+
+priv fn is_plain(pattern: [u8]) -> bool {
+    for b in pattern { if b is '^' | '$' | '*' | '+' | '?' | '.' | '(' | '[' | '%' | '-' { return false } }
+    true
+}
+
+priv fn string_match(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let text = text_arg(mut heap, args, 0, "match")?
+    let pattern = text_arg(mut heap, args, 1, "match")?
+    let .Some(from) = start_arg(mut heap, args, heap.bytes(text).len(), "match")? else { out.push(.Nil); return }
+    let .Some(found) = search(mut heap, text, pattern, from)? else { out.push(.Nil); return }
+    push_captures(mut heap, mut out, text, found)?
+}
+
+/// The captures, or the whole match if the pattern has none.
+priv fn push_captures(mut heap: blu.vm.Heap, mut out: Vec<blu.vm.Value>, text: blu.vm.StringId, found: Match) -> () fails { blu.vm.Raise } {
+    for i in 0..std.num.max(found.captures.len(), 1) { out.push(capture_value(mut heap, text, found, i)?) }
+}
+
+priv fn capture_value(mut heap: blu.vm.Heap, text: blu.vm.StringId, found: Match, i: u64) -> blu.vm.Value fails { blu.vm.Raise } {
+    let from = found.from
+    let to = found.to
+    if i < found.captures.len() {
+        from = found.captures[i].from
+        match found.captures[i].what {
+            .Text { len } => to = from + len
+            .Position | .Open => return .Number(from.to_f64() + 1.0)
+        }
+    }
+    heap.spend(to - from)
+    .String(heap.slice(text, from, to)?)
+}
+
+priv fn gmatch_next(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let state = table_arg(args, 0, "gmatch")?
+    let parts: Vec<blu.vm.Value> = [.Table(state), .Table(state)]
+    for i in 1..3 { parts[i - 1] = heap.get(state, .Number(i.to_f64())) }
+    let text = text_arg(mut heap, parts, 0, "gmatch")?
+    let pattern = text_arg(mut heap, parts, 1, "gmatch")?
+    let from = if heap.get(state, .Number(3.0)) is .Number(n) { n.to_u64() } else { 0 }
+    let last = if heap.get(state, .Number(4.0)) is .Number(n) { n } else { -1.0 }
+    let len = heap.bytes(text).len()
+    // With `^` it can only match once.
+    if from > 0 && heap.bytes(pattern).len() > 0 && heap.bytes(pattern)[0] == '^' { return }
+    while from <= len {
+        let .Some(found) = search(mut heap, text, pattern, from)? else { break }
+        if found.to.to_f64() == last { from = found.to + 1; continue }
+        heap.set(state, .Number(3.0), .Number(std.num.max(found.to, found.from + 1).to_f64()))?
+        heap.set(state, .Number(4.0), .Number(found.to.to_f64()))?
+        return push_captures(mut heap, mut out, text, found)?
+    }
+    heap.set(state, .Number(3.0), .Number(len.to_f64() + 1.0))?
+}
+
+/// Goes through all matches of a pattern the way `gsub` does.
+priv struct Matches { matcher: Matcher, at: u64 = 0, last: Option<u64> = .None, left: i64, anchored: bool }
+
+/// The arguments of `gsub`, except for the replacement.
+priv fn matches_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value]) -> (blu.vm.StringId, blu.vm.StringId, Matches) fails { blu.vm.Raise } {
+    let text = text_arg(mut heap, args, 0, "gsub")?
+    let pattern = text_arg(mut heap, args, 1, "gsub")?
+    let left = optional_int(mut heap, args, 3, "gsub", 9_000_000_000_000_000)?
+    let bytes = heap.bytes(pattern)
+    (text, pattern, Matches { matcher: new_matcher(heap.limits), left, anchored: bytes.len() > 0 && bytes[0] == '^' })
+}
+
+priv fn Matches.next(mut m: Matches, text: [u8], pattern: [u8]) -> Option<Match> fails { blu.vm.Raise } {
+    let body = if m.anchored { pattern[1..] } else { pattern }
+    while m.left > 0 && m.at <= text.len() {
+        let found = m.matcher.match_at(text, body, m.at)?
+        let next = m.at + 1
+        if found is .Some(f) { next = std.num.max(f.to, next) }
+        let is_new = if found is .Some(f) { m.last is .None || (m.last ?? 0) != f.to } else { false }
+        if !is_new { next = m.at + 1 }
+        m.at = if m.anchored { text.len() + 1 } else { next }
+        if is_new {
+            m.left -= 1
+            if found is .Some(f) { m.last = .Some(f.to) }
+            return found
+        }
+    }
+    .None
+}
+
+/// `gsub` with a string as the replacement.
+priv fn gsub(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let given = matches_arg(mut heap, args)?
+    let matches = given.2
+    if !(arg(args, 2) is .String(_) | .Number(_)) { fail wrong_type(args, 2, "gsub", "string/function/table") }
+    let new = text_arg(mut heap, args, 2, "gsub")?
+    let text = heap.bytes(given.0)
+    let result: Vec<u8> = []
+    let copied: u64 = 0
+    let count: f64 = 0.0
+    loop {
+        let .Some(found) = matches.next(text, heap.bytes(given.1))? else { break }
+        count += 1.0
+        result.push_bytes(text[copied..found.from])
+        push_replacement(mut result, heap.bytes(new), text, found)?
+        copied = found.to
+        if result.len() > heap.limits.max_string_bytes { fail .Message("string.gsub result too large") }
+    }
+    result.push_bytes(text[copied..])
+    heap.spend(matches.matcher.steps * 16)
+    if count == 0.0 { out.push(.String(given.0)) } else { push_string(mut heap, mut out, result, "string.gsub")? }
+    out.push(.Number(count))
+}
+
+/// Adds a replacement, with `%1` and its like filled in.
+priv fn push_replacement(mut out: Vec<u8>, new: [u8], text: [u8], found: Match) -> () fails { blu.vm.Raise } {
+    let at: u64 = 0
+    while at < new.len() {
+        let mark = std.bytes.find_byte(new, at, new.len(), '%')
+        out.push_bytes(new[at..mark])
+        if mark == new.len() { return }
+        let b = if mark + 1 < new.len() { new[mark + 1] } else { 0 }
+        at = mark + 2
+        if b == '%' { out.push(b); continue }
+        if b < '0' || b > '9' { fail .Message("invalid use of '%' in replacement string") }
+        let i = (b - '0').to_u64()
+        if i == 0 || i == 1 && found.captures.len() == 0 { out.push_bytes(text[found.from..found.to]); continue }
+        if i > found.captures.len() { fail .Message("invalid capture index in replacement") }
+        let c = found.captures[i - 1]
+        match c.what {
+            .Text { len } => out.push_bytes(text[c.from..c.from + len])
+            .Position | .Open => out.push_str("${c.from + 1}")
+        }
+    }
+}
+
+/// All matches, for a `gsub` that asks the script for each replacement: a table with the start and end of each, and
+/// its captures, then how many matches there are, and how many values there are for each.
+priv fn gsub_matches(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let given = matches_arg(mut heap, args)?
+    let matches = given.2
+    let all = heap.new_table(0, 0)?
+    let at: f64 = 0.0
+    let count: f64 = 0.0
+    let each: u64 = 3
+    loop {
+        let .Some(found) = matches.next(heap.bytes(given.0), heap.bytes(given.1))? else { break }
+        count += 1.0
+        let values: Vec<blu.vm.Value> = [.Number(found.from.to_f64()), .Number(found.to.to_f64())]
+        push_captures(mut heap, mut values, given.0, found)?
+        each = values.len()
+        for v in values { at += 1.0; heap.set(all, .Number(at), v)? }
+    }
+    heap.spend(matches.matcher.steps * 16)
+    out.push(.Table(all))
+    out.push(.Number(count))
+    out.push(.Number(each.to_f64()))
+}
+
+/// Puts the replacements into the text. In the table from `gsub_matches`, each is now in place of the first capture,
+/// or nothing usable there leaves the text as it was.
+priv fn gsub_join(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let text = text_arg(mut heap, args, 0, "gsub")?
+    let all = table_arg(args, 1, "gsub")?
+    let count = int_arg(mut heap, args, 2, "gsub")?
+    let each = int_arg(mut heap, args, 3, "gsub")?
+    let result: Vec<u8> = []
+    let copied: u64 = 0
+    for i in 0..count {
+        let first = (i * each).to_f64()
+        let from = if heap.get(all, .Number(first + 1.0)) is .Number(n) { n.to_u64() } else { 0 }
+        let to = if heap.get(all, .Number(first + 2.0)) is .Number(n) { n.to_u64() } else { 0 }
+        result.push_bytes(heap.bytes(text)[copied..from])
+        let new = heap.get(all, .Number(first + 3.0))
+        if new is .String(_) | .Number(_) { blu.vm.push_text(mut result, heap, new) } else { result.push_bytes(heap.bytes(text)[from..to]) }
+        copied = to
+        if result.len() > heap.limits.max_string_bytes { fail .Message("string.gsub result too large") }
+    }
+    result.push_bytes(heap.bytes(text)[copied..])
+    push_string(mut heap, mut out, result, "string.gsub")?
+}

@@ -1,0 +1,12 @@
+mode nonstrict
+definitions checked
+errors
+7:6-7:7 call Function 'lower' requires 'string' as argument 1, so the 'nil | number' value causes a runtime error
+types
+2:3-2:9 boolean
+2:3-2:7 () -> boolean
+3:6-3:7 number
+5:6-5:9 nil
+7:0-7:8 string
+7:0-7:5 @checked (string) -> string
+7:6-7:7 nil | number

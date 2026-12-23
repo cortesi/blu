@@ -1,0 +1,18 @@
+mode strict
+errors
+1:0-1:50 generic Function exits without returning the annotated values
+4:6-4:7 type-mismatch Value of type 'number & ~(false?)' cannot be used where 'false | nil | {- read x: unknown -}' is required
+types
+1:0-1:50 <a>(a) -> a & ~(false?)
+1:27-1:28 free
+1:41-1:42 free & ~(false?)
+2:0-2:52 <a>(false | nil | {- read x: a -}) -> a | nil
+2:27-2:28 false | nil | {- read x: free -}
+2:41-2:44 free
+2:41-2:42 (false | nil | {- read x: free -}) & ~(false?)
+3:10-3:18 number & ~(false?)
+3:10-3:15 <a>(a) -> a & ~(false?)
+3:16-3:17 number
+4:0-4:8 nil | unknown
+4:0-4:5 <a>(false | nil | {- read x: a -}) -> a | nil
+4:6-4:7 number & ~(false?)

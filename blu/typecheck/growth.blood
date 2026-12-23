@@ -1,0 +1,114 @@
+/// Finds aliases that need each other with ever larger types, such as `type Up<T> = { next: Down<{ T }> }` with a `Down` that
+/// does the same with `Up`. They would never end.
+namespace blu.typecheck
+
+/// Where an alias passes one of its parameters on to an alias. `wraps` says that it passes something larger, such as `{ T }`.
+@derive(Copy)
+priv struct PassedOn {
+    from: (AliasId, u64)
+    to: (AliasId, u64)
+    wraps: bool
+}
+
+/// Looks at the aliases whose uses wait to be filled in. If a parameter comes back to itself larger than it was, there's no
+/// end. In all other cases there is, because an alias can only be used with so many of the types that are there.
+fn Checker.find_growing(mut c: Checker) {
+    let all: Vec<PassedOn> = []
+    let next: Vec<AliasId> = []
+    for ty in c.instances.waiting { if c.instances.of.get_view(ty) is .Some(key) { next.push(key.alias) } }
+    while next.len() > 0 {
+        let alias = next[next.len() - 1]
+        next.truncate(next.len() - 1)
+        if c.instances.seen.insert(alias) { c.follow_parameters(alias, mut all, mut next) }
+    }
+    if !all.any(|p| p.wraps) { return }
+    let numbers: std.BTreeMap<(AliasId, u64), u64> = std.BTreeMap.new()
+    for p in all { for end in [p.from, p.to] { if !numbers.contains(end) { numbers.insert(end, numbers.len()) } } }
+    let leads_to: Vec<Vec<u64>> = [[] for _ in 0..numbers.len()]
+    let ends = [(numbers.get_cloned(p.from) ?? 0, numbers.get_cloned(p.to) ?? 0) for p in all]
+    for (from, to) in ends { leads_to[from].push(to) }
+    let group_of: Vec<u64> = [0 for _ in 0..leads_to.len()]
+    let groups = components(leads_to)
+    for i in 0..groups.len() { for member in groups[i] { group_of[member] = i } }
+    for i in 0..all.len() {
+        if all[i].wraps && group_of[ends[i].0] == group_of[ends[i].1] { let _ = c.instances.growing.insert(all[i].from.0) }
+    }
+}
+
+/// Finds the uses of aliases in what an alias stands for.
+priv fn Checker.follow_parameters(c: Checker, alias: AliasId, mut all: Vec<PassedOn>, mut next: Vec<AliasId>) {
+    let a = c.aliases.at_view(alias)
+    let walk = Walk {}
+    walk.add(c.s, a.ty)
+    for d in a.defaults { if d is .Some(t) { walk.add(c.s, t) } }
+    while walk.next() is .Some(step) {
+        match step {
+            .Pack(p) => walk.add_pack_parts(c.s, p)
+            .Type(t) => {
+                walk.add_parts(c.s, t)
+                let .Some(use) = c.instances.of.get_view(t) else { continue }
+                next.push(use.alias)
+                for i in 0..use.types.len() {
+                    walk.add(c.s, use.types[i])
+                    let inside = Walk {}
+                    inside.add(c.s, use.types[i])
+                    c.pass_on(alias, (use.alias, i), move inside, mut all)
+                }
+                for i in 0..use.packs.len() {
+                    walk.add_pack(c.s, use.packs[i])
+                    let inside = Walk {}
+                    inside.add_pack(c.s, use.packs[i])
+                    c.pass_on(alias, (use.alias, use.types.len() + i), move inside, mut all)
+                }
+            }
+        }
+    }
+}
+
+/// Notes which parameters of an alias are in an argument.
+priv fn Checker.pass_on(c: Checker, alias: AliasId, to: (AliasId, u64), move argument: Walk, mut all: Vec<PassedOn>) {
+    let a = c.aliases.at_view(alias)
+    // Only the argument itself comes first.
+    let wraps = false
+    while argument.next() is .Some(step) {
+        match step {
+            .Type(t) => {
+                if a.generics.find_index(|g| c.s.follow(g) == t) is .Some(i) { all.push(PassedOn { from: (alias, i), to, wraps }) }
+                argument.add_parts(c.s, t)
+                if c.instances.of.get_view(t) is .Some(use) {
+                    for inner in use.types { argument.add(c.s, inner) }
+                    for inner in use.packs { argument.add_pack(c.s, inner) }
+                }
+            }
+            .Pack(p) => {
+                if a.generic_packs.find_index(|g| c.s.follow_pack(g) == p) is .Some(i) { all.push(PassedOn { from: (alias, a.generics.len() + i), to, wraps }) }
+                argument.add_pack_parts(c.s, p)
+            }
+        }
+        wraps = true
+    }
+}
+
+/// Reports the aliases of a script that keep growing.
+fn Checker.report_growing(mut c: Checker, ast: blu.syntax.Ast) {
+    for id in c.instances.growing.to_vec_cloned() {
+        let .TypeAlias { value, .. } = ast.stat(c.aliases.at_view(id).stat).kind else { continue }
+        c.alias_errors.push(Diagnostic { location: growing_part(ast, value), problem: .Generics(growing_text(c.text(c.aliases.at_view(id).name))) })
+    }
+}
+
+priv fn growing_text(name: str) -> str { "Recursive alias '$name' was used with different parameters" }
+
+/// The first use of something with parameters in what an alias stands for.
+priv fn growing_part(ast: blu.syntax.Ast, value: blu.syntax.TypeId) -> blu.syntax.Location {
+    let whole = ast.type_node(value).location
+    let best: Option<blu.syntax.Location> = .None
+    for i in 0..ast.type_count() {
+        let node = ast.type_node(blu.syntax.TypeId.of(i))
+        let .Reference { parameters, .. } = node.kind else { continue }
+        if parameters.len() == 0 || node.location.begin < whole.begin || whole.end < node.location.end { continue }
+        if best is .Some(b) && b.begin <= node.location.begin { continue }
+        best = .Some(node.location)
+    }
+    best ?? whole
+}

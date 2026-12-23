@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+5:8-5:91 (string) -> string
+5:84-5:87 string

@@ -1,0 +1,4 @@
+mode nonstrict
+definitions checked
+errors
+types

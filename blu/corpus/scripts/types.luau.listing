@@ -1,0 +1,172 @@
+P0 "verify" line 21, params 3, upvalues 1, stack 16
+  @0 22: GetImport { dst: R3, path: K2 }
+  @1 22: GetUpval { dst: R4, upvalue: U0 }
+  @2 22: Move { dst: R5, src: R2 }
+  @3 22: Call { func: R3, args: 2, results: 1 }
+  @4 22: JumpIfNot { cond: R3, target: @6 }
+  @5 23: Return { from: R0, count: 0 }
+  @6 26: JumpIfNot { cond: R0, target: @86 }
+  @7 26: JumpIfNot { cond: R1, target: @86 }
+  @8 27: FastCall1 { builtin: Type, arg: R0, skip: 2 }
+  @9 27: Move { dst: R4, src: R0 }
+  @10 27: GetImport { dst: R3, path: K4 }
+  @11 27: Call { func: R3, args: 1, results: 1 }
+  @12 27: JumpIfEqS { lhs: R3, negate: true, value: K0, target: @65 }
+  @13 28: FastCall1 { builtin: Type, arg: R1, skip: 2 }
+  @14 28: Move { dst: R6, src: R1 }
+  @15 28: GetImport { dst: R5, path: K4 }
+  @16 28: Call { func: R5, args: 1, results: 1 }
+  @17 28: JumpIfEqS { lhs: R5, negate: false, value: K0, target: @19 }
+  @18 28: LoadB { dst: R4, value: false, skip: true }
+  @19 28: LoadB { dst: R4, value: true, skip: false }
+  @20 28: Move { dst: R6, src: R2 }
+  @21 28: LoadK { dst: R7, value: K5 }
+  @22 28: Concat { dst: R5, first: R6, last: R7 }
+  @23 28: FastCall2 { builtin: Assert, arg: R4, arg2: R5, skip: 1 }
+  @24 28: GetImport { dst: R3, path: K7 }
+  @25 28: Call { func: R3, args: 2, results: 0 }
+  @26 30: NewTable { dst: R3, hash_size: 0, array_size: 0 }
+  @27 32: GetImport { dst: R4, path: K9 }
+  @28 32: Move { dst: R5, src: R0 }
+  @29 32: Call { func: R4, args: 1, results: 3 }
+  @30 32: ForGPrepNext { base: R4, target: @34 }
+  @31 33: LoadN { dst: R9, value: 1 }
+  @32 33: SetTable { src: R9, table: R3, key: R7 }
+  @33 33: LoadNil { dst: R9 }
+  @34 32: ForGLoop { base: R4, vars: 2, inext: false, target: @31 }
+  @35 32: LoadNil { dst: R7 }
+  @36 32: LoadNil { dst: R8 }
+  @37 36: GetImport { dst: R4, path: K9 }
+  @38 36: Move { dst: R5, src: R1 }
+  @39 36: Call { func: R4, args: 1, results: 3 }
+  @40 36: ForGPrepNext { base: R4, target: @44 }
+  @41 37: LoadN { dst: R9, value: 1 }
+  @42 37: SetTable { src: R9, table: R3, key: R7 }
+  @43 37: LoadNil { dst: R9 }
+  @44 36: ForGLoop { base: R4, vars: 2, inext: false, target: @41 }
+  @45 36: LoadNil { dst: R7 }
+  @46 36: LoadNil { dst: R8 }
+  @47 40: GetImport { dst: R4, path: K9 }
+  @48 40: Move { dst: R5, src: R3 }
+  @49 40: Call { func: R4, args: 1, results: 3 }
+  @50 40: ForGPrepNext { base: R4, target: @60 }
+  @51 41: JumpIfEqS { lhs: R7, negate: false, value: K10, target: @60 }
+  @52 42: GetGlobal { dst: R9, name: K11 }
+  @53 42: GetTable { dst: R10, table: R0, key: R7 }
+  @54 42: GetTable { dst: R11, table: R1, key: R7 }
+  @55 42: Move { dst: R13, src: R2 }
+  @56 42: LoadK { dst: R14, value: K12 }
+  @57 42: Move { dst: R15, src: R7 }
+  @58 42: Concat { dst: R12, first: R13, last: R15 }
+  @59 42: Call { func: R9, args: 3, results: 0 }
+  @60 40: ForGLoop { base: R4, vars: 2, inext: false, target: @51 }
+  @61 40: LoadNil { dst: R7 }
+  @62 40: LoadNil { dst: R8 }
+  @63 44: LoadNil { dst: R3 }
+  @64 40: Return { from: R0, count: 0 }
+  @65 46: FastCall1 { builtin: Type, arg: R0, skip: 2 }
+  @66 46: Move { dst: R6, src: R0 }
+  @67 46: GetImport { dst: R5, path: K4 }
+  @68 46: Call { func: R5, args: 1, results: 1 }
+  @69 46: JumpIfEq { lhs: R5, rhs: R1, target: @71 }
+  @70 46: LoadB { dst: R4, value: false, skip: true }
+  @71 46: LoadB { dst: R4, value: true, skip: false }
+  @72 46: Move { dst: R6, src: R2 }
+  @73 46: LoadK { dst: R7, value: K13 }
+  @74 46: FastCall1 { builtin: Type, arg: R0, skip: 2 }
+  @75 46: Move { dst: R9, src: R0 }
+  @76 46: GetImport { dst: R8, path: K4 }
+  @77 46: Call { func: R8, args: 1, results: 1 }
+  @78 46: LoadK { dst: R9, value: K14 }
+  @79 46: Move { dst: R10, src: R1 }
+  @80 46: LoadK { dst: R11, value: K15 }
+  @81 46: Concat { dst: R5, first: R6, last: R11 }
+  @82 46: FastCall2 { builtin: Assert, arg: R4, arg2: R5, skip: 1 }
+  @83 46: GetImport { dst: R3, path: K7 }
+  @84 46: Call { func: R3, args: 2, results: 0 }
+  @85 55: Return { from: R0, count: 0 }
+  @86 49: JumpIf { cond: R1, target: @95 }
+  @87 50: LoadB { dst: R4, value: false, skip: false }
+  @88 50: Move { dst: R6, src: R2 }
+  @89 50: LoadK { dst: R7, value: K16 }
+  @90 50: Concat { dst: R5, first: R6, last: R7 }
+  @91 50: FastCall2 { builtin: Assert, arg: R4, arg2: R5, skip: 1 }
+  @92 50: GetImport { dst: R3, path: K7 }
+  @93 50: Call { func: R3, args: 2, results: 0 }
+  @94 50: Return { from: R0, count: 0 }
+  @95 52: LoadB { dst: R4, value: false, skip: false }
+  @96 52: Move { dst: R6, src: R2 }
+  @97 52: LoadK { dst: R7, value: K17 }
+  @98 52: Concat { dst: R5, first: R6, last: R7 }
+  @99 52: FastCall2 { builtin: Assert, arg: R4, arg2: R5, skip: 1 }
+  @100 52: GetImport { dst: R3, path: K7 }
+  @101 52: Call { func: R3, args: 2, results: 0 }
+  @102 55: Return { from: R0, count: 0 }
+  K0 "table"
+  K1 "find"
+  K2 import K0 K1
+  K3 "type"
+  K4 import K3
+  K5 " is not a table in type information"
+  K6 "assert"
+  K7 import K6
+  K8 "pairs"
+  K9 import K8
+  K10 "_G"
+  K11 "verify"
+  K12 "."
+  K13 " has inconsistent types ("
+  K14 " vs "
+  K15 ")"
+  K16 " missing from type information"
+  K17 " present in type information but absent from VM"
+P1 "" line 1, params 0 and ..., upvalues 0, stack 9
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: GetImport { dst: R0, path: K1 }
+  @2 2: LoadK { dst: R1, value: K2 }
+  @3 2: Call { func: R0, args: 1, results: 0 }
+  @4 5: NewTable { dst: R0, hash_size: 0, array_size: 8 }
+  @5 7: LoadK { dst: R1, value: K3 }
+  @6 8: LoadK { dst: R2, value: K4 }
+  @7 9: LoadK { dst: R3, value: K5 }
+  @8 10: LoadK { dst: R4, value: K6 }
+  @9 11: LoadK { dst: R5, value: K7 }
+  @10 14: LoadK { dst: R6, value: K8 }
+  @11 17: LoadK { dst: R7, value: K9 }
+  @12 18: LoadK { dst: R8, value: K10 }
+  @13 18: SetList { table: R0, from: R1, count: 8, index: 1 }
+  @14 21: DupClosure { dst: R1, closure: K11 }
+  @15 21: CaptureVal { src: R0 }
+  @16 21: SetGlobal { src: R1, name: K12 }
+  @17 57: GetGlobal { dst: R1, name: K12 }
+  @18 57: GetImport { dst: R3, path: K14 }
+  @19 57: FastCall1 { builtin: GetMetatable, arg: R3, skip: 1 }
+  @20 57: GetImport { dst: R2, path: K16 }
+  @21 57: Call { func: R2, args: 1, results: 1 }
+  @22 57: GetTableKs { dst: R2, table: R2, key: K17 }
+  @23 57: GetImport { dst: R3, path: K19 }
+  @24 57: LoadK { dst: R4, value: K13 }
+  @25 57: Call { func: R1, args: 3, results: 0 }
+  @26 59: LoadK { dst: R1, value: K20 }
+  @27 59: Return { from: R1, count: 1 }
+  K0 "print"
+  K1 import K0
+  K2 "testing builtin types"
+  K3 "_G.limitedstack"
+  K4 "_G.maxcstack"
+  K5 "_G.RTTI"
+  K6 "_G.collectgarbage"
+  K7 "_G.loadstring"
+  K8 "_G.require"
+  K9 "_G.buffer.readvectorf32x4"
+  K10 "_G.buffer.writevectorf32x4"
+  K11 closure P0
+  K12 "verify"
+  K13 "_G"
+  K14 import K13
+  K15 "getmetatable"
+  K16 import K15
+  K17 "__index"
+  K18 "RTTI"
+  K19 import K18
+  K20 "OK"

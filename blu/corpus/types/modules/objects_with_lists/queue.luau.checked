@@ -1,0 +1,32 @@
+mode strict
+errors
+types
+0:14-0:16 Queue
+1:0-1:13 Queue
+1:0-1:5 Queue
+1:16-1:21 Queue
+2:0-2:9 {  }
+2:0-2:5 Queue
+2:12-2:14 {  }
+3:0-5:3 () -> { @metatable Queue, { items: {  }, shared: {  } } }
+3:9-3:18 () -> { @metatable Queue, { items: {  }, shared: {  } } }
+3:9-3:14 Queue
+4:11-4:66 { @metatable Queue, { items: {  }, shared: {  } } }
+4:11-4:23 any
+4:24-4:58 { items: {  }, shared: {  } }
+4:34-4:36 {  }
+4:47-4:56 {  }
+4:47-4:52 Queue
+4:60-4:65 Queue
+6:0-8:3 () -> { items: {  } }
+7:11-7:25 { items: {  } }
+7:21-7:23 {  }
+9:0-11:3 <a>(a) -> { kept: a, others: {  } }
+10:11-10:36 { kept: free, others: {  } }
+10:20-10:21 free
+10:32-10:34 {  }
+12:7-12:54 { keep: <a>(a) -> { kept: a, others: {  } }, new: () -> { @metatable Queue, { items: {  }, shared: {  } } }, plain: () -> { items: {  } } }
+12:15-12:24 () -> { @metatable Queue, { items: {  }, shared: {  } } }
+12:15-12:20 Queue
+12:34-12:39 () -> { items: {  } }
+12:48-12:52 <a>(a) -> { kept: a, others: {  } }

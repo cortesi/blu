@@ -1,0 +1,76 @@
+P0 "empty_function" line 5, params 0, upvalues 0, stack 0
+  @0 6: Return { from: R0, count: 0 }
+P1 "pass_number_to_error" line 8, params 0, upvalues 0, stack 2
+  @0 10: GetImport { dst: R0, path: K1 }
+  @1 10: LoadN { dst: R1, value: 42 }
+  @2 10: Call { func: R0, args: 1, results: 0 }
+  @3 11: Return { from: R0, count: 0 }
+  K0 "error"
+  K1 import K0
+P2 "pass_string_to_error" line 13, params 0, upvalues 0, stack 2
+  @0 15: GetImport { dst: R0, path: K1 }
+  @1 15: LoadK { dst: R1, value: K2 }
+  @2 15: Call { func: R0, args: 1, results: 0 }
+  @3 16: Return { from: R0, count: 0 }
+  K0 "error"
+  K1 import K0
+  K2 "string argument"
+P3 "pass_table_to_error" line 18, params 0, upvalues 0, stack 2
+  @0 21: GetImport { dst: R0, path: K1 }
+  @1 21: DupTable { dst: R1, template: K4 }
+  @2 21: Call { func: R0, args: 1, results: 0 }
+  @3 22: Return { from: R0, count: 0 }
+  K0 "error"
+  K1 import K0
+  K2 "field"
+  K3 "value"
+  K4 template K2=K3
+P4 "infinite_recursion_error" line 24, params 0, upvalues 0, stack 1
+  @0 26: GetGlobal { dst: R0, name: K0 }
+  @1 26: Call { func: R0, args: 0, results: 0 }
+  @2 27: Return { from: R0, count: 0 }
+  K0 "infinite_recursion_error"
+P5 "large_allocation_error" line 29, params 0, upvalues 0, stack 2
+  @0 32: GetImport { dst: R0, path: K2 }
+  @1 32: LoadK { dst: R1, value: K3 }
+  @2 32: Call { func: R0, args: 1, results: 0 }
+  @3 33: Return { from: R0, count: 0 }
+  K0 "table"
+  K1 "create"
+  K2 import K0 K1
+  K3 1000000
+P6 "" line 1, params 0 and ..., upvalues 0, stack 2
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: GetImport { dst: R0, path: K1 }
+  @2 2: LoadK { dst: R1, value: K2 }
+  @3 2: Call { func: R0, args: 1, results: 0 }
+  @4 5: DupClosure { dst: R0, closure: K3 }
+  @5 5: SetGlobal { src: R0, name: K4 }
+  @6 8: DupClosure { dst: R0, closure: K5 }
+  @7 8: SetGlobal { src: R0, name: K6 }
+  @8 13: DupClosure { dst: R0, closure: K7 }
+  @9 13: SetGlobal { src: R0, name: K8 }
+  @10 18: DupClosure { dst: R0, closure: K9 }
+  @11 18: SetGlobal { src: R0, name: K10 }
+  @12 24: DupClosure { dst: R0, closure: K11 }
+  @13 24: SetGlobal { src: R0, name: K12 }
+  @14 29: DupClosure { dst: R0, closure: K13 }
+  @15 29: SetGlobal { src: R0, name: K14 }
+  @16 35: LoadK { dst: R0, value: K15 }
+  @17 35: Return { from: R0, count: 1 }
+  K0 "print"
+  K1 import K0
+  K2 "testing lua_exception"
+  K3 closure P0
+  K4 "empty_function"
+  K5 closure P1
+  K6 "pass_number_to_error"
+  K7 closure P2
+  K8 "pass_string_to_error"
+  K9 closure P3
+  K10 "pass_table_to_error"
+  K11 closure P4
+  K12 "infinite_recursion_error"
+  K13 closure P5
+  K14 "large_allocation_error"
+  K15 "OK"

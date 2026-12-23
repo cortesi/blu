@@ -1,0 +1,26 @@
+mode strict
+types only
+errors
+types
+0:13-0:28 any
+0:13-0:20 any
+0:21-0:27 "edge"
+2:0-4:3 (Node<number>) -> Node<number>
+3:11-3:24 any
+3:11-3:21 Edge<number>
+3:11-3:18 {Edge<number>}
+3:11-3:12 Node<number>
+3:19-3:20 number
+5:0-7:3 (Node<number>) -> string
+6:11-6:42 any
+6:11-6:36 any
+6:11-6:33 any
+6:11-6:30 any
+6:11-6:24 any
+6:11-6:21 Edge<number>
+6:11-6:18 {Edge<number>}
+6:11-6:12 Node<number>
+6:19-6:20 number
+6:31-6:32 number
+8:7-8:24 { first: (Node<number>) -> Node<number> }
+8:17-8:22 (Node<number>) -> Node<number>

@@ -1,0 +1,4 @@
+mode strict
+types only
+errors
+types

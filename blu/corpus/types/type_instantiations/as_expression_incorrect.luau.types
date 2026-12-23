@@ -1,0 +1,12 @@
+mode strict
+errors
+6:26-6:43 operator Operator '+' could not be applied to operands of types string and number; there is no corresponding overload for __add
+types
+2:8-4:11 <T>() -> T
+3:19-3:29 any
+3:19-3:22 nil
+6:26-6:43 number
+6:26-6:39 string
+6:26-6:37 () -> string
+6:26-6:27 <T>() -> T
+6:42-6:43 number

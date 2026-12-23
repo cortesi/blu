@@ -1,0 +1,56 @@
+mode strict
+errors
+2:0-2:4 call Expected 1 value, got 0
+5:0-5:4 call Expected 1 value, got 0
+8:0-8:4 call Expected 1 value, got 0
+10:0-10:11 call Expected 2 values, got 0
+15:0-15:5 call Expected 1 value, got 0
+17:0-17:5 call Expected 2 values, got 1
+20:0-20:7 call Expected 1 value, got 0
+21:10-21:19 call Expected 1 value, got 0
+23:0-23:9 call Expected 1 value, got 0
+types
+1:0-1:34 (number) -> ()
+2:0-2:6 nil
+2:0-2:4 (number) -> ()
+4:0-4:46 (number, nil | string) -> ()
+5:0-5:6 nil
+5:0-5:4 (number, nil | string) -> ()
+7:0-7:54 (number, nil | string, any) -> ()
+8:0-8:6 nil
+8:0-8:4 (number, nil | string, any) -> ()
+10:0-10:13 nil | number
+10:0-10:11 @checked (string, string, nil | number, boolean | nil) -> (nil | number, nil | number, ...string)
+10:0-10:6 typeof(string)
+12:10-12:12 t
+13:0-13:60 (number, nil | string, ...any) -> number
+13:9-13:14 (number, nil | string, ...any) -> number
+13:9-13:10 t
+13:55-13:56 number
+14:0-14:41 (free@0, number, nil | string) -> ()
+14:9-14:14 (free@0, number, nil | string) -> ()
+14:9-14:10 t
+15:0-15:7 number
+15:0-15:5 (number, nil | string, ...any) -> number
+15:0-15:1 t
+17:0-17:7 nil
+17:0-17:5 (free@0, number, nil | string) -> ()
+17:0-17:1 t
+19:10-19:48 u
+19:16-19:17 t
+19:23-19:46 () -> t
+19:41-19:42 t
+20:0-20:9 number
+20:0-20:7 (number, nil | string, ...any) -> number
+20:0-20:3 t
+20:0-20:1 u
+21:10-21:21 number
+21:10-21:19 (number, nil | string, ...any) -> number
+21:10-21:15 t
+21:11-21:14 t
+21:11-21:12 u
+23:0-23:11 number
+23:0-23:9 (number, nil | string, ...any) -> number
+23:0-23:5 t
+23:0-23:3 () -> t
+23:0-23:1 u

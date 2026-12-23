@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-1:50 ({ foo: "foo" }) -> ()
+3:8-3:29 nil
+3:8-3:12 ({ foo: "foo" }) -> ()
+3:13-3:28 { foo: "foo" }
+3:21-3:26 "foo"

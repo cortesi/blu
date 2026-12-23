@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:15-1:32 {  }
+1:15-1:22 any
+1:23-1:31 "game/A"
+5:21-5:22 Packed<string, number, boolean>

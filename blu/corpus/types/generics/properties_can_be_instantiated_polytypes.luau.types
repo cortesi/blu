@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:43-1:84 { m: (number) -> number }
+1:49-1:82 (number) -> number
+1:75-1:78 number
+1:75-1:76 number
+1:77-1:78 number
+2:8-2:48 <a>(a) -> a
+2:43-2:44 a
+3:8-3:11 <a>(a) -> a
+3:8-3:9 { m: (number) -> number }
+3:14-3:16 <a>(a) -> a

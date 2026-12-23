@@ -1,0 +1,608 @@
+/// Whether one type fits where another is needed. The same relation infers: a type that isn't known yet takes what
+/// it's compared with as a bound. To only ask, open a `Trial` and undo it.
+namespace blu.typecheck
+
+/// How many types a comparison can be inside. That's deeper than any type a person writes, and each takes a lot of stack.
+priv const DEEPEST_COMPARISON: u64 = 200
+
+fn Checker.fits(mut c: Checker, sub_id: TypeId, sup_id: TypeId) -> bool {
+    let sub = c.s.follow(sub_id)
+    let sup = c.s.follow(sup_id)
+    if sub == sup || c.too_much() { return true }
+    if c.assumed.len() > DEEPEST_COMPARISON { c.s.give_up(); return true }
+    let a = c.s.get(sub)
+    let b = c.s.get(sup)
+    if a == b { return true }
+    if sup == OPERAND && c.has_operators(sub) { c.calculates = true; return true }
+    if a is .Never | .Error || b is .Any | .Unknown | .Error || a is .Blocked || b is .Blocked { return true }
+    if a is .Free(x) { return if b is .Free(y) { c.join_free(sub, x, sup, y) } else { c.raise_free(sub, x, sup) } }
+    if b is .Free(y) { return c.lower_free(sup, y, sub) }
+    if a is .Any { return true }
+    if a is .Reduction { .. } || b is .Reduction { .. } { return true }
+    if c.assumed.contains((sub, sup)) { return true }
+    c.assumed.push((sub, sup))
+    let result = c.fits_known(sub, a, sup, b)
+    c.assumed.truncate(c.assumed.len() - 1)
+    result
+}
+
+priv fn Checker.has_operators(mut c: Checker, id: TypeId) -> bool {
+    if c.s.follow(id) == VECTOR { return true }
+    if !c.has_methods(id) { return false }
+    for name in ["__add", "__sub", "__mul", "__div", "__idiv", "__mod", "__pow", "__unm"] { if c.metamethod(id, name) is .Some(_) { return true } }
+    false
+}
+
+/// Whether it would fit, without learning anything from the question.
+fn Checker.would_fit(mut c: Checker, sub: TypeId, sup: TypeId) -> bool {
+    let trial = c.s.try_it()
+    let result = c.fits(sub, sup)
+    c.undo(trial)
+    result
+}
+
+/// Ends a trial as if it had never been. The uses of aliases that it noted refer to types that are gone, so they go too.
+fn Checker.undo(mut c: Checker, move trial: Trial) {
+    trial.undo(mut c.s)
+    let len = c.s.len()
+    while c.waiting.len() > 0 && c.waiting[c.waiting.len() - 1].index() >= len { c.waiting.truncate(c.waiting.len() - 1) }
+    if c.instances.last is .Some(last) && last.index() >= len {
+        for ty in c.instances.of.keys_cloned() {
+            if ty.index() < len { continue }
+            if c.instances.of.remove(ty) is .Some(key) { let _ = c.instances.known.remove(key) }
+        }
+        c.instances.waiting.retain(|ty| ty.index() < len)
+        c.instances.last = .None
+    }
+}
+
+/// Like `fits`, but learns only if it's true.
+fn Checker.try_fit(mut c: Checker, sub: TypeId, sup: TypeId) -> bool {
+    let trial = c.s.try_it()
+    let result = c.fits(sub, sup)
+    if result { trial.keep(mut c.s) } else { c.undo(trial) }
+    result
+}
+
+priv fn Checker.fits_known(mut c: Checker, sub: TypeId, a: Type, sup: TypeId, b: Type) -> bool {
+    match (a, b) {
+        (.Union(types), _) => {
+            // What came from an error is no reason for another.
+            if c.s.items(types).any(|t| c.s.get(t) is .Error) { return true }
+            for t in c.s.items(types) { if !c.fits(t, sup) { return false } }
+            true
+        }
+        (_, .Intersection(types)) => {
+            for t in c.s.items(types) { if !c.fits(sub, t) { return false } }
+            true
+        }
+        (_, .Union(types)) => c.fits_union(sub, a, sup, types)
+        (.Intersection(types), _) => c.fits_from_intersection(sub, types, sup, b)
+        (_, .Negation(t)) => c.disjoint(sub, t)
+        (.Negation(_), _) | (.Unknown, _) => false
+        (.Text(_), .Primitive(.String)) | (.Bool(_), .Primitive(.Boolean)) => true
+        (.Function(_), .AnyFunction) => true
+        (.Function(x), .Function(y)) => c.fits_function(x, y)
+        (.Table(x), .Table(y)) => c.fits_table(sub, x, sup, y)
+        (.Metatable { table: t, metatable: m, .. }, .Metatable { table: u, metatable: n, .. }) => c.fits(t, u) && c.fits(m, n)
+        (.Metatable { .. }, .Table(y)) => c.fits_shape(sub, y)
+        (.Table(x), .Class(_)) | (.Table(x), .Metatable { .. }) | (.Table(x), .Primitive(.String)) if c.s.table(x).state == .Free => {
+            c.fill_free_table(sub, x, sup, .None)
+        }
+        (.Class(_), .Table(y)) => c.fits_shape(sub, y)
+        (.Primitive(.String), .Table(y)) | (.Text(_), .Table(y)) => c.s.table(y).props.len() > 0 && c.fits_shape(sub, y)
+        (.Class(x), .Class(_)) => c.s.descends(sub, sup)
+        (.Class(_), .Function(_)) | (.Metatable { .. }, .Function(_)) => {
+            if c.metamethod(sub, "__call") is .Some(call) { c.fits_called(call, sub, sup) } else { false }
+        }
+        _ => false
+    }
+}
+
+/// A callable object fits a function when its `__call` does, with the object as first argument.
+priv fn Checker.fits_called(mut c: Checker, call: TypeId, own: TypeId, sup: TypeId) -> bool {
+    let .Function(f) = c.s.get(sup) else { return false }
+    let (args, returns) = { let x = c.s.function(f); (x.args, x.returns) }
+    let with_self = c.s.new_pack([own], .Some(args))
+    let wanted = c.s.new_function(FunctionType { args: with_self, returns })
+    c.fits(call, wanted)
+}
+
+/// Whether a class is another, or extends it.
+pub fn Store.descends(s: Store, sub: TypeId, sup: TypeId) -> bool {
+    let at = s.follow(sub)
+    let target = s.follow(sup)
+    loop {
+        if at == target { return true }
+        let .Class(id) = s.get(at) else { return false }
+        let .Some(parent) = s.class(id).parent else { return false }
+        at = s.follow(parent)
+    }
+}
+
+// Unions and intersections
+
+priv fn Checker.fits_union(mut c: Checker, sub: TypeId, a: Type, sup: TypeId, types: Types) -> bool {
+    let members = c.s.items(types)
+    if members.any(|m| c.s.follow(m) == sub) { return true }
+    // A free member takes anything, so it comes last.
+    for m in members { if !(c.s.get(m) is .Free(_)) && c.try_fit(sub, m) { return true } }
+    for m in members { if c.s.get(m) is .Free(_) && c.try_fit(sub, m) { return true } }
+    match a {
+        .Primitive(.Boolean) => members.any(|m| c.s.get(m) is .Bool(true)) && members.any(|m| c.s.get(m) is .Bool(false))
+        .Intersection(parts) => c.fits_from_intersection(sub, parts, sup, .Union(types))
+        _ => false
+    }
+}
+
+priv fn Checker.fits_from_intersection(mut c: Checker, sub: TypeId, types: Types, sup: TypeId, b: Type) -> bool {
+    let parts = c.s.items(types)
+    for t in parts { if !(c.s.get(t) is .Free(_)) && c.try_fit(t, sup) { return true } }
+    // What a test has excluded can be passed: in `n = n or 0; n + 1`, `n` can be `nil` at first.
+    let roomy: Vec<TypeId> = [sup]
+    for t in parts { if c.s.get(t) is .Negation(n) { roomy.push(n) } }
+    let taken = c.union_of(roomy)
+    for t in parts { if c.s.get(t) is .Free(_) && c.try_fit(t, taken) { return true } }
+    // A union inside is a choice: every way it can turn out must fit.
+    for i in 0..parts.len() {
+        let .Union(options) = c.s.get(parts[i]) else { continue }
+        for o in c.s.items(options) {
+            let rest = parts.clone()
+            rest[i] = o
+            let one = c.intersection_of(rest)
+            if !c.fits(one, sup) { return false }
+        }
+        return true
+    }
+    // A number has no fields, not even after a test.
+    let has_fields = parts.any(|t| !(c.s.get(t) is .Negation(_)) && kind_of(c.s.get(t)) is .Table | .Class | .String | .Vector | .Other)
+    if b is .Table(y) && has_fields && c.fits_shape(sub, y) { return true }
+    if b is .Function(y) && c.fits_overloads(parts, y) { return true }
+    // Nothing is all of these at once, so there's nothing that doesn't fit.
+    for i in 1..parts.len() { if c.disjoint(parts[i - 1], parts[i]) { return true } }
+    let simple = c.intersection_of(parts)
+    c.s.get(simple) is .Never
+}
+
+/// A function that's of several types at once gives something of all their results, when it takes the arguments of each.
+priv fn Checker.fits_overloads(mut c: Checker, parts: [TypeId], y: FunctionId) -> bool {
+    let (args, returns) = { let f = c.s.function(y); (f.args, f.returns) }
+    let results: Vec<TypeId> = []
+    for t in parts {
+        let .Function(x) = c.s.get(t) else { continue }
+        let (taken, given) = c.open_function(x)
+        if !c.fits_pack(args, taken, .Arguments) { continue }
+        let flat = c.s.flatten(given)
+        if flat.types.len() != 1 || flat.tail is .Some(_) { return false }
+        results.push(flat.types[0])
+    }
+    if results.len() < 2 { return false }
+    let all = c.intersection_of(results)
+    c.fits_pack(c.s.new_pack([all], .None), returns, .Results)
+}
+
+/// Whether no value is of both types.
+fn Checker.disjoint(mut c: Checker, x: TypeId, y: TypeId) -> bool {
+    if c.too_much() { return false }
+    let level = c.enter()
+    let result = c.disjoint_known(x, y)
+    c.leave(level)
+    result
+}
+
+priv fn Checker.disjoint_known(mut c: Checker, x: TypeId, y: TypeId) -> bool {
+    let a = c.s.get(x)
+    let b = c.s.get(y)
+    match (a, b) {
+        (.Never, _) | (_, .Never) => true
+        (.Any, _) | (_, .Any) | (.Unknown, _) | (_, .Unknown) | (.Error, _) | (_, .Error) | (.Free(_), _) | (_, .Free(_)) => false
+        (.Generic(_), _) | (_, .Generic(_)) | (.Reduction { .. }, _) | (_, .Reduction { .. }) | (.Blocked, _) | (_, .Blocked) => false
+        (.Union(types), _) => { for t in c.s.items(types) { if !c.disjoint(t, y) { return false } }; true }
+        (_, .Union(types)) => { for t in c.s.items(types) { if !c.disjoint(x, t) { return false } }; true }
+        (.Intersection(types), _) => { for t in c.s.items(types) { if c.disjoint(t, y) { return true } }; false }
+        (_, .Intersection(types)) => { for t in c.s.items(types) { if c.disjoint(x, t) { return true } }; false }
+        (.Negation(t), _) => c.would_fit(y, t)
+        (_, .Negation(t)) => c.would_fit(x, t)
+        (.Text(p), .Text(q)) => p != q
+        (.Bool(p), .Bool(q)) => p != q
+        (.Class(_), .Class(_)) => !c.s.descends(x, y) && !c.s.descends(y, x)
+        (.Table(p), .Table(q)) => c.tables_disjoint(p, q)
+        _ => kind_of(a) != kind_of(b)
+    }
+}
+
+/// Two tables have nothing in common when a field that both must have never can hold the same.
+priv fn Checker.tables_disjoint(mut c: Checker, x: TableId, y: TableId) -> bool {
+    for name in c.s.table(x).props.keys_cloned() {
+        let .Some(p) = c.s.table(x).props.get_cloned(name) else { continue }
+        let .Some(q) = c.s.table(y).props.get_cloned(name) else { continue }
+        // A field that can't have a value: there's no such table.
+        if p.read is .Some(t) && c.s.get(t) is .Never || q.read is .Some(u) && c.s.get(u) is .Never { return true }
+        if p.read is .Some(t) && q.read is .Some(u) && is_tag(c.s, t) && is_tag(c.s, u) && c.disjoint(t, u) { return true }
+    }
+    false
+}
+
+/// Whether a type is made of single values only, as the field that tells the members of a union apart is.
+priv fn is_tag(s: Store, id: TypeId) -> bool {
+    match s.get(id) {
+        .Text(_) | .Bool(_) | .Primitive(.Nil) => true
+        .Union(types) => s.items(types).all(|t| is_tag(s, t))
+        _ => false
+    }
+}
+
+/// What `type(value)` says of a value, as far as the type says.
+@derive(Copy, Eq, Show)
+priv enum Kind { Nil, Boolean, Number, String, Thread, Buffer, Vector, Integer, Function, Table, Class, Other }
+
+priv fn kind_of(t: Type) -> Kind {
+    match t {
+        .Primitive(p) => match p {
+            .Nil => .Nil
+            .Boolean => .Boolean
+            .Number => .Number
+            .String => .String
+            .Thread => .Thread
+            .Buffer => .Buffer
+            .Vector => .Vector
+            .Integer => .Integer
+        }
+        .Text(_) => .String
+        .Bool(_) => .Boolean
+        .Function(_) | .AnyFunction => .Function
+        .Table(_) | .Metatable { .. } => .Table
+        .Class(_) => .Class
+        .Union(_) | .Intersection(_) | .Negation(_) | .Reduction { .. } | .Bound(_) | .Free(_) | .Blocked | .Generic(_) => .Other
+        .Error | .Unknown | .Never | .Any => .Other
+    }
+}
+
+// Types that aren't known yet
+
+priv fn Checker.join_free(mut c: Checker, sub: TypeId, x: FreeId, sup: TypeId, y: FreeId) -> bool {
+    let a = c.s.free(x)
+    let b = c.s.free(y)
+    if a.lower is .Some(l) && b.upper is .Some(u) && !c.fits(l, u) { return false }
+    let lower = if a.lower is .Some(l) { if b.lower is .Some(m) { Option.Some(c.union_of([l, m])) } else { a.lower } } else { b.lower }
+    let upper = if a.upper is .Some(l) { if b.upper is .Some(m) { Option.Some(c.intersection_of([l, m])) } else { a.upper } } else { b.upper }
+    c.s.set_free(y, FreeType { lower, upper, level: std.num.min(a.level, b.level) })
+    c.s.bind(sub, sup)
+    true
+}
+
+/// The free type must fit `sup`.
+priv fn Checker.raise_free(mut c: Checker, id: TypeId, free: FreeId, sup: TypeId) -> bool {
+    let f = c.s.free(free)
+    if c.contains(sup, id) {
+        // Such as a value that must be `{ next: itself }`.
+        if c.s.get(sup) is .Table(_) && f.lower is .None && f.upper is .None { c.s.bind(id, sup) }
+        return true
+    }
+    if f.lower is .Some(l) { if !c.fits(l, sup) { return false } }
+    c.hold(sup, f.level)
+    let upper = if f.upper is .Some(u) { c.intersection_of([u, sup]) } else { sup }
+    // Ask again: comparing the lower bound can have changed the type.
+    if c.s.get(id) is .Free(now) { c.s.set_free(now, FreeType { lower: c.s.free(now).lower, upper: .Some(upper), level: f.level }) }
+    true
+}
+
+/// The table that a test said something of, without that. The fields can change, and what gets the table may change them.
+priv fn Checker.whole_table(c: Checker, id: TypeId) -> TypeId { if c.s.get(id) is .Table(t) { c.s.table(t).origin ?? id } else { id } }
+
+/// `given` must fit the free type.
+priv fn Checker.lower_free(mut c: Checker, id: TypeId, free: FreeId, given: TypeId) -> bool {
+    let f = c.s.free(free)
+    if c.contains(given, id) { return true }
+    let sub = c.whole_table(given)
+    if f.upper is .Some(u) { if !c.fits(sub, u) { return false } }
+    c.hold(sub, f.level)
+    let lower = if f.lower is .Some(l) { c.union_of([l, sub]) } else { sub }
+    if c.s.get(id) is .Free(now) { c.s.set_free(now, FreeType { lower: .Some(lower), upper: c.s.free(now).upper, level: f.level }) }
+    true
+}
+
+/// Free types inside `id` now belong to a function that's further out.
+fn Checker.hold(mut c: Checker, id: TypeId, level: u32) {
+    let walk = Walk { search: .Open }
+    walk.add(c.s, id)
+    while walk.next() is .Some(step) {
+        match step {
+            .Type(t) => {
+                walk.add_parts(c.s, t)
+                if c.s.get(t) is .Table(x) && c.s.table(x).level > level { c.s.set_level(x, level) }
+                if c.s.get(t) is .Free(f) {
+                    let free = c.s.free(f)
+                    if free.level > level { c.s.set_free(f, FreeType { lower: free.lower, upper: free.upper, level }) }
+                }
+            }
+            .Pack(p) => walk.add_pack_parts(c.s, p)
+        }
+    }
+    walk.finish(mut c.s)
+}
+
+fn Checker.contains(mut c: Checker, outer: TypeId, inner: TypeId) -> bool {
+    let target = c.s.follow(inner)
+    let walk = Walk { search: .Open }
+    walk.add(c.s, outer)
+    let found = false
+    while !found && walk.next() is .Some(step) {
+        match step {
+            .Type(t) => { found = t == target; walk.add_parts(c.s, t) }
+            .Pack(p) => walk.add_pack_parts(c.s, p)
+        }
+    }
+    c.s.spend(walk.work())
+    found
+}
+
+/// Decides a free type: it becomes the least that it must hold, or else the most that it may.
+fn Checker.settle(mut c: Checker, id: TypeId) -> TypeId {
+    let at = c.s.follow(id)
+    if c.s.get(at) is .Free(f) {
+        let free = c.s.free(f)
+        // Only a table can have itself inside.
+        let bound = if free.lower is .Some(_) { free.lower } else { free.upper }
+        if bound is .Some(t) && (c.s.get(t) is .Table(_) || !c.contains(t, at)) { c.s.bind(at, t) }
+    }
+    c.s.follow(at)
+}
+
+// Functions and packs
+
+priv fn Checker.fits_function(mut c: Checker, x: FunctionId, y: FunctionId) -> bool {
+    let (args, returns) = c.open_function(x)
+    let (wanted_args, wanted_returns, generics) = { let f = c.s.function(y); (f.args, f.returns, f.generics.clone()) }
+    let own = c.s.function(x).args
+    let before = generics.len() > 0 && c.mentions_any(own, generics)
+    if !c.fits_pack(wanted_args, args, .Parameters) || !c.fits_pack(returns, wanted_returns, .Results) || !c.meets_demands(x, wanted_args) { return false }
+    // A type from outside of `x` can't be one that each call of `y` chooses.
+    before || generics.len() == 0 || !c.mentions_any(own, generics)
+}
+
+/// Whether the function can work with these arguments, as far as no type can say.
+fn Checker.meets_demands(mut c: Checker, id: FunctionId, args: PackId) -> bool {
+    for (ty, what) in c.s.function(id).demands.clone() {
+        let own = c.s.flatten(c.s.function(id).args).types
+        if what is .OrderWith(other) {
+            let .Some((i, j)) = c.places_of(own, ty, other) else { continue }
+            if !c.demand(c.s.pack_item(args, i), .OrderWith(c.s.pack_item(args, j)), .None) { return false }
+            continue
+        }
+        for i in 0..own.len() { if c.s.follow(own[i]) == c.s.follow(ty) && !c.demand(c.s.pack_item(args, i), what, .None) { return false } }
+    }
+    true
+}
+
+/// Which parameters have these two types.
+fn Checker.places_of(c: Checker, params: [TypeId], x: TypeId, y: TypeId) -> Option<(u64, u64)> {
+    let first: Option<u64> = .None
+    let second: Option<u64> = .None
+    for i in 0..params.len() {
+        if c.s.follow(params[i]) == c.s.follow(x) { first = .Some(i) }
+        if c.s.follow(params[i]) == c.s.follow(y) { second = .Some(i) }
+    }
+    .Some((first ?? return .None, second ?? return .None))
+}
+
+priv fn Checker.mentions_any(mut c: Checker, pack: PackId, generics: [TypeId]) -> bool {
+    let walk = Walk {}
+    walk.add_pack(c.s, pack)
+    let found = false
+    while !found && walk.next() is .Some(step) {
+        match step {
+            .Type(t) => { found = generics.any(|g| g == t); walk.add_parts(c.s, t) }
+            .Pack(p) => walk.add_pack_parts(c.s, p)
+        }
+    }
+    c.s.spend(walk.work())
+    found
+}
+
+/// A function's arguments and results, with fresh types for its type parameters.
+fn Checker.open_function(mut c: Checker, id: FunctionId) -> (PackId, PackId) {
+    let (types, packs, args, returns, made, shared) = {
+        let f = c.s.function(id)
+        let types = f.generics.clone()
+        // What has got a type since isn't open any more.
+        for t in f.open { if c.s.get(t) is .Free(_) | .Table(_) { types.push(t) } }
+        let packs = f.generic_packs.clone()
+        for p in f.open_packs { packs.push(p) }
+        (types, packs, f.args, f.returns, f.made.clone(), f.shared.clone())
+    }
+    if types.len() + packs.len() + made.len() == 0 { return (args, returns) }
+    let subst = Substitution {}
+    for t in types { let free = c.s.new_free(c.frames.len().to_u32()); subst.types.insert(c.s.follow(t), free) }
+    for p in packs { let free = c.s.add_pack(.Free); subst.packs.insert(c.s.follow_pack(p), free) }
+    // A table that the function only knows some fields of: any type with those will do.
+    for t in types {
+        let .Table(table) = c.s.get(t) else { continue }
+        let shape = c.s.follow(t)
+        let free = subst.types.get_cloned(shape) ?? NEVER
+        let needs = c.substitute_table(mut subst, shape, table)
+        subst.types.insert(shape, free)
+        if c.s.get(free) is .Free(f) { c.s.set_free(f, FreeType { upper: .Some(needs), level: c.frames.len().to_u32() }) }
+    }
+    if made.len() > 0 { for t in shared { subst.types.insert(c.s.follow(t), c.s.follow(t)) } }
+    for t in made {
+        if c.s.get(t) is .Table(table) && !subst.types.contains(c.s.follow(t)) { let _ = c.substitute_table(mut subst, c.s.follow(t), table) }
+    }
+    let new_args = c.substitute_pack(mut subst, args)
+    let new_returns = c.substitute_pack(mut subst, returns)
+    (new_args, new_returns)
+}
+
+@derive(Copy, Eq)
+priv enum PackUse {
+    /// A function ignores arguments that it doesn't take.
+    Arguments
+    /// What a function will get, compared with what it takes.
+    Parameters
+    Results
+}
+
+fn Checker.fits_pack(mut c: Checker, sub: PackId, sup: PackId, purpose: PackUse) -> bool {
+    if c.s.follow_pack(sub) == c.s.follow_pack(sup) { return true }
+    let a = c.s.flatten(sub)
+    let b = c.s.flatten(sup)
+    let common = std.num.min(a.types.len(), b.types.len())
+    for i in 0..common { if !c.fits(a.types[i], b.types[i]) { return false } }
+    if a.types.len() > common {
+        // `sup` is shorter, so its tail takes the rest.
+        let rest = a.types[common..].to_vec()
+        let .Some(tail) = b.tail else { return purpose != .Results }
+        match c.s.pack(tail) {
+            .Free => {
+                // It would be longer than itself.
+                if a.tail == .Some(tail) { return false }
+                let pack = c.s.new_pack(rest, a.tail)
+                c.s.bind_pack(tail, pack)
+                return true
+            }
+            .Variadic(t) => { for r in rest { if !c.fits(r, t) { return false } } }
+            .Generic(_) => return false
+            _ => {}
+        }
+        return c.fits_tail(a.tail, .Some(tail))
+    }
+    if b.types.len() > common {
+        let rest = b.types[common..].to_vec()
+        match a.tail {
+            .None => { for r in rest { if !c.fits(NIL, r) { return false } } }
+            .Some(tail) => match c.s.pack(tail) {
+                .Free => {
+                    if b.tail == .Some(tail) { return false }
+                    let pack = c.s.new_pack(rest, b.tail)
+                    c.s.bind_pack(tail, pack)
+                    return true
+                }
+                .Variadic(t) => {
+                    // A call may pass none at all.
+                    let none = if purpose == .Parameters && !(c.s.get(t) is .Any | .Error) { NIL } else { t }
+                    for r in rest { if !c.fits(t, r) || !c.fits(none, r) { return false } }
+                }
+                .Generic(_) => return false
+                _ => {}
+            }
+        }
+    }
+    c.fits_tail(a.tail, b.tail)
+}
+
+priv fn Checker.fits_tail(mut c: Checker, sub: Option<PackId>, sup: Option<PackId>) -> bool {
+    match (sub, sup) {
+        (.None, .None) => true
+        (.None, .Some(q)) => {
+            if c.s.pack(q) is .Free { c.s.bind_pack(q, EMPTY_PACK) }
+            !(c.s.pack(q) is .Generic(_))
+        }
+        (.Some(p), .None) => {
+            if c.s.pack(p) is .Free { c.s.bind_pack(p, EMPTY_PACK) }
+            true
+        }
+        (.Some(p), .Some(q)) => {
+            if p == q { return true }
+            match (c.s.pack(p), c.s.pack(q)) {
+                (.Free, _) => { c.s.bind_pack(p, q); true }
+                (_, .Free) => { c.s.bind_pack(q, p); true }
+                (.Variadic(t), .Variadic(u)) => c.fits(t, u)
+                (.Error, _) | (_, .Error) => true
+                (.Variadic(t), _) | (_, .Variadic(t)) => c.s.get(t) is .Any | .Error
+                _ => false
+            }
+        }
+    }
+}
+
+// Tables
+
+priv fn Checker.fits_table(mut c: Checker, sub: TypeId, x: TableId, sup: TypeId, y: TableId) -> bool {
+    if c.s.table(x).state == .Free { return c.fill_free_table(sub, x, sup, .Some(y)) }
+    for name in c.s.table(y).props.keys_cloned() {
+        let .Some(want) = c.s.table(y).props.get_cloned(name) else { continue }
+        if !c.fits_property(sub, x, name, want) { return false }
+    }
+    if c.s.table(y).indexer is .Some(want) { if !c.fits_indexer(x, want) { return false } }
+    true
+}
+
+priv fn Checker.fits_property(mut c: Checker, sub: TypeId, x: TableId, name: blu.syntax.Name, want: Property) -> bool {
+    if c.s.table(x).props.get_cloned(name) is .Some(have) {
+        if want.read is .Some(t) { if !(have.read is .Some(r) && c.fits(r, t)) { return false } }
+        if c.reading == 0 && want.write is .Some(t) { if !(have.write is .Some(w) && c.fits(t, w)) { return false } }
+        return true
+    }
+    if c.s.table(x).indexer is .Some(i) {
+        let key = c.s.add(.Text(name))
+        if c.would_fit(key, i.key) {
+            if want.read is .Some(t) && !c.fits(i.value, t) { return false }
+            let .Some(w) = want.write else { return true }
+            // Putting `nil` takes an element out.
+            return c.reading > 0 || !i.read_only && c.fits(c.without_nil(w), i.value)
+        }
+    }
+    // A field that may be `nil` needn't be there.
+    want.write is .None && c.s.may_be_nil(want.ty()) || c.s.table(x).state == .Unsealed && c.s.may_be_nil(want.ty()) || c.needs_nothing(want.ty())
+}
+
+/// Whether a field of this type may be missing: whatever reads it takes anything.
+priv fn Checker.needs_nothing(c: Checker, id: TypeId) -> bool {
+    match c.s.get(id) {
+        .Any | .Unknown => true
+        .Free(f) => c.s.free(f).upper is .None
+        _ => false
+    }
+}
+
+priv fn Checker.fits_indexer(mut c: Checker, x: TableId, want: Indexer) -> bool {
+    if c.s.table(x).indexer is .Some(have) {
+        // A loop over the table gives all the keys that it has.
+        if !c.fits(want.key, have.key) || !c.fits(have.key, want.key) || !c.fits(have.value, want.value) { return false }
+        return want.read_only || c.reading > 0 || !have.read_only && c.fits(want.value, have.value)
+    }
+    if c.s.table(x).state != .Unsealed { return false }
+    for name in c.s.table(x).props.keys_cloned() {
+        let .Some(p) = c.s.table(x).props.get_cloned(name) else { continue }
+        let key = c.s.add(.Text(name))
+        if c.would_fit(key, want.key) && !c.fits(p.ty(), want.value) { return false }
+    }
+    c.s.set_indexer(x, want)
+    true
+}
+
+/// `sub` is what a function needs of an argument so far. Now it's known what it must be.
+priv fn Checker.fill_free_table(mut c: Checker, sub: TypeId, x: TableId, sup: TypeId, target: Option<TableId>) -> bool {
+    for name in c.s.table(x).props.keys_cloned() {
+        let .Some(need) = c.s.table(x).props.get_cloned(name) else { continue }
+        let .Some(have) = c.read_member(sup, name) else { return false }
+        if !c.fits(have, need.ty()) { return false }
+    }
+    if target is .Some(y) && c.s.table(x).indexer is .Some(need) && c.s.table(y).indexer is .Some(have) {
+        if !c.fits(need.key, have.key) || !c.fits(have.value, need.value) { return false }
+    }
+    c.s.bind(sub, sup)
+    true
+}
+
+/// Whether something that isn't a plain table has the fields that a table type asks for.
+priv fn Checker.fits_shape(mut c: Checker, sub: TypeId, y: TableId) -> bool {
+    // Nobody can write a string's fields, or give it more, so one that may be `nil` is as wrong as any.
+    let is_text = c.s.get(sub) is .Primitive(.String) | .Text(_)
+    for name in c.s.table(y).props.keys_cloned() {
+        let .Some(want) = c.s.table(y).props.get_cloned(name) else { continue }
+        if is_text && want.write is .Some(_) && c.reading == 0 && c.s.table(y).state == .Sealed { return false }
+        match c.read_member(sub, name) {
+            .Some(have) => if !c.fits(have, want.ty()) { return false }
+            .None => if is_text || !c.needs_nothing(want.ty()) && !c.s.may_be_nil(want.ty()) { return false }
+        }
+    }
+    if c.s.table(y).indexer is .Some(want) {
+        if c.s.get(sub) is .Class(k) {
+            let have = c.s.class(k).indexer ?? return false
+            return c.fits(want.key, have.key) && c.fits(have.key, want.key) && c.fits(have.value, want.value) && (want.read_only || c.fits(want.value, have.value))
+        }
+        return if c.s.get(sub) is .Metatable { table, .. } && c.s.get(table) is .Table(x) { c.fits_indexer(x, want) } else { false }
+    }
+    true
+}

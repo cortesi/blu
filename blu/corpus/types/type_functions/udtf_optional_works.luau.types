@@ -1,0 +1,6 @@
+mode strict
+errors
+5:58-5:61 type-mismatch Value of type 'nil | number' cannot be used where 'never' is required; guard the optional value before use
+types
+5:8-5:65 (nil | number) -> never
+5:58-5:61 nil | number

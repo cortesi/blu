@@ -1,0 +1,6 @@
+/// The typed Luau canvas for the web playground. No browser calls.
+Package {
+    name: "sandbox_canvas"
+    deps: [Dep { name: "blu_vm" }]
+    caps: []
+}

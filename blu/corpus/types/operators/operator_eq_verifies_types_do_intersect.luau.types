@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+5:48-5:50 {Fiber | null}
+6:22-6:23 number
+8:8-11:11 (Fiber) -> ()
+9:22-9:48 boolean
+9:22-9:27 Fiber
+9:31-9:48 Fiber | null
+9:31-9:41 Array<Fiber | null>
+9:42-9:47 number
+10:22-10:48 boolean
+10:22-10:39 Fiber | null
+10:22-10:32 Array<Fiber | null>
+10:33-10:38 number
+10:43-10:48 Fiber
+13:15-13:16 (Fiber) -> ()

@@ -1,0 +1,8 @@
+options declare export classes
+ {0:0-7:0 end
+  (class 0:0-6:0 ['A'#0 0:6-0:7 0 const]
+   (property 4:9-4:11 'ok'@4:9-4:11))}
+! MalformedSyntax 1:9-1:12 Class properties cannot be named 'new'. Define a method named '__init' to define a constructor.
+! MalformedSyntax 2:2-2:5 Class properties cannot be named 'new'. Define a method named '__init' to define a constructor.
+! MalformedSyntax 3:2-3:5 Class properties cannot start with '__'
+! MalformedSyntax 5:9-5:11 Duplicate class member 'ok'

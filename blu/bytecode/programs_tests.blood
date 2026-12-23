@@ -1,0 +1,299 @@
+/// Random scripts that parse, and the test that everything compiles to sound code.
+namespace blu.bytecode
+
+/// Writes a script piece by piece. Choice 0 is always the plainest, so Blood can shorten what fails.
+priv struct Writer {
+    out: str = ""
+    /// How many locals the code can use. They're called `v0`, `v1` and so on.
+    locals: u64 = 0
+    in_loop: bool = false
+    has_varargs: bool = true
+    depth: u32 = 0
+}
+
+priv const GLOBALS: [str; 8] = ["print", "x", "math.floor", "math.max", "string.byte", "select", "pcall", "table.insert"]
+
+priv const OPERATORS: [str; 16] = ["+", "-", "*", "/", "//", "%", "^", "..", "==", "~=", "<", "<=", ">", ">=", "and", "or"]
+
+priv const LITERALS: [str; 12] = ["nil", "1", "true", "false", "'a'", "0", "-1", "0.5", "256", "40000", "0/0", "'%d'"]
+
+/// Whether the script is long enough, so that what's open should end.
+priv fn is_full(w: Writer) -> bool { w.out.len() > 1500 }
+
+priv fn write_leaf(mut w: Writer, mut t: std.Tape) {
+    match t.pick(5) {
+        0 => w.out.push(LITERALS[t.pick(12)])
+        1 => w.out.push("x")
+        2 => w.out.push(if w.has_varargs { "..." } else { "y" })
+        _ => if w.locals > 0 { w.out.push("v${t.pick(w.locals)}") } else { w.out.push("y") }
+    }
+}
+
+priv fn write_object(mut w: Writer, mut t: std.Tape) {
+    if w.locals > 0 && t.pick(3) > 0 { w.out.push("v${t.pick(w.locals)}") } else { w.out.push("x") }
+}
+
+priv fn write_list(mut w: Writer, mut t: std.Tape, at_least: u64) {
+    let count: u64 = 0
+    while count < at_least || (!is_full(w) && t.pick(3) > 0) {
+        if count > 0 { w.out.push(", ") }
+        write_expr(mut w, mut t)
+        count += 1
+    }
+}
+
+priv fn write_expr(mut w: Writer, mut t: std.Tape) {
+    if w.depth > 5 || is_full(w) { return write_leaf(mut w, mut t) }
+    w.depth += 1
+    match t.pick(16) {
+        0 | 1 | 2 | 3 => write_leaf(mut w, mut t)
+        4 | 5 | 6 => {
+            w.out.push("(")
+            write_expr(mut w, mut t)
+            w.out.push(" ${OPERATORS[t.pick(16)]} ")
+            write_expr(mut w, mut t)
+            w.out.push(")")
+        }
+        7 => {
+            w.out.push(["not (", "-(", "#("][t.pick(3)])
+            write_expr(mut w, mut t)
+            w.out.push(")")
+        }
+        8 | 9 => write_call(mut w, mut t)
+        10 => {
+            write_object(mut w, mut t)
+            w.out.push([".key", "[1]", "['k']", "[x]"][t.pick(4)])
+        }
+        11 | 12 => write_table(mut w, mut t)
+        13 => write_function(mut w, mut t, "function")
+        14 => {
+            w.out.push("(if ")
+            write_expr(mut w, mut t)
+            w.out.push(" then ")
+            write_expr(mut w, mut t)
+            w.out.push(" else ")
+            write_expr(mut w, mut t)
+            w.out.push(")")
+        }
+        _ => {
+            w.out.push("`a{(")
+            write_expr(mut w, mut t)
+            w.out.push(")}%`")
+        }
+    }
+    w.depth -= 1
+}
+
+priv fn write_call(mut w: Writer, mut t: std.Tape) {
+    if t.pick(3) == 0 { write_object(mut w, mut t) } else { w.out.push(GLOBALS[t.pick(8)]) }
+    if t.pick(5) == 4 { w.out.push(":m") }
+    w.out.push("(")
+    write_list(mut w, mut t, 0)
+    w.out.push(")")
+}
+
+priv fn write_table(mut w: Writer, mut t: std.Tape) {
+    let kind = t.pick(3)
+    w.out.push("{")
+    while !is_full(w) && t.pick(5) > 0 {
+        let item = if kind < 2 { kind } else { t.pick(3) }
+        if item == 1 { w.out.push(["a = ", "b = ", "c = "][t.pick(3)]) }
+        if item == 2 {
+            w.out.push("[")
+            write_expr(mut w, mut t)
+            w.out.push("] = ")
+        }
+        write_expr(mut w, mut t)
+        w.out.push("; ")
+    }
+    w.out.push("}")
+}
+
+/// `head` is what comes before the parameters.
+priv fn write_function(mut w: Writer, mut t: std.Tape, head: str) {
+    let (locals, in_loop, has_varargs) = (w.locals, w.in_loop, w.has_varargs)
+    w.in_loop = false
+    w.out.push("$head(")
+    while t.pick(3) > 0 {
+        if w.locals > locals { w.out.push(", ") }
+        w.out.push("v${w.locals}")
+        w.locals += 1
+    }
+    w.has_varargs = t.pick(3) == 2
+    if w.has_varargs { w.out.push(if w.locals > locals { ", ..." } else { "..." }) }
+    w.out.push(")\n")
+    write_block(mut w, mut t)
+    w.out.push("end")
+    w.locals = locals
+    w.in_loop = in_loop
+    w.has_varargs = has_varargs
+}
+
+priv fn write_block(mut w: Writer, mut t: std.Tape) {
+    let locals = w.locals
+    w.depth += 1
+    while w.depth < 7 && !is_full(w) && t.pick(4) > 0 { write_stat(mut w, mut t) }
+    match t.pick(6) {
+        4 => {
+            w.out.push("return ")
+            write_list(mut w, mut t, 0)
+            w.out.push("\n")
+        }
+        5 => if w.in_loop { w.out.push(["break\n", "continue\n"][t.pick(2)]) }
+        _ => {}
+    }
+    w.depth -= 1
+    w.locals = locals
+}
+
+priv fn write_body(mut w: Writer, mut t: std.Tape, variables: u64) {
+    let (locals, in_loop) = (w.locals, w.in_loop)
+    w.locals += variables
+    w.in_loop = true
+    write_block(mut w, mut t)
+    w.locals = locals
+    w.in_loop = in_loop
+}
+
+priv fn write_target(mut w: Writer, mut t: std.Tape) {
+    write_object(mut w, mut t)
+    w.out.push(["", ".key", "[1]", "[y]"][t.pick(4)])
+}
+
+priv fn write_stat(mut w: Writer, mut t: std.Tape) {
+    match t.pick(14) {
+        0 | 1 => write_call(mut w, mut t)
+        2 | 3 | 4 => {
+            let first = w.locals
+            w.out.push("local v$first")
+            let count: u64 = 1
+            while t.pick(3) == 2 {
+                w.out.push(", v${first + count}")
+                count += 1
+            }
+            if t.pick(5) > 0 {
+                w.out.push(" = ")
+                write_list(mut w, mut t, 1)
+            }
+            w.locals = first + count
+        }
+        5 | 6 => {
+            write_target(mut w, mut t)
+            while t.pick(3) == 2 {
+                w.out.push(", ")
+                write_target(mut w, mut t)
+            }
+            w.out.push(" = ")
+            write_list(mut w, mut t, 1)
+        }
+        7 => {
+            write_target(mut w, mut t)
+            w.out.push(" ${OPERATORS[t.pick(8)]}= ")
+            write_expr(mut w, mut t)
+        }
+        8 | 9 => write_if(mut w, mut t)
+        10 => {
+            w.out.push("while ")
+            write_expr(mut w, mut t)
+            w.out.push(" do\n")
+            write_body(mut w, mut t, 0)
+            w.out.push("end")
+        }
+        11 => {
+            w.out.push("repeat\n")
+            write_body(mut w, mut t, 0)
+            w.out.push("until ")
+            write_expr(mut w, mut t)
+        }
+        12 => write_for(mut w, mut t)
+        _ => {
+            w.locals += 1
+            write_function(mut w, mut t, "local function v${w.locals - 1}")
+        }
+    }
+    w.out.push("\n")
+}
+
+priv fn write_if(mut w: Writer, mut t: std.Tape) {
+    w.out.push("if ")
+    write_expr(mut w, mut t)
+    w.out.push(" then\n")
+    write_block(mut w, mut t)
+    while t.pick(4) == 3 {
+        w.out.push("elseif ")
+        write_expr(mut w, mut t)
+        w.out.push(" then\n")
+        write_block(mut w, mut t)
+    }
+    if t.pick(2) == 1 {
+        w.out.push("else\n")
+        write_block(mut w, mut t)
+    }
+    w.out.push("end")
+}
+
+priv fn write_for(mut w: Writer, mut t: std.Tape) {
+    let first = w.locals
+    if t.pick(2) == 0 {
+        w.out.push("for v$first = ")
+        write_expr(mut w, mut t)
+        w.out.push(", ")
+        write_expr(mut w, mut t)
+        w.out.push(" do\n")
+        write_body(mut w, mut t, 1)
+    } else {
+        w.out.push("for v$first, v${first + 1} in ${["pairs(x)", "ipairs(x)", "next, x", "x", "x, y"][t.pick(5)]} do\n")
+        write_body(mut w, mut t, 2)
+    }
+    w.out.push("end")
+}
+
+priv fn script(mut t: std.Tape) -> str {
+    let w = Writer {}
+    write_block(mut w, mut t)
+    w.out
+}
+
+test "random scripts parse" (seed: u64, mut t: std.Tape) {
+    let source = script(mut t)
+    let errors = blu.syntax.parse(source).errors
+    std.test.assert_eq(source, errors.len(), 0)
+}
+
+test "any script compiles to sound code" (seed: u64, mut t: std.Tape) {
+    let source = script(mut t)
+    for level in [OptimizationLevel.Basic, OptimizationLevel.Full] { std.test.assert_eq(source, problem_at(source, level), "") }
+}
+
+priv fn problem_at(source: str, level: OptimizationLevel) -> str {
+    let problem = try { problem_in(compile_bytes_with_config(source, Config { optimization_level: level })?) } catch {
+        // `until` may read a local that a `continue` skips.
+        CompileError.Refused { .. } => .None
+        CompileError.Syntax(error) => .Some(error.describe())
+        CompileError.TooComplex(_) => .Some("too complex")
+        CompileError.TooLarge { what, .. } => .Some("too many $what")
+    }
+    problem ?? ""
+}
+
+priv fn listing_within(source: str, config: Config, mut budget: blu.syntax.Budget) -> str {
+    try { compile_bytes_within(std.bytes.of_str(source), config, mut budget)?.listing() } catch {
+        CompileError.TooComplex(_) => "too complex"
+        CompileError.Syntax(error) => error.describe()
+        CompileError.Refused { message, .. } => message.clone()
+        CompileError.TooLarge { what, .. } => "too many $what"
+    }
+}
+
+test "a compiler stops at any limit, or makes the same code as without one" (seed: u64, mut t: std.Tape) {
+    let source = script(mut t)
+    let config = Config { optimization_level: if t.pick(2) == 0 { .Basic } else { .Full } }
+    let all = blu.syntax.Budget.new(std.u64.MAX)
+    let whole = listing_within(source, config, mut all)
+    let some = blu.syntax.Budget.new(t.pick(all.used() + 100))
+    let got = listing_within(source, config, mut some)
+    if some.is_spent() { std.test.assert_eq(source, got, "too complex") } else {
+        std.test.assert_eq(source, got, whole)
+        assert some.used() == all.used()
+    }
+}

@@ -1,0 +1,599 @@
+/// Trees as text, for tests. Each statement has a line of its own, and every node shows its location.
+namespace blu.syntax
+
+/// Everything that a parse gave: the tree, then one line for each error (`!`), hot comment (`#`) and
+/// comment (`--`). `source` is what was parsed.
+pub fn Parsed.outline(parsed: Parsed, source: [u8]) -> str {
+    let o = Outline {}
+    write_block(mut o, parsed.ast, parsed.ast.root)
+    o.out.push("\n")
+    write_errors(mut o, parsed.errors)
+    for c in parsed.hot_comments {
+        let place: view str = if c.header { "header" } else { "body" }
+        o.out.push("# $place ${place_of(c.location)} ${one_line(source, c.content)}\n")
+    }
+    for c in parsed.comments { o.out.push("-- ${short_name("${c.kind}")} ${place_of(c.location)} ${one_line(source, c.text)}\n") }
+    o.out
+}
+
+pub fn ParsedType.outline(parsed: ParsedType) -> str {
+    let o = Outline {}
+    write_type(mut o, parsed.ast, parsed.root)
+    o.out.push("\n")
+    write_errors(mut o, parsed.errors)
+    o.out
+}
+
+priv struct Outline {
+    out: str = ""
+    /// How far to indent statements.
+    depth: u64 = 0
+}
+
+priv fn write_errors(mut o: Outline, errors: Vec<ParseError>) {
+    for e in errors { o.out.push("! ${short_name("${e.kind}")} ${place_of(e.location)} ${escape_lines(e.message)}\n") }
+}
+
+/// The name of an enum's variant, without the enum's.
+priv fn short_name(shown: str) -> view str {
+    let at = shown.len()
+    let bytes: [u8] = shown
+    while at > 0 && bytes[at - 1] != '.' { at -= 1 }
+    shown[at..]
+}
+
+priv fn place_of(l: Location) -> str {
+    if !l.begin.has_value() { return "-" }
+    "${l.begin.line}:${l.begin.column}-${l.end.line}:${l.end.column}"
+}
+
+priv fn one_line(source: [u8], span: Span) -> str { escape_lines(std.text.from_utf8_lossy(source[span.begin..span.end])) }
+
+priv fn escape_lines(s: str) -> str { s.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r") }
+
+priv fn write_quoted(mut o: Outline, bytes: [u8], quote: u8) {
+    let mark = std.text.Char(quote.to_u32())
+    o.out.push_char(mark)
+    for b in bytes {
+        if b >= 32 && b < 127 && b != '\\' && b != quote {
+            o.out.push_char(std.text.Char(b.to_u32()))
+        } else {
+            o.out.push("\\")
+            o.out.push_hex_u64(b.to_u64(), 2)
+        }
+    }
+    o.out.push_char(mark)
+}
+
+priv fn write_string(mut o: Outline, bytes: [u8]) {
+    o.out.push(" ")
+    write_quoted(mut o, bytes, '"')
+}
+
+priv fn write_name(mut o: Outline, ast: Ast, name: Name) {
+    let text = ast.names.text(name)
+    o.out.push(" ")
+    write_quoted(mut o, text, '\'')
+}
+
+priv fn write_name_at(mut o: Outline, ast: Ast, name: Name, location: Location) {
+    write_name(mut o, ast, name)
+    o.out.push("@${place_of(location)}")
+}
+
+priv fn write_flag(mut o: Outline, on: bool, word: view str) {
+    if on { o.out.push(" $word") }
+}
+
+priv fn open_node(mut o: Outline, word: view str, location: Location) { o.out.push(" ($word ${place_of(location)}") }
+
+priv fn close_node(mut o: Outline) { o.out.push(")") }
+
+priv fn write_block(mut o: Outline, ast: Ast, id: BlockId) {
+    let block = ast.block(id)
+    o.out.push(" {${place_of(block.location)}")
+    write_flag(mut o, block.has_end, "end")
+    write_stats(mut o, ast, block.body)
+    o.out.push("}")
+}
+
+priv fn write_stats(mut o: Outline, ast: Ast, stats: Vec<StatId>) {
+    o.depth += 1
+    for s in stats { write_stat(mut o, ast, s) }
+    o.depth -= 1
+}
+
+priv fn start_line(mut o: Outline) {
+    o.out.push("\n")
+    for _ in 0..o.depth { o.out.push(" ") }
+}
+
+priv fn write_local(mut o: Outline, ast: Ast, id: LocalId) {
+    let local = ast.local(id)
+    o.out.push(" [")
+    let text = ast.names.text(local.name)
+    write_quoted(mut o, text, '\'')
+    o.out.push("#${id.index()} ${place_of(local.location)} ${local.function_depth}")
+    write_flag(mut o, local.is_const, "const")
+    if local.annotation is .Some(t) { write_type(mut o, ast, t) }
+    o.out.push("]")
+}
+
+priv fn write_exprs(mut o: Outline, ast: Ast, exprs: Vec<ExprId>) {
+    o.out.push(" [")
+    for e in exprs { write_expr(mut o, ast, e) }
+    o.out.push("]")
+}
+
+priv fn write_attributes(mut o: Outline, ast: Ast, attributes: Vec<Attribute>) {
+    for a in attributes {
+        o.out.push(" attribute")
+        write_name_at(mut o, ast, a.name, a.location)
+    }
+}
+
+priv fn write_generics(mut o: Outline, ast: Ast, generics: Generics) {
+    for g in generics.types {
+        open_node(mut o, "generic", g.location)
+        write_name(mut o, ast, g.name)
+        if g.default_type is .Some(t) { write_type(mut o, ast, t) }
+        close_node(mut o)
+    }
+    for g in generics.packs {
+        open_node(mut o, "genericpack", g.location)
+        write_name(mut o, ast, g.name)
+        if g.default_type is .Some(t) { write_pack(mut o, ast, t) }
+        close_node(mut o)
+    }
+}
+
+priv fn write_type_arguments(mut o: Outline, ast: Ast, arguments: Vec<TypeArgument>) {
+    if arguments.len() == 0 { return }
+    o.out.push(" <")
+    for a in arguments {
+        match a {
+            .Type(t) => write_type(mut o, ast, t)
+            .Pack(t) => write_pack(mut o, ast, t)
+        }
+    }
+    o.out.push(">")
+}
+
+priv fn write_type_list(mut o: Outline, ast: Ast, list: TypeList) {
+    o.out.push(" [")
+    for t in list.types { write_type(mut o, ast, t) }
+    if list.tail_type is .Some(t) {
+        o.out.push(" ...")
+        write_pack(mut o, ast, t)
+    }
+    o.out.push("]")
+}
+
+priv fn write_return(mut o: Outline, ast: Ast, pack: PackId) {
+    o.out.push(" ->")
+    write_pack(mut o, ast, pack)
+}
+
+priv fn write_pack(mut o: Outline, ast: Ast, id: PackId) {
+    let node = ast.pack(id)
+    match node.kind {
+        .Explicit(list) => {
+            open_node(mut o, "pack", node.location)
+            write_type_list(mut o, ast, list)
+        }
+        .Generic(name) => {
+            open_node(mut o, "packname", node.location)
+            write_name(mut o, ast, name)
+        }
+        .Variadic(t) => {
+            open_node(mut o, "variadic", node.location)
+            write_type(mut o, ast, t)
+        }
+    }
+    close_node(mut o)
+}
+
+priv fn write_access(mut o: Outline, access: Access) {
+    write_flag(mut o, access is .ReadOnly, "read")
+    write_flag(mut o, access is .WriteOnly, "write")
+}
+
+priv fn write_indexer(mut o: Outline, ast: Ast, indexer: Option<TableIndexer>) {
+    let .Some(i) = indexer else { return }
+    open_node(mut o, "indexer", i.location)
+    write_flag(mut o, i.read_only, "read")
+    write_type(mut o, ast, i.index_type)
+    write_type(mut o, ast, i.result_type)
+    close_node(mut o)
+}
+
+priv fn write_type(mut o: Outline, ast: Ast, id: TypeId) {
+    let node = ast.type_node(id)
+    let at = node.location
+    match node.kind {
+        .Reference { prefix, name, name_location, parameters } => {
+            open_node(mut o, "ref", at)
+            write_name_at(mut o, ast, name, name_location)
+            if prefix is .Some(p) {
+                o.out.push(" prefix")
+                write_name_at(mut o, ast, p.name, p.location)
+                if p.local is .Some(l) { o.out.push("#${l.index()}") }
+            }
+            write_type_arguments(mut o, ast, parameters)
+        }
+        .Typeof(e) => {
+            open_node(mut o, "typeof", at)
+            write_expr(mut o, ast, e)
+        }
+        .Optional => open_node(mut o, "optional", at)
+        .Group(t) => {
+            open_node(mut o, "grouptype", at)
+            write_type(mut o, ast, t)
+        }
+        .Union(types) => {
+            open_node(mut o, "union", at)
+            for t in types { write_type(mut o, ast, t) }
+        }
+        .Intersection(types) => {
+            open_node(mut o, "intersection", at)
+            for t in types { write_type(mut o, ast, t) }
+        }
+        .Function(f) => {
+            let function = f.view()
+            open_node(mut o, "functype", at)
+            write_attributes(mut o, ast, function.attributes)
+            write_generics(mut o, ast, function.generics)
+            write_type_list(mut o, ast, function.arg_types)
+            for name in function.arg_names {
+                match name {
+                    .Some(a) => write_name_at(mut o, ast, a.name, a.location)
+                    .None => o.out.push(" _")
+                }
+            }
+            write_return(mut o, ast, function.return_types)
+        }
+        .Table { props, indexer } => {
+            open_node(mut o, "tabletype", at)
+            for p in props {
+                open_node(mut o, "prop", p.location)
+                write_name(mut o, ast, p.name)
+                write_access(mut o, p.access)
+                write_type(mut o, ast, p.prop_type)
+                close_node(mut o)
+            }
+            write_indexer(mut o, ast, indexer)
+        }
+        .SingletonString(bytes) => {
+            open_node(mut o, "stringtype", at)
+            write_string(mut o, bytes)
+        }
+        .SingletonBool(value) => open_node(mut o, if value { "truetype" } else { "falsetype" }, at)
+        .Error { types, message } => {
+            open_node(mut o, "errortype", at)
+            o.out.push(" ${message.index()}")
+            for t in types { write_type(mut o, ast, t) }
+        }
+    }
+    close_node(mut o)
+}
+
+priv fn write_number(mut o: Outline, ast: Ast, value: f64) {
+    if value >= 0.0 && value < 1000000000000000.0 && value.to_u64().to_f64() == value {
+        o.out.push(" ${value.to_u64()}")
+    } else {
+        o.out.push(" #")
+        o.out.push_hex_u64(value.to_bits(), 16)
+    }
+}
+
+priv fn write_function(mut o: Outline, ast: Ast, id: FunctionId) {
+    let f = ast.function(id)
+    open_node(mut o, "function", f.location)
+    o.out.push(" ${f.function_depth}")
+    write_name(mut o, ast, f.debug_name)
+    write_attributes(mut o, ast, f.attributes)
+    write_generics(mut o, ast, f.generics)
+    if f.self_arg is .Some(l) {
+        o.out.push(" self")
+        write_local(mut o, ast, l)
+    }
+    for l in f.args { write_local(mut o, ast, l) }
+    if f.vararg is .Some(v) {
+        o.out.push(" ...${place_of(v.location)}")
+        if v.annotation is .Some(t) { write_pack(mut o, ast, t) }
+    }
+    if f.return_annotation is .Some(t) { write_return(mut o, ast, t) }
+    write_block(mut o, ast, f.body)
+    close_node(mut o)
+}
+
+priv fn write_expr(mut o: Outline, ast: Ast, id: ExprId) {
+    let node = ast.expr(id)
+    let at = node.location
+    match node.kind {
+        .Nil => open_node(mut o, "nil", at)
+        .Bool(value) => open_node(mut o, if value { "true" } else { "false" }, at)
+        .Number(value) => {
+            open_node(mut o, "number", at)
+            write_number(mut o, ast, value)
+        }
+        .String(bytes) => {
+            open_node(mut o, "string", at)
+            write_string(mut o, bytes)
+        }
+        .Varargs => open_node(mut o, "varargs", at)
+        .Global(name) => {
+            open_node(mut o, "global", at)
+            write_name(mut o, ast, name)
+        }
+        .Local(local) => {
+            open_node(mut o, "local", at)
+            write_name(mut o, ast, ast.local(local).name)
+            o.out.push("#${local.index()}")
+        }
+        .Group(e) => {
+            open_node(mut o, "group", at)
+            write_expr(mut o, ast, e)
+        }
+        .Unary { op, expr } => {
+            open_node(mut o, "unary", at)
+            o.out.push(" ${short_name("$op")}")
+            write_expr(mut o, ast, expr)
+        }
+        .Binary { op, left, right } => {
+            open_node(mut o, "binary", at)
+            o.out.push(" ${short_name("$op")}")
+            write_expr(mut o, ast, left)
+            write_expr(mut o, ast, right)
+        }
+        .IfElse { condition, true_expr, false_expr, has_then, has_else } => {
+            open_node(mut o, "ifelse", at)
+            write_flag(mut o, has_then, "then")
+            write_flag(mut o, has_else, "else")
+            write_expr(mut o, ast, condition)
+            write_expr(mut o, ast, true_expr)
+            write_expr(mut o, ast, false_expr)
+        }
+        .TypeAssertion { expr, annotation } => {
+            open_node(mut o, "assertion", at)
+            write_expr(mut o, ast, expr)
+            write_type(mut o, ast, annotation)
+        }
+        .IndexName { expr, op, index, index_location } => {
+            open_node(mut o, "indexname", at)
+            o.out.push(if op is .Dot { " ." } else { " :" })
+            write_name_at(mut o, ast, index, index_location)
+            write_expr(mut o, ast, expr)
+        }
+        .IndexExpr { expr, index } => {
+            open_node(mut o, "indexexpr", at)
+            write_expr(mut o, ast, expr)
+            write_expr(mut o, ast, index)
+        }
+        .Call { func, type_arguments, args, is_self, arg_location } => {
+            open_node(mut o, "call", at)
+            write_flag(mut o, is_self, "self")
+            o.out.push(" ${place_of(arg_location)}")
+            write_expr(mut o, ast, func)
+            write_type_arguments(mut o, ast, type_arguments)
+            write_exprs(mut o, ast, args)
+        }
+        .Instantiate { expr, type_arguments } => {
+            open_node(mut o, "instantiate", at)
+            write_expr(mut o, ast, expr)
+            write_type_arguments(mut o, ast, type_arguments)
+        }
+        .Table(items) => {
+            open_node(mut o, "table", at)
+            for item in items { write_table_item(mut o, ast, item) }
+        }
+        .InterpString { strings, expressions } => {
+            open_node(mut o, "interp", at)
+            for s in strings { write_string(mut o, s) }
+            for e in expressions { write_expr(mut o, ast, e) }
+        }
+        .Function(f) => {
+            write_function(mut o, ast, f)
+            return
+        }
+        .Error { expressions, message } => {
+            open_node(mut o, "error", at)
+            o.out.push(" ${message.index()}")
+            for e in expressions { write_expr(mut o, ast, e) }
+        }
+    }
+    close_node(mut o)
+}
+
+priv fn write_table_item(mut o: Outline, ast: Ast, item: TableItem) {
+    match item {
+        .Item(value) => write_expr(mut o, ast, value)
+        .Record { key, key_location, value } => {
+            o.out.push(" (record")
+            write_name_at(mut o, ast, key, key_location)
+            write_expr(mut o, ast, value)
+            close_node(mut o)
+        }
+        .General { key, value } => {
+            o.out.push(" (general")
+            write_expr(mut o, ast, key)
+            write_expr(mut o, ast, value)
+            close_node(mut o)
+        }
+    }
+}
+
+priv fn write_named_function(mut o: Outline, ast: Ast, location: Location, f: NamedFunction) {
+    open_node(mut o, "typefunction", location)
+    write_flag(mut o, f.exported, "export")
+    write_name_at(mut o, ast, f.name, f.name_location)
+    write_function(mut o, ast, f.func)
+}
+
+priv fn write_stat(mut o: Outline, ast: Ast, id: StatId) {
+    start_line(mut o)
+    let node = ast.stat(id)
+    let at = node.location
+    match node.kind {
+        .Block(block) => {
+            open_node(mut o, "do", at)
+            write_block(mut o, ast, block)
+        }
+        .Return(list) => {
+            open_node(mut o, "return", at)
+            write_exprs(mut o, ast, list)
+        }
+        .Expr(e) => {
+            open_node(mut o, "expr", at)
+            write_expr(mut o, ast, e)
+        }
+        .Local { vars, values, exported } => {
+            open_node(mut o, "let", at)
+            write_flag(mut o, exported, "export")
+            for l in vars { write_local(mut o, ast, l) }
+            write_exprs(mut o, ast, values)
+        }
+        .Assign { vars, values } => {
+            open_node(mut o, "assign", at)
+            write_exprs(mut o, ast, vars)
+            write_exprs(mut o, ast, values)
+        }
+        .CompoundAssign { op, var, value } => {
+            open_node(mut o, "compound", at)
+            o.out.push(" ${short_name("$op")}")
+            write_expr(mut o, ast, var)
+            write_expr(mut o, ast, value)
+        }
+        .If { condition, then_body, else_body, has_then } => {
+            open_node(mut o, "if", at)
+            write_flag(mut o, has_then, "then")
+            write_expr(mut o, ast, condition)
+            write_block(mut o, ast, then_body)
+            if else_body is .Some(e) {
+                o.out.push(" else")
+                match e {
+                    .Block(block) => write_block(mut o, ast, block)
+                    .If(stat) => write_stat(mut o, ast, stat)
+                }
+            }
+        }
+        .Break => open_node(mut o, "break", at)
+        .Continue => open_node(mut o, "continue", at)
+        .While { condition, body, has_do } => {
+            open_node(mut o, "while", at)
+            write_flag(mut o, has_do, "do")
+            write_expr(mut o, ast, condition)
+            write_block(mut o, ast, body)
+        }
+        .Repeat { condition, body } => {
+            open_node(mut o, "repeat", at)
+            write_expr(mut o, ast, condition)
+            write_block(mut o, ast, body)
+        }
+        .For { var, from, to, step, body, has_do } => {
+            open_node(mut o, "for", at)
+            write_flag(mut o, has_do, "do")
+            write_local(mut o, ast, var)
+            write_expr(mut o, ast, from)
+            write_expr(mut o, ast, to)
+            if step is .Some(e) { write_expr(mut o, ast, e) }
+            write_block(mut o, ast, body)
+        }
+        .ForIn { vars, values, body, has_in, has_do } => {
+            open_node(mut o, "forin", at)
+            write_flag(mut o, has_in, "in")
+            write_flag(mut o, has_do, "do")
+            for l in vars { write_local(mut o, ast, l) }
+            write_exprs(mut o, ast, values)
+            write_block(mut o, ast, body)
+        }
+        .Function { name, func } => {
+            open_node(mut o, "func", at)
+            write_expr(mut o, ast, name)
+            write_function(mut o, ast, func)
+        }
+        .LocalFunction { name, func, exported } => {
+            open_node(mut o, "localfunc", at)
+            write_flag(mut o, exported, "export")
+            write_local(mut o, ast, name)
+            write_function(mut o, ast, func)
+        }
+        .TypeAlias { name, generics, value, exported } => {
+            open_node(mut o, "typealias", at)
+            write_flag(mut o, exported, "export")
+            write_name(mut o, ast, name)
+            write_generics(mut o, ast, generics)
+            write_type(mut o, ast, value)
+        }
+        .TypeFunction(f) => write_named_function(mut o, ast, at, f)
+        .DeclareGlobal { name, name_location, declared_type } => {
+            open_node(mut o, "declareglobal", at)
+            write_name_at(mut o, ast, name, name_location)
+            write_type(mut o, ast, declared_type)
+        }
+        .DeclareFunction(f) => write_declared_function(mut o, ast, at, f.view())
+        .DeclareClass(c) => write_declared_class(mut o, ast, at, c.view())
+        .Class(c) => write_class(mut o, ast, at, c.view())
+        .Error { expressions, statements } => {
+            open_node(mut o, "errorstat", at)
+            write_exprs(mut o, ast, expressions)
+            write_stats(mut o, ast, statements)
+        }
+    }
+    close_node(mut o)
+}
+
+priv fn write_declared_function(mut o: Outline, ast: Ast, at: Location, f: DeclaredFunction) {
+    open_node(mut o, "declarefunction", at)
+    write_name_at(mut o, ast, f.name, f.name_location)
+    write_attributes(mut o, ast, f.attributes)
+    write_generics(mut o, ast, f.generics)
+    write_type_list(mut o, ast, f.params)
+    for a in f.param_names { write_name_at(mut o, ast, a.name, a.location) }
+    if f.vararg_location is .Some(l) { o.out.push(" ...${place_of(l)}") }
+    write_return(mut o, ast, f.ret_types)
+}
+
+priv fn write_declared_class(mut o: Outline, ast: Ast, at: Location, c: DeclaredClass) {
+    open_node(mut o, "declareclass", at)
+    write_name(mut o, ast, c.name)
+    if c.super_name is .Some(name) {
+        o.out.push(" extends")
+        write_name(mut o, ast, name)
+    }
+    for p in c.props {
+        open_node(mut o, if p.is_method { "method" } else { "prop" }, p.location)
+        write_name_at(mut o, ast, p.name, p.name_location)
+        write_access(mut o, p.access)
+        write_type(mut o, ast, p.declared_type)
+        close_node(mut o)
+    }
+    write_indexer(mut o, ast, c.indexer)
+}
+
+priv fn write_class(mut o: Outline, ast: Ast, at: Location, c: Class) {
+    open_node(mut o, "class", at)
+    write_flag(mut o, c.exported, "export")
+    write_flag(mut o, c.is_local, "local")
+    write_flag(mut o, c.open, "open")
+    if c.class_local is .Some(l) { write_local(mut o, ast, l) }
+    if c.super_class is .Some(e) {
+        o.out.push(" extends")
+        write_expr(mut o, ast, e)
+    }
+    o.depth += 1
+    for m in c.members {
+        start_line(mut o)
+        match m.kind {
+            .Function(f) => write_named_function(mut o, ast, m.location, f)
+            .Property { name, name_location, declared_type, exported } => {
+                open_node(mut o, "property", m.location)
+                write_flag(mut o, exported, "export")
+                write_name_at(mut o, ast, name, name_location)
+                if declared_type is .Some(t) { write_type(mut o, ast, t) }
+            }
+        }
+        close_node(mut o)
+    }
+    o.depth -= 1
+}

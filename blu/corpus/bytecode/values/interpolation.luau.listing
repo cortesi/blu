@@ -1,0 +1,38 @@
+P0 "f" line 1, params 2, upvalues 0, stack 7
+  @0 2: GetImport { dst: R2, path: K1 }
+  @1 2: LoadK { dst: R3, value: K2 }
+  @2 2: Move { dst: R5, src: R0 }
+  @3 2: AddK { dst: R6, lhs: R1, rhs: K3 }
+  @4 2: NameCall { dst: R3, object: R3, key: K4 }
+  @5 2: Call { func: R3, args: 3, results: 1 }
+  @6 2: Call { func: R2, args: 1, results: 0 }
+  @7 3: LoadK { dst: R2, value: K5 }
+  @8 3: Move { dst: R4, src: R0 }
+  @9 3: Move { dst: R5, src: R1 }
+  @10 3: NameCall { dst: R2, object: R2, key: K4 }
+  @11 3: Call { func: R2, args: 3, results: 1 }
+  @12 4: LoadK { dst: R3, value: K6 }
+  @13 4: Move { dst: R5, src: R2 }
+  @14 4: NameCall { dst: R3, object: R3, key: K4 }
+  @15 4: Call { func: R3, args: 2, results: 1 }
+  @16 4: Return { from: R3, count: 1 }
+  K0 "print"
+  K1 import K0
+  K2 "hello %*, 100%% of %* and text"
+  K3 1
+  K4 "format"
+  K5 "%*%*"
+  K6 "%*!"
+P1 "" line 1, params 0 and ..., upvalues 0, stack 5
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 6: LoadK { dst: R1, value: K1 }
+  @3 6: LoadK { dst: R2, value: K2 }
+  @4 6: Move { dst: R4, src: R0 }
+  @5 6: NameCall { dst: R2, object: R2, key: K3 }
+  @6 6: Call { func: R2, args: 2, results: 1 }
+  @7 6: Return { from: R1, count: 2 }
+  K0 closure P0
+  K1 "plain"
+  K2 "%*"
+  K3 "format"

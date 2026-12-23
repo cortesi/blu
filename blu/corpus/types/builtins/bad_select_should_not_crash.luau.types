@@ -1,0 +1,14 @@
+mode strict
+errors
+5:14-5:15 type-mismatch Value of type '(nil, ...any) -> ()' cannot be used where 'nil' is required
+6:24-6:25 call No overload matched the call after checking 0 candidates
+types
+2:18-3:11 (nil, ...any) -> ()
+4:18-7:11 () -> ()
+5:12-5:16 nil
+5:12-5:13 (nil, ...any) -> ()
+5:14-5:15 (nil, ...any) -> ()
+6:12-6:13 (nil, ...any) -> ()
+6:17-6:28 any
+6:17-6:23 any
+6:24-6:25 (nil, ...any) -> ()

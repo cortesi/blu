@@ -1,0 +1,11 @@
+namespace blu.corpus
+
+test "a type function ends within its steps, and never stops the host" (seed: u64) {
+    let t = std.tape.fresh(seed)
+    let library = blu.typecheck.Environment.new([], [])
+    let source = type_function_script(mut t)
+    let config = blu.typecheck.Config { mode: .Strict }
+    let problem = check_problem(library, source, config) ?? ""
+    if problem != "" { std.test.fail_msg("$problem:\n${shortest(source, |s| check_problem(library, s, config) is .Some(_))}") }
+    assert problem == ""
+}

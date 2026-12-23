@@ -1,0 +1,34 @@
+namespace sandbox.analysis
+
+@derive(std.Json, Eq, Show)
+pub struct File {
+    pub name: str
+    pub source: str
+}
+
+/// Offsets are zero-based byte positions in the original source. The end of
+/// a span is the first byte after it.
+@derive(std.Json, Eq, Show)
+pub struct Span {
+    pub start: u64
+    pub end: u64
+    pub kind: str
+}
+
+/// Lines and byte columns count from one. A diagnostic at EOF can be empty.
+@derive(std.Json, Eq, Show)
+pub struct Diagnostic {
+    pub file: str
+    pub start: u64
+    pub end: u64
+    pub severity: str
+    pub message: str
+    pub line: u64
+    pub column: u64
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Analysis {
+    pub diagnostics: Vec<Diagnostic> = []
+    pub spans: Vec<Span> = []
+}

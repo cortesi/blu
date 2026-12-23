@@ -1,0 +1,25 @@
+mode strict
+errors
+4:20-4:44 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+0:13-0:30 Base
+0:13-0:20 any
+0:21-0:29 "./base"
+1:13-1:30 { show: (Base) -> string }
+1:13-1:20 any
+1:21-1:29 "./user"
+3:21-3:45 string
+3:21-3:30 (Base) -> string
+3:21-3:25 { show: (Base) -> string }
+3:31-3:44 Base
+3:31-3:39 (string) -> Base
+3:31-3:35 Base
+3:40-3:43 "y"
+4:20-4:44 string
+4:20-4:29 (Base) -> string
+4:20-4:24 { show: (Base) -> string }
+4:30-4:43 Base
+4:30-4:38 (string) -> Base
+4:30-4:34 Base
+4:39-4:42 "y"
+5:7-5:10 nil

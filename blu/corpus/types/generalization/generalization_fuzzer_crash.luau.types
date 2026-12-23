@@ -1,0 +1,4 @@
+mode strict
+errors
+4:8-4:9 unknown-symbol Unknown symbol '_'
+types

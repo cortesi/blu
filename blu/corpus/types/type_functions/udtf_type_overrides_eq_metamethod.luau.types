@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+15:8-15:62 (number) -> number
+15:55-15:58 number

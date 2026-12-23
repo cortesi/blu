@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+2:12-10:8 (any) -> boolean
+3:11-3:36 boolean
+3:11-3:24 string
+3:11-3:17 <T>(T) -> string
+3:18-3:23 any
+3:28-3:36 "number"
+4:18-4:23 false
+6:11-6:38 boolean
+6:11-6:25 boolean
+6:11-6:20 number
+6:11-6:16 *error-type* | number
+6:19-6:20 number
+6:24-6:25 number
+6:29-6:38 boolean
+6:29-6:34 *error-type* | number
+6:37-6:38 number
+7:18-7:23 false
+9:15-9:19 true

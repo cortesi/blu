@@ -1,0 +1,13 @@
+mode strict
+types only
+errors
+types
+0:13-0:28 { make: (Owner) -> Part }
+0:13-0:20 any
+0:21-0:27 "part"
+1:17-1:41 Owner
+1:26-1:29 "x"
+1:38-1:39 number
+3:7-3:27 { make: (Owner) -> Part }
+3:16-3:25 (Owner) -> Part
+3:16-3:20 { make: (Owner) -> Part }

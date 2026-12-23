@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+3:22-3:33 TypeB<any>
+3:22-3:24 {  }

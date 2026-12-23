@@ -1,0 +1,20 @@
+mode strict
+errors
+5:3-5:4 type-mismatch Value of type '<a, b, c, A..., B...>(a, (b, () -> ({- read n0: c -}, A...)) -> (B...)) -> ()' cannot be used where '() -> ({- read _: free -}, ...unknown)' is required
+types
+1:0-6:3 <a, b, c, A..., B...>(a, (b, () -> ({- read n0: c -}, A...)) -> (B...)) -> ()
+1:9-1:10 <a, b, c, A..., B...>(a, (b, () -> ({- read n0: c -}, A...)) -> (B...)) -> ()
+3:0-3:1 free
+3:4-3:10 free
+3:4-3:7 {- read n0: free -}
+3:4-3:5 () -> ({- read n0: free -}, free...)
+5:0-5:11 any
+5:0-5:2 (free, () -> ({- read n0: free -}, free...)) -> (free...)
+5:3-5:8 free
+5:3-5:6 {- read _: free -}
+5:3-5:4 () -> ({- read n0: free -}, free...)
+5:9-5:10 () -> ({- read n0: free -}, free...)
+7:0-8:4 nil
+7:0-7:1 <a, b, c, A..., B...>(a, (b, () -> ({- read n0: c -}, A...)) -> (B...)) -> ()
+7:2-7:3 <a, b, c, A..., B...>(a, (b, () -> ({- read n0: c -}, A...)) -> (B...)) -> ()
+7:4-8:3 (...any) -> ()

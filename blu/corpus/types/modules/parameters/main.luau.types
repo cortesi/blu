@@ -1,0 +1,46 @@
+mode strict
+errors
+2:53-2:56 type-mismatch Value of type '"2"' cannot be used where 'number' is required
+5:18-5:28 type-mismatch Value of type 'string' cannot be used where 'number' is required
+7:18-7:36 type-mismatch Value of type 'number' cannot be used where 'string' is required
+8:53-8:54 type-mismatch Value of type 'number' cannot be used where 'string' is required
+9:9-9:30 unknown-symbol Unknown type 'shapes.Hidden'
+10:16-10:20 generic Generic alias 'shapes.Tree' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+types
+0:15-0:34 { leaf: <T>(T) -> Tree<T> }
+0:15-0:22 any
+0:23-0:33 "./shapes"
+1:31-1:56 { first: number, second: number }
+1:41-1:42 number
+1:53-1:54 number
+2:31-2:58 { first: number, second: number }
+2:41-2:42 number
+2:53-2:56 "2"
+3:39-3:66 { first: number, second: string }
+3:49-3:50 number
+3:61-3:64 "2"
+4:48-4:85 (number, boolean) -> string
+4:70-4:81 string
+4:70-4:78 <T>(T) -> string
+4:79-4:80 number
+5:18-5:28 string
+5:18-5:19 (number, boolean) -> string
+5:20-5:21 number
+5:23-5:27 true
+6:34-6:48 Tree<number>
+6:34-6:45 <T>(T) -> Tree<T>
+6:34-6:40 { leaf: <T>(T) -> Tree<T> }
+6:46-6:47 number
+7:18-7:36 number
+7:18-7:30 Tree<number>
+7:18-7:27 {Tree<number>}
+7:18-7:22 Tree<number>
+7:28-7:29 number
+8:32-8:58 { inner: { hidden: string } }
+8:42-8:56 { hidden: string }
+8:53-8:54 number
+9:33-9:43 any
+9:33-9:36 nil
+10:23-10:33 any
+10:23-10:26 nil
+12:7-12:11 Tree<number>

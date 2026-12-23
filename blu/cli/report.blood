@@ -1,0 +1,55 @@
+/// What a command says, in the words of Ruau's tool.
+namespace blu.cli
+
+/// What a command leaves behind: text for standard output and for standard error, and the exit status.
+@derive(Eq, Show)
+pub struct Report {
+    pub out: str = ""
+    pub err: str = ""
+    pub status: u8 = 0
+}
+
+/// The script has an error.
+pub const SCRIPT_ERROR: u8 = 1
+/// The tool was used wrongly, or couldn't read something.
+pub const USAGE_ERROR: u8 = 2
+
+/// For arguments that can't be followed.
+pub fn usage_failure(e: Usage) -> Report { failure("${e.message}\nTry 'blu --help' for more.") }
+
+pub fn failure(message: str) -> Report { Report { err: "blu: $message\n", status: USAGE_ERROR } }
+
+/// `line:column`, counting from one.
+priv fn place_text(location: blu.syntax.Location) -> str { "${location.begin.line + 1}:${location.begin.column + 1}" }
+
+/// `line:column Kind message`.
+pub fn parse_error_line(e: blu.syntax.ParseError) -> str { "${place_text(e.location)} ${kind_name(e.kind)} ${e.message}" }
+
+priv fn kind_name(kind: blu.syntax.ParseErrorKind) -> view str {
+    match kind {
+        .UnsupportedSyntax => "UnsupportedSyntax"
+        .ExpectedToken => "ExpectedToken"
+        .MalformedSyntax => "MalformedSyntax"
+        .ErrorLimit => "ErrorLimit"
+        .WorkLimit => "WorkLimit"
+    }
+}
+
+/// What the checker found, as `name:line:column severity category message`. A script without a name has none.
+pub fn diagnostic_line(name: str, d: blu.typecheck.ModuleDiagnostic) -> str {
+    let place = place_text(d.location)
+    let at = if name == "" { place.clone() } else { "$name:$place" }
+    let severity: str = match d.severity { .Error => "error", .Warning => "warning" }
+    // The message of a parse error begins with the place, which is here already.
+    let prefix = "$place: "
+    let message = if d.category == .Parse && d.message.starts_with(prefix) { d.message[prefix.len()..].clone() } else { d.message.clone() }
+    "$at $severity ${d.category.text()} $message"
+}
+
+pub fn parse_report(source: str) -> Report {
+    let parsed = blu.syntax.parse(source)
+    if parsed.errors.len() == 0 { return Report { out: "OK\n" } }
+    let err = ""
+    for e in parsed.errors { err.push("${parse_error_line(e)}\n") }
+    Report { err, status: SCRIPT_ERROR }
+}

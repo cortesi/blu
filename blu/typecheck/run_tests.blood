@@ -1,0 +1,27 @@
+namespace blu.typecheck
+
+test "a type function checks literal singleton arguments before application and respects a local types binding" (seed: u64, mut t: std.Tape) {
+    let shadowed = t.pick(2) == 1
+    let arg = ["5", "{}", "{1, 2}", "{name = 42}", "nil", "false", "'name'"][t.pick(7)]
+    let invalid = arg == "5" || arg.starts_with("{")
+    let callee = "types"
+    while t.pick(3) == 1 { callee = "($callee)" }
+    callee.push(".singleton")
+    while t.pick(3) == 1 { callee = "($callee)" }
+    while t.pick(3) == 1 { arg = "($arg)" }
+    let param = if shadowed { "types" } else { "" }
+    let source = "type function example($param)\n    return $callee($arg)\nend"
+    let parsed = blu.syntax.parse(source)
+    assert parsed.is_ok()
+    let c = bare_checker()
+    let _ = c.scopes.alloc(Scope { parent: .None })
+    c.check_tree(parsed.ast, std.bytes.of_str(source))
+    let expected: u64 = if invalid && !shadowed { 1 } else { 0 }
+    assert c.errors.len() == expected
+    for error in c.errors {
+        assert error.category() == .TypeMismatch
+        assert error.location.begin.line == 1
+        assert error.location.begin.column.to_u64() == 12 + callee.len()
+        assert error.location.end.column.to_u64() == 12 + callee.len() + arg.len()
+    }
+}

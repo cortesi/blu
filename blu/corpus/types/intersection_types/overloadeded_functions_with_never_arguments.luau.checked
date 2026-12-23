@@ -1,0 +1,10 @@
+mode strict
+errors
+4:45-4:46 type-mismatch Value of type '((never) -> nil | string) & ((number) -> nil | number)' cannot be used where '(nil | number) -> nil' is required
+types
+1:8-6:11 <a..., b...>() -> ()
+1:17-1:18 <a..., b...>() -> ()
+2:12-5:15 (((never) -> nil | string) & ((number) -> nil | number)) -> ()
+2:21-2:22 (((never) -> nil | string) & ((number) -> nil | number)) -> ()
+3:43-3:44 ((never) -> nil | string) & ((number) -> nil | number)
+4:45-4:46 ((never) -> nil | string) & ((number) -> nil | number)

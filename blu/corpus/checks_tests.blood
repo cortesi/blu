@@ -1,0 +1,49 @@
+namespace blu.corpus
+
+/// A few of the saved scripts for the type checker, from anywhere in the folder.
+priv fn saved_scripts(mut t: std.Tape) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let topics = std.sys.Fs.list("blu/corpus/types")?
+    topics.retain(|e| !e.name.contains("."))
+    topics.sort_by(|a, b| a.name.cmp(b.name))
+    let out: Vec<str> = []
+    while out.len() < 4 {
+        let topic = topics[t.pick(topics.len())].name
+        let files = std.sys.Fs.list("blu/corpus/types/$topic")?
+        files.retain(|e| e.name.ends_with(".luau") && !e.name.ends_with(".d.luau"))
+        files.sort_by(|a, b| a.name.cmp(b.name))
+        if files.len() > 0 { out.push(std.sys.Fs.read_text("blu/corpus/types/$topic/${files[t.pick(files.len())].name}")?) }
+    }
+    out
+}
+
+test "checking any source stays within any limit, and says the same twice" (seed: u64) {
+    provide { std.sys.Host } {
+        let t = std.tape.fresh(seed)
+        let library = blu.typecheck.Environment.new([], [])
+        let source = spliced(saved_scripts(mut t)?, mut t)
+        let config = blu.typecheck.Config { mode: if t.pick(3) == 2 { .Nonstrict } else { .Strict } }
+        let all = blu.syntax.Budget.new(blu.syntax.MAX_WORK)
+        let whole = library.check_source_within(std.bytes.of_str(source), config, mut all)
+        for _ in 0..4 {
+            let max_work = t.pick(all.used() * 5 / 4 + 1)
+            if limit_problem(library, source, whole, config, max_work) is .Some(problem) { std.test.fail_msg("$problem:\n$source") }
+        }
+    }
+}
+
+test "checking any source ends, says where, and says the same twice" (seed: u64) {
+    provide { std.sys.Host } {
+        let t = std.tape.fresh(seed)
+        let library = blu.typecheck.Environment.new([], [])
+        let scripts = saved_scripts(mut t)?
+        for _ in 0..4 {
+            let source = spliced(scripts, mut t)
+            let config = blu.typecheck.Config { mode: if t.pick(3) == 2 { .Nonstrict } else { .Strict } }
+            config.syntax.classes = t.pick(2) == 0
+            if check_problem(library, source, config) is .Some(problem) {
+                let short = shortest(source, |s| check_problem(library, s, config) is .Some(_))
+                std.test.fail_msg("$problem:\n$short")
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:8-1:36 (any) -> ()
+2:8-2:11 nil
+2:8-2:9 (any) -> ()

@@ -1,0 +1,4 @@
+options declare export classes comments noinline nolimit
+ {0:0-2:4 end
+  (declarefunction 1:8-2:4 ''@1:25-1:26 (generic 1:26-1:27 'a') (generic 1:29-1:30 'b') (genericpack 1:32-1:33 'c') [] -> (pack 2:4-2:4 []))}
+! ExpectedToken 1:25-1:26 expected global function name

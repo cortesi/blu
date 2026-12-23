@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+6:14-8:11 (free@0) -> nil
+7:19-7:22 nil

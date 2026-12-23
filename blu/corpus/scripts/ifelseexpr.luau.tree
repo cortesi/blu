@@ -1,0 +1,48 @@
+options export
+ {0:0-80:0 end
+  (expr 2:0-2:36 (call 2:0-2:36 2:6-2:36 (global 2:0-2:5 'print') [ (string 2:6-2:35 "testing if-else expressions")]))
+  (func 4:0-6:3 (global 4:9-4:13 'True') (function 4:0-6:3 1 'True' {4:15-6:0 end
+   (return 5:2-5:13 [ (true 5:9-5:13)])}))
+  (func 8:0-10:3 (global 8:9-8:14 'False') (function 8:0-10:3 1 'False' {8:16-10:0 end
+   (return 9:2-9:14 [ (false 9:9-9:14)])}))
+  (func 12:0-14:3 (global 12:9-12:24 'EvalElseifChain') (function 12:0-14:3 1 'EvalElseifChain' ['condition1'#0 12:25-12:35 1] ['condition2'#1 12:37-12:47 1] ['condition3'#2 12:49-12:59 1] {12:60-14:0 end
+   (return 13:2-13:90 [ (ifelse 13:9-13:90 then else (local 13:12-13:22 'condition1'#0) (number 13:28-13:30 10) (ifelse 13:31-13:90 then else (local 13:38-13:48 'condition2'#1) (number 13:54-13:56 20) (ifelse 13:57-13:90 then else (local 13:64-13:74 'condition3'#2) (number 13:80-13:82 30) (number 13:88-13:90 40))))])}))
+  (func 16:0-18:3 (global 16:9-16:25 'EvalElse_IfChain') (function 16:0-18:3 1 'EvalElse_IfChain' ['condition1'#3 16:26-16:36 1] ['condition2'#4 16:38-16:48 1] ['condition3'#5 16:50-16:60 1] {16:61-18:0 end
+   (return 17:2-17:92 [ (ifelse 17:9-17:92 then else (local 17:12-17:22 'condition1'#3) (number 17:28-17:30 10) (ifelse 17:36-17:92 then else (local 17:39-17:49 'condition2'#4) (number 17:55-17:57 20) (ifelse 17:63-17:92 then else (local 17:66-17:76 'condition3'#5) (number 17:82-17:84 30) (number 17:90-17:92 40))))])}))
+  (func 20:0-36:3 (global 20:9-20:38 'CheckForConditionalEvaluation') (function 20:0-36:3 1 'CheckForConditionalEvaluation' ['condition'#6 20:39-20:48 1] {20:49-36:0 end
+   (let 21:4-21:21 ['counter'#7 21:10-21:17 1] [ (number 21:20-21:21 0)])
+   (localfunc 23:4-26:7 ['AddToCounter'#8 23:19-23:31 1] (function 23:4-26:7 2 'AddToCounter' ['count'#9 23:32-23:37 2] {23:38-26:4 end
+    (compound 24:6-24:22 Add (local 24:6-24:13 'counter'#7) (local 24:17-24:22 'count'#9))
+    (return 25:6-25:20 [ (local 25:13-25:20 'counter'#7)])}))
+   (let 28:4-28:74 ['result'#10 28:10-28:16 1] [ (ifelse 28:19-28:74 then else (local 28:22-28:31 'condition'#6) (call 28:37-28:52 28:50-28:52 (local 28:37-28:49 'AddToCounter'#8) [ (number 28:50-28:51 7)]) (call 28:58-28:74 28:71-28:74 (local 28:58-28:70 'AddToCounter'#8) [ (number 28:71-28:73 17)]))])
+   (if 29:4-33:7 then (local 29:7-29:16 'condition'#6) {29:21-31:4 end
+    (expr 30:6-30:25 (call 30:6-30:25 30:13-30:25 (global 30:6-30:12 'assert') [ (binary 30:13-30:24 CompareEq (local 30:13-30:19 'result'#10) (number 30:23-30:24 7))]))} else {31:8-33:4 end
+    (expr 32:6-32:26 (call 32:6-32:26 32:13-32:26 (global 32:6-32:12 'assert') [ (binary 32:13-32:25 CompareEq (local 32:13-32:19 'result'#10) (number 32:23-32:25 17))]))})
+   (expr 35:4-35:29 (call 35:4-35:29 35:11-35:29 (global 35:4-35:10 'assert') [ (binary 35:11-35:28 CompareEq (local 35:11-35:18 'counter'#7) (local 35:22-35:28 'result'#10))]))}))
+  (expr 39:0-39:36 (call 39:0-39:36 39:7-39:36 (global 39:0-39:6 'assert') [ (ifelse 39:7-39:35 then else (true 39:10-39:14) (true 39:20-39:24) (false 39:30-39:35))]))
+  (expr 40:0-40:37 (call 40:0-40:37 40:7-40:37 (global 40:0-40:6 'assert') [ (ifelse 40:7-40:36 then else (false 40:10-40:15) (false 40:21-40:26) (true 40:32-40:36))]))
+  (expr 41:0-41:35 (call 41:0-41:35 41:7-41:35 (global 41:0-41:6 'assert') [ (ifelse 41:7-41:34 then else (nil 41:10-41:13) (false 41:19-41:24) (true 41:30-41:34))]))
+  (expr 42:0-42:43 (call 42:0-42:43 42:7-42:43 (global 42:0-42:6 'assert') [ (binary 42:7-42:42 CompareEq (group 42:7-42:36 (binary 42:8-42:35 Add (number 42:8-42:9 7) (ifelse 42:12-42:35 then else (true 42:15-42:19) (number 42:25-42:27 10) (number 42:33-42:35 20)))) (number 42:40-42:42 17))]))
+  (expr 45:0-45:38 (call 45:0-45:38 45:7-45:38 (global 45:0-45:6 'assert') [ (ifelse 45:7-45:37 then else (call 45:10-45:16 45:15-45:16 (global 45:10-45:14 'True') []) (true 45:22-45:26) (false 45:32-45:37))]))
+  (expr 46:0-46:39 (call 46:0-46:39 46:7-46:39 (global 46:0-46:6 'assert') [ (ifelse 46:7-46:38 then else (call 46:10-46:17 46:16-46:17 (global 46:10-46:15 'False') []) (false 46:23-46:28) (true 46:34-46:38))]))
+  (expr 49:0-49:50 (call 49:0-49:50 49:7-49:50 (global 49:0-49:6 'assert') [ (binary 49:7-49:49 CompareEq (call 49:7-49:43 49:23-49:43 (global 49:7-49:22 'EvalElseifChain') [ (false 49:23-49:28) (false 49:30-49:35) (false 49:37-49:42)]) (number 49:47-49:49 40))]))
+  (expr 50:0-50:49 (call 50:0-50:49 50:7-50:49 (global 50:0-50:6 'assert') [ (binary 50:7-50:48 CompareEq (call 50:7-50:42 50:23-50:42 (global 50:7-50:22 'EvalElseifChain') [ (false 50:23-50:28) (false 50:30-50:35) (true 50:37-50:41)]) (number 50:46-50:48 30))]))
+  (expr 51:0-51:49 (call 51:0-51:49 51:7-51:49 (global 51:0-51:6 'assert') [ (binary 51:7-51:48 CompareEq (call 51:7-51:42 51:23-51:42 (global 51:7-51:22 'EvalElseifChain') [ (false 51:23-51:28) (true 51:30-51:34) (false 51:36-51:41)]) (number 51:46-51:48 20))]))
+  (expr 52:0-52:48 (call 52:0-52:48 52:7-52:48 (global 52:0-52:6 'assert') [ (binary 52:7-52:47 CompareEq (call 52:7-52:41 52:23-52:41 (global 52:7-52:22 'EvalElseifChain') [ (false 52:23-52:28) (true 52:30-52:34) (true 52:36-52:40)]) (number 52:45-52:47 20))]))
+  (expr 53:0-53:49 (call 53:0-53:49 53:7-53:49 (global 53:0-53:6 'assert') [ (binary 53:7-53:48 CompareEq (call 53:7-53:42 53:23-53:42 (global 53:7-53:22 'EvalElseifChain') [ (true 53:23-53:27) (false 53:29-53:34) (false 53:36-53:41)]) (number 53:46-53:48 10))]))
+  (expr 54:0-54:48 (call 54:0-54:48 54:7-54:48 (global 54:0-54:6 'assert') [ (binary 54:7-54:47 CompareEq (call 54:7-54:41 54:23-54:41 (global 54:7-54:22 'EvalElseifChain') [ (true 54:23-54:27) (false 54:29-54:34) (true 54:36-54:40)]) (number 54:45-54:47 10))]))
+  (expr 55:0-55:48 (call 55:0-55:48 55:7-55:48 (global 55:0-55:6 'assert') [ (binary 55:7-55:47 CompareEq (call 55:7-55:41 55:23-55:41 (global 55:7-55:22 'EvalElseifChain') [ (true 55:23-55:27) (true 55:29-55:33) (false 55:35-55:40)]) (number 55:45-55:47 10))]))
+  (expr 56:0-56:47 (call 56:0-56:47 56:7-56:47 (global 56:0-56:6 'assert') [ (binary 56:7-56:46 CompareEq (call 56:7-56:40 56:23-56:40 (global 56:7-56:22 'EvalElseifChain') [ (true 56:23-56:27) (true 56:29-56:33) (true 56:35-56:39)]) (number 56:44-56:46 10))]))
+  (expr 59:0-59:51 (call 59:0-59:51 59:7-59:51 (global 59:0-59:6 'assert') [ (binary 59:7-59:50 CompareEq (call 59:7-59:44 59:24-59:44 (global 59:7-59:23 'EvalElse_IfChain') [ (false 59:24-59:29) (false 59:31-59:36) (false 59:38-59:43)]) (number 59:48-59:50 40))]))
+  (expr 60:0-60:50 (call 60:0-60:50 60:7-60:50 (global 60:0-60:6 'assert') [ (binary 60:7-60:49 CompareEq (call 60:7-60:43 60:24-60:43 (global 60:7-60:23 'EvalElse_IfChain') [ (false 60:24-60:29) (false 60:31-60:36) (true 60:38-60:42)]) (number 60:47-60:49 30))]))
+  (expr 61:0-61:50 (call 61:0-61:50 61:7-61:50 (global 61:0-61:6 'assert') [ (binary 61:7-61:49 CompareEq (call 61:7-61:43 61:24-61:43 (global 61:7-61:23 'EvalElse_IfChain') [ (false 61:24-61:29) (true 61:31-61:35) (false 61:37-61:42)]) (number 61:47-61:49 20))]))
+  (expr 62:0-62:49 (call 62:0-62:49 62:7-62:49 (global 62:0-62:6 'assert') [ (binary 62:7-62:48 CompareEq (call 62:7-62:42 62:24-62:42 (global 62:7-62:23 'EvalElse_IfChain') [ (false 62:24-62:29) (true 62:31-62:35) (true 62:37-62:41)]) (number 62:46-62:48 20))]))
+  (expr 63:0-63:50 (call 63:0-63:50 63:7-63:50 (global 63:0-63:6 'assert') [ (binary 63:7-63:49 CompareEq (call 63:7-63:43 63:24-63:43 (global 63:7-63:23 'EvalElse_IfChain') [ (true 63:24-63:28) (false 63:30-63:35) (false 63:37-63:42)]) (number 63:47-63:49 10))]))
+  (expr 64:0-64:49 (call 64:0-64:49 64:7-64:49 (global 64:0-64:6 'assert') [ (binary 64:7-64:48 CompareEq (call 64:7-64:42 64:24-64:42 (global 64:7-64:23 'EvalElse_IfChain') [ (true 64:24-64:28) (false 64:30-64:35) (true 64:37-64:41)]) (number 64:46-64:48 10))]))
+  (expr 65:0-65:49 (call 65:0-65:49 65:7-65:49 (global 65:0-65:6 'assert') [ (binary 65:7-65:48 CompareEq (call 65:7-65:42 65:24-65:42 (global 65:7-65:23 'EvalElse_IfChain') [ (true 65:24-65:28) (true 65:30-65:34) (false 65:36-65:41)]) (number 65:46-65:48 10))]))
+  (expr 66:0-66:48 (call 66:0-66:48 66:7-66:48 (global 66:0-66:6 'assert') [ (binary 66:7-66:47 CompareEq (call 66:7-66:41 66:24-66:41 (global 66:7-66:23 'EvalElse_IfChain') [ (true 66:24-66:28) (true 66:30-66:34) (true 66:36-66:40)]) (number 66:45-66:47 10))]))
+  (expr 69:0-69:67 (call 69:0-69:67 69:7-69:67 (global 69:0-69:6 'assert') [ (binary 69:7-69:66 CompareEq (group 69:7-69:60 (ifelse 69:8-69:59 then else (group 69:11-69:43 (ifelse 69:12-69:42 then else (call 69:15-69:21 69:20-69:21 (global 69:15-69:19 'True') []) (false 69:27-69:32) (true 69:38-69:42))) (number 69:49-69:51 10) (number 69:57-69:59 20))) (number 69:64-69:66 20))]))
+  (expr 70:0-70:65 (call 70:0-70:65 70:7-70:65 (global 70:0-70:6 'assert') [ (binary 70:7-70:64 CompareEq (group 70:7-70:58 (ifelse 70:8-70:57 then else (ifelse 70:11-70:41 then else (call 70:14-70:20 70:19-70:20 (global 70:14-70:18 'True') []) (false 70:26-70:31) (true 70:37-70:41)) (number 70:47-70:49 10) (number 70:55-70:57 20))) (number 70:62-70:64 20))]))
+  (expr 76:0-76:35 (call 76:0-76:35 76:30-76:35 (global 76:0-76:29 'CheckForConditionalEvaluation') [ (true 76:30-76:34)]))
+  (expr 77:0-77:36 (call 77:0-77:36 77:30-77:36 (global 77:0-77:29 'CheckForConditionalEvaluation') [ (false 77:30-77:35)]))
+  (return 79:0-79:12 [ (group 79:6-79:12 (string 79:7-79:11 "OK"))])}

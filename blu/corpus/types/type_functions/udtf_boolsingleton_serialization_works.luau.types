@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+5:8-5:99 (true) -> true
+5:92-5:95 true

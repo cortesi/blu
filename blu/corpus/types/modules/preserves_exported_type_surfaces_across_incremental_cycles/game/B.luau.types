@@ -1,0 +1,14 @@
+mode strict
+errors
+4:30-4:47 resolver Cyclic module dependency: game/A -> game/B
+types
+3:16-7:19 () -> {any}
+4:30-4:47 any
+4:30-4:37 any
+4:38-4:46 "game/A"
+5:41-5:44 nil
+6:27-6:36 {any}
+6:29-6:34 any
+6:29-6:32 any
+9:23-9:36 { mod_b: number }
+9:33-9:34 number

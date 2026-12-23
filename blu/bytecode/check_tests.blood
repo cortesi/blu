@@ -1,0 +1,98 @@
+/// What's true of every chunk, whatever the source.
+namespace blu.bytecode
+
+/// The first thing wrong with a chunk, if anything is.
+priv fn problem_in(chunk: Chunk) -> Option<str> {
+    for i in 0..chunk.protos.len() {
+        let id = ProtoId.of(i)
+        if problem_in_proto(chunk, id) is .Some(problem) { return .Some("$problem\n${chunk.proto_listing(id)}") }
+    }
+    .None
+}
+
+priv fn problem_in_proto(chunk: Chunk, id: ProtoId) -> Option<str> {
+    let p = chunk.proto(id)
+    let count = p.code.len()
+    if p.lines.len() != count { return .Some("lines: ${p.lines.len()} for $count instructions") }
+    if count == 0 || !ends_code(p.code[count - 1]) { return .Some("the code runs past its end") }
+    if p.num_params > p.max_stack_size { return .Some("no registers for the parameters") }
+    for i in 0..count {
+        let instr = p.code[i]
+        if instr.registers_needed() > p.max_stack_size.to_u32() { return .Some("@$i: a register past the stack") }
+        if instr.target() is .Some(target) && target.index() >= count { return .Some("@$i: a jump past the end") }
+        if problem_in_instr(chunk, id, i) is .Some(problem) { return .Some("@$i: $problem") }
+    }
+    problem_in_inlined(chunk, id)
+}
+
+/// Code that took the place of a call is inside the function, and nothing else jumps into the middle of it. Two such
+/// places are apart, or the first is inside the second.
+priv fn problem_in_inlined(chunk: Chunk, id: ProtoId) -> Option<str> {
+    let p = chunk.proto(id)
+    for i in 0..p.inlined.len() {
+        let call = p.inlined[i]
+        if call.function >= id || call.from >= call.to || call.to.index() > p.code.len() { return .Some("$call isn't a place") }
+        let exists = match call.callee {
+            .Register(register) => register.index() < p.max_stack_size.to_u64()
+            .Upvalue(upvalue) => upvalue.index() < p.num_upvalues.to_u64()
+        }
+        if !exists { return .Some("$call has no function") }
+        for j in 0..p.code.len() {
+            if j >= call.from.index() && j < call.to.index() { continue }
+            if p.code[j].target() is .Some(target) && target > call.from && target < call.to { return .Some("@$j: a jump into $call") }
+        }
+        for later in p.inlined[i + 1..] {
+            let apart = call.to <= later.from || later.to <= call.from
+            if !apart && (call.from < later.from || call.to > later.to) { return .Some("$call is partly in $later") }
+        }
+    }
+    .None
+}
+
+priv fn ends_code(instr: Instr) -> bool { instr is .Return { .. } | .Jump { .. } | .JumpBack { .. } }
+
+/// Checks what an instruction refers to: constants of the right kind, upvalues, functions, and the
+/// instructions that have to follow it.
+priv fn problem_in_instr(chunk: Chunk, id: ProtoId, at: u64) -> Option<str> {
+    let p = chunk.proto(id)
+    match p.code[at] {
+        .GetGlobal { name, .. } | .SetGlobal { name, .. } => if !is_text(p, name) { return .Some("a name that isn't text") }
+        .GetTableKs { key, .. } | .SetTableKs { key, .. } | .NameCall { key, .. } => if !is_text(p, key) { return .Some("a key that isn't text") }
+        .GetImport { path, .. } => if !(constant_at(p, path) is .Some(.Import(_))) { return .Some("an import that isn't one") }
+        .DupTable { template, .. } => if !(constant_at(p, template) is .Some(.Template(_))) { return .Some("a template that isn't one") }
+        .LoadK { value, .. } => if constant_at(p, value) is .None { return .Some("no such constant") }
+        .GetUpval { upvalue, .. } | .SetUpval { upvalue, .. } | .CaptureUpval { upvalue } => {
+            if upvalue.index() >= p.num_upvalues.to_u64() { return .Some("no such upvalue") }
+        }
+        .NewClosure { proto, .. } => return problem_in_captures(chunk, id, at, proto)
+        .DupClosure { closure, .. } => {
+            let .Some(.Closure(proto)) = constant_at(p, closure) else { return .Some("a closure that isn't one") }
+            return problem_in_captures(chunk, id, at, proto)
+        }
+        .LoadB { skip: true, .. } => if at + 2 >= p.code.len() { return .Some("a skip past the end") }
+        .FastCall { skip, .. } | .FastCall1 { skip, .. } | .FastCall2 { skip, .. } | .FastCall2K { skip, .. } | .FastCall3 { skip, .. } | .FastPcall { skip, .. } => {
+            let call = at + 1 + skip.to_u64()
+            if call >= p.code.len() || !(p.code[call] is .Call { .. }) { return .Some("a fast call that doesn't skip to its call") }
+        }
+        _ => {}
+    }
+    .None
+}
+
+/// A closure is followed by one capture for each upvalue of its function, which comes before this one.
+priv fn problem_in_captures(chunk: Chunk, id: ProtoId, at: u64, proto: ProtoId) -> Option<str> {
+    if proto >= id { return .Some("a closure of a function that isn't inside") }
+    let p = chunk.proto(id)
+    let wanted = chunk.proto(proto).num_upvalues.to_u64()
+    let found: u64 = 0
+    while at + 1 + found < p.code.len() && is_capture(p.code[at + 1 + found]) { found += 1 }
+    if found == wanted { .None } else { .Some("$found captures for $wanted upvalues") }
+}
+
+priv fn is_capture(instr: Instr) -> bool { instr is .CaptureVal { .. } | .CaptureRef { .. } | .CaptureUpval { .. } }
+
+priv fn constant_at(p: Proto, k: ConstId) -> Option<Constant> {
+    if k.index() < p.constants.len() { .Some(p.constants.at_view(k).to_owned()) } else { .None }
+}
+
+priv fn is_text(p: Proto, k: ConstId) -> bool { constant_at(p, k) is .Some(.String(_)) }

@@ -1,0 +1,11 @@
+mode strict
+errors
+3:12-3:16 type-mismatch Indexer key type is incompatible
+3:12-3:16 type-mismatch Indexer value type is incompatible
+types
+1:8-4:11 ({ [string]: number } & { [thread]: boolean }, number) -> ()
+2:22-2:25 "a"
+3:12-3:16 number
+3:12-3:13 { [string]: number } & { [thread]: boolean }
+3:14-3:15 "a"
+3:19-3:20 number

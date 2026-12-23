@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+18:8-18:81 (Company) -> Company
+18:74-18:77 Company

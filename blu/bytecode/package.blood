@@ -1,0 +1,6 @@
+/// Turns syntax trees into bytecode.
+Package {
+    name: "blu_bytecode"
+    deps: [Dep { name: "blu_syntax" }]
+    caps: []
+}

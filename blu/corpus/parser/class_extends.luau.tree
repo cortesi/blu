@@ -1,0 +1,9 @@
+options declare export classes
+ {0:0-6:0 end
+  (class 0:0-0:8 ['A'#0 0:6-0:7 0 const])
+  (let 1:0-1:12 ['m'#1 1:6-1:7 0] [ (table 1:10-1:12)])
+  (class 2:0-2:18 ['B'#2 2:6-2:7 0 const] extends (global 2:16-2:17 'A'))
+  (class 3:0-3:20 ['C'#3 3:6-3:7 0 const] extends (indexname 3:16-3:19 . 'X'@3:18-3:19 (local 3:16-3:17 'm'#1)))
+  (class 4:0-4:23 ['D'#4 4:6-4:7 0 const] extends (indexexpr 4:16-4:22 (local 4:16-4:17 'm'#1) (string 4:18-4:21 "X")))
+  (class 5:0-5:18 ['E'#5 5:6-5:7 0 const] extends (error 5:16-5:17 0))}
+! ExpectedToken 5:16-5:17 Expected identifier when parsing class reference expression, got '1'

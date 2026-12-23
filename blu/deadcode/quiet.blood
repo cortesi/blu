@@ -1,0 +1,103 @@
+/// Which values can be left out without anyone noticing: working them out runs no other code, and can't fail.
+namespace blu.deadcode
+
+@derive(Copy, Eq, Ord)
+enum Effect {
+    /// It may do something, or fail.
+    Acts
+    Quiet
+    /// Quiet, and it gives a number.
+    Number
+    /// Quiet, and it gives a string.
+    Text
+}
+
+fn Effect.is_quiet(e: Effect) -> bool { e != .Acts }
+
+priv const LIBRARIES: [str; 11] = ["bit32", "buffer", "coroutine", "debug", "math", "os", "string", "table", "task", "utf8", "vector"]
+
+priv fn is_library(name: view str) -> bool {
+    for l in LIBRARIES { if l == name { return true } }
+    false
+}
+
+/// The effect of each expression, by its id.
+priv fn effects(p: Loaded, m: Module, ast: blu.syntax.Ast) -> Vec<Effect> {
+    let out: Vec<Effect> = []
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        // Everything inside an expression comes before it.
+        let effect: Effect = match ast.expr(id).kind {
+            .Nil | .Bool(_) | .Varargs | .Global(_) | .Function(_) => .Quiet
+            .Number(_) => .Number
+            .String(_) => .Text
+            .Local(l) => if m.first_values.get_cloned(l) is .Some(v) && v < id && out[v.index()].is_quiet() { out[v.index()] } else { .Quiet }
+            .Group(e) | .TypeAssertion { expr: e, .. } | .Instantiate { expr: e, .. } => out[e.index()]
+            .Unary { op, expr } => match op {
+                .Not => if out[expr.index()].is_quiet() { .Quiet } else { .Acts }
+                .Minus => if out[expr.index()] == .Number { .Number } else { .Acts }
+                .Len => if out[expr.index()] == .Text { .Number } else { .Acts }
+            }
+            .Binary { op, left, right } => binary_effect(op, out[left.index()], out[right.index()])
+            .IfElse { condition, true_expr, false_expr, .. } => {
+                let (a, b) = (out[true_expr.index()], out[false_expr.index()])
+                if !out[condition.index()].is_quiet() || !a.is_quiet() || !b.is_quiet() { .Acts } else if a == b { a } else { .Quiet }
+            }
+            .IndexName { expr, .. } => if is_plain_index(p, m, ast, expr) { .Quiet } else { .Acts }
+            .IndexExpr { .. } | .Error { .. } => .Acts
+            .Call { func, args, is_self, .. } => if !is_self && args.all({ a => out[a.index()].is_quiet() }) { call_effect(p, m, ast, id, func, args) } else { .Acts }
+            .Table(items) => if items.all({ item => is_quiet_item(ast, out, item) }) { .Quiet } else { .Acts }
+            .InterpString { expressions, .. } => if expressions.all({ e => out[e.index()] >= .Number }) { .Text } else { .Acts }
+        }
+        out.push(effect)
+    }
+    out
+}
+
+/// Two operands that aren't known to be numbers or strings may have an operator of their own.
+priv fn binary_effect(op: blu.syntax.BinaryOp, a: Effect, b: Effect) -> Effect {
+    if !a.is_quiet() || !b.is_quiet() { return .Acts }
+    match op {
+        .Add | .Sub | .Mul | .Div | .FloorDiv | .Mod | .Pow => if a == .Number && b == .Number { .Number } else { .Acts }
+        .Concat => if a >= .Number && b >= .Number { .Text } else { .Acts }
+        .And | .Or => if a == b { a } else { .Quiet }
+        // Tables only use an operator for two tables.
+        .CompareEq | .CompareNe => if a >= .Number || b >= .Number { .Quiet } else { .Acts }
+        .CompareLt | .CompareLe | .CompareGt | .CompareGe => if a == b && a >= .Number { .Quiet } else { .Acts }
+    }
+}
+
+priv fn is_quiet_item(ast: blu.syntax.Ast, effects: [Effect], item: blu.syntax.TableItem) -> bool {
+    match item {
+        .Item(value) | .Record { value, .. } => effects[value.index()].is_quiet()
+        // A key can't be nil or NaN.
+        .General { key, value } => (ast.expr(key).kind is .String(_) | .Bool(_) | .Number(_)) && effects[value.index()].is_quiet()
+    }
+}
+
+/// Whether a field can be read without an operator: one of the library, or of a module that's a plain table.
+priv fn is_plain_index(p: Loaded, m: Module, ast: blu.syntax.Ast, table: blu.syntax.ExprId) -> bool {
+    if ast.expr(table).kind is .Global(name) { return is_library(ast.names.text(name)) && !m.new_globals.contains(name) }
+    let .Some(target) = m.module_of(ast, table) else { return false }
+    let t = p.modules.at_view(target)
+    t.kind == .Own && !t.is_open && t.is_plain
+}
+
+priv fn call_effect(p: Loaded, m: Module, ast: blu.syntax.Ast, id: blu.syntax.ExprId, func: blu.syntax.ExprId, args: [blu.syntax.ExprId]) -> Effect {
+    if m.requirements.get_cloned(id) is .Some(target) { return if target is .Some(t) && !p.modules.at_view(t).is_loud { .Quiet } else { .Acts } }
+    let first_is_new = args.len() > 0 && ast.expr(args[0]).kind is .Table(_)
+    match m.library_name(ast, func) {
+        "setmetatable" => if first_is_new && args.len() == 2 && ast.expr(args[1]).kind is .Table(_) | .Local(_) | .Nil { is_metatable(ast, m, args[1]) } else { .Acts }
+        "table.freeze" => if first_is_new && args.len() == 1 { .Quiet } else { .Acts }
+        _ => .Acts
+    }
+}
+
+/// `setmetatable` fails for anything but a table or nil.
+priv fn is_metatable(ast: blu.syntax.Ast, m: Module, id: blu.syntax.ExprId) -> Effect {
+    match ast.expr(id).kind {
+        .Table(_) | .Nil => .Quiet
+        .Local(l) => if m.first_values.get_cloned(l) is .Some(v) && ast.expr(plain_value(ast, v)).kind is .Table(_) { .Quiet } else { .Acts }
+        _ => .Acts
+    }
+}

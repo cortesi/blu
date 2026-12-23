@@ -1,0 +1,10 @@
+mode strict
+errors
+4:37-4:38 type-mismatch Value of type '((a...) -> ()) & ((b...) -> ())' cannot be used where '() -> ()' is required; the function types take different numbers of values
+types
+1:8-6:11 <a..., b...>() -> ()
+1:17-1:18 <a..., b...>() -> ()
+2:12-5:15 (((a...) -> ()) & ((b...) -> ())) -> ()
+2:21-2:22 (((a...) -> ()) & ((b...) -> ())) -> ()
+3:60-3:61 ((a...) -> ()) & ((b...) -> ())
+4:37-4:38 ((a...) -> ()) & ((b...) -> ())

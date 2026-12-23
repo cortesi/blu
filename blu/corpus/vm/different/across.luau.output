@@ -1,0 +1,35 @@
+yield	index x
+1
+yield	add
+2
+yield	lt
+yield	lt
+true	false
+yield	eq
+true
+yield	len
+5
+yield	concat
+abjoined
+yield	call
+8	3
+yield	newindex y
+4
+yield	iter
+1	8
+2	9
+yield	tostring
+text
+end	true	ok
+yield	in pcall
+false	across:6: after
+yield	in xpcall
+yield	in handler
+end	true	false
+yield	iterator
+yield	iterator
+yield	iterator
+end	true	nil
+never seen outside
+yield	outer
+end	true	x

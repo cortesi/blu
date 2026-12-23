@@ -1,0 +1,11 @@
+mode strict
+definitions parents
+errors
+types
+1:8-2:11 ({ read current: Parent | nil }) -> ()
+1:17-1:20 ({ read current: Parent | nil }) -> ()
+4:8-6:11 ({ read current: Child | nil }) -> ()
+4:17-4:20 ({ read current: Child | nil }) -> ()
+5:12-5:20 nil
+5:12-5:15 ({ read current: Parent | nil }) -> ()
+5:16-5:19 { read current: Child | nil }

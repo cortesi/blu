@@ -1,0 +1,12 @@
+mode strict
+errors
+2:21-2:43 type-function Type function instance setmetatable<unknown, unknown> is uninhabited
+2:28-2:40 call Invalid call
+4:12-4:45 type-mismatch Type '{ @metatable {  }, {  } & {  } }' does not match type 'setmetatable<unknown, unknown>'
+types
+3:8-5:11 () -> setmetatable<unknown, unknown>
+4:19-4:45 { @metatable {  }, {  } & {  } }
+4:19-4:31 any
+4:32-4:40 {  } & {  }
+4:32-4:34 {  }
+4:42-4:44 {  }

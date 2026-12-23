@@ -1,0 +1,6 @@
+mode strict
+errors
+5:17-5:20 generic Type function failed during evaluation: error
+5:25-5:26 type-mismatch Value of type 'number' cannot be used where 'never' is required
+types
+5:25-5:26 number

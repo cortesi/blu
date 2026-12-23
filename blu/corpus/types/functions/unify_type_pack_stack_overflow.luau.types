@@ -1,0 +1,16 @@
+mode strict
+errors
+8:12-8:13 type-mismatch No overload matched the call after checking 1 candidate
+types
+1:8-3:11 () -> (...string)
+2:19-2:26 "hello"
+2:28-2:35 "world"
+5:8-9:11 <T...>() -> ()
+6:12-7:15 (T...) -> ()
+8:12-8:41 nil
+8:12-8:13 (T...) -> ()
+8:14-8:20 "what"
+8:22-8:26 "is"
+8:28-8:35 "going"
+8:37-8:40 string
+8:37-8:38 () -> (...string)

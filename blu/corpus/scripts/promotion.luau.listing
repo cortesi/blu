@@ -1,0 +1,846 @@
+P0 "sumvectors" line 4, params 2, upvalues 0, stack 11
+  @0 6: Move { dst: R2, src: R0 }
+  @1 8: LoadN { dst: R5, value: 1 }
+  @2 8: LoadN { dst: R3, value: 1000 }
+  @3 8: LoadN { dst: R4, value: 1 }
+  @4 8: ForNPrep { base: R3, target: @14 }
+  @5 9: Move { dst: R6, src: R1 }
+  @6 9: LoadNil { dst: R7 }
+  @7 9: LoadNil { dst: R8 }
+  @8 9: ForGPrep { base: R6, target: @10 }
+  @9 10: Add { dst: R2, lhs: R2, rhs: R10 }
+  @10 9: ForGLoop { base: R6, vars: 2, inext: false, target: @9 }
+  @11 9: LoadNil { dst: R9 }
+  @12 9: LoadNil { dst: R10 }
+  @13 8: ForNLoop { base: R3, target: @5 }
+  @14 8: LoadNil { dst: R5 }
+  @15 14: Return { from: R2, count: 1 }
+P1 "test1" line 18, params 1, upvalues 0, stack 11
+  @0 19: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @1 21: LoadN { dst: R4, value: 1 }
+  @2 21: LoadN { dst: R2, value: 100 }
+  @3 21: LoadN { dst: R3, value: 1 }
+  @4 21: ForNPrep { base: R2, target: @16 }
+  @5 22: Move { dst: R6, src: R1 }
+  @6 22: LoadN { dst: R8, value: 1 }
+  @7 22: LoadN { dst: R9, value: 2 }
+  @8 22: LoadN { dst: R10, value: 3 }
+  @9 22: FastCall { builtin: Vector, skip: 1 }
+  @10 22: GetImport { dst: R7, path: K2 }
+  @11 22: Call { func: R7, args: 3, results: rest }
+  @12 22: FastCall { builtin: TableInsert, skip: 1 }
+  @13 22: GetImport { dst: R5, path: K5 }
+  @14 22: Call { func: R5, args: rest, results: 0 }
+  @15 21: ForNLoop { base: R2, target: @5 }
+  @16 21: LoadNil { dst: R4 }
+  @17 25: GetGlobal { dst: R2, name: K6 }
+  @18 25: LoadN { dst: R4, value: 0 }
+  @19 25: LoadN { dst: R5, value: 0 }
+  @20 25: LoadN { dst: R6, value: 0 }
+  @21 25: FastCall { builtin: Vector, skip: 1 }
+  @22 25: GetImport { dst: R3, path: K2 }
+  @23 25: Call { func: R3, args: 3, results: 1 }
+  @24 25: Move { dst: R4, src: R1 }
+  @25 25: Call { func: R2, args: 2, results: 1 }
+  @26 26: LoadK { dst: R6, value: K7 }
+  @27 26: LoadK { dst: R7, value: K8 }
+  @28 26: LoadK { dst: R8, value: K9 }
+  @29 26: FastCall { builtin: Vector, skip: 1 }
+  @30 26: GetImport { dst: R5, path: K2 }
+  @31 26: Call { func: R5, args: 3, results: 1 }
+  @32 26: JumpIfEq { lhs: R2, rhs: R5, target: @34 }
+  @33 26: LoadB { dst: R4, value: false, skip: true }
+  @34 26: LoadB { dst: R4, value: true, skip: false }
+  @35 26: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @36 26: GetImport { dst: R3, path: K11 }
+  @37 26: Call { func: R3, args: 1, results: 0 }
+  @38 27: Return { from: R0, count: 0 }
+  K0 "vector"
+  K1 "create"
+  K2 import K0 K1
+  K3 "table"
+  K4 "insert"
+  K5 import K3 K4
+  K6 "sumvectors"
+  K7 100000
+  K8 200000
+  K9 300000
+  K10 "assert"
+  K11 import K10
+P2 "sumvalues" line 29, params 2, upvalues 0, stack 11
+  @0 31: Move { dst: R2, src: R0 }
+  @1 33: LoadN { dst: R5, value: 1 }
+  @2 33: LoadN { dst: R3, value: 1000 }
+  @3 33: LoadN { dst: R4, value: 1 }
+  @4 33: ForNPrep { base: R3, target: @14 }
+  @5 34: Move { dst: R6, src: R1 }
+  @6 34: LoadNil { dst: R7 }
+  @7 34: LoadNil { dst: R8 }
+  @8 34: ForGPrep { base: R6, target: @10 }
+  @9 35: Add { dst: R2, lhs: R2, rhs: R10 }
+  @10 34: ForGLoop { base: R6, vars: 2, inext: false, target: @9 }
+  @11 34: LoadNil { dst: R9 }
+  @12 34: LoadNil { dst: R10 }
+  @13 33: ForNLoop { base: R3, target: @5 }
+  @14 33: LoadNil { dst: R5 }
+  @15 39: Return { from: R2, count: 1 }
+P3 "test2" line 43, params 1, upvalues 0, stack 12
+  @0 44: LoadB { dst: R1, value: true, skip: false }
+  @1 44: JumpIfEqN { lhs: R0, negate: false, value: K0, target: @5 }
+  @2 44: JumpIfEqN { lhs: R0, negate: false, value: K1, target: @4 }
+  @3 44: LoadB { dst: R1, value: false, skip: true }
+  @4 44: LoadB { dst: R1, value: true, skip: false }
+  @5 46: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @6 48: LoadN { dst: R5, value: 1 }
+  @7 48: LoadN { dst: R3, value: 100 }
+  @8 48: LoadN { dst: R4, value: 1 }
+  @9 48: ForNPrep { base: R3, target: @24 }
+  @10 49: JumpIfNot { cond: R1, target: @18 }
+  @11 49: LoadN { dst: R9, value: 1 }
+  @12 49: LoadN { dst: R10, value: 2 }
+  @13 49: LoadN { dst: R11, value: 3 }
+  @14 49: FastCall { builtin: Vector, skip: 1 }
+  @15 49: GetImport { dst: R8, path: K4 }
+  @16 49: Call { func: R8, args: 3, results: 1 }
+  @17 49: Jump { target: @19 }
+  @18 49: LoadN { dst: R8, value: 1 }
+  @19 49: FastCall2 { builtin: TableInsert, arg: R2, arg2: R8, skip: 2 }
+  @20 49: Move { dst: R7, src: R2 }
+  @21 49: GetImport { dst: R6, path: K7 }
+  @22 49: Call { func: R6, args: 2, results: 0 }
+  @23 48: ForNLoop { base: R3, target: @10 }
+  @24 48: LoadNil { dst: R5 }
+  @25 52: GetGlobal { dst: R3, name: K8 }
+  @26 52: JumpIfNot { cond: R1, target: @34 }
+  @27 52: LoadN { dst: R5, value: 0 }
+  @28 52: LoadN { dst: R6, value: 0 }
+  @29 52: LoadN { dst: R7, value: 0 }
+  @30 52: FastCall { builtin: Vector, skip: 1 }
+  @31 52: GetImport { dst: R4, path: K4 }
+  @32 52: Call { func: R4, args: 3, results: 1 }
+  @33 52: Jump { target: @35 }
+  @34 52: LoadN { dst: R4, value: 0 }
+  @35 52: Move { dst: R5, src: R2 }
+  @36 52: Call { func: R3, args: 2, results: 1 }
+  @37 54: JumpIfNot { cond: R1, target: @51 }
+  @38 55: LoadK { dst: R7, value: K9 }
+  @39 55: LoadK { dst: R8, value: K10 }
+  @40 55: LoadK { dst: R9, value: K11 }
+  @41 55: FastCall { builtin: Vector, skip: 1 }
+  @42 55: GetImport { dst: R6, path: K4 }
+  @43 55: Call { func: R6, args: 3, results: 1 }
+  @44 55: JumpIfEq { lhs: R3, rhs: R6, target: @46 }
+  @45 55: LoadB { dst: R5, value: false, skip: true }
+  @46 55: LoadB { dst: R5, value: true, skip: false }
+  @47 55: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @48 55: GetImport { dst: R4, path: K13 }
+  @49 55: Call { func: R4, args: 1, results: 0 }
+  @50 55: Return { from: R0, count: 0 }
+  @51 57: JumpIfEqN { lhs: R3, negate: false, value: K9, target: @53 }
+  @52 57: LoadB { dst: R5, value: false, skip: true }
+  @53 57: LoadB { dst: R5, value: true, skip: false }
+  @54 57: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @55 57: GetImport { dst: R4, path: K13 }
+  @56 57: Call { func: R4, args: 1, results: 0 }
+  @57 59: Return { from: R0, count: 0 }
+  K0 1
+  K1 3
+  K2 "vector"
+  K3 "create"
+  K4 import K2 K3
+  K5 "table"
+  K6 "insert"
+  K7 import K5 K6
+  K8 "sumvalues"
+  K9 100000
+  K10 200000
+  K11 300000
+  K12 "assert"
+  K13 import K12
+P4 "sumnumbers" line 61, params 2, upvalues 0, stack 11
+  @0 63: Move { dst: R2, src: R0 }
+  @1 65: LoadN { dst: R5, value: 1 }
+  @2 65: LoadN { dst: R3, value: 1000 }
+  @3 65: LoadN { dst: R4, value: 1 }
+  @4 65: ForNPrep { base: R3, target: @14 }
+  @5 66: Move { dst: R6, src: R1 }
+  @6 66: LoadNil { dst: R7 }
+  @7 66: LoadNil { dst: R8 }
+  @8 66: ForGPrep { base: R6, target: @10 }
+  @9 67: Add { dst: R2, lhs: R2, rhs: R10 }
+  @10 66: ForGLoop { base: R6, vars: 2, inext: false, target: @9 }
+  @11 66: LoadNil { dst: R9 }
+  @12 66: LoadNil { dst: R10 }
+  @13 65: ForNLoop { base: R3, target: @5 }
+  @14 65: LoadNil { dst: R5 }
+  @15 71: Return { from: R2, count: 1 }
+P5 "test3" line 75, params 1, upvalues 0, stack 8
+  @0 76: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @1 78: LoadN { dst: R4, value: 1 }
+  @2 78: LoadN { dst: R2, value: 100 }
+  @3 78: LoadN { dst: R3, value: 1 }
+  @4 78: ForNPrep { base: R2, target: @11 }
+  @5 79: FastCall2K { builtin: TableInsert, arg: R1, skip: 3, arg2: K0 }
+  @6 79: Move { dst: R6, src: R1 }
+  @7 79: LoadK { dst: R7, value: K0 }
+  @8 79: GetImport { dst: R5, path: K3 }
+  @9 79: Call { func: R5, args: 2, results: 0 }
+  @10 78: ForNLoop { base: R2, target: @5 }
+  @11 78: LoadNil { dst: R4 }
+  @12 82: GetGlobal { dst: R2, name: K4 }
+  @13 82: LoadN { dst: R3, value: 0 }
+  @14 82: Move { dst: R4, src: R1 }
+  @15 82: Call { func: R2, args: 2, results: 1 }
+  @16 83: JumpIfEqN { lhs: R2, negate: false, value: K5, target: @18 }
+  @17 83: LoadB { dst: R4, value: false, skip: true }
+  @18 83: LoadB { dst: R4, value: true, skip: false }
+  @19 83: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @20 83: GetImport { dst: R3, path: K7 }
+  @21 83: Call { func: R3, args: 1, results: 0 }
+  @22 84: Return { from: R0, count: 0 }
+  K0 1
+  K1 "table"
+  K2 "insert"
+  K3 import K1 K2
+  K4 "sumnumbers"
+  K5 100000
+  K6 "assert"
+  K7 import K6
+P6 "" line 88, params 2, upvalues 1, stack 7
+  @0 89: DupTable { dst: R3, template: K2 }
+  @1 89: GetTableKs { dst: R5, table: R0, key: K0 }
+  @2 89: GetTableKs { dst: R6, table: R1, key: K0 }
+  @3 89: Add { dst: R4, lhs: R5, rhs: R6 }
+  @4 89: SetTableKs { src: R4, table: R3, key: K0 }
+  @5 89: GetTableKs { dst: R5, table: R0, key: K1 }
+  @6 89: GetTableKs { dst: R6, table: R1, key: K1 }
+  @7 89: Add { dst: R4, lhs: R5, rhs: R6 }
+  @8 89: SetTableKs { src: R4, table: R3, key: K1 }
+  @9 89: GetUpval { dst: R4, upvalue: U0 }
+  @10 89: FastCall2 { builtin: SetMetatable, arg: R3, arg2: R4, skip: 1 }
+  @11 89: GetImport { dst: R2, path: K4 }
+  @12 89: Call { func: R2, args: 2, results: rest }
+  @13 89: Return { from: R2, count: rest }
+  K0 "re"
+  K1 "im"
+  K2 template K0 K1
+  K3 "setmetatable"
+  K4 import K3
+P7 "" line 92, params 2, upvalues 1, stack 9
+  @0 93: DupTable { dst: R3, template: K2 }
+  @1 93: GetTableKs { dst: R6, table: R0, key: K0 }
+  @2 93: GetTableKs { dst: R7, table: R1, key: K0 }
+  @3 93: Mul { dst: R5, lhs: R6, rhs: R7 }
+  @4 93: GetTableKs { dst: R7, table: R0, key: K1 }
+  @5 93: GetTableKs { dst: R8, table: R1, key: K1 }
+  @6 93: Mul { dst: R6, lhs: R7, rhs: R8 }
+  @7 93: Sub { dst: R4, lhs: R5, rhs: R6 }
+  @8 93: SetTableKs { src: R4, table: R3, key: K0 }
+  @9 93: GetTableKs { dst: R6, table: R0, key: K0 }
+  @10 93: GetTableKs { dst: R7, table: R1, key: K1 }
+  @11 93: Mul { dst: R5, lhs: R6, rhs: R7 }
+  @12 93: GetTableKs { dst: R7, table: R0, key: K1 }
+  @13 93: GetTableKs { dst: R8, table: R1, key: K0 }
+  @14 93: Mul { dst: R6, lhs: R7, rhs: R8 }
+  @15 93: Add { dst: R4, lhs: R5, rhs: R6 }
+  @16 93: SetTableKs { src: R4, table: R3, key: K1 }
+  @17 93: GetUpval { dst: R4, upvalue: U0 }
+  @18 93: FastCall2 { builtin: SetMetatable, arg: R3, arg2: R4, skip: 1 }
+  @19 93: GetImport { dst: R2, path: K4 }
+  @20 93: Call { func: R2, args: 2, results: rest }
+  @21 93: Return { from: R2, count: rest }
+  K0 "re"
+  K1 "im"
+  K2 template K0 K1
+  K3 "setmetatable"
+  K4 import K3
+P8 "iteratecomplex" line 96, params 2, upvalues 0, stack 7
+  @0 98: Move { dst: R2, src: R0 }
+  @1 100: LoadN { dst: R5, value: 1 }
+  @2 100: Move { dst: R3, src: R1 }
+  @3 100: LoadN { dst: R4, value: 1 }
+  @4 100: ForNPrep { base: R3, target: @8 }
+  @5 101: Mul { dst: R6, lhs: R2, rhs: R2 }
+  @6 101: Add { dst: R2, lhs: R6, rhs: R0 }
+  @7 100: ForNLoop { base: R3, target: @5 }
+  @8 100: LoadNil { dst: R5 }
+  @9 104: Return { from: R2, count: 1 }
+P9 "test4" line 108, params 1, upvalues 1, stack 8
+  @0 109: LoadN { dst: R3, value: 1 }
+  @1 109: LoadN { dst: R1, value: 100 }
+  @2 109: LoadN { dst: R2, value: 1 }
+  @3 109: ForNPrep { base: R1, target: @24 }
+  @4 110: GetGlobal { dst: R4, name: K0 }
+  @5 110: DupTable { dst: R6, template: K4 }
+  @6 110: GetUpval { dst: R7, upvalue: U0 }
+  @7 110: FastCall2 { builtin: SetMetatable, arg: R6, arg2: R7, skip: 1 }
+  @8 110: GetImport { dst: R5, path: K6 }
+  @9 110: Call { func: R5, args: 2, results: 1 }
+  @10 110: LoadN { dst: R6, value: 100 }
+  @11 110: Call { func: R4, args: 2, results: 1 }
+  @12 111: LoadB { dst: R6, value: false, skip: false }
+  @13 111: GetTableKs { dst: R7, table: R4, key: K1 }
+  @14 111: JumpIfEqN { lhs: R7, negate: true, value: K2, target: @19 }
+  @15 111: GetTableKs { dst: R7, table: R4, key: K3 }
+  @16 111: JumpIfEqN { lhs: R7, negate: false, value: K2, target: @18 }
+  @17 111: LoadB { dst: R6, value: false, skip: true }
+  @18 111: LoadB { dst: R6, value: true, skip: false }
+  @19 111: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @20 111: GetImport { dst: R5, path: K8 }
+  @21 111: Call { func: R5, args: 1, results: 0 }
+  @22 111: LoadNil { dst: R4 }
+  @23 109: ForNLoop { base: R1, target: @4 }
+  @24 109: LoadNil { dst: R3 }
+  @25 113: Return { from: R0, count: 0 }
+  K0 "iteratecomplex"
+  K1 "re"
+  K2 0
+  K3 "im"
+  K4 template K1=K2 K3=K2
+  K5 "setmetatable"
+  K6 import K5
+  K7 "assert"
+  K8 import K7
+P10 "scalevectors" line 115, params 3, upvalues 0, stack 13
+  @0 117: Move { dst: R3, src: R0 }
+  @1 119: LoadN { dst: R6, value: 1 }
+  @2 119: LoadN { dst: R4, value: 1000 }
+  @3 119: LoadN { dst: R5, value: 1 }
+  @4 119: ForNPrep { base: R4, target: @15 }
+  @5 120: Move { dst: R7, src: R1 }
+  @6 120: LoadNil { dst: R8 }
+  @7 120: LoadNil { dst: R9 }
+  @8 120: ForGPrep { base: R7, target: @11 }
+  @9 121: Mul { dst: R12, lhs: R11, rhs: R2 }
+  @10 121: Add { dst: R3, lhs: R3, rhs: R12 }
+  @11 120: ForGLoop { base: R7, vars: 2, inext: false, target: @9 }
+  @12 120: LoadNil { dst: R10 }
+  @13 120: LoadNil { dst: R11 }
+  @14 119: ForNLoop { base: R4, target: @5 }
+  @15 119: LoadNil { dst: R6 }
+  @16 125: Return { from: R3, count: 1 }
+P11 "test5" line 129, params 1, upvalues 0, stack 11
+  @0 130: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @1 132: LoadN { dst: R4, value: 1 }
+  @2 132: LoadN { dst: R2, value: 100 }
+  @3 132: LoadN { dst: R3, value: 1 }
+  @4 132: ForNPrep { base: R2, target: @16 }
+  @5 133: Move { dst: R6, src: R1 }
+  @6 133: LoadN { dst: R8, value: 1 }
+  @7 133: LoadN { dst: R9, value: 2 }
+  @8 133: LoadN { dst: R10, value: 3 }
+  @9 133: FastCall { builtin: Vector, skip: 1 }
+  @10 133: GetImport { dst: R7, path: K2 }
+  @11 133: Call { func: R7, args: 3, results: rest }
+  @12 133: FastCall { builtin: TableInsert, skip: 1 }
+  @13 133: GetImport { dst: R5, path: K5 }
+  @14 133: Call { func: R5, args: rest, results: 0 }
+  @15 132: ForNLoop { base: R2, target: @5 }
+  @16 132: LoadNil { dst: R4 }
+  @17 136: GetGlobal { dst: R2, name: K6 }
+  @18 136: LoadN { dst: R4, value: 0 }
+  @19 136: LoadN { dst: R5, value: 0 }
+  @20 136: LoadN { dst: R6, value: 0 }
+  @21 136: FastCall { builtin: Vector, skip: 1 }
+  @22 136: GetImport { dst: R3, path: K2 }
+  @23 136: Call { func: R3, args: 3, results: 1 }
+  @24 136: Move { dst: R4, src: R1 }
+  @25 136: LoadN { dst: R5, value: 2 }
+  @26 136: Call { func: R2, args: 3, results: 1 }
+  @27 137: LoadK { dst: R6, value: K7 }
+  @28 137: LoadK { dst: R7, value: K8 }
+  @29 137: LoadK { dst: R8, value: K9 }
+  @30 137: FastCall { builtin: Vector, skip: 1 }
+  @31 137: GetImport { dst: R5, path: K2 }
+  @32 137: Call { func: R5, args: 3, results: 1 }
+  @33 137: JumpIfEq { lhs: R2, rhs: R5, target: @35 }
+  @34 137: LoadB { dst: R4, value: false, skip: true }
+  @35 137: LoadB { dst: R4, value: true, skip: false }
+  @36 137: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @37 137: GetImport { dst: R3, path: K11 }
+  @38 137: Call { func: R3, args: 1, results: 0 }
+  @39 138: Return { from: R0, count: 0 }
+  K0 "vector"
+  K1 "create"
+  K2 import K0 K1
+  K3 "table"
+  K4 "insert"
+  K5 import K3 K4
+  K6 "scalevectors"
+  K7 200000
+  K8 400000
+  K9 600000
+  K10 "assert"
+  K11 import K10
+P12 "sumcomponents" line 140, params 1, upvalues 0, stack 12
+  @0 142: LoadN { dst: R1, value: 0 }
+  @1 144: LoadN { dst: R4, value: 1 }
+  @2 144: LoadN { dst: R2, value: 1000 }
+  @3 144: LoadN { dst: R3, value: 1 }
+  @4 144: ForNPrep { base: R2, target: @17 }
+  @5 145: Move { dst: R5, src: R0 }
+  @6 145: LoadNil { dst: R6 }
+  @7 145: LoadNil { dst: R7 }
+  @8 145: ForGPrep { base: R5, target: @13 }
+  @9 146: GetTableKs { dst: R11, table: R9, key: K0 }
+  @10 146: Add { dst: R10, lhs: R1, rhs: R11 }
+  @11 146: GetTableKs { dst: R11, table: R9, key: K1 }
+  @12 146: Add { dst: R1, lhs: R10, rhs: R11 }
+  @13 145: ForGLoop { base: R5, vars: 2, inext: false, target: @9 }
+  @14 145: LoadNil { dst: R8 }
+  @15 145: LoadNil { dst: R9 }
+  @16 144: ForNLoop { base: R2, target: @5 }
+  @17 144: LoadNil { dst: R4 }
+  @18 150: Return { from: R1, count: 1 }
+  K0 "X"
+  K1 "Y"
+P13 "test6" line 154, params 1, upvalues 0, stack 11
+  @0 155: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @1 157: LoadN { dst: R4, value: 1 }
+  @2 157: LoadN { dst: R2, value: 100 }
+  @3 157: LoadN { dst: R3, value: 1 }
+  @4 157: ForNPrep { base: R2, target: @16 }
+  @5 158: Move { dst: R6, src: R1 }
+  @6 158: LoadN { dst: R8, value: 1 }
+  @7 158: LoadN { dst: R9, value: 2 }
+  @8 158: LoadN { dst: R10, value: 3 }
+  @9 158: FastCall { builtin: Vector, skip: 1 }
+  @10 158: GetImport { dst: R7, path: K2 }
+  @11 158: Call { func: R7, args: 3, results: rest }
+  @12 158: FastCall { builtin: TableInsert, skip: 1 }
+  @13 158: GetImport { dst: R5, path: K5 }
+  @14 158: Call { func: R5, args: rest, results: 0 }
+  @15 157: ForNLoop { base: R2, target: @5 }
+  @16 157: LoadNil { dst: R4 }
+  @17 161: GetGlobal { dst: R2, name: K6 }
+  @18 161: Move { dst: R3, src: R1 }
+  @19 161: Call { func: R2, args: 1, results: 1 }
+  @20 162: JumpIfEqN { lhs: R2, negate: false, value: K7, target: @22 }
+  @21 162: LoadB { dst: R4, value: false, skip: true }
+  @22 162: LoadB { dst: R4, value: true, skip: false }
+  @23 162: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @24 162: GetImport { dst: R3, path: K9 }
+  @25 162: Call { func: R3, args: 1, results: 0 }
+  @26 163: Return { from: R0, count: 0 }
+  K0 "vector"
+  K1 "create"
+  K2 import K0 K1
+  K3 "table"
+  K4 "insert"
+  K5 import K3 K4
+  K6 "sumcomponents"
+  K7 300000
+  K8 "assert"
+  K9 import K8
+P14 "vec2values" line 165, params 1, upvalues 0, stack 15
+  @0 167: LoadN { dst: R1, value: 0 }
+  @1 169: LoadN { dst: R4, value: 1 }
+  @2 169: LoadN { dst: R2, value: 1000 }
+  @3 169: LoadN { dst: R3, value: 1 }
+  @4 169: ForNPrep { base: R2, target: @19 }
+  @5 170: Move { dst: R5, src: R0 }
+  @6 170: LoadNil { dst: R6 }
+  @7 170: LoadNil { dst: R7 }
+  @8 170: ForGPrep { base: R5, target: @15 }
+  @9 171: GetTableKs { dst: R11, table: R9, key: K0 }
+  @10 171: Move { dst: R14, src: R9 }
+  @11 171: NameCall { dst: R12, object: R9, key: K1 }
+  @12 171: Call { func: R12, args: 2, results: 1 }
+  @13 171: Add { dst: R10, lhs: R11, rhs: R12 }
+  @14 171: Add { dst: R1, lhs: R1, rhs: R10 }
+  @15 170: ForGLoop { base: R5, vars: 2, inext: false, target: @9 }
+  @16 170: LoadNil { dst: R8 }
+  @17 170: LoadNil { dst: R9 }
+  @18 169: ForNLoop { base: R2, target: @5 }
+  @19 169: LoadNil { dst: R4 }
+  @20 175: Return { from: R1, count: 1 }
+  K0 "X"
+  K1 "Dot"
+P15 "Dot" line 190, params 2, upvalues 0, stack 3
+  @0 190: LoadN { dst: R2, value: 2 }
+  @1 190: Return { from: R2, count: 1 }
+P16 "test7" line 180, params 1, upvalues 0, stack 10
+  @0 181: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @1 183: LoadN { dst: R4, value: 1 }
+  @2 183: LoadN { dst: R2, value: 100 }
+  @3 183: LoadN { dst: R3, value: 1 }
+  @4 183: ForNPrep { base: R2, target: @14 }
+  @5 184: Move { dst: R6, src: R1 }
+  @6 184: GetImport { dst: R7, path: K1 }
+  @7 184: LoadN { dst: R8, value: 1 }
+  @8 184: LoadN { dst: R9, value: 2 }
+  @9 184: Call { func: R7, args: 2, results: rest }
+  @10 184: FastCall { builtin: TableInsert, skip: 1 }
+  @11 184: GetImport { dst: R5, path: K4 }
+  @12 184: Call { func: R5, args: rest, results: 0 }
+  @13 183: ForNLoop { base: R2, target: @5 }
+  @14 183: LoadNil { dst: R4 }
+  @15 187: LoadK { dst: R2, value: K5 }
+  @16 189: LoadN { dst: R3, value: 5 }
+  @17 189: JumpIfNotLe { lhs: R3, rhs: R0, target: @26 }
+  @18 190: DupTable { dst: R5, template: K9 }
+  @19 190: DupClosure { dst: R6, closure: K10 }
+  @20 190: SetTableKs { src: R6, table: R5, key: K8 }
+  @21 190: FastCall2 { builtin: TableInsert, arg: R1, arg2: R5, skip: 2 }
+  @22 190: Move { dst: R4, src: R1 }
+  @23 190: GetImport { dst: R3, path: K4 }
+  @24 190: Call { func: R3, args: 2, results: 0 }
+  @25 191: AddK { dst: R2, lhs: R2, rhs: K11 }
+  @26 194: GetGlobal { dst: R3, name: K12 }
+  @27 194: Move { dst: R4, src: R1 }
+  @28 194: Call { func: R3, args: 1, results: 1 }
+  @29 195: JumpIfEq { lhs: R3, rhs: R2, target: @31 }
+  @30 195: LoadB { dst: R5, value: false, skip: true }
+  @31 195: LoadB { dst: R5, value: true, skip: false }
+  @32 195: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @33 195: GetImport { dst: R4, path: K14 }
+  @34 195: Call { func: R4, args: 1, results: 0 }
+  @35 196: Return { from: R0, count: 0 }
+  K0 "vec2"
+  K1 import K0
+  K2 "table"
+  K3 "insert"
+  K4 import K2 K3
+  K5 600000
+  K6 "X"
+  K7 1
+  K8 "Dot"
+  K9 template K6=K7 K8
+  K10 closure P15
+  K11 3000
+  K12 "vec2values"
+  K13 "assert"
+  K14 import K13
+P17 "vec2operators" line 198, params 1, upvalues 0, stack 12
+  @0 200: GetImport { dst: R1, path: K1 }
+  @1 200: LoadN { dst: R2, value: 0 }
+  @2 200: LoadN { dst: R3, value: 0 }
+  @3 200: Call { func: R1, args: 2, results: 1 }
+  @4 202: LoadN { dst: R4, value: 1 }
+  @5 202: LoadN { dst: R2, value: 100 }
+  @6 202: LoadN { dst: R3, value: 1 }
+  @7 202: ForNPrep { base: R2, target: @20 }
+  @8 203: Move { dst: R5, src: R0 }
+  @9 203: LoadNil { dst: R6 }
+  @10 203: LoadNil { dst: R7 }
+  @11 203: ForGPrep { base: R5, target: @16 }
+  @12 204: Mul { dst: R11, lhs: R9, rhs: R9 }
+  @13 204: Add { dst: R10, lhs: R1, rhs: R11 }
+  @14 204: Minus { dst: R11, src: R9 }
+  @15 204: Add { dst: R1, lhs: R10, rhs: R11 }
+  @16 203: ForGLoop { base: R5, vars: 2, inext: false, target: @12 }
+  @17 203: LoadNil { dst: R8 }
+  @18 203: LoadNil { dst: R9 }
+  @19 202: ForNLoop { base: R2, target: @8 }
+  @20 202: LoadNil { dst: R4 }
+  @21 208: Return { from: R1, count: 1 }
+  K0 "vec2"
+  K1 import K0
+P18 "test8" line 212, params 1, upvalues 0, stack 10
+  @0 213: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @1 215: LoadN { dst: R4, value: 1 }
+  @2 215: LoadN { dst: R2, value: 100 }
+  @3 215: LoadN { dst: R3, value: 1 }
+  @4 215: ForNPrep { base: R2, target: @14 }
+  @5 216: Move { dst: R6, src: R1 }
+  @6 216: GetImport { dst: R7, path: K1 }
+  @7 216: LoadN { dst: R8, value: 1 }
+  @8 216: LoadN { dst: R9, value: 2 }
+  @9 216: Call { func: R7, args: 2, results: rest }
+  @10 216: FastCall { builtin: TableInsert, skip: 1 }
+  @11 216: GetImport { dst: R5, path: K4 }
+  @12 216: Call { func: R5, args: rest, results: 0 }
+  @13 215: ForNLoop { base: R2, target: @5 }
+  @14 215: LoadNil { dst: R4 }
+  @15 220: GetGlobal { dst: R2, name: K5 }
+  @16 220: Move { dst: R3, src: R1 }
+  @17 220: Call { func: R2, args: 1, results: 1 }
+  @18 221: LoadB { dst: R4, value: false, skip: false }
+  @19 221: GetTableKs { dst: R5, table: R2, key: K6 }
+  @20 221: JumpIfEqN { lhs: R5, negate: true, value: K7, target: @25 }
+  @21 221: GetTableKs { dst: R5, table: R2, key: K8 }
+  @22 221: JumpIfEqN { lhs: R5, negate: false, value: K9, target: @24 }
+  @23 221: LoadB { dst: R4, value: false, skip: true }
+  @24 221: LoadB { dst: R4, value: true, skip: false }
+  @25 221: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @26 221: GetImport { dst: R3, path: K11 }
+  @27 221: Call { func: R3, args: 1, results: 0 }
+  @28 222: Return { from: R0, count: 0 }
+  K0 "vec2"
+  K1 import K0
+  K2 "table"
+  K3 "insert"
+  K4 import K2 K3
+  K5 "vec2operators"
+  K6 "X"
+  K7 0
+  K8 "Y"
+  K9 20000
+  K10 "assert"
+  K11 import K10
+P19 "userdatasizes" line 224, params 1, upvalues 0, stack 11
+  @0 226: LoadN { dst: R1, value: 0 }
+  @1 228: LoadN { dst: R4, value: 1 }
+  @2 228: LoadN { dst: R2, value: 1000 }
+  @3 228: LoadN { dst: R3, value: 1 }
+  @4 228: ForNPrep { base: R2, target: @15 }
+  @5 229: Move { dst: R5, src: R0 }
+  @6 229: LoadNil { dst: R6 }
+  @7 229: LoadNil { dst: R7 }
+  @8 229: ForGPrep { base: R5, target: @11 }
+  @9 230: GetTableKs { dst: R10, table: R9, key: K0 }
+  @10 230: Add { dst: R1, lhs: R1, rhs: R10 }
+  @11 229: ForGLoop { base: R5, vars: 2, inext: false, target: @9 }
+  @12 229: LoadNil { dst: R8 }
+  @13 229: LoadNil { dst: R9 }
+  @14 228: ForNLoop { base: R2, target: @5 }
+  @15 228: LoadNil { dst: R4 }
+  @16 234: Return { from: R1, count: 1 }
+  K0 "sizeof"
+P20 "test9" line 238, params 1, upvalues 0, stack 13
+  @0 239: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @1 241: LoadN { dst: R4, value: 1 }
+  @2 241: LoadN { dst: R2, value: 50 }
+  @3 241: LoadN { dst: R3, value: 1 }
+  @4 241: ForNPrep { base: R2, target: @36 }
+  @5 242: Move { dst: R6, src: R1 }
+  @6 242: GetImport { dst: R7, path: K1 }
+  @7 242: LoadN { dst: R8, value: 1 }
+  @8 242: LoadN { dst: R9, value: 2 }
+  @9 242: Call { func: R7, args: 2, results: rest }
+  @10 242: FastCall { builtin: TableInsert, skip: 1 }
+  @11 242: GetImport { dst: R5, path: K4 }
+  @12 242: Call { func: R5, args: rest, results: 0 }
+  @13 243: Move { dst: R6, src: R1 }
+  @14 243: GetImport { dst: R7, path: K6 }
+  @15 243: LoadN { dst: R9, value: 0 }
+  @16 243: LoadN { dst: R10, value: 0 }
+  @17 243: LoadN { dst: R11, value: 0 }
+  @18 243: FastCall { builtin: Vector, skip: 1 }
+  @19 243: GetImport { dst: R8, path: K9 }
+  @20 243: Call { func: R8, args: 3, results: 1 }
+  @21 243: LoadN { dst: R10, value: 0 }
+  @22 243: LoadN { dst: R11, value: 1 }
+  @23 243: LoadN { dst: R12, value: 0 }
+  @24 243: FastCall { builtin: Vector, skip: 1 }
+  @25 243: GetImport { dst: R9, path: K9 }
+  @26 243: Call { func: R9, args: 3, results: 1 }
+  @27 243: GetImport { dst: R10, path: K1 }
+  @28 243: LoadN { dst: R11, value: 1 }
+  @29 243: LoadN { dst: R12, value: 2 }
+  @30 243: Call { func: R10, args: 2, results: rest }
+  @31 243: Call { func: R7, args: rest, results: rest }
+  @32 243: FastCall { builtin: TableInsert, skip: 1 }
+  @33 243: GetImport { dst: R5, path: K4 }
+  @34 243: Call { func: R5, args: rest, results: 0 }
+  @35 241: ForNLoop { base: R2, target: @5 }
+  @36 241: LoadNil { dst: R4 }
+  @37 246: LoadK { dst: R3, value: K10 }
+  @38 246: GetImport { dst: R5, path: K1 }
+  @39 246: LoadN { dst: R6, value: 1 }
+  @40 246: LoadN { dst: R7, value: 2 }
+  @41 246: Call { func: R5, args: 2, results: 1 }
+  @42 246: GetTableKs { dst: R5, table: R5, key: K11 }
+  @43 246: GetTableN { dst: R6, table: R1, index: 2 }
+  @44 246: GetTableKs { dst: R6, table: R6, key: K11 }
+  @45 246: Add { dst: R4, lhs: R5, rhs: R6 }
+  @46 246: Mul { dst: R2, lhs: R3, rhs: R4 }
+  @47 248: GetGlobal { dst: R3, name: K12 }
+  @48 248: Move { dst: R4, src: R1 }
+  @49 248: Call { func: R3, args: 1, results: 1 }
+  @50 249: JumpIfEq { lhs: R3, rhs: R2, target: @52 }
+  @51 249: LoadB { dst: R5, value: false, skip: true }
+  @52 249: LoadB { dst: R5, value: true, skip: false }
+  @53 249: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @54 249: GetImport { dst: R4, path: K14 }
+  @55 249: Call { func: R4, args: 1, results: 0 }
+  @56 250: Return { from: R0, count: 0 }
+  K0 "vec2"
+  K1 import K0
+  K2 "table"
+  K3 "insert"
+  K4 import K2 K3
+  K5 "vertex"
+  K6 import K5
+  K7 "vector"
+  K8 "create"
+  K9 import K7 K8
+  K10 50000
+  K11 "sizeof"
+  K12 "userdatasizes"
+  K13 "assert"
+  K14 import K13
+P21 "proxysizes" line 252, params 1, upvalues 0, stack 11
+  @0 254: LoadN { dst: R1, value: 0 }
+  @1 256: LoadN { dst: R4, value: 1 }
+  @2 256: LoadN { dst: R2, value: 1000 }
+  @3 256: LoadN { dst: R3, value: 1 }
+  @4 256: ForNPrep { base: R2, target: @15 }
+  @5 257: Move { dst: R5, src: R0 }
+  @6 257: LoadNil { dst: R6 }
+  @7 257: LoadNil { dst: R7 }
+  @8 257: ForGPrep { base: R5, target: @11 }
+  @9 258: GetTableKs { dst: R10, table: R9, key: K0 }
+  @10 258: Add { dst: R1, lhs: R1, rhs: R10 }
+  @11 257: ForGLoop { base: R5, vars: 2, inext: false, target: @9 }
+  @12 257: LoadNil { dst: R8 }
+  @13 257: LoadNil { dst: R9 }
+  @14 256: ForNLoop { base: R2, target: @5 }
+  @15 256: LoadNil { dst: R4 }
+  @16 262: Return { from: R1, count: 1 }
+  K0 "sizeof"
+P22 "" line 268, params 2, upvalues 0, stack 3
+  @0 268: LoadN { dst: R2, value: 4 }
+  @1 268: Return { from: R2, count: 1 }
+P23 "test10" line 266, params 1, upvalues 0, stack 9
+  @0 267: GetImport { dst: R1, path: K1 }
+  @1 267: LoadB { dst: R2, value: true, skip: false }
+  @2 267: Call { func: R1, args: 1, results: 1 }
+  @3 268: FastCall1 { builtin: GetMetatable, arg: R1, skip: 2 }
+  @4 268: Move { dst: R3, src: R1 }
+  @5 268: GetImport { dst: R2, path: K3 }
+  @6 268: Call { func: R2, args: 1, results: 1 }
+  @7 268: DupClosure { dst: R3, closure: K4 }
+  @8 268: SetTableKs { src: R3, table: R2, key: K5 }
+  @9 268: LoadNil { dst: R2 }
+  @10 268: LoadNil { dst: R3 }
+  @11 270: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @12 272: LoadN { dst: R5, value: 1 }
+  @13 272: LoadN { dst: R3, value: 100 }
+  @14 272: LoadN { dst: R4, value: 1 }
+  @15 272: ForNPrep { base: R3, target: @22 }
+  @16 273: FastCall2 { builtin: TableInsert, arg: R2, arg2: R1, skip: 3 }
+  @17 273: Move { dst: R7, src: R2 }
+  @18 273: Move { dst: R8, src: R1 }
+  @19 273: GetImport { dst: R6, path: K8 }
+  @20 273: Call { func: R6, args: 2, results: 0 }
+  @21 272: ForNLoop { base: R3, target: @16 }
+  @22 272: LoadNil { dst: R5 }
+  @23 276: GetGlobal { dst: R3, name: K9 }
+  @24 276: Move { dst: R4, src: R2 }
+  @25 276: Call { func: R3, args: 1, results: 1 }
+  @26 277: JumpIfEqN { lhs: R3, negate: false, value: K10, target: @28 }
+  @27 277: LoadB { dst: R5, value: false, skip: true }
+  @28 277: LoadB { dst: R5, value: true, skip: false }
+  @29 277: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @30 277: GetImport { dst: R4, path: K12 }
+  @31 277: Call { func: R4, args: 1, results: 0 }
+  @32 278: Return { from: R0, count: 0 }
+  K0 "newproxy"
+  K1 import K0
+  K2 "getmetatable"
+  K3 import K2
+  K4 closure P22
+  K5 "__index"
+  K6 "table"
+  K7 "insert"
+  K8 import K6 K7
+  K9 "proxysizes"
+  K10 400000
+  K11 "assert"
+  K12 import K11
+P24 "" line 1, params 0 and ..., upvalues 0, stack 2
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: GetImport { dst: R0, path: K1 }
+  @2 2: LoadK { dst: R1, value: K2 }
+  @3 2: Call { func: R0, args: 1, results: 0 }
+  @4 4: DupClosure { dst: R0, closure: K3 }
+  @5 5: SetGlobal { src: R0, name: K4 }
+  @6 18: DupClosure { dst: R0, closure: K5 }
+  @7 18: SetGlobal { src: R0, name: K6 }
+  @8 29: DupClosure { dst: R0, closure: K7 }
+  @9 30: SetGlobal { src: R0, name: K8 }
+  @10 43: DupClosure { dst: R0, closure: K9 }
+  @11 43: SetGlobal { src: R0, name: K10 }
+  @12 61: DupClosure { dst: R0, closure: K11 }
+  @13 62: SetGlobal { src: R0, name: K12 }
+  @14 75: DupClosure { dst: R0, closure: K13 }
+  @15 75: SetGlobal { src: R0, name: K14 }
+  @16 86: NewTable { dst: R0, hash_size: 2, array_size: 0 }
+  @17 88: DupClosure { dst: R1, closure: K15 }
+  @18 88: CaptureVal { src: R0 }
+  @19 88: SetTableKs { src: R1, table: R0, key: K16 }
+  @20 88: LoadNil { dst: R1 }
+  @21 92: DupClosure { dst: R1, closure: K17 }
+  @22 92: CaptureVal { src: R0 }
+  @23 92: SetTableKs { src: R1, table: R0, key: K18 }
+  @24 92: LoadNil { dst: R1 }
+  @25 96: DupClosure { dst: R1, closure: K19 }
+  @26 97: SetGlobal { src: R1, name: K20 }
+  @27 108: DupClosure { dst: R1, closure: K21 }
+  @28 108: CaptureVal { src: R0 }
+  @29 108: SetGlobal { src: R1, name: K22 }
+  @30 115: DupClosure { dst: R1, closure: K23 }
+  @31 116: SetGlobal { src: R1, name: K24 }
+  @32 129: DupClosure { dst: R1, closure: K25 }
+  @33 129: SetGlobal { src: R1, name: K26 }
+  @34 140: DupClosure { dst: R1, closure: K27 }
+  @35 141: SetGlobal { src: R1, name: K28 }
+  @36 154: DupClosure { dst: R1, closure: K29 }
+  @37 154: SetGlobal { src: R1, name: K30 }
+  @38 165: DupClosure { dst: R1, closure: K31 }
+  @39 166: SetGlobal { src: R1, name: K32 }
+  @40 180: DupClosure { dst: R1, closure: K33 }
+  @41 180: SetGlobal { src: R1, name: K34 }
+  @42 198: DupClosure { dst: R1, closure: K35 }
+  @43 199: SetGlobal { src: R1, name: K36 }
+  @44 212: DupClosure { dst: R1, closure: K37 }
+  @45 212: SetGlobal { src: R1, name: K38 }
+  @46 224: DupClosure { dst: R1, closure: K39 }
+  @47 225: SetGlobal { src: R1, name: K40 }
+  @48 238: DupClosure { dst: R1, closure: K41 }
+  @49 238: SetGlobal { src: R1, name: K42 }
+  @50 252: DupClosure { dst: R1, closure: K43 }
+  @51 253: SetGlobal { src: R1, name: K44 }
+  @52 266: DupClosure { dst: R1, closure: K45 }
+  @53 266: SetGlobal { src: R1, name: K46 }
+  @54 280: LoadK { dst: R1, value: K47 }
+  @55 280: Return { from: R1, count: 1 }
+  K0 "print"
+  K1 import K0
+  K2 "testing native code genearation auto-promotion and rebuild"
+  K3 closure P0
+  K4 "sumvectors"
+  K5 closure P1
+  K6 "test1"
+  K7 closure P2
+  K8 "sumvalues"
+  K9 closure P3
+  K10 "test2"
+  K11 closure P4
+  K12 "sumnumbers"
+  K13 closure P5
+  K14 "test3"
+  K15 closure P6
+  K16 "__add"
+  K17 closure P7
+  K18 "__mul"
+  K19 closure P8
+  K20 "iteratecomplex"
+  K21 closure P9
+  K22 "test4"
+  K23 closure P10
+  K24 "scalevectors"
+  K25 closure P11
+  K26 "test5"
+  K27 closure P12
+  K28 "sumcomponents"
+  K29 closure P13
+  K30 "test6"
+  K31 closure P14
+  K32 "vec2values"
+  K33 closure P16
+  K34 "test7"
+  K35 closure P17
+  K36 "vec2operators"
+  K37 closure P18
+  K38 "test8"
+  K39 closure P19
+  K40 "userdatasizes"
+  K41 closure P20
+  K42 "test9"
+  K43 closure P21
+  K44 "proxysizes"
+  K45 closure P23
+  K46 "test10"
+  K47 "OK"

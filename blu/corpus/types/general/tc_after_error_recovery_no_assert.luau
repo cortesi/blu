@@ -1,0 +1,1 @@
+function +() local _ = true end

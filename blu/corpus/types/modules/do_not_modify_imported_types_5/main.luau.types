@@ -1,0 +1,23 @@
+mode strict
+errors
+8:17-8:23 type-mismatch Type '{ a: number }' is missing properties 'x', 'y'
+types
+1:17-1:34 arrayops
+1:17-1:24 any
+1:25-1:33 "game/A"
+3:12-3:14 Table
+4:0-4:5 number
+4:0-4:3 Table
+4:8-4:9 number
+5:0-9:3 ({- read x: unknown -}, number, number) -> ()
+5:9-5:16 ({- read x: unknown -}, number, number) -> ()
+5:9-5:12 Table
+7:4-7:12 number
+7:4-7:10 { a: number }
+7:4-7:8 {- read x: unknown -}
+7:15-7:16 number
+8:4-8:24 nil
+8:4-8:16 (Type) -> ()
+8:4-8:12 arrayops
+8:17-8:23 { a: number }
+8:17-8:21 {- read x: unknown -}

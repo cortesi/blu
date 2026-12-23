@@ -1,0 +1,9 @@
+mode strict
+errors
+4:4-4:8 call Expected 2 values, got 1
+types
+1:4-2:7 (number, string, ...any) -> ()
+1:13-1:17 (number, string, ...any) -> ()
+4:4-4:11 nil
+4:4-4:8 (number, string, ...any) -> ()
+4:9-4:10 number

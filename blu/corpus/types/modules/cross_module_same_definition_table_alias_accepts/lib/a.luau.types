@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:25-1:35 any
+1:25-1:28 nil
+2:7-2:12 FileStats

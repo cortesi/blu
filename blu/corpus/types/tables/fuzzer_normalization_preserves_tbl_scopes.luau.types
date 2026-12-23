@@ -1,0 +1,9 @@
+mode strict
+errors
+1:0-2:0 parse Expected '(', '{' or <string> when parsing function call, got 'do'
+2:0-2:2 parse Expected identifier when parsing method name, got 'do'
+4:0-5:0 parse Expected '(', '{' or <string> when parsing function call, got 'local'
+5:0-5:5 parse Expected identifier when parsing method name, got 'local'
+6:17-6:21 parse expected 'else'
+7:0-7:2 parse expected 'then'
+types

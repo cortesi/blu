@@ -1,0 +1,308 @@
+/// The type functions that are built in, such as `keyof`.
+namespace blu.typecheck
+
+/// Whether a name is one of the built-in type functions.
+priv fn is_type_function(name: str) -> bool {
+    match name {
+        "keyof" | "rawkeyof" | "index" | "rawget" | "setmetatable" | "getmetatable" | "singleton" | "union" | "intersect" | "refine" => true
+        "add" | "sub" | "mul" | "div" | "idiv" | "pow" | "mod" | "unm" | "len" | "concat" => true
+        "and" | "or" | "eq" | "lt" | "le" | "not" => true
+        _ => false
+    }
+}
+
+/// What a type function makes of its arguments.
+priv enum Reduced {
+    Done(TypeId)
+    /// No type can be the result.
+    Refused(str)
+    /// An argument isn't known yet, such as a type parameter.
+    Waiting
+}
+
+/// Whether a field is looked up like a script does, or only in the table itself.
+@derive(Copy, Eq)
+priv enum Lookup { Metatables, Raw }
+
+/// The result of a type function, or the function and its arguments if it can't say yet.
+fn Checker.reduce(mut c: Checker, name: blu.syntax.Name, function: Option<ScriptFunctionId>, args: [TypeId]) -> TypeId {
+    let state = if c.linking { ArgumentState.Waiting } else { c.argument_state(args, function) }
+    let result = match state {
+        .Waiting => Reduced.Waiting
+        .Unsupported => {
+            c.report(c.here, .TypeFunction("unsupported-type"))
+            return NEVER
+        }
+        .Ready => if function is .Some(f) { c.run_function(f, args) } else { c.reduce_built_in(c.text(name), args) }
+    }
+    let waits = result is .Waiting
+    match move result {
+        .Done(ty) => return ty
+        // What went wrong inside a script's function is already told, and its result causes no more errors.
+        .Refused(why) => { if function is .Some(_) { return ERROR }; c.report(c.here, .Uninhabited(why)) }
+        .Waiting => {}
+    }
+    let list = c.s.list(args)
+    let ty = c.s.add(.Reduction { name, function, args: list })
+    if waits && (c.instances.open > 0 || c.linking) { c.waiting.push(ty) }
+    ty
+}
+
+/// Tries again what waited for an alias.
+fn Checker.reduce_waiting(mut c: Checker) {
+    if c.waiting.len() > 0 && !c.linking { for ty in std.mem.take(mut c.waiting) { c.reduce_again(ty) } }
+}
+
+/// The arguments of a call can decide what a type function in its results gives.
+fn Checker.reduce_results(mut c: Checker, results: PackId) {
+    for ty in c.s.flatten(results).types { c.reduce_again(ty) }
+}
+
+fn Checker.reduce_again(mut c: Checker, ty: TypeId) {
+    let .Reduction { name, function, args } = c.s.get(ty) else { return }
+    let list = c.s.items(args)
+    if c.argument_state(list, function) is .Waiting { return }
+    let made = c.reduce(name, function, list)
+    if !(c.s.get(made) is .Reduction { .. }) { c.s.bind(ty, made) }
+}
+
+@derive(Copy)
+priv enum ArgumentState { Ready, Waiting, Unsupported }
+
+/// A parameter from outside an argument can still be filled in. But in a
+/// signature such as <D, L>(D, L) -> index<D, L>, the signature owns both
+/// parameters. Its application stays stuck and the script VM can't take it.
+priv fn Checker.argument_state(mut c: Checker, types: [TypeId], function: Option<ScriptFunctionId>) -> ArgumentState {
+    let applications = Walk {}
+    for t in types {
+        let walk = Walk {}
+        let settled = c.is_settled(mut walk, t, function, mut applications)
+        c.s.spend(walk.work())
+        if !settled { return .Waiting }
+    }
+    if applications.work() == 0 { return .Ready }
+    let stuck = c.reaches_generic(mut applications)
+    c.s.spend(applications.work())
+    if stuck { .Unsupported } else { .Waiting }
+}
+
+/// Walk application arguments separately. A generic can occur both above
+/// and below an application, and only the latter makes it stuck.
+priv fn Checker.reaches_generic(c: Checker, mut walk: Walk) -> bool {
+    while walk.next() is .Some(step) {
+        match step {
+            .Type(t) => {
+                if c.s.get(t) is .Generic(_) { return true }
+                walk.add_parts(c.s, t)
+            }
+            .Pack(p) => {
+                if c.s.pack(p) is .Generic(_) { return true }
+                walk.add_pack_parts(c.s, p)
+            }
+        }
+    }
+    false
+}
+
+priv fn Checker.is_settled(c: Checker, mut walk: Walk, id: TypeId, function: Option<ScriptFunctionId>, mut applications: Walk) -> bool {
+    walk.add(c.s, id)
+    let used: Vec<TypeId> = []
+    let used_packs: Vec<PackId> = []
+    let own: std.BTreeSet<TypeId> = std.BTreeSet.new()
+    let own_packs: std.BTreeSet<PackId> = std.BTreeSet.new()
+    while walk.next() is .Some(step) {
+        match step {
+            .Type(t) => {
+                match c.s.get(t) {
+                    .Blocked => return false
+                    .Reduction { .. } => {
+                        if function.is_none() { return false }
+                        applications.add(c.s, t)
+                    }
+                    .Generic(_) | .Free(_) => used.push(t)
+                    .Function(f) => {
+                        let signature = c.s.function(f)
+                        for g in signature.generics { let _ = own.insert(c.s.follow(g)) }
+                        for g in signature.open { let _ = own.insert(c.s.follow(g)) }
+                        for g in signature.generic_packs { let _ = own_packs.insert(c.s.follow_pack(g)) }
+                    }
+                    _ => {}
+                }
+                walk.add_parts(c.s, t)
+            }
+            .Pack(p) => {
+                if c.s.pack(p) is .Generic(_) { used_packs.push(p) }
+                walk.add_pack_parts(c.s, p)
+            }
+        }
+    }
+    used.all(|t| own.contains(t)) && used_packs.all(|p| own_packs.contains(p))
+}
+
+priv fn Checker.reduce_built_in(mut c: Checker, name: str, args: [TypeId]) -> Reduced {
+    if metamethod_of(name) is .Some(event) { return c.reduce_operator(name, event, args) }
+    match name {
+        "union" => .Done(c.union_of(args))
+        "intersect" => .Done(c.intersection_of(args))
+        "keyof" | "rawkeyof" if args.len() == 1 => c.reduce_keyof(name, args[0])
+        "index" if args.len() == 2 => c.reduce_index(args[0], args[1], .Metatables)
+        "rawget" if args.len() == 2 => c.reduce_index(args[0], args[1], .Raw)
+        "getmetatable" if args.len() == 1 => c.reduce_getmetatable(args[0])
+        "setmetatable" if args.len() == 2 => c.reduce_setmetatable(args[0], args[1])
+        _ => .Waiting
+    }
+}
+
+priv fn metamethod_of(name: str) -> Option<str> {
+    match name {
+        "add" | "sub" | "mul" | "div" | "idiv" | "mod" | "pow" | "concat" => .Some("__$name")
+        _ => .None
+    }
+}
+
+priv fn Checker.reduce_operator(mut c: Checker, name: str, event: str, args: [TypeId]) -> Reduced {
+    if args.len() == 0 || args.len() > 2 { return .Waiting }
+    let left = args[0]
+    let right = args[args.len() - 1]
+    let own = c.metamethod(left, event)
+    let handler = if own is .Some(_) { own } else { c.metamethod(right, event) }
+    if handler is .Some(call) {
+        let options = if c.s.get(call) is .Intersection(types) { c.s.items(types) } else { [call].to_vec() }
+        for o in options {
+            let .Function(f) = c.s.get(o) else { return .Done(ANY) }
+            let (params, returns) = c.open_function(f)
+            if c.fits(left, c.s.pack_item(params, 0)) && c.fits(right, c.s.pack_item(params, 1)) { return .Done(c.s.pack_item(returns, 0)) }
+        }
+    } else {
+        let all = [left, right]
+        if all.any(|t| c.s.get(t) is .Never) { return .Done(NEVER) }
+        if all.any(|t| c.s.get(t) is .Any | .Error) { return .Done(if name == "concat" { ANY } else { NUMBER }) }
+        let fine = c.union_of([NUMBER, STRING])
+        if name == "concat" { if all.all(|t| c.would_fit(t, fine)) { return .Done(STRING) } }
+        else if all.all(|t| c.would_fit(t, NUMBER)) { return .Done(NUMBER) }
+        else if all.any(|t| c.s.follow(t) == VECTOR) && all.all(|t| c.s.follow(t) == VECTOR || c.s.follow(t) == NUMBER && name != "add" && name != "sub") {
+            return .Done(VECTOR)
+        }
+    }
+    .Refused("'$name' can't take the types ${c.s.show(left)} and ${c.s.show(right)}")
+}
+
+/// The names of the fields that every option has.
+priv fn Checker.reduce_keyof(mut c: Checker, name: str, id: TypeId) -> Reduced {
+    let common: Option<std.BTreeSet<blu.syntax.Name>> = .None
+    for option in c.s.options(id) {
+        if c.s.get(option) is .Never { continue }
+        let names: std.BTreeSet<blu.syntax.Name> = std.BTreeSet.new()
+        match c.collect_keys(option, if name == "keyof" { .Metatables } else { .Raw }, mut names, 0) {
+            .Some => {}
+            .Any => return .Done(STRING)
+            .No => return .Refused("the type '${c.s.show(option)}' has no keys")
+        }
+        if common is .Some(before) { for n in names.to_vec_cloned() { if !before.contains(n) { let _ = names.remove(n) } } }
+        common = .Some(names)
+    }
+    let .Some(names) = common else { return .Refused("the type '${c.s.show(id)}' has no keys") }
+    let keys: Vec<TypeId> = []
+    for n in names.to_vec_cloned() { keys.push(c.s.add(.Text(n))) }
+    .Done(c.union_of(keys))
+}
+
+@derive(Copy, Eq)
+priv enum Keys { Some, Any, No }
+
+priv fn Checker.collect_keys(mut c: Checker, id: TypeId, lookup: Lookup, mut names: std.BTreeSet<blu.syntax.Name>, depth: u32) -> Keys {
+    if depth > 32 { return .Some }
+    let indexer: Option<Indexer> = match c.s.get(id) {
+        .Table(t) => {
+            for n in c.s.table(t).props.keys_cloned() { let _ = names.insert(n) }
+            c.s.table(t).indexer
+        }
+        .Class(k) => {
+            for n in c.s.class(k).props.keys_cloned() { let _ = names.insert(n) }
+            if c.s.class(k).parent is .Some(p) { let _ = c.collect_keys(p, lookup, mut names, depth + 1) }
+            c.s.class(k).indexer
+        }
+        .Metatable { table, metatable, .. } => {
+            if lookup == .Metatables && c.named_member(metatable, "__index") is .Some(index) {
+                if c.collect_keys(index, lookup, mut names, depth + 1) == .Any { return .Any }
+            }
+            return c.collect_keys(table, lookup, mut names, depth + 1)
+        }
+        _ => return .No
+    }
+    if indexer is .Some(i) && c.s.follow(i.key) == STRING { .Any } else { .Some }
+}
+
+priv fn Checker.reduce_index(mut c: Checker, base: TypeId, key: TypeId, lookup: Lookup) -> Reduced {
+    let found: Vec<TypeId> = []
+    for b in c.s.options(base) { for k in c.s.options(key) {
+        let one: Option<TypeId> = match (c.s.get(b), c.s.get(k)) {
+            (.Never, _) | (_, .Never) => .None
+            (.Any, _) => .Some(ANY)
+            (.Table(_), .Text(name)) | (.Class(_), .Text(name)) => c.read_member(b, name)
+            (.Metatable { table, .. }, .Text(name)) => c.read_member(if lookup == .Raw { table } else { b }, name)
+            _ => c.item_type(b, k)
+        }
+        let is_table = c.s.get(b) is .Table(_) | .Metatable { .. }
+        if one is .None && lookup == .Raw && is_table { found.push(NIL); continue }
+        let .Some(ty) = one else { return .Refused("the type '${c.s.show(b)}' has no property '${c.s.show(k)}'") }
+        found.push(ty)
+    } }
+    .Done(c.union_of(found))
+}
+
+/// What an indexer gives for a key.
+priv fn Checker.item_type(mut c: Checker, id: TypeId, key: TypeId) -> Option<TypeId> {
+    let indexer: Option<Indexer> = match c.s.get(id) {
+        .Table(t) => c.s.table(t).indexer
+        .Class(k) => c.s.class(k).indexer
+        .Metatable { table, .. } => return c.item_type(table, key)
+        _ => .None
+    }
+    let i = indexer ?? return .None
+    if c.would_fit(key, i.key) { .Some(i.value) } else { .None }
+}
+
+priv fn Checker.reduce_getmetatable(mut c: Checker, id: TypeId) -> Reduced {
+    let found: Vec<TypeId> = []
+    for option in c.s.options(id) {
+        match c.s.get(option) {
+            .Table(_) | .Bool(_) => found.push(NIL)
+            .Metatable { metatable, .. } => found.push(c.named_member(metatable, "__metatable") ?? metatable)
+            .Any | .Error => found.push(option)
+            .Primitive(.String) | .Text(_) | .Primitive(.Vector) | .Class(_) | .Intersection(_) | .Negation(_) => return .Waiting
+            .Primitive(_) => found.push(NIL)
+            _ => return .Refused("the type '${c.s.show(option)}' has no metatable")
+        }
+    }
+    .Done(c.union_of(found))
+}
+
+priv fn Checker.reduce_setmetatable(mut c: Checker, any_table: TypeId, metatable: TypeId) -> Reduced {
+    if c.s.get(any_table) is .Never || c.s.get(metatable) is .Never { return .Done(NEVER) }
+    let table = if c.s.get(any_table) is .Intersection(types) { c.merged(c.s.items(types)) ?? return .Waiting } else { c.s.follow(any_table) }
+    let refused = Reduced.Refused("'setmetatable' can't take the types ${c.s.show(any_table)} and ${c.s.show(metatable)}")
+    if !(c.s.get(metatable) is .Table(_) | .Metatable { .. }) { return refused }
+    match c.s.get(table) {
+        .Table(_) => .Done(c.s.add(.Metatable { table, metatable, name: .None }))
+        .Metatable { table: inner, metatable: old, .. } => {
+            if c.named_member(old, "__metatable") is .Some(_) { return refused }
+            .Done(c.s.add(.Metatable { table: inner, metatable, name: .None }))
+        }
+        _ => refused
+    }
+}
+
+/// One table with the fields of several, if no two have the same one.
+priv fn Checker.merged(mut c: Checker, parts: [TypeId]) -> Option<TypeId> {
+    let out = TableType {}
+    for p in parts {
+        let .Table(t) = c.s.get(p) else { return .None }
+        if c.s.table(t).indexer is .Some(_) { return .None }
+        for (name, property) in c.s.table(t).props.entries_cloned() {
+            if out.props.contains(name) { return .None }
+            out.props.insert(name, property)
+        }
+    }
+    .Some(c.s.new_table(out))
+}

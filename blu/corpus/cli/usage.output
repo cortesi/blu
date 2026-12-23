@@ -1,0 +1,15 @@
+$ blu check nothing.luau
+! blu: reading nothing.luau: no such file
+exit 2
+$ blu parse
+! blu: expected source via -e SNIPPET, a file path, or `-` for stdin
+! Try 'blu --help' for more.
+exit 2
+$ blu parse a.luau --fast
+! blu: unexpected argument '--fast'
+! Try 'blu --help' for more.
+exit 2
+$ blu fly a.luau
+! blu: unrecognized command 'fly'
+! Try 'blu --help' for more.
+exit 2

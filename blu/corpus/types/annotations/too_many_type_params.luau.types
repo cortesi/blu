@@ -1,0 +1,7 @@
+mode strict
+errors
+2:17-2:25 generic Generic alias 'Callback' expected 2 type arguments and 0 type-pack arguments, got 3 and 0
+types
+2:52-2:82 (free@0) -> (boolean, number)
+2:71-2:75 true
+2:77-2:78 number

@@ -1,0 +1,10 @@
+mode strict
+errors
+2:17-2:20 type-mismatch Expected type 'table', got 'number'
+3:30-3:31 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:26-1:30 number
+2:8-4:11 (free@0, number) -> ()
+2:17-2:20 free@0
+2:17-2:18 number
+3:30-3:31 number

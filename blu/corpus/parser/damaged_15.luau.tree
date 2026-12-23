@@ -1,0 +1,4 @@
+options declare
+ {0:0-2:4 end
+  (let 1:9-1:9 [])}
+! ExpectedToken 2:4-2:4 expected const name

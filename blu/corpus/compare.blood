@@ -1,0 +1,136 @@
+/// Compares what blu makes of a source with what Ruau made of it. This file is pure, so that Blood can
+/// reuse the results of the tests in `generated`.
+namespace blu.corpus
+
+/// The configuration that the first line of a `.tree` file names.
+priv fn config_of(options: str) -> blu.syntax.Config {
+    let words = options.split(" ")
+    blu.syntax.Config {
+        allow_declaration_syntax: words.contains("declare")
+        capture_comments: words.contains("comments")
+        no_error_limit: words.contains("nolimit")
+        syntax: blu.syntax.SyntaxFlags {
+            export_values: words.contains("export")
+            classes: words.contains("classes")
+            debug_no_inline: words.contains("noinline")
+        }
+    }
+}
+
+/// The outline of `source`, parsed the way that `options` says.
+priv fn outline_of(source: [u8], options: str) -> str {
+    let config = config_of(options)
+    if options.split(" ").contains("type") {
+        return blu.syntax.parse_type_with_config(std.text.from_utf8_lossy(source), config).outline()
+    }
+    blu.syntax.parse_bytes_with_config(source, config).outline(source)
+}
+
+/// The first line that differs, with a little of what's around the difference.
+priv fn line_difference(path: str, want: str, got: str) -> Option<str> {
+    if want == got { return .None }
+    let wanted = want.split("\n")
+    let given = got.split("\n")
+    let n: u64 = 0
+    while n < wanted.len() && n < given.len() && wanted[n] == given[n] { n += 1 }
+    let a: str = if n < wanted.len() { wanted[n].clone() } else { "" }
+    let b: str = if n < given.len() { given[n].clone() } else { "" }
+    let x: [u8] = a
+    let y: [u8] = b
+    let at: u64 = 0
+    while at < x.len() && at < y.len() && x[at] == y[at] { at += 1 }
+    .Some("$path line ${n + 1}, column $at:\n  want ${around(a, at)}\n  got  ${around(b, at)}")
+}
+
+/// `s` on one line.
+priv fn escaped(s: view str) -> str {
+    s.to_owned().replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r")
+}
+
+priv fn around(line: [u8], at: u64) -> str {
+    let begin = if at > 60 { at - 60 } else { 0 }
+    let end = std.num.min(line.len(), at + 100)
+    std.text.from_utf8_lossy(line[begin..end])
+}
+
+/// Compares the tree of `source` with a whole `.tree` file.
+priv fn check_tree(name: str, source: [u8], saved: str) needs { std.test.Asserts } {
+    let break_at = saved.find("\n") ?? 0
+    let want: view str = saved[break_at + 1..]
+    if line_difference(name, want, outline_of(source, saved[8..break_at])) is .Some(difference) { std.test.fail_msg(difference) }
+}
+
+/// What blu compiles `source` to, or why it refuses.
+priv fn listing_of(source: [u8], level: blu.bytecode.OptimizationLevel) -> str {
+    let config = blu.bytecode.Config { type_only_requires: std.text.from_utf8_lossy(source).starts_with("-- type-only requires"), optimization_level: level }
+    try { blu.bytecode.compile_bytes_with_config(source, config)?.listing() } catch {
+        blu.bytecode.CompileError.Syntax(error) => "! ${error.describe()}\n"
+        blu.bytecode.CompileError.Refused { location, message } => "! ${place(location)}: $message\n"
+        blu.bytecode.CompileError.TooComplex(location) => "! ${place(location)}: too complex\n"
+        blu.bytecode.CompileError.TooLarge { location, what } => "! ${place(location)}: too many $what\n"
+    }
+}
+
+priv fn place(at: blu.syntax.Location) -> str { "${at.begin.line + 1}:${at.begin.column + 1}" }
+
+/// Compares two listings function by function, and reports up to `most` of those that differ.
+priv struct ListingDifference {
+    functions: u64 = 0
+    /// The functions that differ, as `P3`.
+    wrong: Vec<str> = []
+    report: str = ""
+}
+
+priv fn compare_listings(path: str, want: str, got: str, most: u64) -> ListingDifference {
+    let d = ListingDifference {}
+    let wanted = functions_in(want)
+    let given = functions_in(got)
+    d.functions = wanted.len()
+    for i in 0..std.num.max(wanted.len(), given.len()) {
+        let a: Vec<str> = if i < wanted.len() { wanted[i].clone() } else { [] }
+        let b: Vec<str> = if i < given.len() { given[i].clone() } else { [] }
+        if same_function(a, b) { continue }
+        d.wrong.push("P$i")
+        if d.wrong.len() > most { continue }
+        let n: u64 = 0
+        while n < a.len() && n < b.len() && a[n] == b[n] { n += 1 }
+        d.report.push("$path P$i\n  want ${line_at(a, n)}\n  got  ${line_at(b, n)}\n")
+    }
+    d
+}
+
+priv fn line_at(lines: Vec<str>, n: u64) -> str { if n < lines.len() { lines[n].clone() } else { "nothing" } }
+
+/// The lines of each function.
+priv fn functions_in(listing: str) -> Vec<Vec<str>> {
+    let out: Vec<Vec<str>> = []
+    for line in listing.split("\n") {
+        if out.len() == 0 || line.starts_with("P") { out.push([]) }
+        out[out.len() - 1].push(line.clone())
+    }
+    out
+}
+
+/// Whether two functions are the same. Ours may need fewer registers.
+priv fn same_function(want: Vec<str>, got: Vec<str>) -> bool {
+    if want.len() != got.len() || want.len() == 0 { return false }
+    for i in 1..want.len() {
+        if want[i] != got[i] { return false }
+    }
+    if want[0] == got[0] { return true }
+    let a = want[0].split(", stack ")
+    let b = got[0].split(", stack ")
+    a.len() == 2 && b.len() == 2 && a[0] == b[0] && number(b[1]) <= number(a[1])
+}
+
+priv fn number(text: str) -> u64 {
+    let n: u64 = 0
+    for b in std.bytes.of_str(text) { n = n * 10 + (b - '0').to_u64() }
+    n
+}
+
+/// Compares what `source` compiles to with a whole `.listing` file.
+priv fn check_listing(name: str, source: [u8], saved: str) needs { std.test.Asserts } {
+    let d = compare_listings(name, saved, listing_of(source, .Basic), 3)
+    if d.wrong.len() > 0 { std.test.fail_msg(d.report) }
+}

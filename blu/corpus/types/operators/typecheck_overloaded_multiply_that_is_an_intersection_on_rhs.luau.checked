@@ -1,0 +1,43 @@
+mode strict
+errors
+19:18-19:23 call No overload matched the call after checking 2 candidates
+20:18-20:31 call No overload matched the call after checking 2 candidates
+types
+2:21-2:23 Vec3
+3:8-3:20 Vec3
+3:8-3:12 Vec3
+3:23-3:27 Vec3
+4:8-6:11 () -> Vec3
+4:17-4:25 () -> Vec3
+4:17-4:21 Vec3
+5:19-5:54 Vec3
+5:19-5:31 any
+5:32-5:47 { x: number, y: number, z: number }
+5:35-5:36 number
+5:40-5:41 number
+5:45-5:46 number
+5:49-5:53 Vec3
+8:34-8:44 Vec3
+8:34-8:42 () -> Vec3
+8:34-8:38 Vec3
+10:28-10:61 <a, b>(a, b) -> a
+10:53-10:57 free
+12:76-12:82 any
+14:8-14:18 ((Vec3, Vec3) -> Vec3) & ((Vec3, number) -> Vec3)
+14:8-14:12 Vec3
+14:21-14:29 ((Vec3, Vec3) -> Vec3) & ((Vec3, number) -> Vec3)
+16:18-16:28 Vec3
+16:18-16:26 () -> Vec3
+16:18-16:22 Vec3
+17:18-17:28 Vec3
+17:18-17:26 () -> Vec3
+17:18-17:22 Vec3
+18:18-18:23 Vec3
+18:18-18:19 Vec3
+18:22-18:23 Vec3
+19:18-19:23 *error-type*
+19:18-19:19 number
+19:22-19:23 Vec3
+20:18-20:31 *error-type*
+20:18-20:27 "cabbage"
+20:30-20:31 Vec3

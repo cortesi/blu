@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+2:21-2:30 { x: number }
+2:27-2:28 number
+3:18-3:19 B

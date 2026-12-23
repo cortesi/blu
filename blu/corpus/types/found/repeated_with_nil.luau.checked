@@ -1,0 +1,16 @@
+mode strict
+errors
+4:10-4:19 type-mismatch Value of type 'nil | node' could be nil when reading 'next'
+types
+1:0-1:46 <T>(T) -> T | nil
+1:41-1:42 T
+2:13-2:23 node
+2:21-2:22 number
+4:4-4:20 nil
+4:4-4:9 <T...>(T...) -> ()
+4:10-4:19 number
+4:10-4:14 nil | node
+5:11-5:22 (nil | node)?
+5:11-5:16 <T>(T) -> T | nil
+5:17-5:21 nil | node
+6:6-6:10 (nil | node)?

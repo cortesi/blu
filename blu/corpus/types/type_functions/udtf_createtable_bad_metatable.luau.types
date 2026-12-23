@@ -1,0 +1,6 @@
+mode strict
+errors
+4:32-4:44 generic Type function failed during evaluation: invalid-metatable
+4:32-4:44 type-function Type function instance badmetatable<{}> is uninhabited
+types
+4:8-4:51 (badmetatable<{}>) -> ()

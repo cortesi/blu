@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-1:34 () -> { foo: string }
+1:17-1:18 () -> { foo: string }
+1:28-1:30 { foo: string }
+2:8-2:15 "fail"
+2:8-2:11 { foo: string }
+2:8-2:9 () -> { foo: string }
+2:18-2:24 "fail"

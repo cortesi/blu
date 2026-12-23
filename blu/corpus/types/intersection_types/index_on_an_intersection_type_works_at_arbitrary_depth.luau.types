@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+4:8-6:11 (A & B) -> string
+5:19-5:32 string
+5:19-5:26 { thing: string }
+5:19-5:24 { z: { thing: string } }
+5:19-5:22 { y: { z: { thing: string } } }
+5:19-5:20 A & B

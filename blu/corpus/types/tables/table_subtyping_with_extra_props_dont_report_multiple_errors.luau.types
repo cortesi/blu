@@ -1,0 +1,21 @@
+mode strict
+errors
+7:15-7:19 type-mismatch Property has incompatible read and write types (expected '{ x: number }', got '{ x: number, y: number, z: number }'). Annotate the table literal or local with the expected type
+types
+1:8-1:58 () -> { x: number, y: number, z: number }
+1:17-1:23 () -> { x: number, y: number, z: number }
+1:33-1:54 { x: number, y: number, z: number }
+1:38-1:39 number
+1:45-1:46 number
+1:52-1:53 number
+2:8-2:44 () -> { x: number }
+2:17-2:23 () -> { x: number }
+2:33-2:40 { x: number }
+2:38-2:39 number
+4:58-4:68 {{ x: number, y: number, z: number }}
+4:59-4:67 { x: number, y: number, z: number }
+4:59-4:65 () -> { x: number, y: number, z: number }
+5:36-5:46 {{ x: number }}
+5:37-5:45 { x: number }
+5:37-5:43 () -> { x: number }
+7:15-7:19 {{ x: number, y: number, z: number }}

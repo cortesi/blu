@@ -1,0 +1,75 @@
+mode strict
+errors
+3:0-3:1 unknown-symbol Unknown symbol 'E'
+6:27-6:28 call Value of type 'nil' is not callable
+12:27-12:28 call Value of type 'nil' is not callable
+13:4-13:5 call Value of type 'nil' is not callable
+18:27-18:28 call Value of type 'nil' is not callable
+19:4-19:5 call Value of type 'nil' is not callable
+types
+3:0-3:1 <a, b>(a, b) -> ()
+3:4-8:3 <a, b>(a, b) -> ()
+4:15-4:30 any
+4:15-4:27 any
+4:28-4:29 free
+5:7-5:50 boolean
+5:7-5:26 boolean
+5:7-5:19 any
+5:7-5:16 any
+5:7-5:12 any
+5:7-5:9 any
+5:17-5:18 any
+5:23-5:26 nil
+5:31-5:50 boolean
+5:31-5:43 any
+5:31-5:40 any
+5:31-5:36 any
+5:31-5:33 any
+5:41-5:42 any
+5:47-5:50 nil
+6:7-6:21 boolean
+6:7-6:13 any
+6:7-6:9 any
+6:17-6:21 true
+6:27-6:34 *error-type*
+6:27-6:28 nil
+6:29-6:30 free
+6:32-6:33 number
+7:4-7:25 any
+7:4-7:15 any
+7:4-7:10 any
+7:4-7:6 any
+7:16-7:21 false
+7:23-7:24 free
+10:4-14:3 <a, b>(a, b) -> ()
+11:15-11:30 any
+11:15-11:27 any
+11:28-11:29 free
+12:7-12:21 boolean
+12:7-12:13 any
+12:7-12:9 any
+12:17-12:21 true
+12:27-12:34 *error-type*
+12:27-12:28 nil
+12:29-12:30 free
+12:32-12:33 number
+13:4-13:12 *error-type*
+13:4-13:5 nil
+13:6-13:8 any
+13:10-13:11 number
+16:4-20:3 <a, b>(a, b) -> ()
+17:15-17:30 any
+17:15-17:27 any
+17:28-17:29 free
+18:7-18:21 boolean
+18:7-18:13 any
+18:7-18:9 any
+18:17-18:21 true
+18:27-18:34 *error-type*
+18:27-18:28 nil
+18:29-18:30 free
+18:32-18:33 number
+19:4-19:12 *error-type*
+19:4-19:5 nil
+19:6-19:8 any
+19:10-19:11 number

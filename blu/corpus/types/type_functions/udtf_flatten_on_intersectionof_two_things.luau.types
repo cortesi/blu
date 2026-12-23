@@ -1,0 +1,6 @@
+mode strict
+errors
+5:55-5:58 type-mismatch Value of type 'string' cannot be used where 'never' is required
+types
+5:8-5:62 (string) -> never
+5:55-5:58 string

@@ -1,0 +1,12 @@
+mode strict
+errors
+1:31-1:37 type-mismatch Value of type 'function' cannot be used where 'number | string' is required
+2:32-2:40 operator Operator '#' could not be applied to operand of type function
+types
+1:0-1:48 () -> string
+1:31-1:44 string
+1:31-1:37 () -> string
+1:41-1:44 "a"
+2:0-2:44 () -> number
+2:32-2:40 number
+2:33-2:40 () -> number

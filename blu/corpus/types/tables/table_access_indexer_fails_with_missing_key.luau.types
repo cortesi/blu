@@ -1,0 +1,6 @@
+mode strict
+errors
+4:18-4:28 type-mismatch Value of type '"Val1"' cannot be used where '"Val2" | "Val3"' is required
+types
+4:18-4:28 any
+4:18-4:23 { ["Val2" | "Val3"]: boolean }

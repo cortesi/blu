@@ -1,0 +1,30 @@
+mode strict
+errors
+types
+1:24-1:26 MyClass
+2:33-2:69 { __index: MyClass }
+2:33-2:45 <T>(T) -> T
+2:33-2:38 typeof(table)
+2:46-2:68 { __index: MyClass }
+2:59-2:66 MyClass
+6:8-8:11 (string) -> setmetatable<{ name: string }, { __index: MyClass }>
+6:17-6:28 (string) -> setmetatable<{ name: string }, { __index: MyClass }>
+6:17-6:24 MyClass
+7:19-7:66 { @metatable { __index: MyClass }, { name: string } }
+7:19-7:31 any
+7:32-7:47 { name: string }
+7:41-7:45 string
+7:49-7:65 { __index: MyClass }
+10:8-12:11 (setmetatable<{ name: string }, { __index: MyClass }>) -> string
+10:17-10:30 (setmetatable<{ name: string }, { __index: MyClass }>) -> string
+10:17-10:24 MyClass
+11:19-11:40 string
+11:28-11:37 *error-type*
+11:28-11:32 setmetatable<{ name: string }, { __index: MyClass }>
+14:25-14:45 { @metatable { __index: MyClass }, { name: string } }
+14:25-14:36 (string) -> setmetatable<{ name: string }, { __index: MyClass }>
+14:25-14:32 MyClass
+14:37-14:44 "World"
+15:18-15:34 string
+15:18-15:32 (setmetatable<{ name: string }, { __index: MyClass }>) -> string
+15:18-15:26 { @metatable { __index: MyClass }, { name: string } }

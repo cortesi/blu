@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:0-1:49 ({{ x: number | string }}) -> ()
+3:0-6:2 nil
+3:0-3:3 ({{ x: number | string }}) -> ()
+3:4-6:1 {{ x: number | string }}
+4:4-4:17 { x: number | string }
+4:9-4:16 number
+5:4-5:17 { x: number | string }
+5:9-5:16 "hello"

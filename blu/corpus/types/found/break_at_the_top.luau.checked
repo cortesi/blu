@@ -1,0 +1,13 @@
+mode strict
+errors
+6:6-6:13 type-mismatch Type 'number' is missing property 'x'
+types
+1:14-1:15 number
+2:6-2:11 number
+3:7-3:17 boolean
+3:7-3:12 number
+3:16-3:17 number
+6:0-6:14 nil
+6:0-6:5 <T...>(T...) -> ()
+6:6-6:13 *error-type*
+6:6-6:11 number

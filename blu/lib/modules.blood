@@ -1,0 +1,184 @@
+/// Modules: what a name in `require` means, and where the code comes from.
+namespace blu.lib
+
+/// The host functions behind `require`. Each gets one string.
+///
+/// `RESOLVE` turns the name that a script gave into the key of a module: answer with `give_key`. `READ` wants the code for
+/// a key: answer with `give_module`. `Modules.answer` does both for sources in memory.
+pub const RESOLVE: blu.vm.HostFunction = blu.vm.HostFunction { service: 0, index: 1 }
+pub const READ: blu.vm.HostFunction = blu.vm.HostFunction { service: 0, index: 2 }
+
+/// The steps that a `require` costs, even of a module that's loaded already, because the host looks up the name each time.
+priv const REQUIRE_STEPS: u64 = 1_000
+
+priv const MAX_NAME_BYTES: u64 = 4_096
+
+/// Gives scripts `require`. Each module runs once in this VM.
+pub fn open_modules(mut vm: blu.vm.Vm) -> () fails { blu.vm.Raise } {
+    let resolve = vm.heap.new_function("resolve", .Host(RESOLVE))
+    let read = vm.heap.new_function("read", .Host(READ))
+    let given = vm.given_modules()?
+    run_library(mut vm, REQUIRE, "=require", [.Function(resolve), .Function(read), .Table(given)])?
+}
+
+/// Sources of modules, by name.
+pub struct Modules {
+    priv sources: Map<str, Vec<u8>> = Map.new()
+    priv aliases: Map<str, str> = Map.new()
+}
+
+pub fn Modules.new() -> Modules { Modules {} }
+
+/// Adds a module, or replaces one. A VM that has loaded it already keeps what it has.
+pub fn Modules.add(mut m: Modules, name: str, source: [u8]) { m.sources.insert(module_name(name), source.to_vec()) }
+
+/// The keys with sources, without aliases.
+pub fn Modules.keys(m: Modules) -> Vec<str> { m.sources.keys() }
+
+/// Whether there's a source under this key.
+pub fn Modules.has(m: Modules, key: str) -> bool { m.sources.contains(key) }
+
+/// Another name for a module, such as `@tools`.
+pub fn Modules.add_alias(mut m: Modules, alias: str, name: str) { m.aliases.insert(module_name(alias), module_name(name)) }
+
+/// Takes over the other names from another set of modules, in place of its own.
+pub fn Modules.copy_aliases(mut m: Modules, from: Modules) { m.aliases = from.aliases.clone() }
+
+/// Takes a module away, if it's there.
+pub fn Modules.remove(mut m: Modules, name: str) { let _ = m.sources.remove(module_name(name)) }
+
+pub fn Modules.source(m: Modules, key: str) -> Option<Vec<u8>> { m.sources.get_cloned(key) }
+
+/// The key of the module that a script of the chunk `caller` means by `name`.
+pub fn Modules.resolve(m: Modules, caller: str, name: str) -> str fails { blu.vm.Raise } {
+    let key = resolve_module(caller, name)?
+    // An alias may lead to another one, but not back to itself.
+    for _ in 0..=m.aliases.len() { key = m.aliases.get_cloned(key) ?? return key }
+    fail .Message("error resolving module source: module alias cycle involving '$key'")
+}
+
+/// Answers one of the two calls above, for sources in memory.
+pub fn Modules.answer(m: Modules, function: blu.vm.HostFunction, args: [blu.vm.Value], mut vm: blu.vm.Vm) {
+    let name = if args.len() > 0 && args[0] is .String(id) { std.text.from_utf8_lossy(vm.heap.bytes(id)) } else { "" }
+    if function == READ {
+        give_module(mut vm, name, m.sources.get_cloned(name))
+        return
+    }
+    try { give_key(mut vm, m.resolve(vm.caller(), name)?) } catch { e => vm.refuse(e) }
+}
+
+/// Answers `RESOLVE`.
+pub fn give_key(mut vm: blu.vm.Vm, key: str) {
+    vm.heap.work += REQUIRE_STEPS
+    let runs = vm.runs().to_f64()
+    vm.answer([.String(vm.heap.name(key)), .Number(runs)])
+}
+
+/// Answers `READ` with the source of a module, or says that there's none.
+pub fn give_module(mut vm: blu.vm.Vm, key: str, source: Option<Vec<u8>>) {
+    if vm.take_source(source) { return }
+    let .Some(bytes) = source else { vm.refuse(.Message("module '$key' not found")); return }
+    let name = "=$key"
+    try {
+        // Without an answer, the script stops here until it can pay.
+        let .Some(chunk) = vm.compile(bytes)? else { return }
+        vm.answer([vm.load(chunk, name)])
+    } catch { e => vm.refuse(.Message("error compiling module '$key': ${blu.vm.describe(name, e)}")) }
+}
+
+// Names, after the rules of Ruau
+
+/// The module that a script of the chunk `caller` means by `name`. A name that starts with `./` or `../` counts from the
+/// caller's own place, and any other from the top. `caller` is the name that `Vm.load` got.
+pub fn resolve_module(caller: str, name: str) -> str fails { blu.vm.Raise } {
+    if name.len() > MAX_NAME_BYTES { fail .Message("module name is longer than $MAX_NAME_BYTES bytes") }
+    if !is_relative(name) { return module_name(name) }
+    if !caller.starts_with("=") && !caller.starts_with("@") {
+        fail .Message("error resolving module source: relative module request '$name' has no requester context")
+    }
+    let from = module_name(tail_of(caller, 1))
+    module_name("${parent_of(from)}/$name")
+}
+
+priv fn is_relative(name: str) -> bool {
+    let first = std.bytes.of_str(name)
+    let dots: u64 = 0
+    while dots < first.len() && dots < 3 && first[dots] == '.' { dots += 1 }
+    (dots == 1 || dots == 2) && (first.len() == dots || is_slash(first[dots]))
+}
+
+priv fn is_slash(b: u8) -> bool { b == '/' || b == '\\' }
+
+priv fn tail_of(text: str, from: u64) -> str { std.text.from_utf8_lossy(std.bytes.of_str(text)[from..]) }
+
+/// Everything before the last slash. For a name at the top, that's `.`, so that joining keeps it there.
+priv fn parent_of(name: str) -> str {
+    let bytes = std.bytes.of_str(name)
+    let at = bytes.len()
+    while at > 0 && bytes[at - 1] != '/' { at -= 1 }
+    if at == 0 { "." } else { std.text.from_utf8_lossy(bytes[..at]) }
+}
+
+/// The one way to write a name: with `/`, without `.` or needless `..`, and without `.luau` or `.lua`.
+pub fn module_name(name: str) -> str {
+    let bytes = std.bytes.of_str(name)
+    let rooted = bytes.len() > 0 && is_slash(bytes[0])
+    let parts: Vec<str> = []
+    let start: u64 = 0
+    for i in 0..=bytes.len() {
+        if i < bytes.len() && !is_slash(bytes[i]) { continue }
+        let part = std.text.from_utf8_lossy(bytes[start..i])
+        start = i + 1
+        match part {
+            "" | "." => {}
+            ".." => {
+                if parts.len() > 0 && parts[parts.len() - 1] != ".." { parts.truncate(parts.len() - 1) } else if !rooted { parts.push("..") }
+            }
+            _ => parts.push(part)
+        }
+    }
+    let out = if rooted { "/" } else { "" }
+    for i in 0..parts.len() {
+        if i > 0 { out.push("/") }
+        out.push(if i + 1 == parts.len() { without_ending(parts[i]) } else { parts[i].clone() })
+    }
+    out
+}
+
+priv fn without_ending(part: str) -> str {
+    let out = part.clone()
+    loop {
+        let cut: u64 = if out.ends_with(".luau") { 5 } else if out.ends_with(".lua") { 4 } else { 0 }
+        let left = out.len() - cut
+        // What remains must still be a name.
+        if cut == 0 || left == 0 || out.starts_with(".") && left <= 2 { return out }
+        out = std.text.from_utf8_lossy(std.bytes.of_str(out)[..left])
+    }
+}
+
+test "names are written one way, as in Ruau" {
+    for (name, want) in [("a", "a"), ("./a", "a"), ("a/b/../c", "a/c"), ("../..", "../.."), ("a/../../..", "../.."), ("a\\b", "a/b")
+        ("a//b/", "a/b"), ("/x/y", "/x/y"), ("/../x", "/x"), ("dep.luau", "dep"), ("dep.lua.luau", "dep"), (".luau", ".luau"), ("foo..", "foo..")
+        ("dir.lua/x", "dir.lua/x"), ("", "")] {
+        std.test.assert_eq(name, module_name(name), want)
+    }
+}
+
+test "relative names count from the caller" {
+    for (caller, name, want) in [("=root/main", "./dep", "root/dep"), ("@root/main.luau", "../dep", "dep"), ("=main", "./dep", "dep")
+        ("=main", "../dep", "../dep"), ("=a/b/c", "..", "a"), ("=/a/b", "./c", "/a/c"), ("=root/main", "dep", "dep")] {
+        std.test.assert_eq("$caller $name", resolve_module(caller, name)?, want)
+    }
+    assert (try resolve_module("print()", "./dep")).ok() is .None
+}
+
+test "a name that's written the one way stays as it is" (seed: u64, mut t: std.Tape) {
+    let pieces = ["a", "b.c", ".", "..", "...", "/", "/", "/", "\\", ".luau", ".lua", "@", "C:"]
+    let name = ""
+    while name.len() < 60 && t.pick(12) != 0 { name.push(pieces[t.pick(pieces.len())]) }
+    let once = module_name(name)
+    std.test.assert_eq(name, module_name(once), once)
+    // Nothing gets above `/`.
+    assert once.starts_with("/") == (name.starts_with("/") || name.starts_with("\\"))
+    assert once != "/.." && !once.starts_with("/../")
+}

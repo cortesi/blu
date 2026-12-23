@@ -1,0 +1,40 @@
+mode strict
+types only
+errors
+types
+0:22-0:51 { run: (Analysis, Summary | nil) -> string }
+0:22-0:29 any
+0:30-0:50 "app/audit/analysis"
+1:14-1:34 any
+1:14-1:21 any
+1:22-1:33 "app/audit"
+2:17-2:40 any
+2:17-2:24 any
+2:25-2:39 "app/operator"
+3:21-3:42 any
+3:21-3:28 any
+3:29-3:41 "app/review"
+4:15-4:43 { load: (string) -> Draft | nil }
+4:15-4:22 any
+4:23-4:42 "app/review/drafts"
+5:15-5:36 any
+5:15-5:22 any
+5:23-5:35 "app/report"
+7:0-9:3 (string, nil | { directory: string }) -> Facts
+8:11-8:78 { draft: Draft | nil }
+8:21-8:76 Draft | nil
+8:24-8:31 nil | { directory: string }
+8:37-8:67 Draft | nil
+8:37-8:48 (string) -> Draft | nil
+8:37-8:43 { load: (string) -> Draft | nil }
+8:49-8:66 string
+8:49-8:56 { directory: string }
+8:73-8:76 nil
+10:0-12:3 (Analysis) -> string
+11:11-11:35 string
+11:11-11:28 (Analysis, Summary | nil) -> string
+11:11-11:24 { run: (Analysis, Summary | nil) -> string }
+11:29-11:34 Analysis
+13:7-13:57 { analysis_of: (Analysis) -> string, facts_of: (string, nil | { directory: string }) -> Facts }
+13:20-13:28 (string, nil | { directory: string }) -> Facts
+13:44-13:55 (Analysis) -> string

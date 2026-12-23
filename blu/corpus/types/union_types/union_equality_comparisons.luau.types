@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+5:8-11:11 (nil | number | string, nil | number, boolean | number) -> ()
+5:17-5:18 (nil | number | string, nil | number, boolean | number) -> ()
+6:22-6:23 number
+8:22-8:28 boolean
+8:22-8:23 nil | number | string
+8:27-8:28 nil | number
+9:22-9:28 boolean
+9:22-9:23 nil | number | string
+9:27-9:28 number
+10:22-10:28 boolean
+10:22-10:23 nil | number | string
+10:27-10:28 boolean | number

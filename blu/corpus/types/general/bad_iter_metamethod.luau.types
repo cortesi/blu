@@ -1,0 +1,14 @@
+mode strict
+errors
+8:17-8:18 call Value is not callable
+types
+1:8-3:11 () -> unknown
+1:17-1:21 () -> unknown
+2:19-2:22 nil
+5:18-5:33 a
+5:28-5:32 () -> unknown
+6:8-6:26 { @metatable a, a }
+6:8-6:20 any
+6:21-6:22 a
+6:24-6:25 a
+8:17-8:18 { @metatable a, a }

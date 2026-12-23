@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+3:20-3:28 *error-type*
+3:20-3:23 { bad: boolean } | { good: boolean }
+3:24-3:27 string

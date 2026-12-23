@@ -1,0 +1,21 @@
+mode strict
+definitions instances
+errors
+types
+1:8-11:11 (nil | string, nil | number, boolean) -> ()
+1:17-1:18 (nil | string, nil | number, boolean) -> ()
+2:15-2:37 boolean | nil | number
+2:15-2:24 nil | number
+2:16-2:23 nil | number
+2:16-2:17 nil | string
+2:22-2:23 nil | number
+2:28-2:37 boolean | nil
+2:29-2:36 boolean | nil
+2:29-2:30 nil | string
+2:35-2:36 boolean
+3:28-3:29 string
+4:28-4:29 nil | number
+5:28-5:29 boolean
+7:28-7:29 nil | string
+8:28-8:29 nil | number
+9:28-9:29 boolean

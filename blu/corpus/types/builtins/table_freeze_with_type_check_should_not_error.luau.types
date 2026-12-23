@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:8-5:11 (any) -> ()
+2:15-2:33 boolean
+2:15-2:22 string
+2:15-2:19 <T>(T) -> string
+2:20-2:21 any
+2:26-2:33 "table"
+3:16-3:31 *error-type* | table
+3:16-3:28 <T>(T) -> T
+3:16-3:21 typeof(table)
+3:29-3:30 *error-type* | table

@@ -1,0 +1,33 @@
+mode strict
+errors
+types
+1:8-9:11 ({- read FindFirstChild: free@0 -}) -> ()
+1:17-1:33 ({- read FindFirstChild: free@0 -}) -> ()
+2:12-2:45 free@0
+2:12-2:32 free@0
+2:12-2:17 {- read FindFirstChild: free@0 -}
+2:33-2:44 "Right Leg"
+3:12-3:44 free@0
+3:12-3:32 free@0
+3:12-3:17 {- read FindFirstChild: free@0 -}
+3:33-3:43 "Left Leg"
+4:12-4:41 free@0
+4:12-4:32 free@0
+4:12-4:17 {- read FindFirstChild: free@0 -}
+4:33-4:40 "Torso"
+5:12-5:41 free@0
+5:12-5:32 free@0
+5:12-5:17 {- read FindFirstChild: free@0 -}
+5:33-5:40 "Torso"
+6:12-6:40 free@0
+6:12-6:32 free@0
+6:12-6:17 {- read FindFirstChild: free@0 -}
+6:33-6:39 "Head"
+7:12-7:44 free@0
+7:12-7:32 free@0
+7:12-7:17 {- read FindFirstChild: free@0 -}
+7:33-7:43 "Left Arm"
+8:12-8:45 free@0
+8:12-8:32 free@0
+8:12-8:17 {- read FindFirstChild: free@0 -}
+8:33-8:44 "Right Arm"

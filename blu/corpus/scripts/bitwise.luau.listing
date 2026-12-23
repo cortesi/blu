@@ -1,0 +1,2549 @@
+P0 "" line 5, params 1, upvalues 0, stack 1
+  @0 5: Return { from: R0, count: 1 }
+P1 "noinline" line 5, params 1 and ..., upvalues 0, stack 4
+  @0 5: PrepVarargs { params: 1 }
+  @1 5: DupClosure { dst: R2, closure: K0 }
+  @2 5: Move { dst: R3, src: R0 }
+  @3 5: FastPcall { handler: false, args: 2, skip: 1 }
+  @4 5: GetImport { dst: R1, path: K2 }
+  @5 5: Call { func: R1, args: 2, results: 2 }
+  @6 5: Return { from: R2, count: 1 }
+  K0 closure P0
+  K1 "pcall"
+  K2 import K1
+P2 "lrotateregression1" line 59, params 1, upvalues 0, stack 5
+  @0 60: FastCall2K { builtin: Bit32Bxor, arg: R0, skip: 3, arg2: K0 }
+  @1 60: Move { dst: R2, src: R0 }
+  @2 60: LoadK { dst: R3, value: K0 }
+  @3 60: GetImport { dst: R1, path: K3 }
+  @4 60: Call { func: R1, args: 2, results: 1 }
+  @5 61: FastCall2 { builtin: Bit32Lrotate, arg: R1, arg2: R1, skip: 3 }
+  @6 61: Move { dst: R3, src: R1 }
+  @7 61: Move { dst: R4, src: R1 }
+  @8 61: GetImport { dst: R2, path: K5 }
+  @9 61: Call { func: R2, args: 2, results: rest }
+  @10 61: Return { from: R2, count: rest }
+  K0 74565
+  K1 "bit32"
+  K2 "bxor"
+  K3 import K1 K2
+  K4 "lrotate"
+  K5 import K1 K4
+P3 "" line 1, params 0 and ..., upvalues 0, stack 19
+  @0 1: PrepVarargs { params: 0 }
+  @1 3: GetImport { dst: R0, path: K1 }
+  @2 3: LoadK { dst: R1, value: K2 }
+  @3 3: Call { func: R0, args: 1, results: 0 }
+  @4 5: DupClosure { dst: R0, closure: K3 }
+  @5 7: FastCall { builtin: Bit32Band, skip: 1 }
+  @6 7: GetImport { dst: R3, path: K6 }
+  @7 7: Call { func: R3, args: 0, results: 1 }
+  @8 7: LoadN { dst: R5, value: 0 }
+  @9 7: FastCall1 { builtin: Bit32Bnot, arg: R5, skip: 1 }
+  @10 7: GetImport { dst: R4, path: K8 }
+  @11 7: Call { func: R4, args: 1, results: 1 }
+  @12 7: JumpIfEq { lhs: R3, rhs: R4, target: @14 }
+  @13 7: LoadB { dst: R2, value: false, skip: true }
+  @14 7: LoadB { dst: R2, value: true, skip: false }
+  @15 7: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @16 7: GetImport { dst: R1, path: K10 }
+  @17 7: Call { func: R1, args: 1, results: 0 }
+  @18 8: FastCall { builtin: Bit32Btest, skip: 1 }
+  @19 8: GetImport { dst: R3, path: K12 }
+  @20 8: Call { func: R3, args: 0, results: 1 }
+  @21 8: JumpIfEqB { lhs: R3, negate: false, value: true, target: @23 }
+  @22 8: LoadB { dst: R2, value: false, skip: true }
+  @23 8: LoadB { dst: R2, value: true, skip: false }
+  @24 8: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @25 8: GetImport { dst: R1, path: K10 }
+  @26 8: Call { func: R1, args: 1, results: 0 }
+  @27 9: FastCall { builtin: Bit32Bor, skip: 1 }
+  @28 9: GetImport { dst: R3, path: K14 }
+  @29 9: Call { func: R3, args: 0, results: 1 }
+  @30 9: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @32 }
+  @31 9: LoadB { dst: R2, value: false, skip: true }
+  @32 9: LoadB { dst: R2, value: true, skip: false }
+  @33 9: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @34 9: GetImport { dst: R1, path: K10 }
+  @35 9: Call { func: R1, args: 1, results: 0 }
+  @36 10: FastCall { builtin: Bit32Bxor, skip: 1 }
+  @37 10: GetImport { dst: R3, path: K17 }
+  @38 10: Call { func: R3, args: 0, results: 1 }
+  @39 10: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @41 }
+  @40 10: LoadB { dst: R2, value: false, skip: true }
+  @41 10: LoadB { dst: R2, value: true, skip: false }
+  @42 10: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @43 10: GetImport { dst: R1, path: K10 }
+  @44 10: Call { func: R1, args: 1, results: 0 }
+  @45 12: FastCall { builtin: Bit32Band, skip: 1 }
+  @46 12: GetImport { dst: R3, path: K6 }
+  @47 12: Call { func: R3, args: 0, results: 1 }
+  @48 12: LoadK { dst: R5, value: K18 }
+  @49 12: FastCall1 { builtin: Bit32Band, arg: R5, skip: 1 }
+  @50 12: GetImport { dst: R4, path: K6 }
+  @51 12: Call { func: R4, args: 1, results: 1 }
+  @52 12: JumpIfEq { lhs: R3, rhs: R4, target: @54 }
+  @53 12: LoadB { dst: R2, value: false, skip: true }
+  @54 12: LoadB { dst: R2, value: true, skip: false }
+  @55 12: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @56 12: GetImport { dst: R1, path: K10 }
+  @57 12: Call { func: R1, args: 1, results: 0 }
+  @58 13: LoadN { dst: R4, value: 1 }
+  @59 13: FastCall2K { builtin: Bit32Band, arg: R4, skip: 2, arg2: K19 }
+  @60 13: LoadK { dst: R5, value: K19 }
+  @61 13: GetImport { dst: R3, path: K6 }
+  @62 13: Call { func: R3, args: 2, results: 1 }
+  @63 13: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @65 }
+  @64 13: LoadB { dst: R2, value: false, skip: true }
+  @65 13: LoadB { dst: R2, value: true, skip: false }
+  @66 13: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @67 13: GetImport { dst: R1, path: K10 }
+  @68 13: Call { func: R1, args: 1, results: 0 }
+  @69 17: LoadN { dst: R4, value: -1 }
+  @70 17: FastCall1 { builtin: Bit32Band, arg: R4, skip: 1 }
+  @71 17: GetImport { dst: R3, path: K6 }
+  @72 17: Call { func: R3, args: 1, results: 1 }
+  @73 17: JumpIfEqN { lhs: R3, negate: false, value: K18, target: @75 }
+  @74 17: LoadB { dst: R2, value: false, skip: true }
+  @75 17: LoadB { dst: R2, value: true, skip: false }
+  @76 17: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @77 17: GetImport { dst: R1, path: K10 }
+  @78 17: Call { func: R1, args: 1, results: 0 }
+  @79 18: LoadK { dst: R4, value: K20 }
+  @80 18: FastCall1 { builtin: Bit32Band, arg: R4, skip: 1 }
+  @81 18: GetImport { dst: R3, path: K6 }
+  @82 18: Call { func: R3, args: 1, results: 1 }
+  @83 18: JumpIfEqN { lhs: R3, negate: false, value: K18, target: @85 }
+  @84 18: LoadB { dst: R2, value: false, skip: true }
+  @85 18: LoadB { dst: R2, value: true, skip: false }
+  @86 18: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @87 18: GetImport { dst: R1, path: K10 }
+  @88 18: Call { func: R1, args: 1, results: 0 }
+  @89 19: LoadK { dst: R4, value: K21 }
+  @90 19: FastCall1 { builtin: Bit32Band, arg: R4, skip: 1 }
+  @91 19: GetImport { dst: R3, path: K6 }
+  @92 19: Call { func: R3, args: 1, results: 1 }
+  @93 19: JumpIfEqN { lhs: R3, negate: false, value: K18, target: @95 }
+  @94 19: LoadB { dst: R2, value: false, skip: true }
+  @95 19: LoadB { dst: R2, value: true, skip: false }
+  @96 19: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @97 19: GetImport { dst: R1, path: K10 }
+  @98 19: Call { func: R1, args: 1, results: 0 }
+  @99 20: LoadK { dst: R4, value: K22 }
+  @100 20: FastCall1 { builtin: Bit32Band, arg: R4, skip: 1 }
+  @101 20: GetImport { dst: R3, path: K6 }
+  @102 20: Call { func: R3, args: 1, results: 1 }
+  @103 20: JumpIfEqN { lhs: R3, negate: false, value: K23, target: @105 }
+  @104 20: LoadB { dst: R2, value: false, skip: true }
+  @105 20: LoadB { dst: R2, value: true, skip: false }
+  @106 20: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @107 20: GetImport { dst: R1, path: K10 }
+  @108 20: Call { func: R1, args: 1, results: 0 }
+  @109 21: LoadK { dst: R4, value: K24 }
+  @110 21: FastCall1 { builtin: Bit32Band, arg: R4, skip: 1 }
+  @111 21: GetImport { dst: R3, path: K6 }
+  @112 21: Call { func: R3, args: 1, results: 1 }
+  @113 21: JumpIfEqN { lhs: R3, negate: false, value: K23, target: @115 }
+  @114 21: LoadB { dst: R2, value: false, skip: true }
+  @115 21: LoadB { dst: R2, value: true, skip: false }
+  @116 21: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @117 21: GetImport { dst: R1, path: K10 }
+  @118 21: Call { func: R1, args: 1, results: 0 }
+  @119 22: LoadK { dst: R4, value: K25 }
+  @120 22: FastCall1 { builtin: Bit32Band, arg: R4, skip: 1 }
+  @121 22: GetImport { dst: R3, path: K6 }
+  @122 22: Call { func: R3, args: 1, results: 1 }
+  @123 22: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @125 }
+  @124 22: LoadB { dst: R2, value: false, skip: true }
+  @125 22: LoadB { dst: R2, value: true, skip: false }
+  @126 22: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @127 22: GetImport { dst: R1, path: K10 }
+  @128 22: Call { func: R1, args: 1, results: 0 }
+  @129 23: LoadK { dst: R4, value: K26 }
+  @130 23: FastCall1 { builtin: Bit32Band, arg: R4, skip: 1 }
+  @131 23: GetImport { dst: R3, path: K6 }
+  @132 23: Call { func: R3, args: 1, results: 1 }
+  @133 23: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @135 }
+  @134 23: LoadB { dst: R2, value: false, skip: true }
+  @135 23: LoadB { dst: R2, value: true, skip: false }
+  @136 23: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @137 23: GetImport { dst: R1, path: K10 }
+  @138 23: Call { func: R1, args: 1, results: 0 }
+  @139 24: LoadK { dst: R4, value: K27 }
+  @140 24: FastCall1 { builtin: Bit32Band, arg: R4, skip: 1 }
+  @141 24: GetImport { dst: R3, path: K6 }
+  @142 24: Call { func: R3, args: 1, results: 1 }
+  @143 24: JumpIfEqN { lhs: R3, negate: false, value: K28, target: @145 }
+  @144 24: LoadB { dst: R2, value: false, skip: true }
+  @145 24: LoadB { dst: R2, value: true, skip: false }
+  @146 24: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @147 24: GetImport { dst: R1, path: K10 }
+  @148 24: Call { func: R1, args: 1, results: 0 }
+  @149 25: LoadK { dst: R4, value: K29 }
+  @150 25: FastCall1 { builtin: Bit32Band, arg: R4, skip: 1 }
+  @151 25: GetImport { dst: R3, path: K6 }
+  @152 25: Call { func: R3, args: 1, results: 1 }
+  @153 25: JumpIfEqN { lhs: R3, negate: false, value: K30, target: @155 }
+  @154 25: LoadB { dst: R2, value: false, skip: true }
+  @155 25: LoadB { dst: R2, value: true, skip: false }
+  @156 25: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @157 25: GetImport { dst: R1, path: K10 }
+  @158 25: Call { func: R1, args: 1, results: 0 }
+  @159 27: Move { dst: R4, src: R0 }
+  @160 27: LoadN { dst: R5, value: -1 }
+  @161 27: Call { func: R4, args: 1, results: rest }
+  @162 27: FastCall { builtin: Bit32Band, skip: 1 }
+  @163 27: GetImport { dst: R3, path: K6 }
+  @164 27: Call { func: R3, args: rest, results: 1 }
+  @165 27: JumpIfEqN { lhs: R3, negate: false, value: K18, target: @167 }
+  @166 27: LoadB { dst: R2, value: false, skip: true }
+  @167 27: LoadB { dst: R2, value: true, skip: false }
+  @168 27: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @169 27: GetImport { dst: R1, path: K10 }
+  @170 27: Call { func: R1, args: 1, results: 0 }
+  @171 28: Move { dst: R4, src: R0 }
+  @172 28: LoadK { dst: R5, value: K20 }
+  @173 28: Call { func: R4, args: 1, results: rest }
+  @174 28: FastCall { builtin: Bit32Band, skip: 1 }
+  @175 28: GetImport { dst: R3, path: K6 }
+  @176 28: Call { func: R3, args: rest, results: 1 }
+  @177 28: JumpIfEqN { lhs: R3, negate: false, value: K18, target: @179 }
+  @178 28: LoadB { dst: R2, value: false, skip: true }
+  @179 28: LoadB { dst: R2, value: true, skip: false }
+  @180 28: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @181 28: GetImport { dst: R1, path: K10 }
+  @182 28: Call { func: R1, args: 1, results: 0 }
+  @183 29: Move { dst: R4, src: R0 }
+  @184 29: LoadK { dst: R5, value: K21 }
+  @185 29: Call { func: R4, args: 1, results: rest }
+  @186 29: FastCall { builtin: Bit32Band, skip: 1 }
+  @187 29: GetImport { dst: R3, path: K6 }
+  @188 29: Call { func: R3, args: rest, results: 1 }
+  @189 29: JumpIfEqN { lhs: R3, negate: false, value: K18, target: @191 }
+  @190 29: LoadB { dst: R2, value: false, skip: true }
+  @191 29: LoadB { dst: R2, value: true, skip: false }
+  @192 29: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @193 29: GetImport { dst: R1, path: K10 }
+  @194 29: Call { func: R1, args: 1, results: 0 }
+  @195 30: Move { dst: R4, src: R0 }
+  @196 30: LoadK { dst: R5, value: K22 }
+  @197 30: Call { func: R4, args: 1, results: rest }
+  @198 30: FastCall { builtin: Bit32Band, skip: 1 }
+  @199 30: GetImport { dst: R3, path: K6 }
+  @200 30: Call { func: R3, args: rest, results: 1 }
+  @201 30: JumpIfEqN { lhs: R3, negate: false, value: K23, target: @203 }
+  @202 30: LoadB { dst: R2, value: false, skip: true }
+  @203 30: LoadB { dst: R2, value: true, skip: false }
+  @204 30: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @205 30: GetImport { dst: R1, path: K10 }
+  @206 30: Call { func: R1, args: 1, results: 0 }
+  @207 31: Move { dst: R4, src: R0 }
+  @208 31: LoadK { dst: R5, value: K24 }
+  @209 31: Call { func: R4, args: 1, results: rest }
+  @210 31: FastCall { builtin: Bit32Band, skip: 1 }
+  @211 31: GetImport { dst: R3, path: K6 }
+  @212 31: Call { func: R3, args: rest, results: 1 }
+  @213 31: JumpIfEqN { lhs: R3, negate: false, value: K23, target: @215 }
+  @214 31: LoadB { dst: R2, value: false, skip: true }
+  @215 31: LoadB { dst: R2, value: true, skip: false }
+  @216 31: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @217 31: GetImport { dst: R1, path: K10 }
+  @218 31: Call { func: R1, args: 1, results: 0 }
+  @219 32: Move { dst: R4, src: R0 }
+  @220 32: LoadK { dst: R5, value: K25 }
+  @221 32: Call { func: R4, args: 1, results: rest }
+  @222 32: FastCall { builtin: Bit32Band, skip: 1 }
+  @223 32: GetImport { dst: R3, path: K6 }
+  @224 32: Call { func: R3, args: rest, results: 1 }
+  @225 32: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @227 }
+  @226 32: LoadB { dst: R2, value: false, skip: true }
+  @227 32: LoadB { dst: R2, value: true, skip: false }
+  @228 32: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @229 32: GetImport { dst: R1, path: K10 }
+  @230 32: Call { func: R1, args: 1, results: 0 }
+  @231 33: Move { dst: R4, src: R0 }
+  @232 33: LoadK { dst: R5, value: K26 }
+  @233 33: Call { func: R4, args: 1, results: rest }
+  @234 33: FastCall { builtin: Bit32Band, skip: 1 }
+  @235 33: GetImport { dst: R3, path: K6 }
+  @236 33: Call { func: R3, args: rest, results: 1 }
+  @237 33: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @239 }
+  @238 33: LoadB { dst: R2, value: false, skip: true }
+  @239 33: LoadB { dst: R2, value: true, skip: false }
+  @240 33: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @241 33: GetImport { dst: R1, path: K10 }
+  @242 33: Call { func: R1, args: 1, results: 0 }
+  @243 34: Move { dst: R4, src: R0 }
+  @244 34: LoadK { dst: R5, value: K27 }
+  @245 34: Call { func: R4, args: 1, results: rest }
+  @246 34: FastCall { builtin: Bit32Band, skip: 1 }
+  @247 34: GetImport { dst: R3, path: K6 }
+  @248 34: Call { func: R3, args: rest, results: 1 }
+  @249 34: JumpIfEqN { lhs: R3, negate: false, value: K28, target: @251 }
+  @250 34: LoadB { dst: R2, value: false, skip: true }
+  @251 34: LoadB { dst: R2, value: true, skip: false }
+  @252 34: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @253 34: GetImport { dst: R1, path: K10 }
+  @254 34: Call { func: R1, args: 1, results: 0 }
+  @255 35: Move { dst: R4, src: R0 }
+  @256 35: LoadK { dst: R5, value: K29 }
+  @257 35: Call { func: R4, args: 1, results: rest }
+  @258 35: FastCall { builtin: Bit32Band, skip: 1 }
+  @259 35: GetImport { dst: R3, path: K6 }
+  @260 35: Call { func: R3, args: rest, results: 1 }
+  @261 35: JumpIfEqN { lhs: R3, negate: false, value: K30, target: @263 }
+  @262 35: LoadB { dst: R2, value: false, skip: true }
+  @263 35: LoadB { dst: R2, value: true, skip: false }
+  @264 35: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @265 35: GetImport { dst: R1, path: K10 }
+  @266 35: Call { func: R1, args: 1, results: 0 }
+  @267 37: LoadN { dst: R4, value: 0 }
+  @268 37: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K31 }
+  @269 37: LoadK { dst: R5, value: K31 }
+  @270 37: GetImport { dst: R3, path: K33 }
+  @271 37: Call { func: R3, args: 2, results: 1 }
+  @272 37: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @274 }
+  @273 37: LoadB { dst: R2, value: false, skip: true }
+  @274 37: LoadB { dst: R2, value: true, skip: false }
+  @275 37: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @276 37: GetImport { dst: R1, path: K10 }
+  @277 37: Call { func: R1, args: 1, results: 0 }
+  @278 38: LoadN { dst: R4, value: 0 }
+  @279 38: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K34 }
+  @280 38: LoadK { dst: R5, value: K34 }
+  @281 38: GetImport { dst: R3, path: K33 }
+  @282 38: Call { func: R3, args: 2, results: 1 }
+  @283 38: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @285 }
+  @284 38: LoadB { dst: R2, value: false, skip: true }
+  @285 38: LoadB { dst: R2, value: true, skip: false }
+  @286 38: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @287 38: GetImport { dst: R1, path: K10 }
+  @288 38: Call { func: R1, args: 1, results: 0 }
+  @289 39: LoadK { dst: R4, value: K35 }
+  @290 39: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K36 }
+  @291 39: LoadK { dst: R5, value: K36 }
+  @292 39: GetImport { dst: R3, path: K33 }
+  @293 39: Call { func: R3, args: 2, results: 1 }
+  @294 39: JumpIfEqN { lhs: R3, negate: false, value: K37, target: @296 }
+  @295 39: LoadB { dst: R2, value: false, skip: true }
+  @296 39: LoadB { dst: R2, value: true, skip: false }
+  @297 39: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @298 39: GetImport { dst: R1, path: K10 }
+  @299 39: Call { func: R1, args: 1, results: 0 }
+  @300 40: LoadK { dst: R4, value: K35 }
+  @301 40: FastCall2K { builtin: Bit32Rrotate, arg: R4, skip: 2, arg2: K38 }
+  @302 40: LoadK { dst: R5, value: K38 }
+  @303 40: GetImport { dst: R3, path: K40 }
+  @304 40: Call { func: R3, args: 2, results: 1 }
+  @305 40: JumpIfEqN { lhs: R3, negate: false, value: K37, target: @307 }
+  @306 40: LoadB { dst: R2, value: false, skip: true }
+  @307 40: LoadB { dst: R2, value: true, skip: false }
+  @308 40: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @309 40: GetImport { dst: R1, path: K10 }
+  @310 40: Call { func: R1, args: 1, results: 0 }
+  @311 41: LoadK { dst: R4, value: K35 }
+  @312 41: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K41 }
+  @313 41: LoadK { dst: R5, value: K41 }
+  @314 41: GetImport { dst: R3, path: K33 }
+  @315 41: Call { func: R3, args: 2, results: 1 }
+  @316 41: JumpIfEqN { lhs: R3, negate: false, value: K42, target: @318 }
+  @317 41: LoadB { dst: R2, value: false, skip: true }
+  @318 41: LoadB { dst: R2, value: true, skip: false }
+  @319 41: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @320 41: GetImport { dst: R1, path: K10 }
+  @321 41: Call { func: R1, args: 1, results: 0 }
+  @322 42: LoadK { dst: R4, value: K35 }
+  @323 42: FastCall2K { builtin: Bit32Rrotate, arg: R4, skip: 2, arg2: K43 }
+  @324 42: LoadK { dst: R5, value: K43 }
+  @325 42: GetImport { dst: R3, path: K40 }
+  @326 42: Call { func: R3, args: 2, results: 1 }
+  @327 42: JumpIfEqN { lhs: R3, negate: false, value: K42, target: @329 }
+  @328 42: LoadB { dst: R2, value: false, skip: true }
+  @329 42: LoadB { dst: R2, value: true, skip: false }
+  @330 42: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @331 42: GetImport { dst: R1, path: K10 }
+  @332 42: Call { func: R1, args: 1, results: 0 }
+  @333 43: LoadK { dst: R4, value: K44 }
+  @334 43: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K19 }
+  @335 43: LoadK { dst: R5, value: K19 }
+  @336 43: GetImport { dst: R3, path: K33 }
+  @337 43: Call { func: R3, args: 2, results: 1 }
+  @338 43: JumpIfEqN { lhs: R3, negate: false, value: K44, target: @340 }
+  @339 43: LoadB { dst: R2, value: false, skip: true }
+  @340 43: LoadB { dst: R2, value: true, skip: false }
+  @341 43: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @342 43: GetImport { dst: R1, path: K10 }
+  @343 43: Call { func: R1, args: 1, results: 0 }
+  @344 44: LoadK { dst: R4, value: K44 }
+  @345 44: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K45 }
+  @346 44: LoadK { dst: R5, value: K45 }
+  @347 44: GetImport { dst: R3, path: K33 }
+  @348 44: Call { func: R3, args: 2, results: 1 }
+  @349 44: JumpIfEqN { lhs: R3, negate: false, value: K44, target: @351 }
+  @350 44: LoadB { dst: R2, value: false, skip: true }
+  @351 44: LoadB { dst: R2, value: true, skip: false }
+  @352 44: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @353 44: GetImport { dst: R1, path: K10 }
+  @354 44: Call { func: R1, args: 1, results: 0 }
+  @355 46: Move { dst: R4, src: R0 }
+  @356 46: LoadN { dst: R5, value: 0 }
+  @357 46: Call { func: R4, args: 1, results: 1 }
+  @358 46: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K31 }
+  @359 46: LoadK { dst: R5, value: K31 }
+  @360 46: GetImport { dst: R3, path: K33 }
+  @361 46: Call { func: R3, args: 2, results: 1 }
+  @362 46: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @364 }
+  @363 46: LoadB { dst: R2, value: false, skip: true }
+  @364 46: LoadB { dst: R2, value: true, skip: false }
+  @365 46: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @366 46: GetImport { dst: R1, path: K10 }
+  @367 46: Call { func: R1, args: 1, results: 0 }
+  @368 47: Move { dst: R4, src: R0 }
+  @369 47: LoadN { dst: R5, value: 0 }
+  @370 47: Call { func: R4, args: 1, results: 1 }
+  @371 47: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K34 }
+  @372 47: LoadK { dst: R5, value: K34 }
+  @373 47: GetImport { dst: R3, path: K33 }
+  @374 47: Call { func: R3, args: 2, results: 1 }
+  @375 47: JumpIfEqN { lhs: R3, negate: false, value: K15, target: @377 }
+  @376 47: LoadB { dst: R2, value: false, skip: true }
+  @377 47: LoadB { dst: R2, value: true, skip: false }
+  @378 47: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @379 47: GetImport { dst: R1, path: K10 }
+  @380 47: Call { func: R1, args: 1, results: 0 }
+  @381 48: Move { dst: R4, src: R0 }
+  @382 48: LoadK { dst: R5, value: K35 }
+  @383 48: Call { func: R4, args: 1, results: 1 }
+  @384 48: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K36 }
+  @385 48: LoadK { dst: R5, value: K36 }
+  @386 48: GetImport { dst: R3, path: K33 }
+  @387 48: Call { func: R3, args: 2, results: 1 }
+  @388 48: JumpIfEqN { lhs: R3, negate: false, value: K37, target: @390 }
+  @389 48: LoadB { dst: R2, value: false, skip: true }
+  @390 48: LoadB { dst: R2, value: true, skip: false }
+  @391 48: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @392 48: GetImport { dst: R1, path: K10 }
+  @393 48: Call { func: R1, args: 1, results: 0 }
+  @394 49: Move { dst: R4, src: R0 }
+  @395 49: LoadK { dst: R5, value: K35 }
+  @396 49: Call { func: R4, args: 1, results: 1 }
+  @397 49: FastCall2K { builtin: Bit32Rrotate, arg: R4, skip: 2, arg2: K38 }
+  @398 49: LoadK { dst: R5, value: K38 }
+  @399 49: GetImport { dst: R3, path: K40 }
+  @400 49: Call { func: R3, args: 2, results: 1 }
+  @401 49: JumpIfEqN { lhs: R3, negate: false, value: K37, target: @403 }
+  @402 49: LoadB { dst: R2, value: false, skip: true }
+  @403 49: LoadB { dst: R2, value: true, skip: false }
+  @404 49: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @405 49: GetImport { dst: R1, path: K10 }
+  @406 49: Call { func: R1, args: 1, results: 0 }
+  @407 50: Move { dst: R4, src: R0 }
+  @408 50: LoadK { dst: R5, value: K35 }
+  @409 50: Call { func: R4, args: 1, results: 1 }
+  @410 50: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K41 }
+  @411 50: LoadK { dst: R5, value: K41 }
+  @412 50: GetImport { dst: R3, path: K33 }
+  @413 50: Call { func: R3, args: 2, results: 1 }
+  @414 50: JumpIfEqN { lhs: R3, negate: false, value: K42, target: @416 }
+  @415 50: LoadB { dst: R2, value: false, skip: true }
+  @416 50: LoadB { dst: R2, value: true, skip: false }
+  @417 50: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @418 50: GetImport { dst: R1, path: K10 }
+  @419 50: Call { func: R1, args: 1, results: 0 }
+  @420 51: Move { dst: R4, src: R0 }
+  @421 51: LoadK { dst: R5, value: K35 }
+  @422 51: Call { func: R4, args: 1, results: 1 }
+  @423 51: FastCall2K { builtin: Bit32Rrotate, arg: R4, skip: 2, arg2: K43 }
+  @424 51: LoadK { dst: R5, value: K43 }
+  @425 51: GetImport { dst: R3, path: K40 }
+  @426 51: Call { func: R3, args: 2, results: 1 }
+  @427 51: JumpIfEqN { lhs: R3, negate: false, value: K42, target: @429 }
+  @428 51: LoadB { dst: R2, value: false, skip: true }
+  @429 51: LoadB { dst: R2, value: true, skip: false }
+  @430 51: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @431 51: GetImport { dst: R1, path: K10 }
+  @432 51: Call { func: R1, args: 1, results: 0 }
+  @433 52: Move { dst: R4, src: R0 }
+  @434 52: LoadK { dst: R5, value: K44 }
+  @435 52: Call { func: R4, args: 1, results: 1 }
+  @436 52: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K19 }
+  @437 52: LoadK { dst: R5, value: K19 }
+  @438 52: GetImport { dst: R3, path: K33 }
+  @439 52: Call { func: R3, args: 2, results: 1 }
+  @440 52: JumpIfEqN { lhs: R3, negate: false, value: K44, target: @442 }
+  @441 52: LoadB { dst: R2, value: false, skip: true }
+  @442 52: LoadB { dst: R2, value: true, skip: false }
+  @443 52: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @444 52: GetImport { dst: R1, path: K10 }
+  @445 52: Call { func: R1, args: 1, results: 0 }
+  @446 53: Move { dst: R4, src: R0 }
+  @447 53: LoadK { dst: R5, value: K44 }
+  @448 53: Call { func: R4, args: 1, results: 1 }
+  @449 53: FastCall2K { builtin: Bit32Lrotate, arg: R4, skip: 2, arg2: K45 }
+  @450 53: LoadK { dst: R5, value: K45 }
+  @451 53: GetImport { dst: R3, path: K33 }
+  @452 53: Call { func: R3, args: 2, results: 1 }
+  @453 53: JumpIfEqN { lhs: R3, negate: false, value: K44, target: @455 }
+  @454 53: LoadB { dst: R2, value: false, skip: true }
+  @455 53: LoadB { dst: R2, value: true, skip: false }
+  @456 53: FastCall1 { builtin: Assert, arg: R2, skip: 1 }
+  @457 53: GetImport { dst: R1, path: K10 }
+  @458 53: Call { func: R1, args: 1, results: 0 }
+  @459 55: LoadN { dst: R3, value: -50 }
+  @460 55: LoadN { dst: R1, value: 50 }
+  @461 55: LoadN { dst: R2, value: 1 }
+  @462 55: ForNPrep { base: R1, target: @480 }
+  @463 56: LoadK { dst: R7, value: K46 }
+  @464 56: FastCall2 { builtin: Bit32Lrotate, arg: R7, arg2: R3, skip: 2 }
+  @465 56: Move { dst: R8, src: R3 }
+  @466 56: GetImport { dst: R6, path: K33 }
+  @467 56: Call { func: R6, args: 2, results: 1 }
+  @468 56: LoadK { dst: R8, value: K46 }
+  @469 56: ModK { dst: R9, lhs: R3, rhs: K47 }
+  @470 56: FastCall2 { builtin: Bit32Lrotate, arg: R8, arg2: R9, skip: 1 }
+  @471 56: GetImport { dst: R7, path: K33 }
+  @472 56: Call { func: R7, args: 2, results: 1 }
+  @473 56: JumpIfEq { lhs: R6, rhs: R7, target: @475 }
+  @474 56: LoadB { dst: R5, value: false, skip: true }
+  @475 56: LoadB { dst: R5, value: true, skip: false }
+  @476 56: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @477 56: GetImport { dst: R4, path: K10 }
+  @478 56: Call { func: R4, args: 1, results: 0 }
+  @479 55: ForNLoop { base: R1, target: @463 }
+  @480 55: LoadNil { dst: R3 }
+  @481 59: DupClosure { dst: R1, closure: K48 }
+  @482 63: Move { dst: R4, src: R1 }
+  @483 63: Move { dst: R5, src: R0 }
+  @484 63: LoadN { dst: R6, value: 0 }
+  @485 63: Call { func: R5, args: 1, results: rest }
+  @486 63: Call { func: R4, args: rest, results: 1 }
+  @487 63: JumpIfEqN { lhs: R4, negate: false, value: K49, target: @489 }
+  @488 63: LoadB { dst: R3, value: false, skip: true }
+  @489 63: LoadB { dst: R3, value: true, skip: false }
+  @490 63: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @491 63: GetImport { dst: R2, path: K10 }
+  @492 63: Call { func: R2, args: 1, results: 0 }
+  @493 65: LoadK { dst: R5, value: K35 }
+  @494 65: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K36 }
+  @495 65: LoadK { dst: R6, value: K36 }
+  @496 65: GetImport { dst: R4, path: K51 }
+  @497 65: Call { func: R4, args: 2, results: 1 }
+  @498 65: JumpIfEqN { lhs: R4, negate: false, value: K52, target: @500 }
+  @499 65: LoadB { dst: R3, value: false, skip: true }
+  @500 65: LoadB { dst: R3, value: true, skip: false }
+  @501 65: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @502 65: GetImport { dst: R2, path: K10 }
+  @503 65: Call { func: R2, args: 1, results: 0 }
+  @504 66: LoadK { dst: R5, value: K35 }
+  @505 66: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K43 }
+  @506 66: LoadK { dst: R6, value: K43 }
+  @507 66: GetImport { dst: R4, path: K51 }
+  @508 66: Call { func: R4, args: 2, results: 1 }
+  @509 66: JumpIfEqN { lhs: R4, negate: false, value: K53, target: @511 }
+  @510 66: LoadB { dst: R3, value: false, skip: true }
+  @511 66: LoadB { dst: R3, value: true, skip: false }
+  @512 66: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @513 66: GetImport { dst: R2, path: K10 }
+  @514 66: Call { func: R2, args: 1, results: 0 }
+  @515 67: LoadK { dst: R5, value: K35 }
+  @516 67: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K38 }
+  @517 67: LoadK { dst: R6, value: K38 }
+  @518 67: GetImport { dst: R4, path: K51 }
+  @519 67: Call { func: R4, args: 2, results: 1 }
+  @520 67: JumpIfEqN { lhs: R4, negate: false, value: K54, target: @522 }
+  @521 67: LoadB { dst: R3, value: false, skip: true }
+  @522 67: LoadB { dst: R3, value: true, skip: false }
+  @523 67: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @524 67: GetImport { dst: R2, path: K10 }
+  @525 67: Call { func: R2, args: 1, results: 0 }
+  @526 68: LoadK { dst: R5, value: K35 }
+  @527 68: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K41 }
+  @528 68: LoadK { dst: R6, value: K41 }
+  @529 68: GetImport { dst: R4, path: K51 }
+  @530 68: Call { func: R4, args: 2, results: 1 }
+  @531 68: JumpIfEqN { lhs: R4, negate: false, value: K55, target: @533 }
+  @532 68: LoadB { dst: R3, value: false, skip: true }
+  @533 68: LoadB { dst: R3, value: true, skip: false }
+  @534 68: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @535 68: GetImport { dst: R2, path: K10 }
+  @536 68: Call { func: R2, args: 1, results: 0 }
+  @537 69: LoadK { dst: R5, value: K35 }
+  @538 69: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K47 }
+  @539 69: LoadK { dst: R6, value: K47 }
+  @540 69: GetImport { dst: R4, path: K51 }
+  @541 69: Call { func: R4, args: 2, results: 1 }
+  @542 69: JumpIfEqN { lhs: R4, negate: false, value: K15, target: @544 }
+  @543 69: LoadB { dst: R3, value: false, skip: true }
+  @544 69: LoadB { dst: R3, value: true, skip: false }
+  @545 69: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @546 69: GetImport { dst: R2, path: K10 }
+  @547 69: Call { func: R2, args: 1, results: 0 }
+  @548 70: LoadK { dst: R5, value: K35 }
+  @549 70: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K56 }
+  @550 70: LoadK { dst: R6, value: K56 }
+  @551 70: GetImport { dst: R4, path: K51 }
+  @552 70: Call { func: R4, args: 2, results: 1 }
+  @553 70: JumpIfEqN { lhs: R4, negate: false, value: K15, target: @555 }
+  @554 70: LoadB { dst: R3, value: false, skip: true }
+  @555 70: LoadB { dst: R3, value: true, skip: false }
+  @556 70: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @557 70: GetImport { dst: R2, path: K10 }
+  @558 70: Call { func: R2, args: 1, results: 0 }
+  @559 71: LoadK { dst: R5, value: K35 }
+  @560 71: FastCall2K { builtin: Bit32Rshift, arg: R5, skip: 2, arg2: K36 }
+  @561 71: LoadK { dst: R6, value: K36 }
+  @562 71: GetImport { dst: R4, path: K58 }
+  @563 71: Call { func: R4, args: 2, results: 1 }
+  @564 71: JumpIfEqN { lhs: R4, negate: false, value: K54, target: @566 }
+  @565 71: LoadB { dst: R3, value: false, skip: true }
+  @566 71: LoadB { dst: R3, value: true, skip: false }
+  @567 71: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @568 71: GetImport { dst: R2, path: K10 }
+  @569 71: Call { func: R2, args: 1, results: 0 }
+  @570 72: LoadK { dst: R5, value: K35 }
+  @571 72: FastCall2K { builtin: Bit32Rshift, arg: R5, skip: 2, arg2: K43 }
+  @572 72: LoadK { dst: R6, value: K43 }
+  @573 72: GetImport { dst: R4, path: K58 }
+  @574 72: Call { func: R4, args: 2, results: 1 }
+  @575 72: JumpIfEqN { lhs: R4, negate: false, value: K55, target: @577 }
+  @576 72: LoadB { dst: R3, value: false, skip: true }
+  @577 72: LoadB { dst: R3, value: true, skip: false }
+  @578 72: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @579 72: GetImport { dst: R2, path: K10 }
+  @580 72: Call { func: R2, args: 1, results: 0 }
+  @581 73: LoadK { dst: R5, value: K35 }
+  @582 73: FastCall2K { builtin: Bit32Rshift, arg: R5, skip: 2, arg2: K47 }
+  @583 73: LoadK { dst: R6, value: K47 }
+  @584 73: GetImport { dst: R4, path: K58 }
+  @585 73: Call { func: R4, args: 2, results: 1 }
+  @586 73: JumpIfEqN { lhs: R4, negate: false, value: K15, target: @588 }
+  @587 73: LoadB { dst: R3, value: false, skip: true }
+  @588 73: LoadB { dst: R3, value: true, skip: false }
+  @589 73: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @590 73: GetImport { dst: R2, path: K10 }
+  @591 73: Call { func: R2, args: 1, results: 0 }
+  @592 74: LoadK { dst: R5, value: K35 }
+  @593 74: FastCall2K { builtin: Bit32Rshift, arg: R5, skip: 2, arg2: K56 }
+  @594 74: LoadK { dst: R6, value: K56 }
+  @595 74: GetImport { dst: R4, path: K58 }
+  @596 74: Call { func: R4, args: 2, results: 1 }
+  @597 74: JumpIfEqN { lhs: R4, negate: false, value: K15, target: @599 }
+  @598 74: LoadB { dst: R3, value: false, skip: true }
+  @599 74: LoadB { dst: R3, value: true, skip: false }
+  @600 74: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @601 74: GetImport { dst: R2, path: K10 }
+  @602 74: Call { func: R2, args: 1, results: 0 }
+  @603 75: LoadK { dst: R5, value: K35 }
+  @604 75: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K15 }
+  @605 75: LoadK { dst: R6, value: K15 }
+  @606 75: GetImport { dst: R4, path: K60 }
+  @607 75: Call { func: R4, args: 2, results: 1 }
+  @608 75: JumpIfEqN { lhs: R4, negate: false, value: K35, target: @610 }
+  @609 75: LoadB { dst: R3, value: false, skip: true }
+  @610 75: LoadB { dst: R3, value: true, skip: false }
+  @611 75: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @612 75: GetImport { dst: R2, path: K10 }
+  @613 75: Call { func: R2, args: 1, results: 0 }
+  @614 76: LoadK { dst: R5, value: K35 }
+  @615 76: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K23 }
+  @616 76: LoadK { dst: R6, value: K23 }
+  @617 76: GetImport { dst: R4, path: K60 }
+  @618 76: Call { func: R4, args: 2, results: 1 }
+  @619 76: JumpIfEqN { lhs: R4, negate: false, value: K61, target: @621 }
+  @620 76: LoadB { dst: R3, value: false, skip: true }
+  @621 76: LoadB { dst: R3, value: true, skip: false }
+  @622 76: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @623 76: GetImport { dst: R2, path: K10 }
+  @624 76: Call { func: R2, args: 1, results: 0 }
+  @625 77: LoadK { dst: R5, value: K35 }
+  @626 77: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K31 }
+  @627 77: LoadK { dst: R6, value: K31 }
+  @628 77: GetImport { dst: R4, path: K60 }
+  @629 77: Call { func: R4, args: 2, results: 1 }
+  @630 77: JumpIfEqN { lhs: R4, negate: false, value: K62, target: @632 }
+  @631 77: LoadB { dst: R3, value: false, skip: true }
+  @632 77: LoadB { dst: R3, value: true, skip: false }
+  @633 77: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @634 77: GetImport { dst: R2, path: K10 }
+  @635 77: Call { func: R2, args: 1, results: 0 }
+  @636 78: LoadN { dst: R5, value: -1 }
+  @637 78: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K23 }
+  @638 78: LoadK { dst: R6, value: K23 }
+  @639 78: GetImport { dst: R4, path: K60 }
+  @640 78: Call { func: R4, args: 2, results: 1 }
+  @641 78: JumpIfEqN { lhs: R4, negate: false, value: K18, target: @643 }
+  @642 78: LoadB { dst: R3, value: false, skip: true }
+  @643 78: LoadB { dst: R3, value: true, skip: false }
+  @644 78: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @645 78: GetImport { dst: R2, path: K10 }
+  @646 78: Call { func: R2, args: 1, results: 0 }
+  @647 79: LoadN { dst: R5, value: -1 }
+  @648 79: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K63 }
+  @649 79: LoadK { dst: R6, value: K63 }
+  @650 79: GetImport { dst: R4, path: K60 }
+  @651 79: Call { func: R4, args: 2, results: 1 }
+  @652 79: JumpIfEqN { lhs: R4, negate: false, value: K18, target: @654 }
+  @653 79: LoadB { dst: R3, value: false, skip: true }
+  @654 79: LoadB { dst: R3, value: true, skip: false }
+  @655 79: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @656 79: GetImport { dst: R2, path: K10 }
+  @657 79: Call { func: R2, args: 1, results: 0 }
+  @658 80: LoadN { dst: R5, value: -1 }
+  @659 80: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K47 }
+  @660 80: LoadK { dst: R6, value: K47 }
+  @661 80: GetImport { dst: R4, path: K60 }
+  @662 80: Call { func: R4, args: 2, results: 1 }
+  @663 80: JumpIfEqN { lhs: R4, negate: false, value: K18, target: @665 }
+  @664 80: LoadB { dst: R3, value: false, skip: true }
+  @665 80: LoadB { dst: R3, value: true, skip: false }
+  @666 80: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @667 80: GetImport { dst: R2, path: K10 }
+  @668 80: Call { func: R2, args: 1, results: 0 }
+  @669 81: LoadN { dst: R5, value: -1 }
+  @670 81: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K31 }
+  @671 81: LoadK { dst: R6, value: K31 }
+  @672 81: GetImport { dst: R4, path: K60 }
+  @673 81: Call { func: R4, args: 2, results: 1 }
+  @674 81: JumpIfEqN { lhs: R4, negate: false, value: K28, target: @676 }
+  @675 81: LoadB { dst: R3, value: false, skip: true }
+  @676 81: LoadB { dst: R3, value: true, skip: false }
+  @677 81: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @678 81: GetImport { dst: R2, path: K10 }
+  @679 81: Call { func: R2, args: 1, results: 0 }
+  @680 83: Move { dst: R5, src: R0 }
+  @681 83: LoadK { dst: R6, value: K35 }
+  @682 83: Call { func: R5, args: 1, results: 1 }
+  @683 83: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K36 }
+  @684 83: LoadK { dst: R6, value: K36 }
+  @685 83: GetImport { dst: R4, path: K51 }
+  @686 83: Call { func: R4, args: 2, results: 1 }
+  @687 83: JumpIfEqN { lhs: R4, negate: false, value: K52, target: @689 }
+  @688 83: LoadB { dst: R3, value: false, skip: true }
+  @689 83: LoadB { dst: R3, value: true, skip: false }
+  @690 83: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @691 83: GetImport { dst: R2, path: K10 }
+  @692 83: Call { func: R2, args: 1, results: 0 }
+  @693 84: Move { dst: R5, src: R0 }
+  @694 84: LoadK { dst: R6, value: K35 }
+  @695 84: Call { func: R5, args: 1, results: 1 }
+  @696 84: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K43 }
+  @697 84: LoadK { dst: R6, value: K43 }
+  @698 84: GetImport { dst: R4, path: K51 }
+  @699 84: Call { func: R4, args: 2, results: 1 }
+  @700 84: JumpIfEqN { lhs: R4, negate: false, value: K53, target: @702 }
+  @701 84: LoadB { dst: R3, value: false, skip: true }
+  @702 84: LoadB { dst: R3, value: true, skip: false }
+  @703 84: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @704 84: GetImport { dst: R2, path: K10 }
+  @705 84: Call { func: R2, args: 1, results: 0 }
+  @706 85: Move { dst: R5, src: R0 }
+  @707 85: LoadK { dst: R6, value: K35 }
+  @708 85: Call { func: R5, args: 1, results: 1 }
+  @709 85: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K38 }
+  @710 85: LoadK { dst: R6, value: K38 }
+  @711 85: GetImport { dst: R4, path: K51 }
+  @712 85: Call { func: R4, args: 2, results: 1 }
+  @713 85: JumpIfEqN { lhs: R4, negate: false, value: K54, target: @715 }
+  @714 85: LoadB { dst: R3, value: false, skip: true }
+  @715 85: LoadB { dst: R3, value: true, skip: false }
+  @716 85: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @717 85: GetImport { dst: R2, path: K10 }
+  @718 85: Call { func: R2, args: 1, results: 0 }
+  @719 86: Move { dst: R5, src: R0 }
+  @720 86: LoadK { dst: R6, value: K35 }
+  @721 86: Call { func: R5, args: 1, results: 1 }
+  @722 86: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K41 }
+  @723 86: LoadK { dst: R6, value: K41 }
+  @724 86: GetImport { dst: R4, path: K51 }
+  @725 86: Call { func: R4, args: 2, results: 1 }
+  @726 86: JumpIfEqN { lhs: R4, negate: false, value: K55, target: @728 }
+  @727 86: LoadB { dst: R3, value: false, skip: true }
+  @728 86: LoadB { dst: R3, value: true, skip: false }
+  @729 86: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @730 86: GetImport { dst: R2, path: K10 }
+  @731 86: Call { func: R2, args: 1, results: 0 }
+  @732 87: Move { dst: R5, src: R0 }
+  @733 87: LoadK { dst: R6, value: K35 }
+  @734 87: Call { func: R5, args: 1, results: 1 }
+  @735 87: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K47 }
+  @736 87: LoadK { dst: R6, value: K47 }
+  @737 87: GetImport { dst: R4, path: K51 }
+  @738 87: Call { func: R4, args: 2, results: 1 }
+  @739 87: JumpIfEqN { lhs: R4, negate: false, value: K15, target: @741 }
+  @740 87: LoadB { dst: R3, value: false, skip: true }
+  @741 87: LoadB { dst: R3, value: true, skip: false }
+  @742 87: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @743 87: GetImport { dst: R2, path: K10 }
+  @744 87: Call { func: R2, args: 1, results: 0 }
+  @745 88: Move { dst: R5, src: R0 }
+  @746 88: LoadK { dst: R6, value: K35 }
+  @747 88: Call { func: R5, args: 1, results: 1 }
+  @748 88: FastCall2K { builtin: Bit32Lshift, arg: R5, skip: 2, arg2: K56 }
+  @749 88: LoadK { dst: R6, value: K56 }
+  @750 88: GetImport { dst: R4, path: K51 }
+  @751 88: Call { func: R4, args: 2, results: 1 }
+  @752 88: JumpIfEqN { lhs: R4, negate: false, value: K15, target: @754 }
+  @753 88: LoadB { dst: R3, value: false, skip: true }
+  @754 88: LoadB { dst: R3, value: true, skip: false }
+  @755 88: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @756 88: GetImport { dst: R2, path: K10 }
+  @757 88: Call { func: R2, args: 1, results: 0 }
+  @758 89: Move { dst: R5, src: R0 }
+  @759 89: LoadK { dst: R6, value: K35 }
+  @760 89: Call { func: R5, args: 1, results: 1 }
+  @761 89: FastCall2K { builtin: Bit32Rshift, arg: R5, skip: 2, arg2: K36 }
+  @762 89: LoadK { dst: R6, value: K36 }
+  @763 89: GetImport { dst: R4, path: K58 }
+  @764 89: Call { func: R4, args: 2, results: 1 }
+  @765 89: JumpIfEqN { lhs: R4, negate: false, value: K54, target: @767 }
+  @766 89: LoadB { dst: R3, value: false, skip: true }
+  @767 89: LoadB { dst: R3, value: true, skip: false }
+  @768 89: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @769 89: GetImport { dst: R2, path: K10 }
+  @770 89: Call { func: R2, args: 1, results: 0 }
+  @771 90: Move { dst: R5, src: R0 }
+  @772 90: LoadK { dst: R6, value: K35 }
+  @773 90: Call { func: R5, args: 1, results: 1 }
+  @774 90: FastCall2K { builtin: Bit32Rshift, arg: R5, skip: 2, arg2: K43 }
+  @775 90: LoadK { dst: R6, value: K43 }
+  @776 90: GetImport { dst: R4, path: K58 }
+  @777 90: Call { func: R4, args: 2, results: 1 }
+  @778 90: JumpIfEqN { lhs: R4, negate: false, value: K55, target: @780 }
+  @779 90: LoadB { dst: R3, value: false, skip: true }
+  @780 90: LoadB { dst: R3, value: true, skip: false }
+  @781 90: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @782 90: GetImport { dst: R2, path: K10 }
+  @783 90: Call { func: R2, args: 1, results: 0 }
+  @784 91: Move { dst: R5, src: R0 }
+  @785 91: LoadK { dst: R6, value: K35 }
+  @786 91: Call { func: R5, args: 1, results: 1 }
+  @787 91: FastCall2K { builtin: Bit32Rshift, arg: R5, skip: 2, arg2: K47 }
+  @788 91: LoadK { dst: R6, value: K47 }
+  @789 91: GetImport { dst: R4, path: K58 }
+  @790 91: Call { func: R4, args: 2, results: 1 }
+  @791 91: JumpIfEqN { lhs: R4, negate: false, value: K15, target: @793 }
+  @792 91: LoadB { dst: R3, value: false, skip: true }
+  @793 91: LoadB { dst: R3, value: true, skip: false }
+  @794 91: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @795 91: GetImport { dst: R2, path: K10 }
+  @796 91: Call { func: R2, args: 1, results: 0 }
+  @797 92: Move { dst: R5, src: R0 }
+  @798 92: LoadK { dst: R6, value: K35 }
+  @799 92: Call { func: R5, args: 1, results: 1 }
+  @800 92: FastCall2K { builtin: Bit32Rshift, arg: R5, skip: 2, arg2: K56 }
+  @801 92: LoadK { dst: R6, value: K56 }
+  @802 92: GetImport { dst: R4, path: K58 }
+  @803 92: Call { func: R4, args: 2, results: 1 }
+  @804 92: JumpIfEqN { lhs: R4, negate: false, value: K15, target: @806 }
+  @805 92: LoadB { dst: R3, value: false, skip: true }
+  @806 92: LoadB { dst: R3, value: true, skip: false }
+  @807 92: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @808 92: GetImport { dst: R2, path: K10 }
+  @809 92: Call { func: R2, args: 1, results: 0 }
+  @810 93: Move { dst: R5, src: R0 }
+  @811 93: LoadK { dst: R6, value: K35 }
+  @812 93: Call { func: R5, args: 1, results: 1 }
+  @813 93: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K15 }
+  @814 93: LoadK { dst: R6, value: K15 }
+  @815 93: GetImport { dst: R4, path: K60 }
+  @816 93: Call { func: R4, args: 2, results: 1 }
+  @817 93: JumpIfEqN { lhs: R4, negate: false, value: K35, target: @819 }
+  @818 93: LoadB { dst: R3, value: false, skip: true }
+  @819 93: LoadB { dst: R3, value: true, skip: false }
+  @820 93: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @821 93: GetImport { dst: R2, path: K10 }
+  @822 93: Call { func: R2, args: 1, results: 0 }
+  @823 94: Move { dst: R5, src: R0 }
+  @824 94: LoadK { dst: R6, value: K35 }
+  @825 94: Call { func: R5, args: 1, results: 1 }
+  @826 94: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K23 }
+  @827 94: LoadK { dst: R6, value: K23 }
+  @828 94: GetImport { dst: R4, path: K60 }
+  @829 94: Call { func: R4, args: 2, results: 1 }
+  @830 94: JumpIfEqN { lhs: R4, negate: false, value: K61, target: @832 }
+  @831 94: LoadB { dst: R3, value: false, skip: true }
+  @832 94: LoadB { dst: R3, value: true, skip: false }
+  @833 94: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @834 94: GetImport { dst: R2, path: K10 }
+  @835 94: Call { func: R2, args: 1, results: 0 }
+  @836 95: Move { dst: R5, src: R0 }
+  @837 95: LoadK { dst: R6, value: K35 }
+  @838 95: Call { func: R5, args: 1, results: 1 }
+  @839 95: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K31 }
+  @840 95: LoadK { dst: R6, value: K31 }
+  @841 95: GetImport { dst: R4, path: K60 }
+  @842 95: Call { func: R4, args: 2, results: 1 }
+  @843 95: JumpIfEqN { lhs: R4, negate: false, value: K62, target: @845 }
+  @844 95: LoadB { dst: R3, value: false, skip: true }
+  @845 95: LoadB { dst: R3, value: true, skip: false }
+  @846 95: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @847 95: GetImport { dst: R2, path: K10 }
+  @848 95: Call { func: R2, args: 1, results: 0 }
+  @849 96: Move { dst: R5, src: R0 }
+  @850 96: LoadN { dst: R6, value: -1 }
+  @851 96: Call { func: R5, args: 1, results: 1 }
+  @852 96: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K23 }
+  @853 96: LoadK { dst: R6, value: K23 }
+  @854 96: GetImport { dst: R4, path: K60 }
+  @855 96: Call { func: R4, args: 2, results: 1 }
+  @856 96: JumpIfEqN { lhs: R4, negate: false, value: K18, target: @858 }
+  @857 96: LoadB { dst: R3, value: false, skip: true }
+  @858 96: LoadB { dst: R3, value: true, skip: false }
+  @859 96: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @860 96: GetImport { dst: R2, path: K10 }
+  @861 96: Call { func: R2, args: 1, results: 0 }
+  @862 97: Move { dst: R5, src: R0 }
+  @863 97: LoadN { dst: R6, value: -1 }
+  @864 97: Call { func: R5, args: 1, results: 1 }
+  @865 97: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K63 }
+  @866 97: LoadK { dst: R6, value: K63 }
+  @867 97: GetImport { dst: R4, path: K60 }
+  @868 97: Call { func: R4, args: 2, results: 1 }
+  @869 97: JumpIfEqN { lhs: R4, negate: false, value: K18, target: @871 }
+  @870 97: LoadB { dst: R3, value: false, skip: true }
+  @871 97: LoadB { dst: R3, value: true, skip: false }
+  @872 97: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @873 97: GetImport { dst: R2, path: K10 }
+  @874 97: Call { func: R2, args: 1, results: 0 }
+  @875 98: Move { dst: R5, src: R0 }
+  @876 98: LoadN { dst: R6, value: -1 }
+  @877 98: Call { func: R5, args: 1, results: 1 }
+  @878 98: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K47 }
+  @879 98: LoadK { dst: R6, value: K47 }
+  @880 98: GetImport { dst: R4, path: K60 }
+  @881 98: Call { func: R4, args: 2, results: 1 }
+  @882 98: JumpIfEqN { lhs: R4, negate: false, value: K18, target: @884 }
+  @883 98: LoadB { dst: R3, value: false, skip: true }
+  @884 98: LoadB { dst: R3, value: true, skip: false }
+  @885 98: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @886 98: GetImport { dst: R2, path: K10 }
+  @887 98: Call { func: R2, args: 1, results: 0 }
+  @888 99: Move { dst: R5, src: R0 }
+  @889 99: LoadN { dst: R6, value: -1 }
+  @890 99: Call { func: R5, args: 1, results: 1 }
+  @891 99: FastCall2K { builtin: Bit32Arshift, arg: R5, skip: 2, arg2: K31 }
+  @892 99: LoadK { dst: R6, value: K31 }
+  @893 99: GetImport { dst: R4, path: K60 }
+  @894 99: Call { func: R4, args: 2, results: 1 }
+  @895 99: JumpIfEqN { lhs: R4, negate: false, value: K28, target: @897 }
+  @896 99: LoadB { dst: R3, value: false, skip: true }
+  @897 99: LoadB { dst: R3, value: true, skip: false }
+  @898 99: FastCall1 { builtin: Assert, arg: R3, skip: 1 }
+  @899 99: GetImport { dst: R2, path: K10 }
+  @900 99: Call { func: R2, args: 1, results: 0 }
+  @901 101: GetImport { dst: R2, path: K1 }
+  @902 101: LoadK { dst: R3, value: K64 }
+  @903 101: Call { func: R2, args: 1, results: 0 }
+  @904 103: NewTable { dst: R2, hash_size: 0, array_size: 10 }
+  @905 103: LoadN { dst: R3, value: 0 }
+  @906 103: LoadN { dst: R4, value: 1 }
+  @907 103: LoadN { dst: R5, value: 2 }
+  @908 103: LoadN { dst: R6, value: 3 }
+  @909 103: LoadN { dst: R7, value: 10 }
+  @910 103: LoadK { dst: R8, value: K65 }
+  @911 103: LoadK { dst: R9, value: K44 }
+  @912 103: LoadK { dst: R10, value: K66 }
+  @913 104: LoadK { dst: R11, value: K18 }
+  @914 104: LoadK { dst: R12, value: K67 }
+  @915 104: SetList { table: R2, from: R3, count: 10, index: 1 }
+  @916 106: GetImport { dst: R3, path: K69 }
+  @917 106: Move { dst: R4, src: R2 }
+  @918 106: Call { func: R3, args: 1, results: 3 }
+  @919 106: ForGPrepNext { base: R3, target: @1230 }
+  @920 107: FastCall1 { builtin: Bit32Band, arg: R7, skip: 2 }
+  @921 107: Move { dst: R11, src: R7 }
+  @922 107: GetImport { dst: R10, path: K6 }
+  @923 107: Call { func: R10, args: 1, results: 1 }
+  @924 107: JumpIfEq { lhs: R10, rhs: R7, target: @926 }
+  @925 107: LoadB { dst: R9, value: false, skip: true }
+  @926 107: LoadB { dst: R9, value: true, skip: false }
+  @927 107: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @928 107: GetImport { dst: R8, path: K10 }
+  @929 107: Call { func: R8, args: 1, results: 0 }
+  @930 108: FastCall2 { builtin: Bit32Band, arg: R7, arg2: R7, skip: 3 }
+  @931 108: Move { dst: R11, src: R7 }
+  @932 108: Move { dst: R12, src: R7 }
+  @933 108: GetImport { dst: R10, path: K6 }
+  @934 108: Call { func: R10, args: 2, results: 1 }
+  @935 108: JumpIfEq { lhs: R10, rhs: R7, target: @937 }
+  @936 108: LoadB { dst: R9, value: false, skip: true }
+  @937 108: LoadB { dst: R9, value: true, skip: false }
+  @938 108: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @939 108: GetImport { dst: R8, path: K10 }
+  @940 108: Call { func: R8, args: 1, results: 0 }
+  @941 109: FastCall2 { builtin: Bit32Btest, arg: R7, arg2: R7, skip: 3 }
+  @942 109: Move { dst: R11, src: R7 }
+  @943 109: Move { dst: R12, src: R7 }
+  @944 109: GetImport { dst: R10, path: K12 }
+  @945 109: Call { func: R10, args: 2, results: 1 }
+  @946 109: JumpIfEqN { lhs: R7, negate: true, value: K15, target: @948 }
+  @947 109: LoadB { dst: R11, value: false, skip: true }
+  @948 109: LoadB { dst: R11, value: true, skip: false }
+  @949 109: JumpIfEq { lhs: R10, rhs: R11, target: @951 }
+  @950 109: LoadB { dst: R9, value: false, skip: true }
+  @951 109: LoadB { dst: R9, value: true, skip: false }
+  @952 109: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @953 109: GetImport { dst: R8, path: K10 }
+  @954 109: Call { func: R8, args: 1, results: 0 }
+  @955 110: FastCall3 { builtin: Bit32Band, arg: R7, arg2: R7, arg3: R7, skip: 4 }
+  @956 110: Move { dst: R11, src: R7 }
+  @957 110: Move { dst: R12, src: R7 }
+  @958 110: Move { dst: R13, src: R7 }
+  @959 110: GetImport { dst: R10, path: K6 }
+  @960 110: Call { func: R10, args: 3, results: 1 }
+  @961 110: JumpIfEq { lhs: R10, rhs: R7, target: @963 }
+  @962 110: LoadB { dst: R9, value: false, skip: true }
+  @963 110: LoadB { dst: R9, value: true, skip: false }
+  @964 110: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @965 110: GetImport { dst: R8, path: K10 }
+  @966 110: Call { func: R8, args: 1, results: 0 }
+  @967 111: FastCall3 { builtin: Bit32Btest, arg: R7, arg2: R7, arg3: R7, skip: 4 }
+  @968 111: Move { dst: R11, src: R7 }
+  @969 111: Move { dst: R12, src: R7 }
+  @970 111: Move { dst: R13, src: R7 }
+  @971 111: GetImport { dst: R10, path: K12 }
+  @972 111: Call { func: R10, args: 3, results: 1 }
+  @973 111: JumpIfEqN { lhs: R7, negate: true, value: K15, target: @975 }
+  @974 111: LoadB { dst: R11, value: false, skip: true }
+  @975 111: LoadB { dst: R11, value: true, skip: false }
+  @976 111: JumpIfEq { lhs: R10, rhs: R11, target: @978 }
+  @977 111: LoadB { dst: R9, value: false, skip: true }
+  @978 111: LoadB { dst: R9, value: true, skip: false }
+  @979 111: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @980 111: GetImport { dst: R8, path: K10 }
+  @981 111: Call { func: R8, args: 1, results: 0 }
+  @982 112: Move { dst: R11, src: R7 }
+  @983 112: FastCall1 { builtin: Bit32Bnot, arg: R7, skip: 2 }
+  @984 112: Move { dst: R13, src: R7 }
+  @985 112: GetImport { dst: R12, path: K8 }
+  @986 112: Call { func: R12, args: 1, results: rest }
+  @987 112: FastCall { builtin: Bit32Band, skip: 1 }
+  @988 112: GetImport { dst: R10, path: K6 }
+  @989 112: Call { func: R10, args: rest, results: 1 }
+  @990 112: JumpIfEqN { lhs: R10, negate: false, value: K15, target: @992 }
+  @991 112: LoadB { dst: R9, value: false, skip: true }
+  @992 112: LoadB { dst: R9, value: true, skip: false }
+  @993 112: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @994 112: GetImport { dst: R8, path: K10 }
+  @995 112: Call { func: R8, args: 1, results: 0 }
+  @996 113: Move { dst: R11, src: R7 }
+  @997 113: FastCall1 { builtin: Bit32Bnot, arg: R7, skip: 2 }
+  @998 113: Move { dst: R13, src: R7 }
+  @999 113: GetImport { dst: R12, path: K8 }
+  @1000 113: Call { func: R12, args: 1, results: rest }
+  @1001 113: FastCall { builtin: Bit32Bor, skip: 1 }
+  @1002 113: GetImport { dst: R10, path: K14 }
+  @1003 113: Call { func: R10, args: rest, results: 1 }
+  @1004 113: LoadN { dst: R12, value: 0 }
+  @1005 113: FastCall1 { builtin: Bit32Bnot, arg: R12, skip: 1 }
+  @1006 113: GetImport { dst: R11, path: K8 }
+  @1007 113: Call { func: R11, args: 1, results: 1 }
+  @1008 113: JumpIfEq { lhs: R10, rhs: R11, target: @1010 }
+  @1009 113: LoadB { dst: R9, value: false, skip: true }
+  @1010 113: LoadB { dst: R9, value: true, skip: false }
+  @1011 113: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1012 113: GetImport { dst: R8, path: K10 }
+  @1013 113: Call { func: R8, args: 1, results: 0 }
+  @1014 114: FastCall1 { builtin: Bit32Bor, arg: R7, skip: 2 }
+  @1015 114: Move { dst: R11, src: R7 }
+  @1016 114: GetImport { dst: R10, path: K14 }
+  @1017 114: Call { func: R10, args: 1, results: 1 }
+  @1018 114: JumpIfEq { lhs: R10, rhs: R7, target: @1020 }
+  @1019 114: LoadB { dst: R9, value: false, skip: true }
+  @1020 114: LoadB { dst: R9, value: true, skip: false }
+  @1021 114: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1022 114: GetImport { dst: R8, path: K10 }
+  @1023 114: Call { func: R8, args: 1, results: 0 }
+  @1024 115: FastCall2 { builtin: Bit32Bor, arg: R7, arg2: R7, skip: 3 }
+  @1025 115: Move { dst: R11, src: R7 }
+  @1026 115: Move { dst: R12, src: R7 }
+  @1027 115: GetImport { dst: R10, path: K14 }
+  @1028 115: Call { func: R10, args: 2, results: 1 }
+  @1029 115: JumpIfEq { lhs: R10, rhs: R7, target: @1031 }
+  @1030 115: LoadB { dst: R9, value: false, skip: true }
+  @1031 115: LoadB { dst: R9, value: true, skip: false }
+  @1032 115: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1033 115: GetImport { dst: R8, path: K10 }
+  @1034 115: Call { func: R8, args: 1, results: 0 }
+  @1035 116: FastCall3 { builtin: Bit32Bor, arg: R7, arg2: R7, arg3: R7, skip: 4 }
+  @1036 116: Move { dst: R11, src: R7 }
+  @1037 116: Move { dst: R12, src: R7 }
+  @1038 116: Move { dst: R13, src: R7 }
+  @1039 116: GetImport { dst: R10, path: K14 }
+  @1040 116: Call { func: R10, args: 3, results: 1 }
+  @1041 116: JumpIfEq { lhs: R10, rhs: R7, target: @1043 }
+  @1042 116: LoadB { dst: R9, value: false, skip: true }
+  @1043 116: LoadB { dst: R9, value: true, skip: false }
+  @1044 116: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1045 116: GetImport { dst: R8, path: K10 }
+  @1046 116: Call { func: R8, args: 1, results: 0 }
+  @1047 117: FastCall1 { builtin: Bit32Bxor, arg: R7, skip: 2 }
+  @1048 117: Move { dst: R11, src: R7 }
+  @1049 117: GetImport { dst: R10, path: K17 }
+  @1050 117: Call { func: R10, args: 1, results: 1 }
+  @1051 117: JumpIfEq { lhs: R10, rhs: R7, target: @1053 }
+  @1052 117: LoadB { dst: R9, value: false, skip: true }
+  @1053 117: LoadB { dst: R9, value: true, skip: false }
+  @1054 117: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1055 117: GetImport { dst: R8, path: K10 }
+  @1056 117: Call { func: R8, args: 1, results: 0 }
+  @1057 118: FastCall2 { builtin: Bit32Bxor, arg: R7, arg2: R7, skip: 3 }
+  @1058 118: Move { dst: R11, src: R7 }
+  @1059 118: Move { dst: R12, src: R7 }
+  @1060 118: GetImport { dst: R10, path: K17 }
+  @1061 118: Call { func: R10, args: 2, results: 1 }
+  @1062 118: JumpIfEqN { lhs: R10, negate: false, value: K15, target: @1064 }
+  @1063 118: LoadB { dst: R9, value: false, skip: true }
+  @1064 118: LoadB { dst: R9, value: true, skip: false }
+  @1065 118: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1066 118: GetImport { dst: R8, path: K10 }
+  @1067 118: Call { func: R8, args: 1, results: 0 }
+  @1068 119: FastCall2K { builtin: Bit32Bxor, arg: R7, skip: 3, arg2: K15 }
+  @1069 119: Move { dst: R11, src: R7 }
+  @1070 119: LoadK { dst: R12, value: K15 }
+  @1071 119: GetImport { dst: R10, path: K17 }
+  @1072 119: Call { func: R10, args: 2, results: 1 }
+  @1073 119: JumpIfEq { lhs: R10, rhs: R7, target: @1075 }
+  @1074 119: LoadB { dst: R9, value: false, skip: true }
+  @1075 119: LoadB { dst: R9, value: true, skip: false }
+  @1076 119: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1077 119: GetImport { dst: R8, path: K10 }
+  @1078 119: Call { func: R8, args: 1, results: 0 }
+  @1079 120: FastCall3 { builtin: Bit32Bxor, arg: R7, arg2: R7, arg3: R7, skip: 4 }
+  @1080 120: Move { dst: R11, src: R7 }
+  @1081 120: Move { dst: R12, src: R7 }
+  @1082 120: Move { dst: R13, src: R7 }
+  @1083 120: GetImport { dst: R10, path: K17 }
+  @1084 120: Call { func: R10, args: 3, results: 1 }
+  @1085 120: JumpIfEq { lhs: R10, rhs: R7, target: @1087 }
+  @1086 120: LoadB { dst: R9, value: false, skip: true }
+  @1087 120: LoadB { dst: R9, value: true, skip: false }
+  @1088 120: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1089 120: GetImport { dst: R8, path: K10 }
+  @1090 120: Call { func: R8, args: 1, results: 0 }
+  @1091 121: Move { dst: R11, src: R7 }
+  @1092 121: Move { dst: R12, src: R7 }
+  @1093 121: Move { dst: R13, src: R7 }
+  @1094 121: Move { dst: R14, src: R7 }
+  @1095 121: FastCall { builtin: Bit32Bxor, skip: 1 }
+  @1096 121: GetImport { dst: R10, path: K17 }
+  @1097 121: Call { func: R10, args: 4, results: 1 }
+  @1098 121: JumpIfEqN { lhs: R10, negate: false, value: K15, target: @1100 }
+  @1099 121: LoadB { dst: R9, value: false, skip: true }
+  @1100 121: LoadB { dst: R9, value: true, skip: false }
+  @1101 121: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1102 121: GetImport { dst: R8, path: K10 }
+  @1103 121: Call { func: R8, args: 1, results: 0 }
+  @1104 122: FastCall1 { builtin: Bit32Bnot, arg: R7, skip: 2 }
+  @1105 122: Move { dst: R11, src: R7 }
+  @1106 122: GetImport { dst: R10, path: K8 }
+  @1107 122: Call { func: R10, args: 1, results: 1 }
+  @1108 122: JumpIfNotEq { lhs: R10, rhs: R7, target: @1110 }
+  @1109 122: LoadB { dst: R9, value: false, skip: true }
+  @1110 122: LoadB { dst: R9, value: true, skip: false }
+  @1111 122: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1112 122: GetImport { dst: R8, path: K10 }
+  @1113 122: Call { func: R8, args: 1, results: 0 }
+  @1114 123: FastCall1 { builtin: Bit32Bnot, arg: R7, skip: 2 }
+  @1115 123: Move { dst: R12, src: R7 }
+  @1116 123: GetImport { dst: R11, path: K8 }
+  @1117 123: Call { func: R11, args: 1, results: rest }
+  @1118 123: FastCall { builtin: Bit32Bnot, skip: 1 }
+  @1119 123: GetImport { dst: R10, path: K8 }
+  @1120 123: Call { func: R10, args: rest, results: 1 }
+  @1121 123: JumpIfEq { lhs: R10, rhs: R7, target: @1123 }
+  @1122 123: LoadB { dst: R9, value: false, skip: true }
+  @1123 123: LoadB { dst: R9, value: true, skip: false }
+  @1124 123: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1125 123: GetImport { dst: R8, path: K10 }
+  @1126 123: Call { func: R8, args: 1, results: 0 }
+  @1127 124: FastCall1 { builtin: Bit32Bnot, arg: R7, skip: 2 }
+  @1128 124: Move { dst: R11, src: R7 }
+  @1129 124: GetImport { dst: R10, path: K8 }
+  @1130 124: Call { func: R10, args: 1, results: 1 }
+  @1131 124: SubRk { dst: R11, rhs: R7, lhs: K18 }
+  @1132 124: JumpIfEq { lhs: R10, rhs: R11, target: @1134 }
+  @1133 124: LoadB { dst: R9, value: false, skip: true }
+  @1134 124: LoadB { dst: R9, value: true, skip: false }
+  @1135 124: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1136 124: GetImport { dst: R8, path: K10 }
+  @1137 124: Call { func: R8, args: 1, results: 0 }
+  @1138 125: FastCall2K { builtin: Bit32Lrotate, arg: R7, skip: 3, arg2: K47 }
+  @1139 125: Move { dst: R11, src: R7 }
+  @1140 125: LoadK { dst: R12, value: K47 }
+  @1141 125: GetImport { dst: R10, path: K33 }
+  @1142 125: Call { func: R10, args: 2, results: 1 }
+  @1143 125: JumpIfEq { lhs: R10, rhs: R7, target: @1145 }
+  @1144 125: LoadB { dst: R9, value: false, skip: true }
+  @1145 125: LoadB { dst: R9, value: true, skip: false }
+  @1146 125: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1147 125: GetImport { dst: R8, path: K10 }
+  @1148 125: Call { func: R8, args: 1, results: 0 }
+  @1149 126: FastCall2K { builtin: Bit32Rrotate, arg: R7, skip: 3, arg2: K47 }
+  @1150 126: Move { dst: R11, src: R7 }
+  @1151 126: LoadK { dst: R12, value: K47 }
+  @1152 126: GetImport { dst: R10, path: K40 }
+  @1153 126: Call { func: R10, args: 2, results: 1 }
+  @1154 126: JumpIfEq { lhs: R10, rhs: R7, target: @1156 }
+  @1155 126: LoadB { dst: R9, value: false, skip: true }
+  @1156 126: LoadB { dst: R9, value: true, skip: false }
+  @1157 126: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1158 126: GetImport { dst: R8, path: K10 }
+  @1159 126: Call { func: R8, args: 1, results: 0 }
+  @1160 127: FastCall2K { builtin: Bit32Lshift, arg: R7, skip: 3, arg2: K38 }
+  @1161 127: Move { dst: R12, src: R7 }
+  @1162 127: LoadK { dst: R13, value: K38 }
+  @1163 127: GetImport { dst: R11, path: K51 }
+  @1164 127: Call { func: R11, args: 2, results: 1 }
+  @1165 127: FastCall2K { builtin: Bit32Lshift, arg: R11, skip: 2, arg2: K36 }
+  @1166 127: LoadK { dst: R12, value: K36 }
+  @1167 127: GetImport { dst: R10, path: K51 }
+  @1168 127: Call { func: R10, args: 2, results: 1 }
+  @1169 127: Move { dst: R12, src: R7 }
+  @1170 127: LoadN { dst: R14, value: 15 }
+  @1171 127: FastCall1 { builtin: Bit32Bnot, arg: R14, skip: 1 }
+  @1172 127: GetImport { dst: R13, path: K8 }
+  @1173 127: Call { func: R13, args: 1, results: rest }
+  @1174 127: FastCall { builtin: Bit32Band, skip: 1 }
+  @1175 127: GetImport { dst: R11, path: K6 }
+  @1176 127: Call { func: R11, args: rest, results: 1 }
+  @1177 127: JumpIfEq { lhs: R10, rhs: R11, target: @1179 }
+  @1178 127: LoadB { dst: R9, value: false, skip: true }
+  @1179 127: LoadB { dst: R9, value: true, skip: false }
+  @1180 127: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1181 127: GetImport { dst: R8, path: K10 }
+  @1182 127: Call { func: R8, args: 1, results: 0 }
+  @1183 128: FastCall2K { builtin: Bit32Rshift, arg: R7, skip: 3, arg2: K36 }
+  @1184 128: Move { dst: R12, src: R7 }
+  @1185 128: LoadK { dst: R13, value: K36 }
+  @1186 128: GetImport { dst: R11, path: K58 }
+  @1187 128: Call { func: R11, args: 2, results: 1 }
+  @1188 128: FastCall2K { builtin: Bit32Rshift, arg: R11, skip: 2, arg2: K38 }
+  @1189 128: LoadK { dst: R12, value: K38 }
+  @1190 128: GetImport { dst: R10, path: K58 }
+  @1191 128: Call { func: R10, args: 2, results: 1 }
+  @1192 128: Move { dst: R12, src: R7 }
+  @1193 128: LoadN { dst: R14, value: 15 }
+  @1194 128: FastCall1 { builtin: Bit32Bnot, arg: R14, skip: 1 }
+  @1195 128: GetImport { dst: R13, path: K8 }
+  @1196 128: Call { func: R13, args: 1, results: rest }
+  @1197 128: FastCall { builtin: Bit32Band, skip: 1 }
+  @1198 128: GetImport { dst: R11, path: K6 }
+  @1199 128: Call { func: R11, args: rest, results: 1 }
+  @1200 128: JumpIfEq { lhs: R10, rhs: R11, target: @1202 }
+  @1201 128: LoadB { dst: R9, value: false, skip: true }
+  @1202 128: LoadB { dst: R9, value: true, skip: false }
+  @1203 128: FastCall1 { builtin: Assert, arg: R9, skip: 1 }
+  @1204 128: GetImport { dst: R8, path: K10 }
+  @1205 128: Call { func: R8, args: 1, results: 0 }
+  @1206 129: LoadN { dst: R10, value: -40 }
+  @1207 129: LoadN { dst: R8, value: 40 }
+  @1208 129: LoadN { dst: R9, value: 1 }
+  @1209 129: ForNPrep { base: R8, target: @1229 }
+  @1210 130: FastCall2 { builtin: Bit32Lshift, arg: R7, arg2: R10, skip: 3 }
+  @1211 130: Move { dst: R14, src: R7 }
+  @1212 130: Move { dst: R15, src: R10 }
+  @1213 130: GetImport { dst: R13, path: K51 }
+  @1214 130: Call { func: R13, args: 2, results: 1 }
+  @1215 130: LoadN { dst: R18, value: 2 }
+  @1216 130: Pow { dst: R17, lhs: R18, rhs: R10 }
+  @1217 130: Mul { dst: R16, lhs: R7, rhs: R17 }
+  @1218 130: ModK { dst: R15, lhs: R16, rhs: K70 }
+  @1219 130: FastCall1 { builtin: MathFloor, arg: R15, skip: 1 }
+  @1220 130: GetImport { dst: R14, path: K73 }
+  @1221 130: Call { func: R14, args: 1, results: 1 }
+  @1222 130: JumpIfEq { lhs: R13, rhs: R14, target: @1224 }
+  @1223 130: LoadB { dst: R12, value: false, skip: true }
+  @1224 130: LoadB { dst: R12, value: true, skip: false }
+  @1225 130: FastCall1 { builtin: Assert, arg: R12, skip: 1 }
+  @1226 130: GetImport { dst: R11, path: K10 }
+  @1227 130: Call { func: R11, args: 1, results: 0 }
+  @1228 129: ForNLoop { base: R8, target: @1210 }
+  @1229 129: LoadNil { dst: R10 }
+  @1230 106: ForGLoop { base: R3, vars: 2, inext: false, target: @920 }
+  @1231 106: LoadNil { dst: R6 }
+  @1232 106: LoadNil { dst: R7 }
+  @1233 134: GetImport { dst: R5, path: K6 }
+  @1234 134: NewTable { dst: R6, hash_size: 0, array_size: 0 }
+  @1235 134: FastPcall { handler: false, args: 2, skip: 1 }
+  @1236 134: GetImport { dst: R4, path: K75 }
+  @1237 134: Call { func: R4, args: 2, results: 1 }
+  @1238 134: Not { dst: R4, src: R4 }
+  @1239 134: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1240 134: GetImport { dst: R3, path: K10 }
+  @1241 134: Call { func: R3, args: 1, results: 0 }
+  @1242 135: GetImport { dst: R5, path: K8 }
+  @1243 135: LoadK { dst: R6, value: K76 }
+  @1244 135: FastPcall { handler: false, args: 2, skip: 1 }
+  @1245 135: GetImport { dst: R4, path: K75 }
+  @1246 135: Call { func: R4, args: 2, results: 1 }
+  @1247 135: Not { dst: R4, src: R4 }
+  @1248 135: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1249 135: GetImport { dst: R3, path: K10 }
+  @1250 135: Call { func: R3, args: 1, results: 0 }
+  @1251 136: GetImport { dst: R5, path: K51 }
+  @1252 136: LoadN { dst: R6, value: 45 }
+  @1253 136: FastPcall { handler: false, args: 2, skip: 1 }
+  @1254 136: GetImport { dst: R4, path: K75 }
+  @1255 136: Call { func: R4, args: 2, results: 1 }
+  @1256 136: Not { dst: R4, src: R4 }
+  @1257 136: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1258 136: GetImport { dst: R3, path: K10 }
+  @1259 136: Call { func: R3, args: 1, results: 0 }
+  @1260 137: GetImport { dst: R5, path: K51 }
+  @1261 137: LoadN { dst: R6, value: 45 }
+  @1262 137: GetImport { dst: R7, path: K1 }
+  @1263 137: FastPcall { handler: false, args: 3, skip: 1 }
+  @1264 137: GetImport { dst: R4, path: K75 }
+  @1265 137: Call { func: R4, args: 3, results: 1 }
+  @1266 137: Not { dst: R4, src: R4 }
+  @1267 137: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1268 137: GetImport { dst: R3, path: K10 }
+  @1269 137: Call { func: R3, args: 1, results: 0 }
+  @1270 138: GetImport { dst: R5, path: K58 }
+  @1271 138: LoadN { dst: R6, value: 45 }
+  @1272 138: GetImport { dst: R7, path: K1 }
+  @1273 138: FastPcall { handler: false, args: 3, skip: 1 }
+  @1274 138: GetImport { dst: R4, path: K75 }
+  @1275 138: Call { func: R4, args: 3, results: 1 }
+  @1276 138: Not { dst: R4, src: R4 }
+  @1277 138: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1278 138: GetImport { dst: R3, path: K10 }
+  @1279 138: Call { func: R3, args: 1, results: 0 }
+  @1280 140: GetImport { dst: R3, path: K1 }
+  @1281 140: LoadK { dst: R4, value: K64 }
+  @1282 140: Call { func: R3, args: 1, results: 0 }
+  @1283 145: LoadK { dst: R6, value: K35 }
+  @1284 145: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K77 }
+  @1285 145: LoadK { dst: R7, value: K15 }
+  @1286 145: LoadK { dst: R8, value: K36 }
+  @1287 145: GetImport { dst: R5, path: K79 }
+  @1288 145: Call { func: R5, args: 3, results: 1 }
+  @1289 145: JumpIfEqN { lhs: R5, negate: false, value: K43, target: @1291 }
+  @1290 145: LoadB { dst: R4, value: false, skip: true }
+  @1291 145: LoadB { dst: R4, value: true, skip: false }
+  @1292 145: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1293 145: GetImport { dst: R3, path: K10 }
+  @1294 145: Call { func: R3, args: 1, results: 0 }
+  @1295 146: LoadK { dst: R6, value: K35 }
+  @1296 146: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K80 }
+  @1297 146: LoadK { dst: R7, value: K36 }
+  @1298 146: LoadK { dst: R8, value: K36 }
+  @1299 146: GetImport { dst: R5, path: K79 }
+  @1300 146: Call { func: R5, args: 3, results: 1 }
+  @1301 146: JumpIfEqN { lhs: R5, negate: false, value: K34, target: @1303 }
+  @1302 146: LoadB { dst: R4, value: false, skip: true }
+  @1303 146: LoadB { dst: R4, value: true, skip: false }
+  @1304 146: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1305 146: GetImport { dst: R3, path: K10 }
+  @1306 146: Call { func: R3, args: 1, results: 0 }
+  @1307 147: LoadK { dst: R6, value: K81 }
+  @1308 147: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K82 }
+  @1309 147: LoadK { dst: R7, value: K83 }
+  @1310 147: LoadK { dst: R8, value: K36 }
+  @1311 147: GetImport { dst: R5, path: K79 }
+  @1312 147: Call { func: R5, args: 3, results: 1 }
+  @1313 147: JumpIfEqN { lhs: R5, negate: false, value: K84, target: @1315 }
+  @1314 147: LoadB { dst: R4, value: false, skip: true }
+  @1315 147: LoadB { dst: R4, value: true, skip: false }
+  @1316 147: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1317 147: GetImport { dst: R3, path: K10 }
+  @1318 147: Call { func: R3, args: 1, results: 0 }
+  @1319 148: LoadK { dst: R6, value: K81 }
+  @1320 148: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K85 }
+  @1321 148: LoadK { dst: R7, value: K85 }
+  @1322 148: LoadK { dst: R8, value: K23 }
+  @1323 148: GetImport { dst: R5, path: K79 }
+  @1324 148: Call { func: R5, args: 3, results: 1 }
+  @1325 148: JumpIfEqN { lhs: R5, negate: false, value: K23, target: @1327 }
+  @1326 148: LoadB { dst: R4, value: false, skip: true }
+  @1327 148: LoadB { dst: R4, value: true, skip: false }
+  @1328 148: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1329 148: GetImport { dst: R3, path: K10 }
+  @1330 148: Call { func: R3, args: 1, results: 0 }
+  @1331 149: LoadK { dst: R6, value: K86 }
+  @1332 149: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K85 }
+  @1333 149: LoadK { dst: R7, value: K85 }
+  @1334 149: LoadK { dst: R8, value: K23 }
+  @1335 149: GetImport { dst: R5, path: K79 }
+  @1336 149: Call { func: R5, args: 3, results: 1 }
+  @1337 149: JumpIfEqN { lhs: R5, negate: false, value: K15, target: @1339 }
+  @1338 149: LoadB { dst: R4, value: false, skip: true }
+  @1339 149: LoadB { dst: R4, value: true, skip: false }
+  @1340 149: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1341 149: GetImport { dst: R3, path: K10 }
+  @1342 149: Call { func: R3, args: 1, results: 0 }
+  @1343 150: LoadK { dst: R6, value: K87 }
+  @1344 150: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K88 }
+  @1345 150: LoadK { dst: R7, value: K15 }
+  @1346 150: LoadK { dst: R8, value: K47 }
+  @1347 150: GetImport { dst: R5, path: K79 }
+  @1348 150: Call { func: R5, args: 3, results: 1 }
+  @1349 150: JumpIfEqN { lhs: R5, negate: false, value: K87, target: @1351 }
+  @1350 150: LoadB { dst: R4, value: false, skip: true }
+  @1351 150: LoadB { dst: R4, value: true, skip: false }
+  @1352 150: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1353 150: GetImport { dst: R3, path: K10 }
+  @1354 150: Call { func: R3, args: 1, results: 0 }
+  @1355 151: LoadK { dst: R6, value: K81 }
+  @1356 151: FastCall2K { builtin: Bit32Extract, arg: R6, skip: 2, arg2: K15 }
+  @1357 151: LoadK { dst: R7, value: K15 }
+  @1358 151: GetImport { dst: R5, path: K79 }
+  @1359 151: Call { func: R5, args: 2, results: 1 }
+  @1360 151: JumpIfEqN { lhs: R5, negate: false, value: K23, target: @1362 }
+  @1361 151: LoadB { dst: R4, value: false, skip: true }
+  @1362 151: LoadB { dst: R4, value: true, skip: false }
+  @1363 151: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1364 151: GetImport { dst: R3, path: K10 }
+  @1365 151: Call { func: R3, args: 1, results: 0 }
+  @1366 152: LoadK { dst: R6, value: K81 }
+  @1367 152: FastCall2K { builtin: Bit32Extract, arg: R6, skip: 2, arg2: K89 }
+  @1368 152: LoadK { dst: R7, value: K89 }
+  @1369 152: GetImport { dst: R5, path: K79 }
+  @1370 152: Call { func: R5, args: 2, results: 1 }
+  @1371 152: JumpIfEqN { lhs: R5, negate: false, value: K15, target: @1373 }
+  @1372 152: LoadB { dst: R4, value: false, skip: true }
+  @1373 152: LoadB { dst: R4, value: true, skip: false }
+  @1374 152: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1375 152: GetImport { dst: R3, path: K10 }
+  @1376 152: Call { func: R3, args: 1, results: 0 }
+  @1377 153: LoadK { dst: R6, value: K81 }
+  @1378 153: FastCall2K { builtin: Bit32Extract, arg: R6, skip: 2, arg2: K85 }
+  @1379 153: LoadK { dst: R7, value: K85 }
+  @1380 153: GetImport { dst: R5, path: K79 }
+  @1381 153: Call { func: R5, args: 2, results: 1 }
+  @1382 153: JumpIfEqN { lhs: R5, negate: false, value: K23, target: @1384 }
+  @1383 153: LoadB { dst: R4, value: false, skip: true }
+  @1384 153: LoadB { dst: R4, value: true, skip: false }
+  @1385 153: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1386 153: GetImport { dst: R3, path: K10 }
+  @1387 153: Call { func: R3, args: 1, results: 0 }
+  @1388 154: LoadN { dst: R6, value: 42 }
+  @1389 154: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K90 }
+  @1390 154: LoadK { dst: R7, value: K23 }
+  @1391 154: LoadK { dst: R8, value: K91 }
+  @1392 154: GetImport { dst: R5, path: K79 }
+  @1393 154: Call { func: R5, args: 3, results: 1 }
+  @1394 154: JumpIfEqN { lhs: R5, negate: false, value: K92, target: @1396 }
+  @1395 154: LoadB { dst: R4, value: false, skip: true }
+  @1396 154: LoadB { dst: R4, value: true, skip: false }
+  @1397 154: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1398 154: GetImport { dst: R3, path: K10 }
+  @1399 154: Call { func: R3, args: 1, results: 0 }
+  @1400 156: Move { dst: R6, src: R0 }
+  @1401 156: LoadK { dst: R7, value: K35 }
+  @1402 156: Call { func: R6, args: 1, results: 1 }
+  @1403 156: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K77 }
+  @1404 156: LoadK { dst: R7, value: K15 }
+  @1405 156: LoadK { dst: R8, value: K36 }
+  @1406 156: GetImport { dst: R5, path: K79 }
+  @1407 156: Call { func: R5, args: 3, results: 1 }
+  @1408 156: JumpIfEqN { lhs: R5, negate: false, value: K43, target: @1410 }
+  @1409 156: LoadB { dst: R4, value: false, skip: true }
+  @1410 156: LoadB { dst: R4, value: true, skip: false }
+  @1411 156: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1412 156: GetImport { dst: R3, path: K10 }
+  @1413 156: Call { func: R3, args: 1, results: 0 }
+  @1414 157: LoadK { dst: R6, value: K35 }
+  @1415 157: Move { dst: R7, src: R0 }
+  @1416 157: LoadN { dst: R8, value: 0 }
+  @1417 157: Call { func: R7, args: 1, results: 1 }
+  @1418 157: LoadN { dst: R8, value: 4 }
+  @1419 157: FastCall { builtin: Bit32Extract, skip: 1 }
+  @1420 157: GetImport { dst: R5, path: K79 }
+  @1421 157: Call { func: R5, args: 3, results: 1 }
+  @1422 157: JumpIfEqN { lhs: R5, negate: false, value: K43, target: @1424 }
+  @1423 157: LoadB { dst: R4, value: false, skip: true }
+  @1424 157: LoadB { dst: R4, value: true, skip: false }
+  @1425 157: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1426 157: GetImport { dst: R3, path: K10 }
+  @1427 157: Call { func: R3, args: 1, results: 0 }
+  @1428 158: LoadK { dst: R6, value: K35 }
+  @1429 158: LoadN { dst: R7, value: 0 }
+  @1430 158: Move { dst: R8, src: R0 }
+  @1431 158: LoadN { dst: R9, value: 4 }
+  @1432 158: Call { func: R8, args: 1, results: rest }
+  @1433 158: FastCall { builtin: Bit32Extract, skip: 1 }
+  @1434 158: GetImport { dst: R5, path: K79 }
+  @1435 158: Call { func: R5, args: rest, results: 1 }
+  @1436 158: JumpIfEqN { lhs: R5, negate: false, value: K43, target: @1438 }
+  @1437 158: LoadB { dst: R4, value: false, skip: true }
+  @1438 158: LoadB { dst: R4, value: true, skip: false }
+  @1439 158: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1440 158: GetImport { dst: R3, path: K10 }
+  @1441 158: Call { func: R3, args: 1, results: 0 }
+  @1442 159: Move { dst: R6, src: R0 }
+  @1443 159: LoadK { dst: R7, value: K35 }
+  @1444 159: Call { func: R6, args: 1, results: 1 }
+  @1445 159: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K80 }
+  @1446 159: LoadK { dst: R7, value: K36 }
+  @1447 159: LoadK { dst: R8, value: K36 }
+  @1448 159: GetImport { dst: R5, path: K79 }
+  @1449 159: Call { func: R5, args: 3, results: 1 }
+  @1450 159: JumpIfEqN { lhs: R5, negate: false, value: K34, target: @1452 }
+  @1451 159: LoadB { dst: R4, value: false, skip: true }
+  @1452 159: LoadB { dst: R4, value: true, skip: false }
+  @1453 159: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1454 159: GetImport { dst: R3, path: K10 }
+  @1455 159: Call { func: R3, args: 1, results: 0 }
+  @1456 160: Move { dst: R6, src: R0 }
+  @1457 160: LoadK { dst: R7, value: K81 }
+  @1458 160: Call { func: R6, args: 1, results: 1 }
+  @1459 160: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K82 }
+  @1460 160: LoadK { dst: R7, value: K83 }
+  @1461 160: LoadK { dst: R8, value: K36 }
+  @1462 160: GetImport { dst: R5, path: K79 }
+  @1463 160: Call { func: R5, args: 3, results: 1 }
+  @1464 160: JumpIfEqN { lhs: R5, negate: false, value: K84, target: @1466 }
+  @1465 160: LoadB { dst: R4, value: false, skip: true }
+  @1466 160: LoadB { dst: R4, value: true, skip: false }
+  @1467 160: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1468 160: GetImport { dst: R3, path: K10 }
+  @1469 160: Call { func: R3, args: 1, results: 0 }
+  @1470 161: Move { dst: R6, src: R0 }
+  @1471 161: LoadK { dst: R7, value: K81 }
+  @1472 161: Call { func: R6, args: 1, results: 1 }
+  @1473 161: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K85 }
+  @1474 161: LoadK { dst: R7, value: K85 }
+  @1475 161: LoadK { dst: R8, value: K23 }
+  @1476 161: GetImport { dst: R5, path: K79 }
+  @1477 161: Call { func: R5, args: 3, results: 1 }
+  @1478 161: JumpIfEqN { lhs: R5, negate: false, value: K23, target: @1480 }
+  @1479 161: LoadB { dst: R4, value: false, skip: true }
+  @1480 161: LoadB { dst: R4, value: true, skip: false }
+  @1481 161: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1482 161: GetImport { dst: R3, path: K10 }
+  @1483 161: Call { func: R3, args: 1, results: 0 }
+  @1484 162: Move { dst: R6, src: R0 }
+  @1485 162: LoadK { dst: R7, value: K86 }
+  @1486 162: Call { func: R6, args: 1, results: 1 }
+  @1487 162: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K85 }
+  @1488 162: LoadK { dst: R7, value: K85 }
+  @1489 162: LoadK { dst: R8, value: K23 }
+  @1490 162: GetImport { dst: R5, path: K79 }
+  @1491 162: Call { func: R5, args: 3, results: 1 }
+  @1492 162: JumpIfEqN { lhs: R5, negate: false, value: K15, target: @1494 }
+  @1493 162: LoadB { dst: R4, value: false, skip: true }
+  @1494 162: LoadB { dst: R4, value: true, skip: false }
+  @1495 162: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1496 162: GetImport { dst: R3, path: K10 }
+  @1497 162: Call { func: R3, args: 1, results: 0 }
+  @1498 163: Move { dst: R6, src: R0 }
+  @1499 163: LoadK { dst: R7, value: K87 }
+  @1500 163: Call { func: R6, args: 1, results: 1 }
+  @1501 163: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K88 }
+  @1502 163: LoadK { dst: R7, value: K15 }
+  @1503 163: LoadK { dst: R8, value: K47 }
+  @1504 163: GetImport { dst: R5, path: K79 }
+  @1505 163: Call { func: R5, args: 3, results: 1 }
+  @1506 163: JumpIfEqN { lhs: R5, negate: false, value: K87, target: @1508 }
+  @1507 163: LoadB { dst: R4, value: false, skip: true }
+  @1508 163: LoadB { dst: R4, value: true, skip: false }
+  @1509 163: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1510 163: GetImport { dst: R3, path: K10 }
+  @1511 163: Call { func: R3, args: 1, results: 0 }
+  @1512 164: Move { dst: R6, src: R0 }
+  @1513 164: LoadK { dst: R7, value: K81 }
+  @1514 164: Call { func: R6, args: 1, results: 1 }
+  @1515 164: FastCall2K { builtin: Bit32Extract, arg: R6, skip: 2, arg2: K15 }
+  @1516 164: LoadK { dst: R7, value: K15 }
+  @1517 164: GetImport { dst: R5, path: K79 }
+  @1518 164: Call { func: R5, args: 2, results: 1 }
+  @1519 164: JumpIfEqN { lhs: R5, negate: false, value: K23, target: @1521 }
+  @1520 164: LoadB { dst: R4, value: false, skip: true }
+  @1521 164: LoadB { dst: R4, value: true, skip: false }
+  @1522 164: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1523 164: GetImport { dst: R3, path: K10 }
+  @1524 164: Call { func: R3, args: 1, results: 0 }
+  @1525 165: Move { dst: R6, src: R0 }
+  @1526 165: LoadK { dst: R7, value: K81 }
+  @1527 165: Call { func: R6, args: 1, results: 1 }
+  @1528 165: FastCall2K { builtin: Bit32Extract, arg: R6, skip: 2, arg2: K89 }
+  @1529 165: LoadK { dst: R7, value: K89 }
+  @1530 165: GetImport { dst: R5, path: K79 }
+  @1531 165: Call { func: R5, args: 2, results: 1 }
+  @1532 165: JumpIfEqN { lhs: R5, negate: false, value: K15, target: @1534 }
+  @1533 165: LoadB { dst: R4, value: false, skip: true }
+  @1534 165: LoadB { dst: R4, value: true, skip: false }
+  @1535 165: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1536 165: GetImport { dst: R3, path: K10 }
+  @1537 165: Call { func: R3, args: 1, results: 0 }
+  @1538 166: Move { dst: R6, src: R0 }
+  @1539 166: LoadK { dst: R7, value: K81 }
+  @1540 166: Call { func: R6, args: 1, results: 1 }
+  @1541 166: FastCall2K { builtin: Bit32Extract, arg: R6, skip: 2, arg2: K85 }
+  @1542 166: LoadK { dst: R7, value: K85 }
+  @1543 166: GetImport { dst: R5, path: K79 }
+  @1544 166: Call { func: R5, args: 2, results: 1 }
+  @1545 166: JumpIfEqN { lhs: R5, negate: false, value: K23, target: @1547 }
+  @1546 166: LoadB { dst: R4, value: false, skip: true }
+  @1547 166: LoadB { dst: R4, value: true, skip: false }
+  @1548 166: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1549 166: GetImport { dst: R3, path: K10 }
+  @1550 166: Call { func: R3, args: 1, results: 0 }
+  @1551 167: Move { dst: R6, src: R0 }
+  @1552 167: LoadN { dst: R7, value: 42 }
+  @1553 167: Call { func: R6, args: 1, results: 1 }
+  @1554 167: FastCall2K { builtin: Bit32ExtractK, arg: R6, skip: 3, arg2: K90 }
+  @1555 167: LoadK { dst: R7, value: K23 }
+  @1556 167: LoadK { dst: R8, value: K91 }
+  @1557 167: GetImport { dst: R5, path: K79 }
+  @1558 167: Call { func: R5, args: 3, results: 1 }
+  @1559 167: JumpIfEqN { lhs: R5, negate: false, value: K92, target: @1561 }
+  @1560 167: LoadB { dst: R4, value: false, skip: true }
+  @1561 167: LoadB { dst: R4, value: true, skip: false }
+  @1562 167: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @1563 167: GetImport { dst: R3, path: K10 }
+  @1564 167: Call { func: R3, args: 1, results: 0 }
+  @1565 169: LoadNil { dst: R3 }
+  @1566 169: LoadN { dst: R3, value: 1 }
+  @1567 170: LoadN { dst: R7, value: 42 }
+  @1568 170: LoadN { dst: R9, value: 3 }
+  @1569 170: FastCall3 { builtin: Bit32Extract, arg: R7, arg2: R3, arg3: R9, skip: 2 }
+  @1570 170: Move { dst: R8, src: R3 }
+  @1571 170: GetImport { dst: R6, path: K79 }
+  @1572 170: Call { func: R6, args: 3, results: 1 }
+  @1573 170: JumpIfEqN { lhs: R6, negate: false, value: K92, target: @1575 }
+  @1574 170: LoadB { dst: R5, value: false, skip: true }
+  @1575 170: LoadB { dst: R5, value: true, skip: false }
+  @1576 170: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1577 170: GetImport { dst: R4, path: K10 }
+  @1578 170: Call { func: R4, args: 1, results: 0 }
+  @1579 172: GetImport { dst: R6, path: K79 }
+  @1580 172: LoadN { dst: R7, value: 0 }
+  @1581 172: LoadN { dst: R8, value: -1 }
+  @1582 172: FastPcall { handler: false, args: 3, skip: 1 }
+  @1583 172: GetImport { dst: R5, path: K75 }
+  @1584 172: Call { func: R5, args: 3, results: 1 }
+  @1585 172: Not { dst: R5, src: R5 }
+  @1586 172: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1587 172: GetImport { dst: R4, path: K10 }
+  @1588 172: Call { func: R4, args: 1, results: 0 }
+  @1589 173: GetImport { dst: R6, path: K79 }
+  @1590 173: LoadN { dst: R7, value: 0 }
+  @1591 173: LoadN { dst: R8, value: 32 }
+  @1592 173: FastPcall { handler: false, args: 3, skip: 1 }
+  @1593 173: GetImport { dst: R5, path: K75 }
+  @1594 173: Call { func: R5, args: 3, results: 1 }
+  @1595 173: Not { dst: R5, src: R5 }
+  @1596 173: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1597 173: GetImport { dst: R4, path: K10 }
+  @1598 173: Call { func: R4, args: 1, results: 0 }
+  @1599 174: GetImport { dst: R6, path: K79 }
+  @1600 174: LoadN { dst: R7, value: 0 }
+  @1601 174: LoadN { dst: R8, value: 0 }
+  @1602 174: LoadN { dst: R9, value: 33 }
+  @1603 174: FastPcall { handler: false, args: 4, skip: 1 }
+  @1604 174: GetImport { dst: R5, path: K75 }
+  @1605 174: Call { func: R5, args: 4, results: 1 }
+  @1606 174: Not { dst: R5, src: R5 }
+  @1607 174: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1608 174: GetImport { dst: R4, path: K10 }
+  @1609 174: Call { func: R4, args: 1, results: 0 }
+  @1610 175: GetImport { dst: R6, path: K79 }
+  @1611 175: LoadN { dst: R7, value: 0 }
+  @1612 175: LoadN { dst: R8, value: 31 }
+  @1613 175: LoadN { dst: R9, value: 2 }
+  @1614 175: FastPcall { handler: false, args: 4, skip: 1 }
+  @1615 175: GetImport { dst: R5, path: K75 }
+  @1616 175: Call { func: R5, args: 4, results: 1 }
+  @1617 175: Not { dst: R5, src: R5 }
+  @1618 175: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1619 175: GetImport { dst: R4, path: K10 }
+  @1620 175: Call { func: R4, args: 1, results: 0 }
+  @1621 177: LoadK { dst: R7, value: K35 }
+  @1622 177: LoadN { dst: R8, value: 5 }
+  @1623 177: LoadN { dst: R9, value: 28 }
+  @1624 177: LoadN { dst: R10, value: 4 }
+  @1625 177: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1626 177: GetImport { dst: R6, path: K94 }
+  @1627 177: Call { func: R6, args: 4, results: 1 }
+  @1628 177: JumpIfEqN { lhs: R6, negate: false, value: K95, target: @1630 }
+  @1629 177: LoadB { dst: R5, value: false, skip: true }
+  @1630 177: LoadB { dst: R5, value: true, skip: false }
+  @1631 177: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1632 177: GetImport { dst: R4, path: K10 }
+  @1633 177: Call { func: R4, args: 1, results: 0 }
+  @1634 178: LoadK { dst: R7, value: K35 }
+  @1635 178: LoadK { dst: R8, value: K96 }
+  @1636 178: LoadN { dst: R9, value: 0 }
+  @1637 178: LoadN { dst: R10, value: 32 }
+  @1638 178: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1639 178: GetImport { dst: R6, path: K94 }
+  @1640 178: Call { func: R6, args: 4, results: 1 }
+  @1641 178: JumpIfEqN { lhs: R6, negate: false, value: K96, target: @1643 }
+  @1642 178: LoadB { dst: R5, value: false, skip: true }
+  @1643 178: LoadB { dst: R5, value: true, skip: false }
+  @1644 178: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1645 178: GetImport { dst: R4, path: K10 }
+  @1646 178: Call { func: R4, args: 1, results: 0 }
+  @1647 179: LoadN { dst: R7, value: 0 }
+  @1648 179: LoadN { dst: R8, value: 1 }
+  @1649 179: LoadN { dst: R9, value: 2 }
+  @1650 179: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1651 179: GetImport { dst: R6, path: K94 }
+  @1652 179: Call { func: R6, args: 3, results: 1 }
+  @1653 179: JumpIfEqN { lhs: R6, negate: false, value: K36, target: @1655 }
+  @1654 179: LoadB { dst: R5, value: false, skip: true }
+  @1655 179: LoadB { dst: R5, value: true, skip: false }
+  @1656 179: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1657 179: GetImport { dst: R4, path: K10 }
+  @1658 179: Call { func: R4, args: 1, results: 0 }
+  @1659 180: LoadN { dst: R7, value: 0 }
+  @1660 180: LoadN { dst: R8, value: -1 }
+  @1661 180: LoadN { dst: R9, value: 4 }
+  @1662 180: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1663 180: GetImport { dst: R6, path: K94 }
+  @1664 180: Call { func: R6, args: 3, results: 1 }
+  @1665 180: JumpIfEqN { lhs: R6, negate: false, value: K89, target: @1667 }
+  @1666 180: LoadB { dst: R5, value: false, skip: true }
+  @1667 180: LoadB { dst: R5, value: true, skip: false }
+  @1668 180: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1669 180: GetImport { dst: R4, path: K10 }
+  @1670 180: Call { func: R4, args: 1, results: 0 }
+  @1671 181: LoadN { dst: R7, value: -1 }
+  @1672 181: LoadN { dst: R8, value: 0 }
+  @1673 181: LoadN { dst: R9, value: 31 }
+  @1674 181: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1675 181: GetImport { dst: R6, path: K94 }
+  @1676 181: Call { func: R6, args: 3, results: 1 }
+  @1677 181: JumpIfEqN { lhs: R6, negate: false, value: K67, target: @1679 }
+  @1678 181: LoadB { dst: R5, value: false, skip: true }
+  @1679 181: LoadB { dst: R5, value: true, skip: false }
+  @1680 181: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1681 181: GetImport { dst: R4, path: K10 }
+  @1682 181: Call { func: R4, args: 1, results: 0 }
+  @1683 182: LoadN { dst: R7, value: -1 }
+  @1684 182: LoadN { dst: R8, value: 0 }
+  @1685 182: LoadN { dst: R9, value: 1 }
+  @1686 182: LoadN { dst: R10, value: 2 }
+  @1687 182: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1688 182: GetImport { dst: R6, path: K94 }
+  @1689 182: Call { func: R6, args: 4, results: 1 }
+  @1690 182: JumpIfEqN { lhs: R6, negate: false, value: K97, target: @1692 }
+  @1691 182: LoadB { dst: R5, value: false, skip: true }
+  @1692 182: LoadB { dst: R5, value: true, skip: false }
+  @1693 182: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1694 182: GetImport { dst: R4, path: K10 }
+  @1695 182: Call { func: R4, args: 1, results: 0 }
+  @1696 184: Move { dst: R7, src: R0 }
+  @1697 184: LoadK { dst: R8, value: K35 }
+  @1698 184: Call { func: R7, args: 1, results: 1 }
+  @1699 184: LoadN { dst: R8, value: 5 }
+  @1700 184: LoadN { dst: R9, value: 28 }
+  @1701 184: LoadN { dst: R10, value: 4 }
+  @1702 184: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1703 184: GetImport { dst: R6, path: K94 }
+  @1704 184: Call { func: R6, args: 4, results: 1 }
+  @1705 184: JumpIfEqN { lhs: R6, negate: false, value: K95, target: @1707 }
+  @1706 184: LoadB { dst: R5, value: false, skip: true }
+  @1707 184: LoadB { dst: R5, value: true, skip: false }
+  @1708 184: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1709 184: GetImport { dst: R4, path: K10 }
+  @1710 184: Call { func: R4, args: 1, results: 0 }
+  @1711 185: LoadK { dst: R7, value: K35 }
+  @1712 185: Move { dst: R8, src: R0 }
+  @1713 185: LoadN { dst: R9, value: 5 }
+  @1714 185: Call { func: R8, args: 1, results: 1 }
+  @1715 185: LoadN { dst: R9, value: 28 }
+  @1716 185: LoadN { dst: R10, value: 4 }
+  @1717 185: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1718 185: GetImport { dst: R6, path: K94 }
+  @1719 185: Call { func: R6, args: 4, results: 1 }
+  @1720 185: JumpIfEqN { lhs: R6, negate: false, value: K95, target: @1722 }
+  @1721 185: LoadB { dst: R5, value: false, skip: true }
+  @1722 185: LoadB { dst: R5, value: true, skip: false }
+  @1723 185: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1724 185: GetImport { dst: R4, path: K10 }
+  @1725 185: Call { func: R4, args: 1, results: 0 }
+  @1726 186: LoadK { dst: R7, value: K35 }
+  @1727 186: LoadN { dst: R8, value: 5 }
+  @1728 186: Move { dst: R9, src: R0 }
+  @1729 186: LoadN { dst: R10, value: 28 }
+  @1730 186: Call { func: R9, args: 1, results: 1 }
+  @1731 186: LoadN { dst: R10, value: 4 }
+  @1732 186: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1733 186: GetImport { dst: R6, path: K94 }
+  @1734 186: Call { func: R6, args: 4, results: 1 }
+  @1735 186: JumpIfEqN { lhs: R6, negate: false, value: K95, target: @1737 }
+  @1736 186: LoadB { dst: R5, value: false, skip: true }
+  @1737 186: LoadB { dst: R5, value: true, skip: false }
+  @1738 186: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1739 186: GetImport { dst: R4, path: K10 }
+  @1740 186: Call { func: R4, args: 1, results: 0 }
+  @1741 187: LoadK { dst: R7, value: K35 }
+  @1742 187: LoadN { dst: R8, value: 5 }
+  @1743 187: LoadN { dst: R9, value: 28 }
+  @1744 187: Move { dst: R10, src: R0 }
+  @1745 187: LoadN { dst: R11, value: 4 }
+  @1746 187: Call { func: R10, args: 1, results: rest }
+  @1747 187: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1748 187: GetImport { dst: R6, path: K94 }
+  @1749 187: Call { func: R6, args: rest, results: 1 }
+  @1750 187: JumpIfEqN { lhs: R6, negate: false, value: K95, target: @1752 }
+  @1751 187: LoadB { dst: R5, value: false, skip: true }
+  @1752 187: LoadB { dst: R5, value: true, skip: false }
+  @1753 187: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1754 187: GetImport { dst: R4, path: K10 }
+  @1755 187: Call { func: R4, args: 1, results: 0 }
+  @1756 188: Move { dst: R7, src: R0 }
+  @1757 188: LoadK { dst: R8, value: K35 }
+  @1758 188: Call { func: R7, args: 1, results: 1 }
+  @1759 188: LoadK { dst: R8, value: K96 }
+  @1760 188: LoadN { dst: R9, value: 0 }
+  @1761 188: LoadN { dst: R10, value: 32 }
+  @1762 188: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1763 188: GetImport { dst: R6, path: K94 }
+  @1764 188: Call { func: R6, args: 4, results: 1 }
+  @1765 188: JumpIfEqN { lhs: R6, negate: false, value: K96, target: @1767 }
+  @1766 188: LoadB { dst: R5, value: false, skip: true }
+  @1767 188: LoadB { dst: R5, value: true, skip: false }
+  @1768 188: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1769 188: GetImport { dst: R4, path: K10 }
+  @1770 188: Call { func: R4, args: 1, results: 0 }
+  @1771 189: Move { dst: R7, src: R0 }
+  @1772 189: LoadN { dst: R8, value: 0 }
+  @1773 189: Call { func: R7, args: 1, results: 1 }
+  @1774 189: LoadN { dst: R8, value: 1 }
+  @1775 189: LoadN { dst: R9, value: 2 }
+  @1776 189: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1777 189: GetImport { dst: R6, path: K94 }
+  @1778 189: Call { func: R6, args: 3, results: 1 }
+  @1779 189: JumpIfEqN { lhs: R6, negate: false, value: K36, target: @1781 }
+  @1780 189: LoadB { dst: R5, value: false, skip: true }
+  @1781 189: LoadB { dst: R5, value: true, skip: false }
+  @1782 189: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1783 189: GetImport { dst: R4, path: K10 }
+  @1784 189: Call { func: R4, args: 1, results: 0 }
+  @1785 190: Move { dst: R7, src: R0 }
+  @1786 190: LoadN { dst: R8, value: 0 }
+  @1787 190: Call { func: R7, args: 1, results: 1 }
+  @1788 190: LoadN { dst: R8, value: -1 }
+  @1789 190: LoadN { dst: R9, value: 4 }
+  @1790 190: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1791 190: GetImport { dst: R6, path: K94 }
+  @1792 190: Call { func: R6, args: 3, results: 1 }
+  @1793 190: JumpIfEqN { lhs: R6, negate: false, value: K89, target: @1795 }
+  @1794 190: LoadB { dst: R5, value: false, skip: true }
+  @1795 190: LoadB { dst: R5, value: true, skip: false }
+  @1796 190: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1797 190: GetImport { dst: R4, path: K10 }
+  @1798 190: Call { func: R4, args: 1, results: 0 }
+  @1799 191: Move { dst: R7, src: R0 }
+  @1800 191: LoadN { dst: R8, value: -1 }
+  @1801 191: Call { func: R7, args: 1, results: 1 }
+  @1802 191: LoadN { dst: R8, value: 0 }
+  @1803 191: LoadN { dst: R9, value: 31 }
+  @1804 191: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1805 191: GetImport { dst: R6, path: K94 }
+  @1806 191: Call { func: R6, args: 3, results: 1 }
+  @1807 191: JumpIfEqN { lhs: R6, negate: false, value: K67, target: @1809 }
+  @1808 191: LoadB { dst: R5, value: false, skip: true }
+  @1809 191: LoadB { dst: R5, value: true, skip: false }
+  @1810 191: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1811 191: GetImport { dst: R4, path: K10 }
+  @1812 191: Call { func: R4, args: 1, results: 0 }
+  @1813 192: Move { dst: R7, src: R0 }
+  @1814 192: LoadN { dst: R8, value: -1 }
+  @1815 192: Call { func: R7, args: 1, results: 1 }
+  @1816 192: LoadN { dst: R8, value: 0 }
+  @1817 192: LoadN { dst: R9, value: 1 }
+  @1818 192: LoadN { dst: R10, value: 2 }
+  @1819 192: FastCall { builtin: Bit32Replace, skip: 1 }
+  @1820 192: GetImport { dst: R6, path: K94 }
+  @1821 192: Call { func: R6, args: 4, results: 1 }
+  @1822 192: JumpIfEqN { lhs: R6, negate: false, value: K97, target: @1824 }
+  @1823 192: LoadB { dst: R5, value: false, skip: true }
+  @1824 192: LoadB { dst: R5, value: true, skip: false }
+  @1825 192: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1826 192: GetImport { dst: R4, path: K10 }
+  @1827 192: Call { func: R4, args: 1, results: 0 }
+  @1828 195: LoadN { dst: R7, value: 0 }
+  @1829 195: FastCall1 { builtin: Bit32Countlz, arg: R7, skip: 1 }
+  @1830 195: GetImport { dst: R6, path: K99 }
+  @1831 195: Call { func: R6, args: 1, results: 1 }
+  @1832 195: JumpIfEqN { lhs: R6, negate: false, value: K47, target: @1834 }
+  @1833 195: LoadB { dst: R5, value: false, skip: true }
+  @1834 195: LoadB { dst: R5, value: true, skip: false }
+  @1835 195: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1836 195: GetImport { dst: R4, path: K10 }
+  @1837 195: Call { func: R4, args: 1, results: 0 }
+  @1838 196: LoadN { dst: R7, value: 42 }
+  @1839 196: FastCall1 { builtin: Bit32Countlz, arg: R7, skip: 1 }
+  @1840 196: GetImport { dst: R6, path: K99 }
+  @1841 196: Call { func: R6, args: 1, results: 1 }
+  @1842 196: JumpIfEqN { lhs: R6, negate: false, value: K100, target: @1844 }
+  @1843 196: LoadB { dst: R5, value: false, skip: true }
+  @1844 196: LoadB { dst: R5, value: true, skip: false }
+  @1845 196: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1846 196: GetImport { dst: R4, path: K10 }
+  @1847 196: Call { func: R4, args: 1, results: 0 }
+  @1848 197: LoadK { dst: R7, value: K18 }
+  @1849 197: FastCall1 { builtin: Bit32Countlz, arg: R7, skip: 1 }
+  @1850 197: GetImport { dst: R6, path: K99 }
+  @1851 197: Call { func: R6, args: 1, results: 1 }
+  @1852 197: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @1854 }
+  @1853 197: LoadB { dst: R5, value: false, skip: true }
+  @1854 197: LoadB { dst: R5, value: true, skip: false }
+  @1855 197: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1856 197: GetImport { dst: R4, path: K10 }
+  @1857 197: Call { func: R4, args: 1, results: 0 }
+  @1858 198: LoadK { dst: R7, value: K65 }
+  @1859 198: FastCall1 { builtin: Bit32Countlz, arg: R7, skip: 1 }
+  @1860 198: GetImport { dst: R6, path: K99 }
+  @1861 198: Call { func: R6, args: 1, results: 1 }
+  @1862 198: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @1864 }
+  @1863 198: LoadB { dst: R5, value: false, skip: true }
+  @1864 198: LoadB { dst: R5, value: true, skip: false }
+  @1865 198: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1866 198: GetImport { dst: R4, path: K10 }
+  @1867 198: Call { func: R4, args: 1, results: 0 }
+  @1868 199: LoadK { dst: R7, value: K67 }
+  @1869 199: FastCall1 { builtin: Bit32Countlz, arg: R7, skip: 1 }
+  @1870 199: GetImport { dst: R6, path: K99 }
+  @1871 199: Call { func: R6, args: 1, results: 1 }
+  @1872 199: JumpIfEqN { lhs: R6, negate: false, value: K23, target: @1874 }
+  @1873 199: LoadB { dst: R5, value: false, skip: true }
+  @1874 199: LoadB { dst: R5, value: true, skip: false }
+  @1875 199: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1876 199: GetImport { dst: R4, path: K10 }
+  @1877 199: Call { func: R4, args: 1, results: 0 }
+  @1878 201: Move { dst: R7, src: R0 }
+  @1879 201: LoadN { dst: R8, value: 0 }
+  @1880 201: Call { func: R7, args: 1, results: rest }
+  @1881 201: FastCall { builtin: Bit32Countlz, skip: 1 }
+  @1882 201: GetImport { dst: R6, path: K99 }
+  @1883 201: Call { func: R6, args: rest, results: 1 }
+  @1884 201: JumpIfEqN { lhs: R6, negate: false, value: K47, target: @1886 }
+  @1885 201: LoadB { dst: R5, value: false, skip: true }
+  @1886 201: LoadB { dst: R5, value: true, skip: false }
+  @1887 201: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1888 201: GetImport { dst: R4, path: K10 }
+  @1889 201: Call { func: R4, args: 1, results: 0 }
+  @1890 202: Move { dst: R7, src: R0 }
+  @1891 202: LoadN { dst: R8, value: 42 }
+  @1892 202: Call { func: R7, args: 1, results: rest }
+  @1893 202: FastCall { builtin: Bit32Countlz, skip: 1 }
+  @1894 202: GetImport { dst: R6, path: K99 }
+  @1895 202: Call { func: R6, args: rest, results: 1 }
+  @1896 202: JumpIfEqN { lhs: R6, negate: false, value: K100, target: @1898 }
+  @1897 202: LoadB { dst: R5, value: false, skip: true }
+  @1898 202: LoadB { dst: R5, value: true, skip: false }
+  @1899 202: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1900 202: GetImport { dst: R4, path: K10 }
+  @1901 202: Call { func: R4, args: 1, results: 0 }
+  @1902 203: Move { dst: R7, src: R0 }
+  @1903 203: LoadK { dst: R8, value: K18 }
+  @1904 203: Call { func: R7, args: 1, results: rest }
+  @1905 203: FastCall { builtin: Bit32Countlz, skip: 1 }
+  @1906 203: GetImport { dst: R6, path: K99 }
+  @1907 203: Call { func: R6, args: rest, results: 1 }
+  @1908 203: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @1910 }
+  @1909 203: LoadB { dst: R5, value: false, skip: true }
+  @1910 203: LoadB { dst: R5, value: true, skip: false }
+  @1911 203: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1912 203: GetImport { dst: R4, path: K10 }
+  @1913 203: Call { func: R4, args: 1, results: 0 }
+  @1914 204: Move { dst: R7, src: R0 }
+  @1915 204: LoadK { dst: R8, value: K65 }
+  @1916 204: Call { func: R7, args: 1, results: rest }
+  @1917 204: FastCall { builtin: Bit32Countlz, skip: 1 }
+  @1918 204: GetImport { dst: R6, path: K99 }
+  @1919 204: Call { func: R6, args: rest, results: 1 }
+  @1920 204: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @1922 }
+  @1921 204: LoadB { dst: R5, value: false, skip: true }
+  @1922 204: LoadB { dst: R5, value: true, skip: false }
+  @1923 204: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1924 204: GetImport { dst: R4, path: K10 }
+  @1925 204: Call { func: R4, args: 1, results: 0 }
+  @1926 205: Move { dst: R7, src: R0 }
+  @1927 205: LoadK { dst: R8, value: K67 }
+  @1928 205: Call { func: R7, args: 1, results: rest }
+  @1929 205: FastCall { builtin: Bit32Countlz, skip: 1 }
+  @1930 205: GetImport { dst: R6, path: K99 }
+  @1931 205: Call { func: R6, args: rest, results: 1 }
+  @1932 205: JumpIfEqN { lhs: R6, negate: false, value: K23, target: @1934 }
+  @1933 205: LoadB { dst: R5, value: false, skip: true }
+  @1934 205: LoadB { dst: R5, value: true, skip: false }
+  @1935 205: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1936 205: GetImport { dst: R4, path: K10 }
+  @1937 205: Call { func: R4, args: 1, results: 0 }
+  @1938 207: LoadN { dst: R7, value: 0 }
+  @1939 207: FastCall1 { builtin: Bit32Countrz, arg: R7, skip: 1 }
+  @1940 207: GetImport { dst: R6, path: K102 }
+  @1941 207: Call { func: R6, args: 1, results: 1 }
+  @1942 207: JumpIfEqN { lhs: R6, negate: false, value: K47, target: @1944 }
+  @1943 207: LoadB { dst: R5, value: false, skip: true }
+  @1944 207: LoadB { dst: R5, value: true, skip: false }
+  @1945 207: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1946 207: GetImport { dst: R4, path: K10 }
+  @1947 207: Call { func: R4, args: 1, results: 0 }
+  @1948 208: LoadN { dst: R7, value: 1 }
+  @1949 208: FastCall1 { builtin: Bit32Countrz, arg: R7, skip: 1 }
+  @1950 208: GetImport { dst: R6, path: K102 }
+  @1951 208: Call { func: R6, args: 1, results: 1 }
+  @1952 208: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @1954 }
+  @1953 208: LoadB { dst: R5, value: false, skip: true }
+  @1954 208: LoadB { dst: R5, value: true, skip: false }
+  @1955 208: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1956 208: GetImport { dst: R4, path: K10 }
+  @1957 208: Call { func: R4, args: 1, results: 0 }
+  @1958 209: LoadN { dst: R7, value: 42 }
+  @1959 209: FastCall1 { builtin: Bit32Countrz, arg: R7, skip: 1 }
+  @1960 209: GetImport { dst: R6, path: K102 }
+  @1961 209: Call { func: R6, args: 1, results: 1 }
+  @1962 209: JumpIfEqN { lhs: R6, negate: false, value: K23, target: @1964 }
+  @1963 209: LoadB { dst: R5, value: false, skip: true }
+  @1964 209: LoadB { dst: R5, value: true, skip: false }
+  @1965 209: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1966 209: GetImport { dst: R4, path: K10 }
+  @1967 209: Call { func: R4, args: 1, results: 0 }
+  @1968 210: LoadK { dst: R7, value: K65 }
+  @1969 210: FastCall1 { builtin: Bit32Countrz, arg: R7, skip: 1 }
+  @1970 210: GetImport { dst: R6, path: K102 }
+  @1971 210: Call { func: R6, args: 1, results: 1 }
+  @1972 210: JumpIfEqN { lhs: R6, negate: false, value: K85, target: @1974 }
+  @1973 210: LoadB { dst: R5, value: false, skip: true }
+  @1974 210: LoadB { dst: R5, value: true, skip: false }
+  @1975 210: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1976 210: GetImport { dst: R4, path: K10 }
+  @1977 210: Call { func: R4, args: 1, results: 0 }
+  @1978 211: LoadK { dst: R7, value: K103 }
+  @1979 211: FastCall1 { builtin: Bit32Countrz, arg: R7, skip: 1 }
+  @1980 211: GetImport { dst: R6, path: K102 }
+  @1981 211: Call { func: R6, args: 1, results: 1 }
+  @1982 211: JumpIfEqN { lhs: R6, negate: false, value: K104, target: @1984 }
+  @1983 211: LoadB { dst: R5, value: false, skip: true }
+  @1984 211: LoadB { dst: R5, value: true, skip: false }
+  @1985 211: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1986 211: GetImport { dst: R4, path: K10 }
+  @1987 211: Call { func: R4, args: 1, results: 0 }
+  @1988 212: LoadK { dst: R7, value: K67 }
+  @1989 212: FastCall1 { builtin: Bit32Countrz, arg: R7, skip: 1 }
+  @1990 212: GetImport { dst: R6, path: K102 }
+  @1991 212: Call { func: R6, args: 1, results: 1 }
+  @1992 212: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @1994 }
+  @1993 212: LoadB { dst: R5, value: false, skip: true }
+  @1994 212: LoadB { dst: R5, value: true, skip: false }
+  @1995 212: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @1996 212: GetImport { dst: R4, path: K10 }
+  @1997 212: Call { func: R4, args: 1, results: 0 }
+  @1998 214: Move { dst: R7, src: R0 }
+  @1999 214: LoadN { dst: R8, value: 0 }
+  @2000 214: Call { func: R7, args: 1, results: rest }
+  @2001 214: FastCall { builtin: Bit32Countrz, skip: 1 }
+  @2002 214: GetImport { dst: R6, path: K102 }
+  @2003 214: Call { func: R6, args: rest, results: 1 }
+  @2004 214: JumpIfEqN { lhs: R6, negate: false, value: K47, target: @2006 }
+  @2005 214: LoadB { dst: R5, value: false, skip: true }
+  @2006 214: LoadB { dst: R5, value: true, skip: false }
+  @2007 214: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2008 214: GetImport { dst: R4, path: K10 }
+  @2009 214: Call { func: R4, args: 1, results: 0 }
+  @2010 215: Move { dst: R7, src: R0 }
+  @2011 215: LoadN { dst: R8, value: 1 }
+  @2012 215: Call { func: R7, args: 1, results: rest }
+  @2013 215: FastCall { builtin: Bit32Countrz, skip: 1 }
+  @2014 215: GetImport { dst: R6, path: K102 }
+  @2015 215: Call { func: R6, args: rest, results: 1 }
+  @2016 215: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @2018 }
+  @2017 215: LoadB { dst: R5, value: false, skip: true }
+  @2018 215: LoadB { dst: R5, value: true, skip: false }
+  @2019 215: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2020 215: GetImport { dst: R4, path: K10 }
+  @2021 215: Call { func: R4, args: 1, results: 0 }
+  @2022 216: Move { dst: R7, src: R0 }
+  @2023 216: LoadN { dst: R8, value: 42 }
+  @2024 216: Call { func: R7, args: 1, results: rest }
+  @2025 216: FastCall { builtin: Bit32Countrz, skip: 1 }
+  @2026 216: GetImport { dst: R6, path: K102 }
+  @2027 216: Call { func: R6, args: rest, results: 1 }
+  @2028 216: JumpIfEqN { lhs: R6, negate: false, value: K23, target: @2030 }
+  @2029 216: LoadB { dst: R5, value: false, skip: true }
+  @2030 216: LoadB { dst: R5, value: true, skip: false }
+  @2031 216: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2032 216: GetImport { dst: R4, path: K10 }
+  @2033 216: Call { func: R4, args: 1, results: 0 }
+  @2034 217: Move { dst: R7, src: R0 }
+  @2035 217: LoadK { dst: R8, value: K65 }
+  @2036 217: Call { func: R7, args: 1, results: rest }
+  @2037 217: FastCall { builtin: Bit32Countrz, skip: 1 }
+  @2038 217: GetImport { dst: R6, path: K102 }
+  @2039 217: Call { func: R6, args: rest, results: 1 }
+  @2040 217: JumpIfEqN { lhs: R6, negate: false, value: K85, target: @2042 }
+  @2041 217: LoadB { dst: R5, value: false, skip: true }
+  @2042 217: LoadB { dst: R5, value: true, skip: false }
+  @2043 217: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2044 217: GetImport { dst: R4, path: K10 }
+  @2045 217: Call { func: R4, args: 1, results: 0 }
+  @2046 218: Move { dst: R7, src: R0 }
+  @2047 218: LoadK { dst: R8, value: K103 }
+  @2048 218: Call { func: R7, args: 1, results: rest }
+  @2049 218: FastCall { builtin: Bit32Countrz, skip: 1 }
+  @2050 218: GetImport { dst: R6, path: K102 }
+  @2051 218: Call { func: R6, args: rest, results: 1 }
+  @2052 218: JumpIfEqN { lhs: R6, negate: false, value: K104, target: @2054 }
+  @2053 218: LoadB { dst: R5, value: false, skip: true }
+  @2054 218: LoadB { dst: R5, value: true, skip: false }
+  @2055 218: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2056 218: GetImport { dst: R4, path: K10 }
+  @2057 218: Call { func: R4, args: 1, results: 0 }
+  @2058 219: Move { dst: R7, src: R0 }
+  @2059 219: LoadK { dst: R8, value: K67 }
+  @2060 219: Call { func: R7, args: 1, results: rest }
+  @2061 219: FastCall { builtin: Bit32Countrz, skip: 1 }
+  @2062 219: GetImport { dst: R6, path: K102 }
+  @2063 219: Call { func: R6, args: rest, results: 1 }
+  @2064 219: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @2066 }
+  @2065 219: LoadB { dst: R5, value: false, skip: true }
+  @2066 219: LoadB { dst: R5, value: true, skip: false }
+  @2067 219: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2068 219: GetImport { dst: R4, path: K10 }
+  @2069 219: Call { func: R4, args: 1, results: 0 }
+  @2070 222: LoadK { dst: R7, value: K105 }
+  @2071 222: FastCall1 { builtin: Bit32Byteswap, arg: R7, skip: 1 }
+  @2072 222: GetImport { dst: R6, path: K107 }
+  @2073 222: Call { func: R6, args: 1, results: 1 }
+  @2074 222: JumpIfEqN { lhs: R6, negate: false, value: K108, target: @2076 }
+  @2075 222: LoadB { dst: R5, value: false, skip: true }
+  @2076 222: LoadB { dst: R5, value: true, skip: false }
+  @2077 222: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2078 222: GetImport { dst: R4, path: K10 }
+  @2079 222: Call { func: R4, args: 1, results: 0 }
+  @2080 223: LoadN { dst: R7, value: 0 }
+  @2081 223: FastCall1 { builtin: Bit32Byteswap, arg: R7, skip: 1 }
+  @2082 223: GetImport { dst: R6, path: K107 }
+  @2083 223: Call { func: R6, args: 1, results: 1 }
+  @2084 223: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @2086 }
+  @2085 223: LoadB { dst: R5, value: false, skip: true }
+  @2086 223: LoadB { dst: R5, value: true, skip: false }
+  @2087 223: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2088 223: GetImport { dst: R4, path: K10 }
+  @2089 223: Call { func: R4, args: 1, results: 0 }
+  @2090 224: LoadN { dst: R7, value: -1 }
+  @2091 224: FastCall1 { builtin: Bit32Byteswap, arg: R7, skip: 1 }
+  @2092 224: GetImport { dst: R6, path: K107 }
+  @2093 224: Call { func: R6, args: 1, results: 1 }
+  @2094 224: JumpIfEqN { lhs: R6, negate: false, value: K18, target: @2096 }
+  @2095 224: LoadB { dst: R5, value: false, skip: true }
+  @2096 224: LoadB { dst: R5, value: true, skip: false }
+  @2097 224: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2098 224: GetImport { dst: R4, path: K10 }
+  @2099 224: Call { func: R4, args: 1, results: 0 }
+  @2100 226: Move { dst: R7, src: R0 }
+  @2101 226: LoadK { dst: R8, value: K105 }
+  @2102 226: Call { func: R7, args: 1, results: rest }
+  @2103 226: FastCall { builtin: Bit32Byteswap, skip: 1 }
+  @2104 226: GetImport { dst: R6, path: K107 }
+  @2105 226: Call { func: R6, args: rest, results: 1 }
+  @2106 226: JumpIfEqN { lhs: R6, negate: false, value: K108, target: @2108 }
+  @2107 226: LoadB { dst: R5, value: false, skip: true }
+  @2108 226: LoadB { dst: R5, value: true, skip: false }
+  @2109 226: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2110 226: GetImport { dst: R4, path: K10 }
+  @2111 226: Call { func: R4, args: 1, results: 0 }
+  @2112 227: Move { dst: R7, src: R0 }
+  @2113 227: LoadN { dst: R8, value: 0 }
+  @2114 227: Call { func: R7, args: 1, results: rest }
+  @2115 227: FastCall { builtin: Bit32Byteswap, skip: 1 }
+  @2116 227: GetImport { dst: R6, path: K107 }
+  @2117 227: Call { func: R6, args: rest, results: 1 }
+  @2118 227: JumpIfEqN { lhs: R6, negate: false, value: K15, target: @2120 }
+  @2119 227: LoadB { dst: R5, value: false, skip: true }
+  @2120 227: LoadB { dst: R5, value: true, skip: false }
+  @2121 227: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2122 227: GetImport { dst: R4, path: K10 }
+  @2123 227: Call { func: R4, args: 1, results: 0 }
+  @2124 228: Move { dst: R7, src: R0 }
+  @2125 228: LoadN { dst: R8, value: -1 }
+  @2126 228: Call { func: R7, args: 1, results: rest }
+  @2127 228: FastCall { builtin: Bit32Byteswap, skip: 1 }
+  @2128 228: GetImport { dst: R6, path: K107 }
+  @2129 228: Call { func: R6, args: rest, results: 1 }
+  @2130 228: JumpIfEqN { lhs: R6, negate: false, value: K18, target: @2132 }
+  @2131 228: LoadB { dst: R5, value: false, skip: true }
+  @2132 228: LoadB { dst: R5, value: true, skip: false }
+  @2133 228: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2134 228: GetImport { dst: R4, path: K10 }
+  @2135 228: Call { func: R4, args: 1, results: 0 }
+  @2136 232: LoadK { dst: R4, value: K109 }
+  @2137 232: SetGlobal { src: R4, name: K110 }
+  @2138 232: LoadNil { dst: R4 }
+  @2139 233: GetGlobal { dst: R7, name: K110 }
+  @2140 233: FastCall2K { builtin: Bit32Bor, arg: R7, skip: 2, arg2: K15 }
+  @2141 233: LoadK { dst: R8, value: K15 }
+  @2142 233: GetImport { dst: R6, path: K14 }
+  @2143 233: Call { func: R6, args: 2, results: 1 }
+  @2144 233: JumpIfEqN { lhs: R6, negate: false, value: K35, target: @2146 }
+  @2145 233: LoadB { dst: R5, value: false, skip: true }
+  @2146 233: LoadB { dst: R5, value: true, skip: false }
+  @2147 233: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2148 233: GetImport { dst: R4, path: K10 }
+  @2149 233: Call { func: R4, args: 1, results: 0 }
+  @2150 241: LoadN { dst: R7, value: -1 }
+  @2151 241: LoadN { dst: R8, value: 0 }
+  @2152 241: LoadN { dst: R9, value: 1 }
+  @2153 241: LoadK { dst: R10, value: K111 }
+  @2154 241: FastCall { builtin: Bit32Replace, skip: 1 }
+  @2155 241: GetImport { dst: R6, path: K94 }
+  @2156 241: Call { func: R6, args: 4, results: 1 }
+  @2157 241: JumpIfEqN { lhs: R6, negate: false, value: K97, target: @2159 }
+  @2158 241: LoadB { dst: R5, value: false, skip: true }
+  @2159 241: LoadB { dst: R5, value: true, skip: false }
+  @2160 241: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2161 241: GetImport { dst: R4, path: K10 }
+  @2162 241: Call { func: R4, args: 1, results: 0 }
+  @2163 245: LoadK { dst: R7, value: K112 }
+  @2164 245: FastCall2K { builtin: Bit32Lrotate, arg: R7, skip: 2, arg2: K36 }
+  @2165 245: LoadK { dst: R8, value: K36 }
+  @2166 245: GetImport { dst: R6, path: K33 }
+  @2167 245: Call { func: R6, args: 2, results: 1 }
+  @2168 245: JumpIfEqN { lhs: R6, negate: false, value: K37, target: @2170 }
+  @2169 245: LoadB { dst: R5, value: false, skip: true }
+  @2170 245: LoadB { dst: R5, value: true, skip: false }
+  @2171 245: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2172 245: GetImport { dst: R4, path: K10 }
+  @2173 245: Call { func: R4, args: 1, results: 0 }
+  @2174 246: LoadK { dst: R7, value: K112 }
+  @2175 246: FastCall2K { builtin: Bit32Rrotate, arg: R7, skip: 2, arg2: K38 }
+  @2176 246: LoadK { dst: R8, value: K38 }
+  @2177 246: GetImport { dst: R6, path: K40 }
+  @2178 246: Call { func: R6, args: 2, results: 1 }
+  @2179 246: JumpIfEqN { lhs: R6, negate: false, value: K37, target: @2181 }
+  @2180 246: LoadB { dst: R5, value: false, skip: true }
+  @2181 246: LoadB { dst: R5, value: true, skip: false }
+  @2182 246: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2183 246: GetImport { dst: R4, path: K10 }
+  @2184 246: Call { func: R4, args: 1, results: 0 }
+  @2185 247: LoadK { dst: R7, value: K112 }
+  @2186 247: FastCall2K { builtin: Bit32Arshift, arg: R7, skip: 2, arg2: K23 }
+  @2187 247: LoadK { dst: R8, value: K23 }
+  @2188 247: GetImport { dst: R6, path: K60 }
+  @2189 247: Call { func: R6, args: 2, results: 1 }
+  @2190 247: JumpIfEqN { lhs: R6, negate: false, value: K61, target: @2192 }
+  @2191 247: LoadB { dst: R5, value: false, skip: true }
+  @2192 247: LoadB { dst: R5, value: true, skip: false }
+  @2193 247: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2194 247: GetImport { dst: R4, path: K10 }
+  @2195 247: Call { func: R4, args: 1, results: 0 }
+  @2196 248: LoadK { dst: R7, value: K113 }
+  @2197 248: FastCall2K { builtin: Bit32Arshift, arg: R7, skip: 2, arg2: K47 }
+  @2198 248: LoadK { dst: R8, value: K47 }
+  @2199 248: GetImport { dst: R6, path: K60 }
+  @2200 248: Call { func: R6, args: 2, results: 1 }
+  @2201 248: JumpIfEqN { lhs: R6, negate: false, value: K18, target: @2203 }
+  @2202 248: LoadB { dst: R5, value: false, skip: true }
+  @2203 248: LoadB { dst: R5, value: true, skip: false }
+  @2204 248: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2205 248: GetImport { dst: R4, path: K10 }
+  @2206 248: Call { func: R4, args: 1, results: 0 }
+  @2207 249: LoadK { dst: R7, value: K113 }
+  @2208 249: FastCall2K { builtin: Bit32Arshift, arg: R7, skip: 2, arg2: K23 }
+  @2209 249: LoadK { dst: R8, value: K23 }
+  @2210 249: GetImport { dst: R6, path: K60 }
+  @2211 249: Call { func: R6, args: 2, results: 1 }
+  @2212 249: JumpIfEqN { lhs: R6, negate: false, value: K18, target: @2214 }
+  @2213 249: LoadB { dst: R5, value: false, skip: true }
+  @2214 249: LoadB { dst: R5, value: true, skip: false }
+  @2215 249: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2216 249: GetImport { dst: R4, path: K10 }
+  @2217 249: Call { func: R4, args: 1, results: 0 }
+  @2218 250: LoadK { dst: R7, value: K114 }
+  @2219 250: FastCall1 { builtin: Bit32Bnot, arg: R7, skip: 1 }
+  @2220 250: GetImport { dst: R6, path: K8 }
+  @2221 250: Call { func: R6, args: 1, results: 1 }
+  @2222 250: JumpIfEqN { lhs: R6, negate: false, value: K28, target: @2224 }
+  @2223 250: LoadB { dst: R5, value: false, skip: true }
+  @2224 250: LoadB { dst: R5, value: true, skip: false }
+  @2225 250: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2226 250: GetImport { dst: R4, path: K10 }
+  @2227 250: Call { func: R4, args: 1, results: 0 }
+  @2228 251: LoadK { dst: R7, value: K114 }
+  @2229 251: FastCall2K { builtin: Bit32Band, arg: R7, skip: 2, arg2: K91 }
+  @2230 251: LoadK { dst: R8, value: K91 }
+  @2231 251: GetImport { dst: R6, path: K6 }
+  @2232 251: Call { func: R6, args: 2, results: 1 }
+  @2233 251: JumpIfEqN { lhs: R6, negate: false, value: K23, target: @2235 }
+  @2234 251: LoadB { dst: R5, value: false, skip: true }
+  @2235 251: LoadB { dst: R5, value: true, skip: false }
+  @2236 251: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2237 251: GetImport { dst: R4, path: K10 }
+  @2238 251: Call { func: R4, args: 1, results: 0 }
+  @2239 252: LoadN { dst: R7, value: 1 }
+  @2240 252: FastCall2K { builtin: Bit32Band, arg: R7, skip: 2, arg2: K115 }
+  @2241 252: LoadK { dst: R8, value: K115 }
+  @2242 252: GetImport { dst: R6, path: K6 }
+  @2243 252: Call { func: R6, args: 2, results: 1 }
+  @2244 252: JumpIfEqN { lhs: R6, negate: false, value: K23, target: @2246 }
+  @2245 252: LoadB { dst: R5, value: false, skip: true }
+  @2246 252: LoadB { dst: R5, value: true, skip: false }
+  @2247 252: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2248 252: GetImport { dst: R4, path: K10 }
+  @2249 252: Call { func: R4, args: 1, results: 0 }
+  @2250 253: LoadN { dst: R7, value: 1 }
+  @2251 253: LoadN { dst: R8, value: 3 }
+  @2252 253: LoadK { dst: R9, value: K116 }
+  @2253 253: FastCall { builtin: Bit32Band, skip: 1 }
+  @2254 253: GetImport { dst: R6, path: K6 }
+  @2255 253: Call { func: R6, args: 3, results: 1 }
+  @2256 253: JumpIfEqN { lhs: R6, negate: false, value: K23, target: @2258 }
+  @2257 253: LoadB { dst: R5, value: false, skip: true }
+  @2258 253: LoadB { dst: R5, value: true, skip: false }
+  @2259 253: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2260 253: GetImport { dst: R4, path: K10 }
+  @2261 253: Call { func: R4, args: 1, results: 0 }
+  @2262 254: LoadK { dst: R7, value: K114 }
+  @2263 254: FastCall2K { builtin: Bit32Bor, arg: R7, skip: 2, arg2: K19 }
+  @2264 254: LoadK { dst: R8, value: K19 }
+  @2265 254: GetImport { dst: R6, path: K14 }
+  @2266 254: Call { func: R6, args: 2, results: 1 }
+  @2267 254: JumpIfEqN { lhs: R6, negate: false, value: K91, target: @2269 }
+  @2268 254: LoadB { dst: R5, value: false, skip: true }
+  @2269 254: LoadB { dst: R5, value: true, skip: false }
+  @2270 254: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2271 254: GetImport { dst: R4, path: K10 }
+  @2272 254: Call { func: R4, args: 1, results: 0 }
+  @2273 255: LoadN { dst: R7, value: 1 }
+  @2274 255: FastCall2K { builtin: Bit32Bor, arg: R7, skip: 2, arg2: K111 }
+  @2275 255: LoadK { dst: R8, value: K111 }
+  @2276 255: GetImport { dst: R6, path: K14 }
+  @2277 255: Call { func: R6, args: 2, results: 1 }
+  @2278 255: JumpIfEqN { lhs: R6, negate: false, value: K91, target: @2280 }
+  @2279 255: LoadB { dst: R5, value: false, skip: true }
+  @2280 255: LoadB { dst: R5, value: true, skip: false }
+  @2281 255: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2282 255: GetImport { dst: R4, path: K10 }
+  @2283 255: Call { func: R4, args: 1, results: 0 }
+  @2284 256: LoadN { dst: R7, value: 1 }
+  @2285 256: LoadN { dst: R8, value: 3 }
+  @2286 256: LoadK { dst: R9, value: K116 }
+  @2287 256: FastCall { builtin: Bit32Bor, skip: 1 }
+  @2288 256: GetImport { dst: R6, path: K14 }
+  @2289 256: Call { func: R6, args: 3, results: 1 }
+  @2290 256: JumpIfEqN { lhs: R6, negate: false, value: K34, target: @2292 }
+  @2291 256: LoadB { dst: R5, value: false, skip: true }
+  @2292 256: LoadB { dst: R5, value: true, skip: false }
+  @2293 256: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2294 256: GetImport { dst: R4, path: K10 }
+  @2295 256: Call { func: R4, args: 1, results: 0 }
+  @2296 257: LoadK { dst: R7, value: K114 }
+  @2297 257: FastCall2K { builtin: Bit32Bxor, arg: R7, skip: 2, arg2: K91 }
+  @2298 257: LoadK { dst: R8, value: K91 }
+  @2299 257: GetImport { dst: R6, path: K17 }
+  @2300 257: Call { func: R6, args: 2, results: 1 }
+  @2301 257: JumpIfEqN { lhs: R6, negate: false, value: K19, target: @2303 }
+  @2302 257: LoadB { dst: R5, value: false, skip: true }
+  @2303 257: LoadB { dst: R5, value: true, skip: false }
+  @2304 257: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2305 257: GetImport { dst: R4, path: K10 }
+  @2306 257: Call { func: R4, args: 1, results: 0 }
+  @2307 258: LoadN { dst: R7, value: 1 }
+  @2308 258: FastCall2K { builtin: Bit32Bxor, arg: R7, skip: 2, arg2: K115 }
+  @2309 258: LoadK { dst: R8, value: K115 }
+  @2310 258: GetImport { dst: R6, path: K17 }
+  @2311 258: Call { func: R6, args: 2, results: 1 }
+  @2312 258: JumpIfEqN { lhs: R6, negate: false, value: K19, target: @2314 }
+  @2313 258: LoadB { dst: R5, value: false, skip: true }
+  @2314 258: LoadB { dst: R5, value: true, skip: false }
+  @2315 258: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2316 258: GetImport { dst: R4, path: K10 }
+  @2317 258: Call { func: R4, args: 1, results: 0 }
+  @2318 259: LoadN { dst: R7, value: 1 }
+  @2319 259: LoadN { dst: R8, value: 3 }
+  @2320 259: LoadK { dst: R9, value: K116 }
+  @2321 259: FastCall { builtin: Bit32Bxor, skip: 1 }
+  @2322 259: GetImport { dst: R6, path: K17 }
+  @2323 259: Call { func: R6, args: 3, results: 1 }
+  @2324 259: JumpIfEqN { lhs: R6, negate: false, value: K34, target: @2326 }
+  @2325 259: LoadB { dst: R5, value: false, skip: true }
+  @2326 259: LoadB { dst: R5, value: true, skip: false }
+  @2327 259: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2328 259: GetImport { dst: R4, path: K10 }
+  @2329 259: Call { func: R4, args: 1, results: 0 }
+  @2330 260: LoadN { dst: R7, value: 1 }
+  @2331 260: FastCall2K { builtin: Bit32Btest, arg: R7, skip: 2, arg2: K115 }
+  @2332 260: LoadK { dst: R8, value: K115 }
+  @2333 260: GetImport { dst: R6, path: K12 }
+  @2334 260: Call { func: R6, args: 2, results: 1 }
+  @2335 260: JumpIfEqB { lhs: R6, negate: false, value: true, target: @2337 }
+  @2336 260: LoadB { dst: R5, value: false, skip: true }
+  @2337 260: LoadB { dst: R5, value: true, skip: false }
+  @2338 260: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2339 260: GetImport { dst: R4, path: K10 }
+  @2340 260: Call { func: R4, args: 1, results: 0 }
+  @2341 261: LoadK { dst: R7, value: K114 }
+  @2342 261: FastCall2K { builtin: Bit32Btest, arg: R7, skip: 2, arg2: K91 }
+  @2343 261: LoadK { dst: R8, value: K91 }
+  @2344 261: GetImport { dst: R6, path: K12 }
+  @2345 261: Call { func: R6, args: 2, results: 1 }
+  @2346 261: JumpIfEqB { lhs: R6, negate: false, value: true, target: @2348 }
+  @2347 261: LoadB { dst: R5, value: false, skip: true }
+  @2348 261: LoadB { dst: R5, value: true, skip: false }
+  @2349 261: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2350 261: GetImport { dst: R4, path: K10 }
+  @2351 261: Call { func: R4, args: 1, results: 0 }
+  @2352 262: LoadK { dst: R7, value: K117 }
+  @2353 262: FastCall1 { builtin: Bit32Countlz, arg: R7, skip: 1 }
+  @2354 262: GetImport { dst: R6, path: K99 }
+  @2355 262: Call { func: R6, args: 1, results: 1 }
+  @2356 262: JumpIfEqN { lhs: R6, negate: false, value: K100, target: @2358 }
+  @2357 262: LoadB { dst: R5, value: false, skip: true }
+  @2358 262: LoadB { dst: R5, value: true, skip: false }
+  @2359 262: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2360 262: GetImport { dst: R4, path: K10 }
+  @2361 262: Call { func: R4, args: 1, results: 0 }
+  @2362 263: LoadK { dst: R7, value: K117 }
+  @2363 263: FastCall1 { builtin: Bit32Countrz, arg: R7, skip: 1 }
+  @2364 263: GetImport { dst: R6, path: K102 }
+  @2365 263: Call { func: R6, args: 1, results: 1 }
+  @2366 263: JumpIfEqN { lhs: R6, negate: false, value: K23, target: @2368 }
+  @2367 263: LoadB { dst: R5, value: false, skip: true }
+  @2368 263: LoadB { dst: R5, value: true, skip: false }
+  @2369 263: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2370 263: GetImport { dst: R4, path: K10 }
+  @2371 263: Call { func: R4, args: 1, results: 0 }
+  @2372 264: LoadK { dst: R7, value: K117 }
+  @2373 264: FastCall2K { builtin: Bit32ExtractK, arg: R7, skip: 3, arg2: K90 }
+  @2374 264: LoadK { dst: R8, value: K23 }
+  @2375 264: LoadK { dst: R9, value: K91 }
+  @2376 264: GetImport { dst: R6, path: K79 }
+  @2377 264: Call { func: R6, args: 3, results: 1 }
+  @2378 264: JumpIfEqN { lhs: R6, negate: false, value: K92, target: @2380 }
+  @2379 264: LoadB { dst: R5, value: false, skip: true }
+  @2380 264: LoadB { dst: R5, value: true, skip: false }
+  @2381 264: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2382 264: GetImport { dst: R4, path: K10 }
+  @2383 264: Call { func: R4, args: 1, results: 0 }
+  @2384 265: LoadK { dst: R7, value: K118 }
+  @2385 265: FastCall1 { builtin: Bit32Byteswap, arg: R7, skip: 1 }
+  @2386 265: GetImport { dst: R6, path: K107 }
+  @2387 265: Call { func: R6, args: 1, results: 1 }
+  @2388 265: JumpIfEqN { lhs: R6, negate: false, value: K119, target: @2390 }
+  @2389 265: LoadB { dst: R5, value: false, skip: true }
+  @2390 265: LoadB { dst: R5, value: true, skip: false }
+  @2391 265: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @2392 265: GetImport { dst: R4, path: K10 }
+  @2393 265: Call { func: R4, args: 1, results: 0 }
+  @2394 267: LoadK { dst: R4, value: K120 }
+  @2395 267: Return { from: R4, count: 1 }
+  K0 "print"
+  K1 import K0
+  K2 "testing bitwise operations"
+  K3 closure P1
+  K4 "bit32"
+  K5 "band"
+  K6 import K4 K5
+  K7 "bnot"
+  K8 import K4 K7
+  K9 "assert"
+  K10 import K9
+  K11 "btest"
+  K12 import K4 K11
+  K13 "bor"
+  K14 import K4 K13
+  K15 0
+  K16 "bxor"
+  K17 import K4 K16
+  K18 4294967295
+  K19 2
+  K20 8589934591
+  K21 -8589934593
+  K22 8589934593
+  K23 1
+  K24 -8589934591
+  K25 -1099511627776
+  K26 1099511627776
+  K27 -1099511627778
+  K28 4294967294
+  K29 1099511627772
+  K30 4294967292
+  K31 -1
+  K32 "lrotate"
+  K33 import K4 K32
+  K34 7
+  K35 305419896
+  K36 4
+  K37 591751041
+  K38 -4
+  K39 "rrotate"
+  K40 import K4 K39
+  K41 -8
+  K42 2014458966
+  K43 8
+  K44 2863311530
+  K45 -2
+  K46 2309737967
+  K47 32
+  K48 closure P2
+  K49 2386080
+  K50 "lshift"
+  K51 import K4 K50
+  K52 591751040
+  K53 878082048
+  K54 19088743
+  K55 1193046
+  K56 -32
+  K57 "rshift"
+  K58 import K4 K57
+  K59 "arshift"
+  K60 import K4 K59
+  K61 152709948
+  K62 610839792
+  K63 24
+  K64 "+"
+  K65 2147483648
+  K66 1431655765
+  K67 2147483647
+  K68 "pairs"
+  K69 import K68
+  K70 4294967296
+  K71 "math"
+  K72 "floor"
+  K73 import K71 K72
+  K74 "pcall"
+  K75 import K74
+  K76 "a"
+  K77 96
+  K78 "extract"
+  K79 import K4 K78
+  K80 100
+  K81 2684358929
+  K82 124
+  K83 28
+  K84 10
+  K85 31
+  K86 1342177553
+  K87 4063516281
+  K88 992
+  K89 16
+  K90 65
+  K91 3
+  K92 5
+  K93 "replace"
+  K94 import K4 K93
+  K95 1379161720
+  K96 2271560481
+  K97 4294967289
+  K98 "countlz"
+  K99 import K4 K98
+  K100 26
+  K101 "countrz"
+  K102 import K4 K101
+  K103 1073741824
+  K104 30
+  K105 270544960
+  K106 "byteswap"
+  K107 import K4 K106
+  K108 1076895760
+  K109 283773261432
+  K110 "high32"
+  K111 "2"
+  K112 "0x12345678"
+  K113 "-1"
+  K114 "1"
+  K115 "3"
+  K116 "5"
+  K117 "42"
+  K118 "0xa1b2c3d4"
+  K119 3569595041
+  K120 "OK"

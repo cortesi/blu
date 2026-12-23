@@ -1,0 +1,72 @@
+namespace sandbox.canvas
+
+/// Ruau Sandbox colors use the palette below, independent of CSS names.
+/// Canonicalize before handing strings to the renderer.
+fn color(value: str) -> Option<str> {
+    let name = value.trim().lower()
+    if !name.starts_with("#") {
+        return match name {
+            "black" => .Some("#000000")
+            "white" => .Some("#ffffff")
+            "gray" | "grey" => .Some("#8a93a5")
+            "red" => .Some("#ff7a7a")
+            "orange" => .Some("#f7a85b")
+            "yellow" => .Some("#f2c466")
+            "green" => .Some("#6ddb8b")
+            "cyan" => .Some("#67d8ef")
+            "blue" => .Some("#82aaff")
+            "purple" => .Some("#c792ea")
+            "pink" => .Some("#f48fc6")
+            _ => .None
+        }
+    }
+    if name.len() != 4 && name.len() != 7 && name.len() != 9 { return .None }
+    for i in 1..name.len() {
+        let byte = name.byte(i)
+        if !(byte >= '0' && byte <= '9' || byte >= 'a' && byte <= 'f') { return .None }
+    }
+    if name.len() == 4 {
+        let full = "#"
+        for i in 1..4 { full.push(name[i..i+1]); full.push(name[i..i+1]) }
+        return .Some(full)
+    }
+    if name.len() == 9 && name.ends_with("ff") { return .Some(name[..7].clone()) }
+    .Some(name)
+}
+
+priv fn unit(n: f64) -> f64 {
+    if n.is_nan() || n <= 0.0 { 0.0 } else if n >= 1.0 { 1.0 } else { n }
+}
+
+priv fn channel(value: f64) -> u64 { (unit(value) * 255.0 + 0.5).to_u64() }
+
+priv fn hex(mut out: str, n: u64) {
+    let digits = "0123456789abcdef"
+    let hi = n / 16
+    let lo = n % 16
+    out.push(digits[hi..hi+1])
+    out.push(digits[lo..lo+1])
+}
+
+fn hsl(hue: f64, saturation: f64, lightness: f64, alpha: f64) -> str {
+    let h = if hue.is_finite() { std.f64.rem_euclid(hue, 360.0) / 60.0 } else { 0.0 }
+    let l = unit(lightness)
+    let c = (1.0 - (2.0 * l - 1.0).abs()) * unit(saturation)
+    let x = c * (1.0 - (std.f64.rem_euclid(h, 2.0) - 1.0).abs())
+    let (r, g, b): (f64, f64, f64) = match h.to_u64() {
+        0 => (c, x, 0.0)
+        1 => (x, c, 0.0)
+        2 => (0.0, c, x)
+        3 => (0.0, x, c)
+        4 => (x, 0.0, c)
+        _ => (c, 0.0, x)
+    }
+    let offset = l - c / 2.0
+    let out = "#"
+    hex(mut out, channel(r + offset))
+    hex(mut out, channel(g + offset))
+    hex(mut out, channel(b + offset))
+    let a = channel(alpha)
+    if a < 255 { hex(mut out, a) }
+    out
+}

@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:8-3:11 <T>({read T}, {read T}) -> {T}
+2:19-2:21 {T}
+7:18-7:31 {boolean | number}
+7:18-7:25 <T>({read T}, {read T}) -> {T}
+7:26-7:27 {number}
+7:29-7:30 {boolean}

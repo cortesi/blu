@@ -1,0 +1,29 @@
+options declare export classes
+ {0:0-11:0 end
+  (func 0:0-0:34 (global 0:27-0:28 'a') (function 0:2-0:34 1 'a' attribute 'deprecated'@0:2-0:16 {0:30-0:31 end}))
+  (func 1:0-1:56 (global 1:49-1:50 'b') (function 1:2-1:56 1 'b' attribute 'deprecated'@1:2-1:38 {1:52-1:53 end}))
+  (func 2:0-2:44 (global 2:37-2:38 'c') (function 2:2-2:44 1 'c' attribute 'deprecated'@2:2-2:26 {2:40-2:41 end}))
+  (func 3:0-3:40 (global 3:33-3:34 'd') (function 3:2-3:40 1 'd' attribute 'deprecated'@3:2-3:22 {3:36-3:37 end}))
+  (func 4:0-4:42 (global 4:35-4:36 'e') (function 4:2-4:42 1 'e' attribute 'deprecated'@4:2-4:24 {4:38-4:39 end}))
+  (func 5:0-5:36 (global 5:29-5:30 'f') (function 5:2-5:36 1 'f' attribute 'deprecated'@5:2-5:18 {5:32-5:33 end}))
+  (func 6:0-6:43 (global 6:36-6:37 'g') (function 6:2-6:43 1 'g' attribute 'deprecated'@6:2-6:25 {6:39-6:40 end}))
+  (func 7:0-7:33 (global 7:26-7:27 'h') (function 7:2-7:33 1 'h' attribute 'deprecated'@7:2-7:15 {7:29-7:30 end}))
+  (func 8:0-8:37 (global 8:30-8:31 'i') (function 8:2-8:37 1 'i' attribute 'deprecated'@8:2-8:19 {8:33-8:34 end}))
+  (func 9:0-9:32 (global 9:25-9:26 'j') (function 9:2-9:32 1 'j' attribute 'deprecated'@9:2-9:14 {9:28-9:29 end}))
+  (errorstat 10:17-10:18 [])
+  (assign 10:17-10:20 [ (error 10:17-10:18 9 (error 10:17-10:18 9))] [ (number 10:19-10:20 3)])
+  (errorstat 10:20-10:21 [ (error 10:20-10:21 10)])
+  (errorstat 10:21-10:22 [ (error 10:21-10:22 11)])
+  (func 10:23-10:39 (global 10:32-10:33 'k') (function 10:23-10:39 1 'k' {10:35-10:36 end}))}
+! MalformedSyntax 0:13-0:16 Unknown argument type for @deprecated
+! MalformedSyntax 2:14-2:19 Unknown argument 'other' for @deprecated. Only string constants for 'use' and 'reason' are allowed
+! MalformedSyntax 3:20-3:21 only constant string allowed as value for 'use'
+! MalformedSyntax 4:14-4:24 Only literals can be passed as arguments for attributes
+! MalformedSyntax 4:20-4:21 only constant string allowed as value for 'use'
+! MalformedSyntax 5:14-5:18 Only literals can be passed as arguments for attributes
+! MalformedSyntax 7:13-7:14 Unknown argument type for @deprecated
+! MalformedSyntax 8:2-8:12 @deprecated can be parametrized only by 1 argument
+! MalformedSyntax 10:10-10:15 Only literals can be passed as arguments for attributes
+! ExpectedToken 10:17-10:18 Expected 'function', 'local function', 'const function', 'declare function' or a function type declaration after attribute, but got '=' instead
+! ExpectedToken 10:20-10:21 Expected identifier when parsing expression, got '}'
+! ExpectedToken 10:21-10:22 Expected identifier when parsing expression, got ']'

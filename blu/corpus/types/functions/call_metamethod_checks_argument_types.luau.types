@@ -1,0 +1,14 @@
+mode strict
+errors
+5:28-5:29 call No overload matched the call after checking 1 candidate
+types
+2:18-2:42 Callable
+2:18-2:30 any
+2:19-2:29 any
+2:19-2:22 nil
+4:27-4:31 string
+4:27-4:28 Callable
+4:29-4:30 number
+5:28-5:38 string
+5:28-5:29 Callable
+5:30-5:37 "wrong"

@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:18-1:23 number
+1:18-1:19 number
+1:22-1:23 number
+2:18-2:23 number
+2:18-2:19 number
+2:22-2:23 number
+3:18-3:27 "hotdogs"
+4:18-4:24 string
+4:18-4:19 "hotdogs"
+4:23-4:24 "hotdogs"
+5:18-5:23 number
+5:18-5:19 number
+5:22-5:23 number

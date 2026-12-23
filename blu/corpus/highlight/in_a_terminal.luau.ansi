@@ -1,0 +1,144 @@
+== dark TrueColor
+\e[38;2;110;118;129m-- Every class that a script has, for the colors.\e[0m
+\e[38;2;110;118;129m--[[ One comment
+
+over some lines ]]\e[0m
+\e[38;2;211;129;218m@native\e[0m
+\e[1;38;2;218;129;129mlocal\e[0m \e[1;38;2;218;129;129mfunction\e[0m \e[1;38;2;181;129;218marea\e[0m\e[38;2;129;173;218m(\e[0m\e[38;2;200;204;212mshape\e[0m\e[38;2;129;173;218m)\e[0m
+    \e[1;38;2;218;129;129mlocal\e[0m \e[38;2;200;204;212mnote\e[0m \e[38;2;199;218;129m=\e[0m \e[38;2;151;218;129m[[é
+]]\e[0m \e[38;2;199;218;129m..\e[0m \e[38;2;151;218;129m`{\e[0m\e[38;2;200;204;212mshape\e[0m\e[38;2;129;173;218m.\e[0m\e[38;2;218;207;129mw\e[0m\e[38;2;151;218;129m}`\e[0m
+    \e[1;38;2;218;129;129mreturn\e[0m \e[38;2;129;203;218mmath\e[0m\e[38;2;129;173;218m.\e[0m\e[1;38;2;181;129;218mabs\e[0m\e[38;2;129;173;218m(\e[0m\e[38;2;200;204;212mshape\e[0m\e[38;2;129;173;218m.\e[0m\e[38;2;218;207;129mw\e[0m \e[38;2;199;218;129m*\e[0m \e[38;2;132;129;218m2\e[0m\e[38;2;129;173;218m)\e[0m \e[38;2;199;218;129m==\e[0m \e[38;2;218;159;129mnil\e[0m \e[1;38;2;218;129;129mor\e[0m \e[1;38;2;240;90;90m$\e[0m
+\e[1;38;2;218;129;129mend\e[0m
+
+== dark TrueColor prefixed
+| \e[38;2;110;118;129m-- Every class that a script has, for the colors.\e[0m
+| \e[38;2;110;118;129m--[[ One comment\e[0m
+| 
+| \e[38;2;110;118;129mover some lines ]]\e[0m
+| \e[38;2;211;129;218m@native\e[0m
+| \e[1;38;2;218;129;129mlocal\e[0m \e[1;38;2;218;129;129mfunction\e[0m \e[1;38;2;181;129;218marea\e[0m\e[38;2;129;173;218m(\e[0m\e[38;2;200;204;212mshape\e[0m\e[38;2;129;173;218m)\e[0m
+|     \e[1;38;2;218;129;129mlocal\e[0m \e[38;2;200;204;212mnote\e[0m \e[38;2;199;218;129m=\e[0m \e[38;2;151;218;129m[[é\e[0m
+| \e[38;2;151;218;129m]]\e[0m \e[38;2;199;218;129m..\e[0m \e[38;2;151;218;129m`{\e[0m\e[38;2;200;204;212mshape\e[0m\e[38;2;129;173;218m.\e[0m\e[38;2;218;207;129mw\e[0m\e[38;2;151;218;129m}`\e[0m
+|     \e[1;38;2;218;129;129mreturn\e[0m \e[38;2;129;203;218mmath\e[0m\e[38;2;129;173;218m.\e[0m\e[1;38;2;181;129;218mabs\e[0m\e[38;2;129;173;218m(\e[0m\e[38;2;200;204;212mshape\e[0m\e[38;2;129;173;218m.\e[0m\e[38;2;218;207;129mw\e[0m \e[38;2;199;218;129m*\e[0m \e[38;2;132;129;218m2\e[0m\e[38;2;129;173;218m)\e[0m \e[38;2;199;218;129m==\e[0m \e[38;2;218;159;129mnil\e[0m \e[1;38;2;218;129;129mor\e[0m \e[1;38;2;240;90;90m$\e[0m
+| \e[1;38;2;218;129;129mend\e[0m
+| 
+== dark Ansi256
+\e[38;5;243m-- Every class that a script has, for the colors.\e[0m
+\e[38;5;243m--[[ One comment
+
+over some lines ]]\e[0m
+\e[38;5;176m@native\e[0m
+\e[1;38;5;174mlocal\e[0m \e[1;38;5;174mfunction\e[0m \e[1;38;5;140marea\e[0m\e[38;5;110m(\e[0m\e[38;5;252mshape\e[0m\e[38;5;110m)\e[0m
+    \e[1;38;5;174mlocal\e[0m \e[38;5;252mnote\e[0m \e[38;5;186m=\e[0m \e[38;5;114m[[é
+]]\e[0m \e[38;5;186m..\e[0m \e[38;5;114m`{\e[0m\e[38;5;252mshape\e[0m\e[38;5;110m.\e[0m\e[38;5;186mw\e[0m\e[38;5;114m}`\e[0m
+    \e[1;38;5;174mreturn\e[0m \e[38;5;116mmath\e[0m\e[38;5;110m.\e[0m\e[1;38;5;140mabs\e[0m\e[38;5;110m(\e[0m\e[38;5;252mshape\e[0m\e[38;5;110m.\e[0m\e[38;5;186mw\e[0m \e[38;5;186m*\e[0m \e[38;5;104m2\e[0m\e[38;5;110m)\e[0m \e[38;5;186m==\e[0m \e[38;5;180mnil\e[0m \e[1;38;5;174mor\e[0m \e[1;38;5;203m$\e[0m
+\e[1;38;5;174mend\e[0m
+
+== dark Ansi256 prefixed
+| \e[38;5;243m-- Every class that a script has, for the colors.\e[0m
+| \e[38;5;243m--[[ One comment\e[0m
+| 
+| \e[38;5;243mover some lines ]]\e[0m
+| \e[38;5;176m@native\e[0m
+| \e[1;38;5;174mlocal\e[0m \e[1;38;5;174mfunction\e[0m \e[1;38;5;140marea\e[0m\e[38;5;110m(\e[0m\e[38;5;252mshape\e[0m\e[38;5;110m)\e[0m
+|     \e[1;38;5;174mlocal\e[0m \e[38;5;252mnote\e[0m \e[38;5;186m=\e[0m \e[38;5;114m[[é\e[0m
+| \e[38;5;114m]]\e[0m \e[38;5;186m..\e[0m \e[38;5;114m`{\e[0m\e[38;5;252mshape\e[0m\e[38;5;110m.\e[0m\e[38;5;186mw\e[0m\e[38;5;114m}`\e[0m
+|     \e[1;38;5;174mreturn\e[0m \e[38;5;116mmath\e[0m\e[38;5;110m.\e[0m\e[1;38;5;140mabs\e[0m\e[38;5;110m(\e[0m\e[38;5;252mshape\e[0m\e[38;5;110m.\e[0m\e[38;5;186mw\e[0m \e[38;5;186m*\e[0m \e[38;5;104m2\e[0m\e[38;5;110m)\e[0m \e[38;5;186m==\e[0m \e[38;5;180mnil\e[0m \e[1;38;5;174mor\e[0m \e[1;38;5;203m$\e[0m
+| \e[1;38;5;174mend\e[0m
+| 
+== dark Ansi16
+\e[90m-- Every class that a script has, for the colors.\e[0m
+\e[90m--[[ One comment
+
+over some lines ]]\e[0m
+\e[95m@native\e[0m
+\e[1;91mlocal\e[0m \e[1;91mfunction\e[0m \e[1;37marea\e[0m\e[37m(\e[0m\e[37mshape\e[0m\e[37m)\e[0m
+    \e[1;91mlocal\e[0m \e[37mnote\e[0m \e[37m=\e[0m \e[37m[[é
+]]\e[0m \e[37m..\e[0m \e[37m`{\e[0m\e[37mshape\e[0m\e[37m.\e[0m\e[37mw\e[0m\e[37m}`\e[0m
+    \e[1;91mreturn\e[0m \e[37mmath\e[0m\e[37m.\e[0m\e[1;37mabs\e[0m\e[37m(\e[0m\e[37mshape\e[0m\e[37m.\e[0m\e[37mw\e[0m \e[37m*\e[0m \e[37m2\e[0m\e[37m)\e[0m \e[37m==\e[0m \e[37mnil\e[0m \e[1;91mor\e[0m \e[1;91m$\e[0m
+\e[1;91mend\e[0m
+
+== dark Ansi16 prefixed
+| \e[90m-- Every class that a script has, for the colors.\e[0m
+| \e[90m--[[ One comment\e[0m
+| 
+| \e[90mover some lines ]]\e[0m
+| \e[95m@native\e[0m
+| \e[1;91mlocal\e[0m \e[1;91mfunction\e[0m \e[1;37marea\e[0m\e[37m(\e[0m\e[37mshape\e[0m\e[37m)\e[0m
+|     \e[1;91mlocal\e[0m \e[37mnote\e[0m \e[37m=\e[0m \e[37m[[é\e[0m
+| \e[37m]]\e[0m \e[37m..\e[0m \e[37m`{\e[0m\e[37mshape\e[0m\e[37m.\e[0m\e[37mw\e[0m\e[37m}`\e[0m
+|     \e[1;91mreturn\e[0m \e[37mmath\e[0m\e[37m.\e[0m\e[1;37mabs\e[0m\e[37m(\e[0m\e[37mshape\e[0m\e[37m.\e[0m\e[37mw\e[0m \e[37m*\e[0m \e[37m2\e[0m\e[37m)\e[0m \e[37m==\e[0m \e[37mnil\e[0m \e[1;91mor\e[0m \e[1;91m$\e[0m
+| \e[1;91mend\e[0m
+| 
+== light TrueColor
+\e[38;2;100;106;116m-- Every class that a script has, for the colors.\e[0m
+\e[38;2;100;106;116m--[[ One comment
+
+over some lines ]]\e[0m
+\e[38;2;134;30;143m@native\e[0m
+\e[1;38;2;143;30;30mlocal\e[0m \e[1;38;2;143;30;30mfunction\e[0m \e[1;38;2;96;30;143marea\e[0m\e[38;2;30;87;143m(\e[0m\e[38;2;40;44;52mshape\e[0m\e[38;2;30;87;143m)\e[0m
+    \e[1;38;2;143;30;30mlocal\e[0m \e[38;2;40;44;52mnote\e[0m \e[38;2;119;143;30m=\e[0m \e[38;2;58;143;30m[[é
+]]\e[0m \e[38;2;119;143;30m..\e[0m \e[38;2;58;143;30m`{\e[0m\e[38;2;40;44;52mshape\e[0m\e[38;2;30;87;143m.\e[0m\e[38;2;143;129;30mw\e[0m\e[38;2;58;143;30m}`\e[0m
+    \e[1;38;2;143;30;30mreturn\e[0m \e[38;2;30;124;143mmath\e[0m\e[38;2;30;87;143m.\e[0m\e[1;38;2;96;30;143mabs\e[0m\e[38;2;30;87;143m(\e[0m\e[38;2;40;44;52mshape\e[0m\e[38;2;30;87;143m.\e[0m\e[38;2;143;129;30mw\e[0m \e[38;2;119;143;30m*\e[0m \e[38;2;35;30;143m2\e[0m\e[38;2;30;87;143m)\e[0m \e[38;2;119;143;30m==\e[0m \e[38;2;143;68;30mnil\e[0m \e[1;38;2;143;30;30mor\e[0m \e[1;38;2;200;30;30m$\e[0m
+\e[1;38;2;143;30;30mend\e[0m
+
+== light TrueColor prefixed
+| \e[38;2;100;106;116m-- Every class that a script has, for the colors.\e[0m
+| \e[38;2;100;106;116m--[[ One comment\e[0m
+| 
+| \e[38;2;100;106;116mover some lines ]]\e[0m
+| \e[38;2;134;30;143m@native\e[0m
+| \e[1;38;2;143;30;30mlocal\e[0m \e[1;38;2;143;30;30mfunction\e[0m \e[1;38;2;96;30;143marea\e[0m\e[38;2;30;87;143m(\e[0m\e[38;2;40;44;52mshape\e[0m\e[38;2;30;87;143m)\e[0m
+|     \e[1;38;2;143;30;30mlocal\e[0m \e[38;2;40;44;52mnote\e[0m \e[38;2;119;143;30m=\e[0m \e[38;2;58;143;30m[[é\e[0m
+| \e[38;2;58;143;30m]]\e[0m \e[38;2;119;143;30m..\e[0m \e[38;2;58;143;30m`{\e[0m\e[38;2;40;44;52mshape\e[0m\e[38;2;30;87;143m.\e[0m\e[38;2;143;129;30mw\e[0m\e[38;2;58;143;30m}`\e[0m
+|     \e[1;38;2;143;30;30mreturn\e[0m \e[38;2;30;124;143mmath\e[0m\e[38;2;30;87;143m.\e[0m\e[1;38;2;96;30;143mabs\e[0m\e[38;2;30;87;143m(\e[0m\e[38;2;40;44;52mshape\e[0m\e[38;2;30;87;143m.\e[0m\e[38;2;143;129;30mw\e[0m \e[38;2;119;143;30m*\e[0m \e[38;2;35;30;143m2\e[0m\e[38;2;30;87;143m)\e[0m \e[38;2;119;143;30m==\e[0m \e[38;2;143;68;30mnil\e[0m \e[1;38;2;143;30;30mor\e[0m \e[1;38;2;200;30;30m$\e[0m
+| \e[1;38;2;143;30;30mend\e[0m
+| 
+== light Ansi256
+\e[38;5;242m-- Every class that a script has, for the colors.\e[0m
+\e[38;5;242m--[[ One comment
+
+over some lines ]]\e[0m
+\e[38;5;90m@native\e[0m
+\e[1;38;5;88mlocal\e[0m \e[1;38;5;88mfunction\e[0m \e[1;38;5;54marea\e[0m\e[38;5;24m(\e[0m\e[38;5;236mshape\e[0m\e[38;5;24m)\e[0m
+    \e[1;38;5;88mlocal\e[0m \e[38;5;236mnote\e[0m \e[38;5;100m=\e[0m \e[38;5;64m[[é
+]]\e[0m \e[38;5;100m..\e[0m \e[38;5;64m`{\e[0m\e[38;5;236mshape\e[0m\e[38;5;24m.\e[0m\e[38;5;100mw\e[0m\e[38;5;64m}`\e[0m
+    \e[1;38;5;88mreturn\e[0m \e[38;5;30mmath\e[0m\e[38;5;24m.\e[0m\e[1;38;5;54mabs\e[0m\e[38;5;24m(\e[0m\e[38;5;236mshape\e[0m\e[38;5;24m.\e[0m\e[38;5;100mw\e[0m \e[38;5;100m*\e[0m \e[38;5;18m2\e[0m\e[38;5;24m)\e[0m \e[38;5;100m==\e[0m \e[38;5;94mnil\e[0m \e[1;38;5;88mor\e[0m \e[1;38;5;160m$\e[0m
+\e[1;38;5;88mend\e[0m
+
+== light Ansi256 prefixed
+| \e[38;5;242m-- Every class that a script has, for the colors.\e[0m
+| \e[38;5;242m--[[ One comment\e[0m
+| 
+| \e[38;5;242mover some lines ]]\e[0m
+| \e[38;5;90m@native\e[0m
+| \e[1;38;5;88mlocal\e[0m \e[1;38;5;88mfunction\e[0m \e[1;38;5;54marea\e[0m\e[38;5;24m(\e[0m\e[38;5;236mshape\e[0m\e[38;5;24m)\e[0m
+|     \e[1;38;5;88mlocal\e[0m \e[38;5;236mnote\e[0m \e[38;5;100m=\e[0m \e[38;5;64m[[é\e[0m
+| \e[38;5;64m]]\e[0m \e[38;5;100m..\e[0m \e[38;5;64m`{\e[0m\e[38;5;236mshape\e[0m\e[38;5;24m.\e[0m\e[38;5;100mw\e[0m\e[38;5;64m}`\e[0m
+|     \e[1;38;5;88mreturn\e[0m \e[38;5;30mmath\e[0m\e[38;5;24m.\e[0m\e[1;38;5;54mabs\e[0m\e[38;5;24m(\e[0m\e[38;5;236mshape\e[0m\e[38;5;24m.\e[0m\e[38;5;100mw\e[0m \e[38;5;100m*\e[0m \e[38;5;18m2\e[0m\e[38;5;24m)\e[0m \e[38;5;100m==\e[0m \e[38;5;94mnil\e[0m \e[1;38;5;88mor\e[0m \e[1;38;5;160m$\e[0m
+| \e[1;38;5;88mend\e[0m
+| 
+== light Ansi16
+\e[90m-- Every class that a script has, for the colors.\e[0m
+\e[90m--[[ One comment
+
+over some lines ]]\e[0m
+\e[35m@native\e[0m
+\e[1;31mlocal\e[0m \e[1;31mfunction\e[0m \e[1;90marea\e[0m\e[90m(\e[0m\e[90mshape\e[0m\e[90m)\e[0m
+    \e[1;31mlocal\e[0m \e[90mnote\e[0m \e[33m=\e[0m \e[32m[[é
+]]\e[0m \e[33m..\e[0m \e[32m`{\e[0m\e[90mshape\e[0m\e[90m.\e[0m\e[33mw\e[0m\e[32m}`\e[0m
+    \e[1;31mreturn\e[0m \e[36mmath\e[0m\e[90m.\e[0m\e[1;90mabs\e[0m\e[90m(\e[0m\e[90mshape\e[0m\e[90m.\e[0m\e[33mw\e[0m \e[33m*\e[0m \e[34m2\e[0m\e[90m)\e[0m \e[33m==\e[0m \e[33mnil\e[0m \e[1;31mor\e[0m \e[1;31m$\e[0m
+\e[1;31mend\e[0m
+
+== light Ansi16 prefixed
+| \e[90m-- Every class that a script has, for the colors.\e[0m
+| \e[90m--[[ One comment\e[0m
+| 
+| \e[90mover some lines ]]\e[0m
+| \e[35m@native\e[0m
+| \e[1;31mlocal\e[0m \e[1;31mfunction\e[0m \e[1;90marea\e[0m\e[90m(\e[0m\e[90mshape\e[0m\e[90m)\e[0m
+|     \e[1;31mlocal\e[0m \e[90mnote\e[0m \e[33m=\e[0m \e[32m[[é\e[0m
+| \e[32m]]\e[0m \e[33m..\e[0m \e[32m`{\e[0m\e[90mshape\e[0m\e[90m.\e[0m\e[33mw\e[0m\e[32m}`\e[0m
+|     \e[1;31mreturn\e[0m \e[36mmath\e[0m\e[90m.\e[0m\e[1;90mabs\e[0m\e[90m(\e[0m\e[90mshape\e[0m\e[90m.\e[0m\e[33mw\e[0m \e[33m*\e[0m \e[34m2\e[0m\e[90m)\e[0m \e[33m==\e[0m \e[33mnil\e[0m \e[1;31mor\e[0m \e[1;31m$\e[0m
+| \e[1;31mend\e[0m
+| 

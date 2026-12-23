@@ -1,0 +1,11 @@
+mode strict
+definitions instances
+errors
+types
+5:8-11:11 (Cat | Dog) -> ()
+6:15-6:34 boolean
+6:15-6:25 "Cat" | "Dog"
+6:15-6:21 Cat | Dog
+6:29-6:34 "Cat"
+7:28-7:34 Cat
+9:28-9:34 Dog

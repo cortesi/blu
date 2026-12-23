@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+0:14-0:39 { hooty: (number) -> string }
+0:14-0:21 any
+0:22-0:38 "game/Functions"
+1:10-1:11 number
+2:10-2:24 string
+2:10-2:21 (number) -> string
+2:10-2:15 { hooty: (number) -> string }
+2:22-2:23 number

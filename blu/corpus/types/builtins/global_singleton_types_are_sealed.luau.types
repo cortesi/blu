@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+1:0-5:3 (string) -> { [number]: unknown, n: number }
+2:14-2:26 {string}
+2:14-2:21 @checked (string, nil | string) -> {string}
+2:14-2:15 string
+2:22-2:25 "a"
+3:8-3:46 { [number]: unknown, n: number }
+3:8-3:18 <V>(...V) -> { [number]: V, n: number }
+3:8-3:13 typeof(table)
+3:19-3:45 free@0
+3:19-3:31 <V>({V}, nil | number, nil | number) -> (...V)
+3:19-3:24 typeof(table)
+3:32-3:33 {string}
+3:35-3:36 number
+3:38-3:44 number
+3:38-3:40 number
+3:39-3:40 {string}
+3:43-3:44 number
+4:11-4:12 { [number]: unknown, n: number }

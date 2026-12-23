@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+3:30-3:48 { bar: string }
+3:38-3:46 "foobar"
+4:30-4:33 {  }
+5:30-5:33 {  }

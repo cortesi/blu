@@ -1,0 +1,17 @@
+mode strict
+errors
+7:8-13:11 type-function Property 'U' does not exist on type 'index<Settings, T>'
+types
+1:30-1:32 Settings
+5:25-5:27 settings
+7:8-13:11 <T>(T & never) -> { setting: <U>(U & keyof<index<Settings, T>>) -> index<index<Settings, T>, U> }
+7:17-7:34 <T>(T & never) -> { setting: <U>(U & keyof<index<Settings, T>>) -> index<index<Settings, T>, U> }
+7:17-7:25 settings
+8:19-12:13 { setting: <U>(U & keyof<index<Settings, T>>) -> index<index<Settings, T>, U> }
+9:26-11:19 <U>(U & keyof<index<Settings, T>>) -> index<index<Settings, T>, U>
+10:27-10:56 (free@0 <: index<index<Settings, T>, U>)
+10:27-10:47 { [U & keyof<index<Settings, T>>]: (free@0 <: index<index<Settings, T>, U>) }
+10:27-10:40 Settings
+10:41-10:46 T & never
+10:48-10:55 U & keyof<index<Settings, T>>
+15:15-15:23 settings

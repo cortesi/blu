@@ -1,0 +1,42 @@
+> list
+list
+  entry browser (browser) [ready] require browser
+  entry browser.Options (browser) [ready] require browser
+  entry browser.Options.reason (browser) [ready] require browser
+  entry browser.Options.storage (browser) [ready] require browser
+  entry browser.open (browser) [ready] require browser
+| browser:
+| - browser.Options
+| - browser.Options.reason
+| - browser.Options.storage
+| - browser.open
+> query browser.Options.storage
+detail browser.Options.storage
+  entry browser.Options.storage (browser) [ready] require browser
+| -- browser.Options.storage (browser)
+| storage: "memory"
+| 
+| -- browser.Options.storage (browser)
+| storage: "disk"
+> query storage
+detail storage
+  entry browser.Options.storage (browser) [ready] require browser
+| -- browser.Options.storage (browser)
+| storage: "memory"
+| 
+| -- browser.Options.storage (browser)
+| storage: "disk"
+> query browser.open
+detail browser.open
+  entry browser.open (browser) [ready] require browser
+  entry browser.Options (browser) [ready] require browser
+| -- browser.Options (browser)
+| export type Options = { storage: "memory" } | { storage: "disk", reason: string }
+| 
+| -- browser.open (browser)
+| open: (options: Options) -> ()
+> query reason
+detail reason
+  entry browser.Options.reason (browser) [ready] require browser
+| -- browser.Options.reason (browser)
+| reason: string

@@ -1,0 +1,13 @@
+mode strict
+errors
+1:13-1:14 parse Expected identifier when parsing expression, got '.'
+1:14-1:24 parse Incomplete statement: expected assignment or a function call
+1:24-1:27 parse Expected identifier when parsing expression, got '...'
+1:27-1:28 parse Expected identifier when parsing expression, got '>'
+1:28-1:30 parse Incomplete statement: expected assignment or a function call
+1:29-1:30 parse Expected identifier when parsing expression, got ')'
+2:0-2:6 parse Expected ')' (to close '(' at line 2), got 'repeat'
+5:18-5:19 parse expected 'else'
+5:19-5:20 parse Expected 'end' (to close 'function' at line 2), got '_'
+6:0-6:3 parse Expected <eof>, got 'end'
+types

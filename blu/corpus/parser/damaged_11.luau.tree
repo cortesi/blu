@@ -1,0 +1,7 @@
+options declare export classes
+ {0:0-3:8 end
+  (compound 0:1-2:13 Concat (global 0:1-0:2 '_') (table 0:7-2:13 (call 0:8-2:13 1:10-2:13 (call 0:8-1:8 1:1-1:8 (error 0:8-0:10 0) [ (table 1:0-1:8 (string 1:1-1:4 "y") (string 1:4-1:7 "y"))]) [ (table 1:9-2:13 (global 1:10-1:11 'z'))])))}
+! MalformedSyntax 0:8-0:10 Malformed string; did you forget to finish it?
+! ExpectedToken 1:4-1:7 expected ',' after table constructor element
+! ExpectedToken 1:11-1:12 Expected '}' (to close '{' at column 10), got malformed string
+! ExpectedToken 3:8-3:8 Expected '}' (to close '{' at line 1), got <eof>

@@ -1,0 +1,35 @@
+import dom browser/dom
+  | local dom = require("browser/dom")
+item TypeAlias public Options
+  refs dom.Node Result
+  doc -- Request options.
+  | export type Options<T> = {
+  |     -- Target node.
+  |     node: dom.Node,
+  |     callback: (value: T) -> Result,
+  | }
+item Field public Options.node
+  refs dom.Node
+  doc -- Target node.
+  | node: dom.Node
+item Method public Options.callback
+  refs Result
+  | callback: (value: T) -> Result
+item TypeAlias private Result
+  refs boolean
+  doc -- Result data.
+  | type Result = { ok: boolean }
+item Field private Result.ok
+  refs boolean
+  | ok: boolean
+item Global public browser
+  refs Options string Result
+  doc -- Browser root.
+  | declare browser: {
+  |     -- Runs work.
+  |     run: (options: Options<string>) -> Result,
+  | }
+item Method public browser.run
+  refs Options string Result
+  doc -- Runs work.
+  | run: (options: Options<string>) -> Result

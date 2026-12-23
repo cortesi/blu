@@ -1,0 +1,9 @@
+mode strict
+errors
+4:8-4:9 unknown-symbol Unknown symbol '_'
+5:8-5:9 unknown-symbol Unknown symbol '_'
+6:8-6:9 unknown-symbol Unknown symbol '_'
+6:25-6:26 unknown-symbol Unknown symbol '_'
+6:32-6:33 unknown-symbol Unknown symbol '_'
+6:36-6:37 unknown-symbol Unknown symbol '_'
+types

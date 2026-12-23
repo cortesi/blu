@@ -1,0 +1,7 @@
+mode nonstrict
+errors
+types
+2:18-2:20 T
+3:8-3:13 number
+3:8-3:9 T
+3:16-3:18 number

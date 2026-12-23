@@ -1,0 +1,5 @@
+mode strict
+errors
+20:29-20:33 type-mismatch Value of type 'true' cannot be used where 'deep_eq<{}>' is required
+types
+20:29-20:33 true

@@ -1,0 +1,24 @@
+mode strict
+errors
+2:13-2:28 resolver Required module does not export a value
+4:18-4:29 type-mismatch Value of type 'number' cannot be used where 'string' is required
+5:18-5:22 type-mismatch Value of type 'string' cannot be used where 'number' is required
+6:18-6:24 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+0:15-0:32 { kind: string, size: number }
+0:15-0:22 any
+0:23-0:31 "chosen"
+1:13-1:28 "first"
+1:13-1:20 any
+1:21-1:27 "many"
+2:13-2:28 *error-type*
+2:13-2:20 any
+2:21-2:27 "none"
+3:15-3:32 number
+3:15-3:22 any
+3:23-3:31 "called"
+4:18-4:29 number
+4:18-4:24 { kind: string, size: number }
+5:18-5:22 string
+6:18-6:24 number
+7:7-7:11 *error-type*

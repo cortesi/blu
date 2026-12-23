@@ -1,0 +1,50 @@
+options export
+ {0:0-72:0 end
+  (expr 1:0-1:25 (call 1:0-1:25 1:6-1:25 (global 1:0-1:5 'print') [ (string 1:6-1:24 "testing coverage")]))
+  (func 3:0-7:3 (global 3:9-3:12 'foo') (function 3:0-7:3 1 'foo' {3:14-7:0 end
+   (let 4:1-4:12 ['x'#0 4:7-4:8 1] [ (number 4:11-4:12 1)])
+   (let 5:1-5:12 ['y'#1 5:7-5:8 1] [ (number 5:11-5:12 2)])
+   (expr 6:1-6:14 (call 6:1-6:14 6:8-6:14 (global 6:1-6:7 'assert') [ (binary 6:8-6:13 Add (local 6:8-6:9 'x'#0) (local 6:12-6:13 'y'#1))]))}))
+  (func 9:0-19:3 (global 9:9-9:12 'bar') (function 9:0-19:3 1 'bar' {9:14-19:0 end
+   (localfunc 10:1-12:4 ['one'#2 10:16-10:19 1] (function 10:1-12:4 2 'one' ['x'#3 10:20-10:21 2] {10:22-12:1 end
+    (return 11:2-11:10 [ (local 11:9-11:10 'x'#3)])}))
+   (let 14:1-16:4 ['two'#4 14:7-14:10 1] [ (function 14:13-16:4 2 '' ['x'#5 14:22-14:23 2] {14:24-16:1 end
+    (return 15:2-15:10 [ (local 15:9-15:10 'x'#5)])})])
+   (expr 18:1-18:7 (call 18:1-18:7 18:5-18:7 (local 18:1-18:4 'one'#2) [ (number 18:5-18:6 1)]))}))
+  (func 21:0-45:3 (global 21:9-21:17 'validate') (function 21:0-45:3 1 'validate' ['stats'#6 21:18-21:23 1] ['hits'#7 21:25-21:29 1] ['misses'#8 21:31-21:37 1] {21:38-45:0 end
+   (let 22:1-22:19 ['checked'#9 22:7-22:14 1] [ (table 22:17-22:19)])
+   (forin 24:1-29:4 in do ['_'#10 24:5-24:6 1] ['l'#11 24:7-24:8 1] [ (call 24:12-24:24 24:19-24:24 (global 24:12-24:18 'ipairs') [ (local 24:19-24:23 'hits'#7)])] {24:27-29:1 end
+    (if 25:2-27:5 then (unary 25:5-25:36 Not (group 25:9-25:36 (binary 25:10-25:35 And (indexexpr 25:10-25:18 (local 25:10-25:15 'stats'#6) (local 25:16-25:17 'l'#11)) (binary 25:23-25:35 CompareGt (indexexpr 25:23-25:31 (local 25:23-25:28 'stats'#6) (local 25:29-25:30 'l'#11)) (number 25:34-25:35 0))))) {25:41-27:2 end
+     (return 26:3-26:63 [ (false 26:10-26:15) (call 26:17-26:63 26:31-26:63 (indexname 26:17-26:30 . 'format'@26:24-26:30 (global 26:17-26:23 'string')) [ (string 26:31-26:59 "expected line %d to be hit") (local 26:61-26:62 'l'#11)])])})
+    (assign 28:2-28:19 [ (indexexpr 28:2-28:12 (local 28:2-28:9 'checked'#9) (local 28:10-28:11 'l'#11))] [ (true 28:15-28:19)])})
+   (forin 31:1-36:4 in do ['_'#12 31:5-31:6 1] ['l'#13 31:7-31:8 1] [ (call 31:12-31:26 31:19-31:26 (global 31:12-31:18 'ipairs') [ (local 31:19-31:25 'misses'#8)])] {31:29-36:1 end
+    (if 32:2-34:5 then (unary 32:5-32:37 Not (group 32:9-32:37 (binary 32:10-32:36 And (indexexpr 32:10-32:18 (local 32:10-32:15 'stats'#6) (local 32:16-32:17 'l'#13)) (binary 32:23-32:36 CompareEq (indexexpr 32:23-32:31 (local 32:23-32:28 'stats'#6) (local 32:29-32:30 'l'#13)) (number 32:35-32:36 0))))) {32:42-34:2 end
+     (return 33:3-33:66 [ (false 33:10-33:15) (call 33:17-33:66 33:31-33:66 (indexname 33:17-33:30 . 'format'@33:24-33:30 (global 33:17-33:23 'string')) [ (string 33:31-33:62 "expected line %d to be missed") (local 33:64-33:65 'l'#13)])])})
+    (assign 35:2-35:19 [ (indexexpr 35:2-35:12 (local 35:2-35:9 'checked'#9) (local 35:10-35:11 'l'#13))] [ (true 35:15-35:19)])})
+   (forin 38:1-42:4 in do ['k'#14 38:5-38:6 1] ['v'#15 38:7-38:8 1] [ (call 38:12-38:24 38:18-38:24 (global 38:12-38:17 'pairs') [ (local 38:18-38:23 'stats'#6)])] {38:27-42:1 end
+    (if 39:2-41:5 then (binary 39:5-39:43 And (binary 39:5-39:24 CompareEq (call 39:5-39:12 39:10-39:12 (global 39:5-39:9 'type') [ (local 39:10-39:11 'k'#14)]) (string 39:16-39:24 "number")) (unary 39:29-39:43 Not (indexexpr 39:33-39:43 (local 39:33-39:40 'checked'#9) (local 39:41-39:42 'k'#14)))) {39:48-41:2 end
+     (return 40:3-40:66 [ (false 40:10-40:15) (call 40:17-40:66 40:31-40:66 (indexname 40:17-40:30 . 'format'@40:24-40:30 (global 40:17-40:23 'string')) [ (string 40:31-40:62 "expected line %d to be absent") (local 40:64-40:65 'k'#14)])])})})
+   (return 44:1-44:12 [ (true 44:8-44:12)])}))
+  (expr 47:0-47:5 (call 47:0-47:5 47:4-47:5 (global 47:0-47:3 'foo') []))
+  (assign 48:0-48:20 [ (global 48:0-48:1 'c')] [ (call 48:4-48:20 48:16-48:20 (global 48:4-48:15 'getcoverage') [ (global 48:16-48:19 'foo')])])
+  (expr 49:0-49:15 (call 49:0-49:15 49:7-49:15 (global 49:0-49:6 'assert') [ (binary 49:7-49:14 CompareEq (unary 49:7-49:9 Len (global 49:8-49:9 'c')) (number 49:13-49:14 1))]))
+  (expr 50:0-50:26 (call 50:0-50:26 50:7-50:26 (global 50:0-50:6 'assert') [ (binary 50:7-50:25 CompareEq (indexname 50:7-50:16 . 'name'@50:12-50:16 (indexexpr 50:7-50:11 (global 50:7-50:8 'c') (number 50:9-50:10 1))) (string 50:20-50:25 "foo"))]))
+  (expr 51:0-51:29 (call 51:0-51:29 51:7-51:29 (global 51:0-51:6 'assert') [ (binary 51:7-51:28 CompareEq (indexname 51:7-51:23 . 'linedefined'@51:12-51:23 (indexexpr 51:7-51:11 (global 51:7-51:8 'c') (number 51:9-51:10 1))) (number 51:27-51:28 4))]))
+  (expr 52:0-52:23 (call 52:0-52:23 52:7-52:23 (global 52:0-52:6 'assert') [ (binary 52:7-52:22 CompareEq (indexname 52:7-52:17 . 'depth'@52:12-52:17 (indexexpr 52:7-52:11 (global 52:7-52:8 'c') (number 52:9-52:10 1))) (number 52:21-52:22 0))]))
+  (expr 53:0-53:37 (call 53:0-53:37 53:7-53:37 (global 53:0-53:6 'assert') [ (call 53:7-53:36 53:16-53:36 (global 53:7-53:15 'validate') [ (indexexpr 53:16-53:20 (global 53:16-53:17 'c') (number 53:18-53:19 1)) (table 53:22-53:31 (number 53:23-53:24 5) (number 53:26-53:27 6) (number 53:29-53:30 7)) (table 53:33-53:35)])]))
+  (expr 55:0-55:5 (call 55:0-55:5 55:4-55:5 (global 55:0-55:3 'bar') []))
+  (assign 56:0-56:20 [ (global 56:0-56:1 'c')] [ (call 56:4-56:20 56:16-56:20 (global 56:4-56:15 'getcoverage') [ (global 56:16-56:19 'bar')])])
+  (expr 57:0-57:15 (call 57:0-57:15 57:7-57:15 (global 57:0-57:6 'assert') [ (binary 57:7-57:14 CompareEq (unary 57:7-57:9 Len (global 57:8-57:9 'c')) (number 57:13-57:14 3))]))
+  (expr 58:0-58:26 (call 58:0-58:26 58:7-58:26 (global 58:0-58:6 'assert') [ (binary 58:7-58:25 CompareEq (indexname 58:7-58:16 . 'name'@58:12-58:16 (indexexpr 58:7-58:11 (global 58:7-58:8 'c') (number 58:9-58:10 1))) (string 58:20-58:25 "bar"))]))
+  (expr 59:0-59:30 (call 59:0-59:30 59:7-59:30 (global 59:0-59:6 'assert') [ (binary 59:7-59:29 CompareEq (indexname 59:7-59:23 . 'linedefined'@59:12-59:23 (indexexpr 59:7-59:11 (global 59:7-59:8 'c') (number 59:9-59:10 1))) (number 59:27-59:29 10))]))
+  (expr 60:0-60:23 (call 60:0-60:23 60:7-60:23 (global 60:0-60:6 'assert') [ (binary 60:7-60:22 CompareEq (indexname 60:7-60:17 . 'depth'@60:12-60:17 (indexexpr 60:7-60:11 (global 60:7-60:8 'c') (number 60:9-60:10 1))) (number 60:21-60:22 0))]))
+  (expr 61:0-61:40 (call 61:0-61:40 61:7-61:40 (global 61:0-61:6 'assert') [ (call 61:7-61:39 61:16-61:39 (global 61:7-61:15 'validate') [ (indexexpr 61:16-61:20 (global 61:16-61:17 'c') (number 61:18-61:19 1)) (table 61:22-61:34 (number 61:23-61:25 11) (number 61:27-61:29 15) (number 61:31-61:33 19)) (table 61:36-61:38)])]))
+  (expr 62:0-62:26 (call 62:0-62:26 62:7-62:26 (global 62:0-62:6 'assert') [ (binary 62:7-62:25 CompareEq (indexname 62:7-62:16 . 'name'@62:12-62:16 (indexexpr 62:7-62:11 (global 62:7-62:8 'c') (number 62:9-62:10 2))) (string 62:20-62:25 "one"))]))
+  (expr 63:0-63:30 (call 63:0-63:30 63:7-63:30 (global 63:0-63:6 'assert') [ (binary 63:7-63:29 CompareEq (indexname 63:7-63:23 . 'linedefined'@63:12-63:23 (indexexpr 63:7-63:11 (global 63:7-63:8 'c') (number 63:9-63:10 2))) (number 63:27-63:29 11))]))
+  (expr 64:0-64:23 (call 64:0-64:23 64:7-64:23 (global 64:0-64:6 'assert') [ (binary 64:7-64:22 CompareEq (indexname 64:7-64:17 . 'depth'@64:12-64:17 (indexexpr 64:7-64:11 (global 64:7-64:8 'c') (number 64:9-64:10 2))) (number 64:21-64:22 1))]))
+  (expr 65:0-65:32 (call 65:0-65:32 65:7-65:32 (global 65:0-65:6 'assert') [ (call 65:7-65:31 65:16-65:31 (global 65:7-65:15 'validate') [ (indexexpr 65:16-65:20 (global 65:16-65:17 'c') (number 65:18-65:19 2)) (table 65:22-65:26 (number 65:23-65:25 12)) (table 65:28-65:30)])]))
+  (expr 66:0-66:24 (call 66:0-66:24 66:7-66:24 (global 66:0-66:6 'assert') [ (binary 66:7-66:23 CompareEq (indexname 66:7-66:16 . 'name'@66:12-66:16 (indexexpr 66:7-66:11 (global 66:7-66:8 'c') (number 66:9-66:10 3))) (nil 66:20-66:23))]))
+  (expr 67:0-67:30 (call 67:0-67:30 67:7-67:30 (global 67:0-67:6 'assert') [ (binary 67:7-67:29 CompareEq (indexname 67:7-67:23 . 'linedefined'@67:12-67:23 (indexexpr 67:7-67:11 (global 67:7-67:8 'c') (number 67:9-67:10 3))) (number 67:27-67:29 15))]))
+  (expr 68:0-68:23 (call 68:0-68:23 68:7-68:23 (global 68:0-68:6 'assert') [ (binary 68:7-68:22 CompareEq (indexname 68:7-68:17 . 'depth'@68:12-68:17 (indexexpr 68:7-68:11 (global 68:7-68:8 'c') (number 68:9-68:10 3))) (number 68:21-68:22 1))]))
+  (expr 69:0-69:32 (call 69:0-69:32 69:7-69:32 (global 69:0-69:6 'assert') [ (call 69:7-69:31 69:16-69:31 (global 69:7-69:15 'validate') [ (indexexpr 69:16-69:20 (global 69:16-69:17 'c') (number 69:18-69:19 3)) (table 69:22-69:24) (table 69:26-69:30 (number 69:27-69:29 16))])]))
+  (return 71:0-71:11 [ (string 71:7-71:11 "OK")])}

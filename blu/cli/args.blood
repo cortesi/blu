@@ -1,0 +1,122 @@
+/// What the arguments of a command line ask for.
+namespace blu.cli
+
+/// Where a script comes from.
+@derive(Eq, Show)
+pub enum Input {
+    /// The text after `-e`.
+    Snippet(str)
+    /// `-`
+    Stdin
+    File(str)
+}
+
+@derive(Copy, Eq, Show)
+pub enum Command { Check, Parse, Run(RunLimits), Highlight }
+
+@derive(Eq, Show)
+pub enum Request {
+    /// The help for all commands, or for one.
+    Help(Option<Command>)
+    Version
+    Do { command: Command, input: Input }
+}
+
+/// Why the arguments can't be followed.
+@derive(Eq, Show)
+pub struct Usage { pub message: str }
+
+/// `args` are those after the name of the program.
+pub fn request_of(args: [str]) -> Request fails { Usage } {
+    if args.len() == 0 { fail Usage { message: "expected a command" } }
+    match args[0] {
+        "-h" | "--help" => return .Help(.None)
+        "-V" | "--version" => return .Version
+        "help" => {
+            if args.len() == 1 { return .Help(.None) }
+            return .Help(.Some(command_of(args[1])?))
+        }
+        _ => {}
+    }
+    let command = command_of(args[0])?
+    let input: Option<Input> = .None
+    let flags = true
+    let i: u64 = 1
+    while i < args.len() {
+        let arg = args[i].clone()
+        i += 1
+        if flags && (arg == "-h" || arg == "--help") { return .Help(.Some(command)) }
+        if flags && arg == "--" { flags = false; continue }
+        if flags && command is .Run(limits) && is_limit(arg) {
+            let (option, value) = if arg.contains("=") {
+                let parts = arg.split("=")
+                (parts[0].clone(), arg[parts[0].len() + 1..].clone())
+            } else {
+                if i == args.len() { fail Usage { message: "'$arg' needs a number" } }
+                i += 1
+                (arg.clone(), args[i - 1].clone())
+            }
+            command = .Run(with_limit(limits, option, value)?)
+            continue
+        }
+        let found: Input = if flags && (arg == "-e" || arg == "--expr") {
+            // What follows is the snippet, even if it starts like a flag, as `--!strict` does.
+            if i == args.len() { fail Usage { message: "'$arg' needs a snippet" } }
+            i += 1
+            .Snippet(args[i - 1].clone())
+        } else if flags && attached_snippet(arg) is .Some(snippet) {
+            .Snippet(snippet)
+        } else if arg == "-" {
+            .Stdin
+        } else if flags && arg.starts_with("-") {
+            fail Usage { message: "unexpected argument '$arg'" }
+        } else {
+            .File(arg.clone())
+        }
+        if input is .Some(_) { fail Usage { message: "expected one source, but got '$arg' too" } }
+        input = .Some(found)
+    }
+    let .Some(input) = input else { fail Usage { message: "expected source via -e SNIPPET, a file path, or `-` for stdin" } }
+    .Do { command, input }
+}
+
+/// The snippet in `--expr=SNIPPET`, `-e=SNIPPET` or `-eSNIPPET`.
+priv fn attached_snippet(arg: str) -> Option<str> {
+    for prefix in ["--expr=", "-e=", "-e"] {
+        if arg.starts_with(prefix) { return .Some(arg[prefix.len()..].clone()) }
+    }
+    .None
+}
+
+priv fn is_limit(arg: str) -> bool { ["--steps", "--memory"].any(|option| arg == option || arg.starts_with("$option=")) }
+
+/// `limits` with the one that `option` names set to `value`.
+priv fn with_limit(limits: RunLimits, option: str, value: str) -> RunLimits fails { Usage } {
+    let wrong = Usage { message: "'$option' can't be '$value'" }
+    if option == "--steps" { return RunLimits { steps: number_of(value) ?? fail wrong, memory_bytes: limits.memory_bytes } }
+    let bytes = size_of(value) ?? fail wrong
+    RunLimits { steps: limits.steps, memory_bytes: bytes }
+}
+
+/// A number of bytes, which can end in `K`, `M` or `G` for so many times 1024.
+priv fn size_of(text: str) -> Option<u64> {
+    for (ending, unit) in [("K", 1_024u64), ("M", 1_048_576), ("G", 1_073_741_824)] {
+        if text.ends_with(ending) {
+            let count = number_of(text[0..text.len() - 1].clone()) ?? return .None
+            return if count > std.u64.MAX / unit { .None } else { .Some(count * unit) }
+        }
+    }
+    number_of(text)
+}
+
+priv fn number_of(text: str) -> Option<u64> { try { .Some(std.num.parse_u64(text)?) } catch { std.Malformed { .. } | std.Overflow { .. } => .None } }
+
+priv fn command_of(name: str) -> Command fails { Usage } {
+    match name {
+        "check" => .Check
+        "parse" => .Parse
+        "run" => .Run(RunLimits {})
+        "highlight" => .Highlight
+        _ => fail Usage { message: "unrecognized command '$name'" }
+    }
+}

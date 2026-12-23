@@ -1,0 +1,33 @@
+mode strict
+errors
+6:0-6:23 type-mismatch Type 'builder' is missing property 'without'
+types
+1:16-1:18 builder
+2:0-2:43 <a>(a) -> builder
+2:9-2:21 <a>(a) -> builder
+2:9-2:16 builder
+2:32-2:39 builder
+3:0-3:25 builder
+3:0-3:20 <a>(a) -> builder
+3:0-3:15 builder
+3:0-3:12 <a>(a) -> builder
+3:0-3:7 builder
+3:13-3:14 number
+3:21-3:24 "x"
+4:0-4:47 t1 where t1 = <a>(a) -> t1
+4:23-4:31 nil
+4:23-4:28 <T...>(T...) -> ()
+4:29-4:30 free
+4:39-4:43 t1 where t1 = <a>(a) -> t1
+5:0-5:14 t1 where t1 = <a>(a) -> t1
+5:0-5:11 t1 where t1 = <a>(a) -> t1
+5:0-5:4 t1 where t1 = <a>(a) -> t1
+5:5-5:10 "foo"
+5:12-5:13 number
+6:0-6:28 any
+6:0-6:23 any
+6:0-6:15 builder
+6:0-6:12 <a>(a) -> builder
+6:0-6:7 builder
+6:13-6:14 number
+6:24-6:27 "x"

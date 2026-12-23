@@ -1,0 +1,44 @@
+namespace blu.vm
+
+@derive(LuaValue, Eq, Show)
+priv struct Sample { x: f64, name: str, tags: Vec<str>, note: Option<str> }
+
+test "a derived struct comes back as it went in" {
+    let heap = Heap.new(Limits {}, Ambient {})
+    for note in [Option<str>.None, Option<str>.Some("n")] {
+        let before = Sample { x: 1.5, name: "a", tags: ["b", "c"], note: note.clone() }
+        let value = IntoLua.into_lua(before, mut heap)?
+        let after: Sample = FromLua.from_lua(value, heap)?
+        assert before == after
+    }
+}
+
+test "every whole number comes back as it went in, or is refused" (seed: u64, mut t: std.Tape) {
+    // Fewer bits for some, so that numbers near the limit of 53 bits come up.
+    let n = (t.pick(1 << 32) << 32 | t.pick(1 << 32)).cast_signed() >> t.pick(64).cast_signed()
+    let heap = Heap.new(Limits {}, Ambient {})
+    if (try IntoLua.into_lua(n, mut heap)).ok() is .Some(value) {
+        let back: i64 = FromLua.from_lua(value, heap)?
+        assert back == n
+    } else {
+        assert n > 9_007_199_254_740_992 || n < -9_007_199_254_740_992
+    }
+}
+
+test "reading a value makes nothing in the heap" {
+    let heap = Heap.new(Limits {}, Ambient {})
+    let t = heap.new_table(0, 0)?
+    let before = heap.bytes_used()
+    let read = (try { let s: Sample = FromLua.from_lua(.Table(t), heap)?; s }).ok()
+    assert read.is_none()
+    assert heap.bytes_used() == before
+}
+
+test "a conversion without enough memory fits after a collection" {
+    let vm = Vm.new(Limits { max_memory_bytes: 60_000 }, Ambient {})
+    let names = ["item $i" for i in 0..200]
+    let tries: u64 = 0
+    while (try IntoLua.into_lua(names, mut vm.heap)).ok().is_some() { tries += 1; assert tries < 1_000 }
+    vm.collect_garbage()
+    assert IntoLua.into_lua(names, mut vm.heap)? is .Table(_)
+}

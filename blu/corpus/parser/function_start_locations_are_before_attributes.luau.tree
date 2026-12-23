@@ -1,0 +1,5 @@
+options 
+ {0:0-11:4 end
+  (func 1:8-3:11 (global 2:17-2:31 'globalFunction') (function 1:8-3:11 1 'globalFunction' attribute 'native'@1:8-1:15 {2:33-3:8 end}))
+  (localfunc 5:8-7:11 ['localFunction'#0 6:23-6:36 0] (function 5:8-7:11 1 'localFunction' attribute 'native'@5:8-5:15 {6:38-7:8 end}))
+  (let 9:8-10:11 ['_'#1 9:14-9:15 0] [ (function 9:18-10:11 1 '' attribute 'native'@9:18-9:25 {9:36-10:8 end})])}

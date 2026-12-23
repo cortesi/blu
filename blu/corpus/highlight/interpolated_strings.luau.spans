@@ -1,0 +1,25 @@
+0..5 Keyword local
+6..7 Name x
+8..9 Operator =
+10..18 String `hello {
+18..22 Name name
+22..29 String } and {
+29..33 Builtin math
+33..34 Punctuation .
+34..39 Function floor
+39..40 Punctuation (
+40..41 Number 1
+41..42 Punctuation )
+42..44 String }`
+45..50 Keyword local
+51..52 Name y
+53..54 Operator =
+55..62 String `plain`
+63..65 Operator ..
+66..75 String `nested {
+75..83 String `inner {
+83..84 Name t
+84..85 Punctuation .
+85..86 Field x
+86..98 String } \\{ \\u{48}`
+98..104 String } end`

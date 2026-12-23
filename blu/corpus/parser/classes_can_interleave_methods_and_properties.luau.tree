@@ -1,0 +1,10 @@
+options declare classes
+ {0:0-15:4 end
+  (class 1:14-14:8 local ['Student'#0 1:20-1:27 0 const]
+   (property 2:19-2:31 'name'@2:19-2:23 (ref 2:25-2:31 'string'@2:25-2:31))
+   (typefunction 4:12-6:15 'getname'@4:21-4:28 (function 4:12-6:15 1 'getname' ['self'#1 4:29-4:33 1] -> (pack 4:36-4:42 [ (ref 4:36-4:42 'string'@4:36-4:42)]) {4:42-6:12 end
+    (return 5:16-5:40 [ (call 5:23-5:40 self 5:39-5:40 (indexname 5:23-5:38 : 'upper'@5:33-5:38 (indexname 5:23-5:32 . 'name'@5:28-5:32 (local 5:23-5:27 'self'#1))) [])])}))
+   (property 8:19-8:31 'year'@8:19-8:23 (ref 8:25-8:31 'number'@8:25-8:31))
+   (typefunction 10:12-13:15 'getyear'@10:21-10:28 (function 10:12-13:15 1 'getyear' ['self'#2 10:29-10:33 1] -> (pack 10:36-10:42 [ (ref 10:36-10:42 'number'@10:36-10:42)]) {10:42-13:12 end
+    (expr 11:16-11:62 (call 11:16-11:62 11:23-11:62 (global 11:16-11:22 'assert') [ (binary 11:23-11:61 And (binary 11:23-11:40 CompareGe (indexname 11:23-11:32 . 'year'@11:28-11:32 (local 11:23-11:27 'self'#2)) (number 11:36-11:40 1900)) (binary 11:45-11:61 CompareLt (indexname 11:45-11:54 . 'year'@11:50-11:54 (local 11:45-11:49 'self'#2)) (number 11:57-11:61 2100)))]))
+    (return 12:16-12:32 [ (indexname 12:23-12:32 . 'year'@12:28-12:32 (local 12:23-12:27 'self'#2))])})))}

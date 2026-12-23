@@ -1,0 +1,6 @@
+mode strict
+errors
+2:12-2:18 parse 'export' may only be applied to top-level statements
+5:12-5:18 parse 'export' may only be applied to top-level statements
+5:25-5:26 parse Duplicate exported identifier '_'
+types

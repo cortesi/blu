@@ -1,0 +1,18 @@
+mode strict
+errors
+8:12-8:21 unknown-symbol Unknown symbol 'Selection'
+16:24-16:27 type-mismatch Value of type 'nil' cannot be used where 'number' is required; guard the optional value before use
+types
+2:35-2:40 false
+4:8-13:11 () -> ()
+4:17-4:22 () -> ()
+5:15-5:24 boolean
+8:12-8:21 number
+8:24-8:26 number
+9:22-12:15 () -> ()
+10:19-10:28 number
+15:8-17:11 () -> ()
+15:17-15:23 () -> ()
+16:12-16:21 number
+16:24-16:27 nil
+19:15-19:17 {  }

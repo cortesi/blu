@@ -1,0 +1,13 @@
+mode strict
+errors
+6:13-6:18 type-mismatch Value of type '"foo"' cannot be used where 'number' is required
+7:13-7:18 type-mismatch Value of type '"bar"' cannot be used where 'number' is required
+8:13-8:19 type-mismatch Value of type '"toto"' cannot be used where 'number' is required
+types
+5:45-9:9 { [number]: "bar" | "foo" | "toto", bar: string, foo: string, toto: string }
+6:13-6:18 "foo"
+6:22-6:27 "bar"
+7:13-7:18 "bar"
+7:22-7:28 "toto"
+8:13-8:19 "toto"
+8:23-8:28 "foo"

@@ -1,0 +1,28 @@
+mode strict
+errors
+6:45-6:46 type-mismatch Property 'm' has incompatible read and write types (expected 'number', got 'a'). Annotate the table literal or local with the expected type
+types
+2:18-2:20 t
+3:8-3:36 (free@0) -> free@0
+3:17-3:20 <a>(a) -> a
+3:17-3:18 t
+3:31-3:32 free@0
+4:27-4:36 "hi"
+4:27-4:30 <a>(a) -> a
+4:27-4:28 t
+4:31-4:35 "hi"
+5:27-5:33 number
+5:27-5:30 <a>(a) -> a
+5:27-5:28 t
+5:31-5:32 number
+6:45-6:46 t
+7:8-7:11 (number) -> number
+7:8-7:9 { m: (number) -> number }
+7:14-7:40 (number) -> number
+7:33-7:36 number
+7:33-7:34 number
+7:35-7:36 number
+8:27-8:36 "hi"
+8:27-8:30 <a>(a) -> a
+8:27-8:28 t
+8:31-8:35 "hi"

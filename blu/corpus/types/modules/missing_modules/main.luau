@@ -1,0 +1,9 @@
+local gone = require("./gone")
+local broken = require("lib/broken")
+local outside = require("lib/user")
+local a: number = gone.anything
+local b: gone.Thing<string> = 1
+local c: string = broken.anything
+local d: broken.Kept = 1
+local e: number = outside.value
+return { gone = gone }

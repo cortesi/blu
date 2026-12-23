@@ -1,0 +1,18 @@
+mode strict
+errors
+types
+2:8-4:11 () -> never
+3:12-3:25 never
+3:12-3:17 (any, nil | number) -> never
+3:18-3:24 "oops"
+6:8-8:11 () -> never
+7:12-7:27 never
+7:12-7:19 (any, nil | number) -> never
+7:13-7:18 (any, nil | number) -> never
+7:20-7:26 "oops"
+10:8-12:11 () -> never
+11:12-11:29 never
+11:12-11:21 (any, nil | number) -> never
+11:13-11:20 (any, nil | number) -> never
+11:14-11:19 (any, nil | number) -> never
+11:22-11:28 "oops"

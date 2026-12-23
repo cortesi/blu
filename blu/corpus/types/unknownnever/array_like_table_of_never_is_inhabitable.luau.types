@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+1:27-1:29 {never}

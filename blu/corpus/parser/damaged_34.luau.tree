@@ -1,0 +1,13 @@
+options export comments
+ {0:0-15:0 end
+  (expr 0:4-0:20 (call 0:4-0:20 0:11-0:20 (global 0:4-0:10 'assert') [ (binary 0:11-0:19 CompareEq (global 0:11-0:12 'r') (nil 0:16-0:19))]))
+  (expr 1:4-6:3 (call 1:4-6:3 6:0-6:3 (call 1:4-1:18 1:11-1:18 (global 1:4-1:10 'assert') [ (global 1:11-1:17 'called')]) [ (string 6:0-6:3 "k")]))
+  (let 7:4-9:22 ['co'#0 7:10-7:12 0] [ (call 7:15-9:22 7:32-9:22 (indexname 7:15-7:31 . 'create'@7:25-7:31 (global 7:15-7:24 'coroutine')) [ (function 7:32-9:4 1 '' {7:42-9:4
+   (return 8:8-8:16 [ (number 8:15-8:16 2)])})])])
+  (assign 9:4-9:26 [ (global 9:4-9:22 'enduntillocalcount')] [ (number 9:25-9:26 0)])
+  (for 10:4-14:15 do ['i'#1 10:8-10:9 0] (number 10:12-10:13 1) (number 10:14-10:19 30000) {10:22-14:12 end
+   (expr 11:8-14:12 (call 11:8-14:12 11:26-14:12 (indexname 11:8-11:25 . 'finally'@11:18-11:25 (global 11:8-11:17 'coroutine')) [ (local 11:26-11:28 'co'#0) (function 11:30-14:11 1 '' ['status'#2 11:39-11:45 1] ['value'#3 11:47-11:52 1] {11:53-14:8 end
+    (expr 12:12-12:40 (call 12:12-12:40 12:19-12:40 (global 12:12-12:18 'assert') [ (binary 12:19-12:39 CompareEq (local 12:19-12:25 'status'#2) (string 12:29-12:39 "finished"))]))
+    (compound 13:12-13:22 Add (global 13:12-13:17 'count') (number 13:21-13:22 1))})]))})}
+! ExpectedToken 9:4-9:22 Expected 'end' (to close 'function' at line 8), got 'enduntillocalcount'
+-- Line 5:0-5:49  coroutine.finally (no hard limit on list size)

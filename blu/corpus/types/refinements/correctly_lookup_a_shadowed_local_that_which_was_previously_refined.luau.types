@@ -1,0 +1,17 @@
+mode strict
+definitions instances
+errors
+4:14-4:21 type-mismatch Value of type 'number' cannot be used where '{  }' is required
+types
+1:29-1:33 "hi"
+2:8-2:19 string
+2:8-2:14 any
+2:15-2:18 nil | string
+3:28-3:29 number
+4:8-4:28 nil
+4:8-4:13 <T...>(T...) -> ()
+4:14-4:27 any
+4:14-4:21 *error-type*
+4:14-4:17 number
+4:22-4:23 number
+4:25-4:26 number

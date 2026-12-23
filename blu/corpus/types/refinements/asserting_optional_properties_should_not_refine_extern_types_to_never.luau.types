@@ -1,0 +1,26 @@
+mode strict
+definitions instances
+errors
+types
+1:37-1:47 any
+1:37-1:40 nil
+2:8-2:26 Part
+2:8-2:14 any
+2:15-2:25 Part | nil
+2:15-2:19 WeldConstraint
+3:8-3:19 nil
+3:8-3:13 <T...>(T...) -> ()
+3:14-3:18 WeldConstraint
+4:8-4:45 true
+4:8-4:14 any
+4:15-4:44 boolean
+4:15-4:30 string
+4:15-4:25 Part
+4:15-4:19 WeldConstraint
+4:34-4:44 "RootPart"
+5:22-5:40 Part
+5:22-5:28 any
+5:29-5:39 Part
+5:29-5:33 WeldConstraint
+6:20-6:34 Vector3
+6:20-6:25 Part

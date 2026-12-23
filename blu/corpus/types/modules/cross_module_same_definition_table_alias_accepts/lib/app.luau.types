@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+0:10-0:26 FileStats
+0:10-0:17 any
+0:18-0:25 "lib/a"
+1:19-1:35 FileStats
+1:19-1:26 any
+1:27-1:34 "lib/b"
+2:27-2:37 FileStats
+3:7-3:12 FileStats

@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+0:15-0:36 { mk: <T>(T) -> Rowset<T> }
+0:15-0:22 any
+0:23-0:35 "lib/rowset"
+2:35-2:66 Rowset<Item>
+2:35-2:44 <T>(T) -> Rowset<T>
+2:35-2:41 { mk: <T>(T) -> Rowset<T> }
+2:45-2:65 Item
+2:45-2:57 any
+2:46-2:56 any
+2:46-2:49 nil
+3:7-3:24 { inner: Rowset<Item> }
+3:17-3:22 Rowset<Item>

@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+1:8-3:11 (free@0) -> free@0
+2:19-2:20 free@0
+5:8-9:11 (() -> (call-argument-returns...)) -> nil | ~(false?)
+6:22-6:29 unknown
+6:22-6:24 (free@0) -> free@0
+6:25-6:28 free@0
+6:25-6:26 () -> (call-argument-returns...)
+7:22-7:42 nil | ~(false?)
+7:25-7:26 unknown
+7:32-7:33 ~(false?)
+7:39-7:42 nil
+8:19-8:20 nil | ~(false?)

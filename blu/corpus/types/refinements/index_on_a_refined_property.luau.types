@@ -1,0 +1,14 @@
+mode strict
+definitions instances
+errors
+types
+1:37-1:57 { x: nil | { y: string } }
+1:42-1:56 { y: string }
+1:47-1:55 "hello!"
+3:11-3:14 nil | { y: string }
+3:11-3:12 { x: nil | { y: string } }
+4:12-4:24 nil
+4:12-4:17 <T...>(T...) -> ()
+4:18-4:23 string
+4:18-4:21 { y: string }
+4:18-4:19 { x: { y: string } }

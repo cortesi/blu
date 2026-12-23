@@ -1,0 +1,270 @@
+/// The tokens of Luau source.
+namespace blu.syntax
+
+/// What a token is.
+@derive(Copy, Eq, Hash, Show)
+pub enum TokenKind {
+    /// A single-byte punctuation or operator token.
+    Char(u8)
+    /// End of input.
+    Eof
+    /// `==`.
+    Equal
+    /// `<=`.
+    LessEqual
+    /// `>=`.
+    GreaterEqual
+    /// `~=`.
+    NotEqual
+    /// `..`.
+    Dot2
+    /// `...`.
+    Dot3
+    /// `->`.
+    SkinnyArrow
+    /// `::`.
+    DoubleColon
+    /// `//`.
+    FloorDiv
+    /// The first section of an interpolated string.
+    InterpStringBegin
+    /// A middle section of an interpolated string.
+    InterpStringMid
+    /// The final section of an interpolated string.
+    InterpStringEnd
+    /// An interpolated string with no expressions.
+    InterpStringSimple
+    /// `+=`.
+    AddAssign
+    /// `-=`.
+    SubAssign
+    /// `*=`.
+    MulAssign
+    /// `/=`.
+    DivAssign
+    /// `//=`.
+    FloorDivAssign
+    /// `%=`.
+    ModAssign
+    /// `^=`.
+    PowAssign
+    /// `..=`.
+    ConcatAssign
+    /// A long-bracket string.
+    RawString
+    /// A single- or double-quoted string.
+    QuotedString
+    /// A numeric literal.
+    Number
+    /// An identifier.
+    Name
+    /// A line comment.
+    Comment
+    /// A block comment.
+    BlockComment
+    /// An attribute token.
+    Attribute
+    /// An attribute opener.
+    AttributeOpen
+    /// A malformed quoted string.
+    BrokenString
+    /// A malformed block comment.
+    BrokenComment
+    /// A malformed Unicode sequence.
+    BrokenUnicode
+    /// A double brace inside an interpolated string.
+    BrokenInterpDoubleBrace
+    /// Generic lexer error token.
+    Error
+    /// `and`.
+    ReservedAnd
+    /// `break`.
+    ReservedBreak
+    /// `do`.
+    ReservedDo
+    /// `else`.
+    ReservedElse
+    /// `elseif`.
+    ReservedElseif
+    /// `end`.
+    ReservedEnd
+    /// `false`.
+    ReservedFalse
+    /// `for`.
+    ReservedFor
+    /// `function`.
+    ReservedFunction
+    /// `if`.
+    ReservedIf
+    /// `in`.
+    ReservedIn
+    /// `local`.
+    ReservedLocal
+    /// `nil`.
+    ReservedNil
+    /// `not`.
+    ReservedNot
+    /// `or`.
+    ReservedOr
+    /// `repeat`.
+    ReservedRepeat
+    /// `return`.
+    ReservedReturn
+    /// `then`.
+    ReservedThen
+    /// `true`.
+    ReservedTrue
+    /// `until`.
+    ReservedUntil
+    /// `while`.
+    ReservedWhile,
+}
+
+/// How a quoted string was quoted.
+@derive(Copy, Eq, Show)
+pub enum QuoteStyle { Single, Double }
+
+/// What a token carries besides its kind. Text is a span of the source, so a token owns nothing.
+@derive(Copy, Eq, Show)
+pub enum Payload {
+    None
+    /// The body of a string or comment, or the spelling of a name or number.
+    Text(Span)
+    /// The body of a quoted string.
+    Quoted { text: Span, style: QuoteStyle }
+    /// The body of a long string or block comment, and how many `=` its brackets have.
+    Long { text: Span, depth: u32 }
+    /// A character that Luau doesn't allow outside strings and comments.
+    Codepoint(u32)
+}
+
+/// A token and where it is.
+@derive(Copy, Eq, Show)
+pub struct Lexeme {
+    pub kind: TokenKind
+    pub location: Location
+    pub payload: Payload = .None
+}
+
+/// The source text that this token carries, if any.
+pub fn Lexeme.text(t: Lexeme, source: str) -> Option<view str> {
+    match t.payload {
+        .Text(s) => .Some(s.text(source))
+        .Quoted { text, .. } => .Some(text.text(source))
+        .Long { text, .. } => .Some(text.text(source))
+        .None | .Codepoint(_) => .None
+    }
+}
+
+/// How messages name this token.
+pub fn Lexeme.display(t: Lexeme, source: str) -> str {
+    let text: view str = t.text(source) ?? ""
+    match t.kind {
+        .Name | .Number | .Attribute => "'$text'"
+        .QuotedString | .RawString => "\"$text\""
+        .InterpStringBegin => "`$text{"
+        .InterpStringMid => "}$text{"
+        .InterpStringEnd => "}$text`"
+        .InterpStringSimple => "`$text`"
+        .BrokenUnicode => unicode_message(t.payload)
+        .Char(c) => char_message(c)
+        _ => fixed_display(t.kind)
+    }
+}
+
+priv fn char_message(c: u8) -> str {
+    let s: str = "'"
+    s.push_char(std.text.Char(c.to_u32()))
+    s.push("'")
+    s
+}
+
+priv fn unicode_message(payload: Payload) -> str {
+    let .Codepoint(c) = payload else { return "invalid UTF-8 sequence" }
+    let hex: str = ""
+    hex.push_hex_u64(c.to_u64(), 0)
+    match confusable(c) {
+        .Some(ascii) => "Unicode character U+$hex (did you mean '$ascii'?)"
+        .None => "Unicode character U+$hex"
+    }
+}
+
+/// The name of a token that always reads the same.
+priv fn fixed_display(kind: TokenKind) -> str {
+    match kind {
+        .Eof => "<eof>"
+        .Equal => "'=='"
+        .LessEqual => "'<='"
+        .GreaterEqual => "'>='"
+        .NotEqual => "'~='"
+        .Dot2 => "'..'"
+        .Dot3 => "'...'"
+        .SkinnyArrow => "'->'"
+        .DoubleColon => "'::'"
+        .FloorDiv => "'//'"
+        .AddAssign => "'+='"
+        .SubAssign => "'-='"
+        .MulAssign => "'*='"
+        .DivAssign => "'/='"
+        .FloorDivAssign => "'//='"
+        .ModAssign => "'%='"
+        .PowAssign => "'^='"
+        .ConcatAssign => "'..='"
+        .AttributeOpen => "'@['"
+        .Comment => "comment"
+        .BlockComment => "<unknown>"
+        .BrokenString => "malformed string"
+        .BrokenComment => "unfinished comment"
+        .BrokenInterpDoubleBrace => "'{{', which is invalid (did you mean '\\{'?)"
+        .ReservedAnd => "'and'"
+        .ReservedBreak => "'break'"
+        .ReservedDo => "'do'"
+        .ReservedElse => "'else'"
+        .ReservedElseif => "'elseif'"
+        .ReservedEnd => "'end'"
+        .ReservedFalse => "'false'"
+        .ReservedFor => "'for'"
+        .ReservedFunction => "'function'"
+        .ReservedIf => "'if'"
+        .ReservedIn => "'in'"
+        .ReservedLocal => "'local'"
+        .ReservedNil => "'nil'"
+        .ReservedNot => "'not'"
+        .ReservedOr => "'or'"
+        .ReservedRepeat => "'repeat'"
+        .ReservedReturn => "'return'"
+        .ReservedThen => "'then'"
+        .ReservedTrue => "'true'"
+        .ReservedUntil => "'until'"
+        .ReservedWhile => "'while'"
+        _ => "<error>"
+    }
+}
+
+/// The keyword that `word` spells, if it is one.
+priv fn reserved_word(word: view str) -> Option<TokenKind> {
+    match word {
+        "and" => .Some(.ReservedAnd)
+        "break" => .Some(.ReservedBreak)
+        "do" => .Some(.ReservedDo)
+        "else" => .Some(.ReservedElse)
+        "elseif" => .Some(.ReservedElseif)
+        "end" => .Some(.ReservedEnd)
+        "false" => .Some(.ReservedFalse)
+        "for" => .Some(.ReservedFor)
+        "function" => .Some(.ReservedFunction)
+        "if" => .Some(.ReservedIf)
+        "in" => .Some(.ReservedIn)
+        "local" => .Some(.ReservedLocal)
+        "nil" => .Some(.ReservedNil)
+        "not" => .Some(.ReservedNot)
+        "or" => .Some(.ReservedOr)
+        "repeat" => .Some(.ReservedRepeat)
+        "return" => .Some(.ReservedReturn)
+        "then" => .Some(.ReservedThen)
+        "true" => .Some(.ReservedTrue)
+        "until" => .Some(.ReservedUntil)
+        "while" => .Some(.ReservedWhile)
+        _ => .None
+    }
+}

@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+2:8-4:11 (free@0) -> free@0
+3:17-3:18 free@0
+6:18-8:12 (free@0) -> free@0
+6:18-6:20 (free@0) -> free@0
+6:21-8:11 (free@0) -> free@0
+7:17-7:18 free@0
+10:18-10:23 number
+10:18-10:19 (free@0) -> free@0
+10:20-10:22 number
+11:18-11:27 "hmmm"
+11:18-11:19 (free@0) -> free@0
+11:20-11:26 "hmmm"

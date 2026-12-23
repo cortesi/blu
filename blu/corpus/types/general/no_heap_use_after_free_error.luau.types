@@ -1,0 +1,31 @@
+mode nonstrict
+errors
+2:13-2:14 unknown-symbol Unknown symbol '_'
+2:25-2:26 unknown-symbol Unknown symbol '_'
+5:14-5:15 unknown-symbol Unknown symbol '_'
+7:21-7:22 unknown-symbol Unknown symbol '_'
+7:23-7:24 unknown-symbol Unknown symbol '_'
+7:27-7:28 unknown-symbol Unknown symbol '_'
+7:39-7:40 unknown-symbol Unknown symbol '_'
+types
+2:8-2:9 any
+2:13-2:27 any
+2:13-2:17 *error-type*
+2:13-2:14 *error-type*
+2:18-2:24 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+2:25-2:26 *error-type*
+5:14-5:15 *error-type*
+6:12-8:15 (free@0) -> ()
+6:21-6:24 any
+6:21-6:22 *error-type*
+7:16-7:17 any
+7:21-7:43 *error-type*
+7:21-7:22 *error-type*
+7:23-7:42 any
+7:23-7:26 *error-type*
+7:23-7:24 *error-type*
+7:27-7:41 any
+7:27-7:31 *error-type*
+7:27-7:28 *error-type*
+7:32-7:38 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+7:39-7:40 *error-type*

@@ -1,0 +1,42 @@
+in	1	2
+suspended	true	3
+got	c
+suspended	true
+d	e
+true	end	9
+dead	false	cannot resume dead coroutine
+1	2	3
+false	cannot resume dead coroutine
+2
+4
+6
+false	basics:5: inside
+dead	false	basics:5: inside
+true
+false	7
+nil
+true	thread
+running	false	cannot resume running coroutine
+false	cannot close running coroutine
+normal
+false	cannot resume normal coroutine
+false	cannot close normal coroutine
+true	1
+suspended	running
+true	2
+true
+true	dead
+true
+true	b
+false	basics:11: w
+false	missing argument #1 to 'wrap' (function expected)
+false	invalid argument #1 to 'wrap' (function expected, got number)
+false	invalid argument #1 to 'resume' (thread expected, got number)
+false	missing argument #1 to 'resume' (thread expected)
+false	invalid argument #1 to 'create' (function expected, got number)
+false	invalid argument #1 to 'status' (thread expected, got number)
+1
+11
+2	3
+3
+4

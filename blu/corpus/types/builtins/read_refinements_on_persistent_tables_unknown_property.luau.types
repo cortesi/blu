@@ -1,0 +1,6 @@
+mode strict
+errors
+1:11-1:29 type-mismatch Type 'typeof(bit32)' is missing property 'scrambleEggs'; its properties are 'arshift', 'band', 'bnot', 'bor', 'btest', 'bxor', 'byteswap', 'countlz', 'countrz', 'extract', 'lrotate', 'lshift', 'replace', 'rrotate', 'rshift'
+types
+1:11-1:29 any
+1:11-1:16 typeof(bit32)

@@ -1,0 +1,30 @@
+> query
+overview
+  entry network (browser/network) [materializable] require browser/network
+  entry "path"\with
+newline (odd) [materializable] require quoted/"path"\with
+newline
+  entry tab	andλ (odder) [blocked] require a/tab	andλ
+| Discover the checked API before you write a script.
+| 
+| Tasks:
+| - Network: Request network.capture, then load browser/network.
+| 
+| Sources:
+| - network [materializable]: Plain. Load: require("browser/network")
+| - "path"\with
+| newline [materializable]: Odd. Load: require("quoted/\"path\"\\with\nnewline")
+| - tab	andλ [blocked]: Odder. Load: require("a/tab\tand\r\r\u{3bb}")
+> list
+list
+  entry network (browser/network) [materializable] require browser/network
+  entry "path"\with
+newline (odd) [materializable] require quoted/"path"\with
+newline
+  entry tab	andλ (odder) [blocked] require a/tab	andλ
+| network:
+| "path"\with
+| newline:
+| tab	andλ:
+> json
+bad query

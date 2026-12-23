@@ -1,0 +1,9 @@
+mode strict
+errors
+3:22-3:23 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:15-1:17 {  }
+2:0-4:3 (free@0, number) -> ()
+2:9-2:12 any
+2:9-2:10 any
+3:22-3:23 number

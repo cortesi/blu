@@ -1,0 +1,40 @@
+mode strict
+errors
+3:14-3:17 unknown-symbol Unknown symbol 'foo'
+10:4-10:6 unknown-symbol Unknown symbol 'ep'
+types
+1:0-7:3 () -> { IsActive: (free@0) -> (), Start: (free@0, free@0) -> (), pf: *error-type* }
+2:17-2:19 { IsActive: (free@0) -> (), Start: (free@0, free@0) -> (), pf: *error-type* }
+3:4-3:11 free@0
+3:4-3:8 { IsActive: (free@0) -> (), Start: (free@0, free@0) -> (), pf: *error-type* }
+3:14-3:19 *error-type*
+3:14-3:17 *error-type*
+4:4-4:32 (free@0) -> ()
+4:13-4:26 (free@0) -> ()
+4:13-4:17 { IsActive: (free@0) -> (), Start: (free@0, free@0) -> (), pf: *error-type* }
+5:4-5:30 (free@0, free@0) -> ()
+5:13-5:23 (free@0, free@0) -> ()
+5:13-5:17 { IsActive: (free@0) -> (), Start: (free@0, free@0) -> (), pf: *error-type* }
+6:11-6:15 { IsActive: (free@0) -> (), Start: (free@0, free@0) -> (), pf: *error-type* }
+9:0-15:3 ({- read Start: free@0, read pf: {- read Connect: (() -> ()) -> (free-callee-returns...) -} -}, nil) -> ()
+10:4-10:6 {- read Start: free@0, read pf: {- read Connect: (() -> ()) -> (free-callee-returns...) -} -}
+10:9-10:11 {- read Start: free@0, read pf: {- read Connect: (() -> ()) -> (free-callee-returns...) -} -}
+11:4-11:15 free@0
+11:4-11:12 free@0
+11:4-11:6 {- read Start: free@0, read pf: {- read Connect: (() -> ()) -> (free-callee-returns...) -} -}
+11:13-11:14 nil
+12:4-14:8 free@0
+12:4-12:17 (() -> ()) -> (free-callee-returns...)
+12:4-12:9 {- read Connect: (() -> ()) -> (free-callee-returns...) -}
+12:4-12:6 {- read Start: free@0, read pf: {- read Connect: (() -> ()) -> (free-callee-returns...) -} -}
+12:18-14:7 () -> ()
+13:8-13:21 free@0
+13:8-13:19 *error-type*
+13:8-13:10 {- read Start: free@0, read pf: {- read Connect: (() -> ()) -> (free-callee-returns...) -} -}
+17:0-20:3 () -> ()
+17:9-17:11 () -> ()
+18:14-18:17 { IsActive: (free@0) -> (), Start: (free@0, free@0) -> (), pf: *error-type* }
+18:14-18:15 () -> { IsActive: (free@0) -> (), Start: (free@0, free@0) -> (), pf: *error-type* }
+19:4-19:8 nil
+19:4-19:5 ({- read Start: free@0, read pf: {- read Connect: (() -> ()) -> (free-callee-returns...) -} -}, nil) -> ()
+19:6-19:7 { IsActive: (free@0) -> (), Start: (free@0, free@0) -> (), pf: *error-type* }

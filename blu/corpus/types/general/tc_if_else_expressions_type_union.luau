@@ -1,0 +1,1 @@
+local a: number? = if true then 42 else nil

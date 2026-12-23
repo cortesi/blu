@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:7-1:16 { a: number }
+1:13-1:14 number

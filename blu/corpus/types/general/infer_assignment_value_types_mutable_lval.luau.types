@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:10-1:12 a
+2:0-2:3 number
+2:0-2:1 a
+2:6-2:7 number
+3:4-3:49 { @metatable { __call: (free@0) -> () }, a }
+3:4-3:16 any
+3:17-3:18 a
+3:20-3:48 { __call: (free@0) -> () }
+3:31-3:46 (free@0) -> ()

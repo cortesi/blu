@@ -1,0 +1,103 @@
+options export
+ {0:0-145:0 end
+  (let 2:0-2:29 ['INLINING_THRESHOLD'#0 2:6-2:24 0 const] [ (number 2:27-2:29 64)])
+  (do 4:0-15:3 {4:0-15:3 end
+   (localfunc 5:4-7:7 ['positive'#1 5:19-5:27 0] (function 5:4-7:7 1 'positive' ['n'#2 5:28-5:29 1] {5:30-7:4 end
+    (return 6:8-6:20 [ (binary 6:15-6:20 CompareGt (local 6:15-6:16 'n'#2) (number 6:19-6:20 0))])}))
+   (localfunc 8:4-10:7 ['caller'#3 8:19-8:25 0] (function 8:4-10:7 1 'caller' ['n'#4 8:26-8:27 1] {8:28-10:4 end
+    (return 9:8-9:38 [ (binary 9:15-9:38 Or (binary 9:15-9:32 And (call 9:15-9:26 9:24-9:26 (local 9:15-9:23 'positive'#1) [ (local 9:24-9:25 'n'#4)]) (number 9:31-9:32 7)) (number 9:36-9:38 11))])}))
+   (for 11:4-14:7 do ['i'#5 11:8-11:9 0] (number 11:12-11:13 1) (local 11:15-11:33 'INLINING_THRESHOLD'#0) {11:36-14:4 end
+    (expr 12:8-12:32 (call 12:8-12:32 12:15-12:32 (global 12:8-12:14 'assert') [ (binary 12:15-12:31 CompareEq (call 12:15-12:25 12:22-12:25 (local 12:15-12:21 'caller'#3) [ (unary 12:22-12:24 Minus (local 12:23-12:24 'i'#5))]) (number 12:29-12:31 11))]))
+    (expr 13:8-13:30 (call 13:8-13:30 13:15-13:30 (global 13:8-13:14 'assert') [ (binary 13:15-13:29 CompareEq (call 13:15-13:24 13:22-13:24 (local 13:15-13:21 'caller'#3) [ (local 13:22-13:23 'i'#5)]) (number 13:28-13:29 7))]))})})
+  (do 17:0-38:3 {17:0-38:3 end
+   (localfunc 18:4-29:7 ['compute'#6 18:19-18:26 0] (function 18:4-29:7 1 'compute' ['a'#7 18:27-18:28 1] ['b'#8 18:30-18:31 1] {18:32-29:4 end
+    (let 19:8-19:23 ['c'#9 19:14-19:15 1] [ (binary 19:18-19:23 Add (local 19:18-19:19 'a'#7) (local 19:22-19:23 'b'#8))])
+    (let 20:8-20:25 ['d'#10 20:14-20:15 1] [ (binary 20:18-20:25 Mul (local 20:18-20:19 'c'#9) (number 20:22-20:25 4))])
+    (let 21:8-21:25 ['e'#11 21:14-21:15 1] [ (binary 21:18-21:25 Sub (local 21:18-21:19 'd'#10) (number 21:22-21:25 #3fe0000000000000))])
+    (let 22:8-22:25 ['f'#12 22:14-22:15 1] [ (binary 22:18-22:25 Div (local 22:18-22:19 'e'#11) (number 22:22-22:25 2))])
+    (let 23:8-23:25 ['g'#13 23:14-23:15 1] [ (binary 23:18-23:25 Mul (local 23:18-23:19 'f'#12) (number 23:22-23:25 4))])
+    (let 24:8-24:25 ['h'#14 24:14-24:15 1] [ (binary 24:18-24:25 Add (local 24:18-24:19 'g'#13) (number 24:22-24:25 1))])
+    (let 25:8-25:25 ['i'#15 25:14-25:15 1] [ (binary 25:18-25:25 Sub (local 25:18-25:19 'h'#14) (number 25:22-25:25 #3fe0000000000000))])
+    (let 26:8-26:25 ['j'#16 26:14-26:15 1] [ (binary 26:18-26:25 Add (local 26:18-26:19 'i'#15) (number 26:22-26:25 #4021000000000000))])
+    (let 27:8-27:25 ['k'#17 27:14-27:15 1] [ (binary 27:18-27:25 Mul (local 27:18-27:19 'j'#16) (number 27:22-27:25 2))])
+    (return 28:8-28:16 [ (local 28:15-28:16 'k'#17)])}))
+   (localfunc 31:4-33:7 ['caller'#18 31:19-31:25 0] (function 31:4-33:7 1 'caller' {31:27-33:4 end
+    (return 32:8-32:32 [ (call 32:15-32:32 32:23-32:32 (local 32:15-32:22 'compute'#6) [ (number 32:23-32:26 2) (number 32:28-32:31 #3fe0000000000000)])])}))
+   (for 35:4-37:7 do ['_'#19 35:8-35:9 0] (number 35:12-35:13 1) (local 35:15-35:33 'INLINING_THRESHOLD'#0) {35:36-37:4 end
+    (expr 36:8-36:32 (call 36:8-36:32 36:15-36:32 (global 36:8-36:14 'assert') [ (binary 36:15-36:31 CompareEq (call 36:15-36:23 36:22-36:23 (local 36:15-36:21 'caller'#18) []) (number 36:27-36:31 56))]))})})
+  (do 40:0-58:3 {40:0-58:3 end
+   (localfunc 41:4-45:7 ['clamp'#20 41:19-41:24 0] (function 41:4-45:7 1 'clamp' ['x'#21 41:25-41:26 1] ['lo'#22 41:28-41:30 1] ['hi'#23 41:32-41:34 1] {41:35-45:4 end
+    (if 42:8-44:25 then (binary 42:11-42:17 CompareLt (local 42:11-42:12 'x'#21) (local 42:15-42:17 'lo'#22)) {42:22-43:8 end
+     (return 42:23-42:32 [ (local 42:30-42:32 'lo'#22)])} else
+    (if 43:8-44:25 then (binary 43:15-43:21 CompareGt (local 43:15-43:16 'x'#21) (local 43:19-43:21 'hi'#23)) {43:26-44:8 end
+     (return 43:27-43:36 [ (local 43:34-43:36 'hi'#23)])} else {44:12-44:22 end
+     (return 44:13-44:21 [ (local 44:20-44:21 'x'#21)])}))}))
+   (localfunc 47:4-51:7 ['selectPath'#24 47:19-47:29 0] (function 47:4-51:7 1 'selectPath' ['mode'#25 47:30-47:34 1] ['a'#26 47:36-47:37 1] ['b'#27 47:39-47:40 1] ['c'#28 47:42-47:43 1] {47:44-51:4 end
+    (if 48:8-50:25 then (binary 48:11-48:20 CompareEq (local 48:11-48:15 'mode'#25) (number 48:19-48:20 1)) {48:25-49:8 end
+     (return 48:26-48:38 [ (binary 48:33-48:38 Add (local 48:33-48:34 'a'#26) (local 48:37-48:38 'b'#27))])} else
+    (if 49:8-50:25 then (binary 49:15-49:24 CompareEq (local 49:15-49:19 'mode'#25) (number 49:23-49:24 2)) {49:29-50:8 end
+     (return 49:30-49:42 [ (binary 49:37-49:42 Mul (local 49:37-49:38 'a'#26) (local 49:41-49:42 'c'#28))])} else {50:12-50:22 end
+     (return 50:13-50:21 [ (number 50:20-50:21 0)])}))}))
+   (for 53:4-57:7 do ['i'#29 53:8-53:9 0] (number 53:12-53:13 0) (local 53:15-53:33 'INLINING_THRESHOLD'#0) {53:36-57:4 end
+    (let 54:8-54:41 ['v'#30 54:14-54:15 0] [ (call 54:18-54:41 54:29-54:41 (local 54:18-54:28 'selectPath'#24) [ (number 54:29-54:30 2) (local 54:32-54:33 'i'#29) (number 54:35-54:37 10) (number 54:39-54:40 3)])])
+    (let 55:8-55:35 ['w'#31 55:14-55:15 0] [ (call 55:18-55:35 55:24-55:35 (local 55:18-55:23 'clamp'#20) [ (local 55:24-55:25 'v'#30) (number 55:27-55:28 0) (number 55:30-55:34 1000)])])
+    (expr 56:8-56:26 (call 56:8-56:26 56:15-56:26 (global 56:8-56:14 'assert') [ (binary 56:15-56:25 CompareEq (local 56:15-56:16 'w'#31) (binary 56:20-56:25 Mul (local 56:20-56:21 'i'#29) (number 56:24-56:25 3)))]))})})
+  (do 60:0-73:3 {60:0-73:3 end
+   (localfunc 61:4-64:7 ['inlinee'#32 61:19-61:26 0] (function 61:4-64:7 1 'inlinee' {61:28-64:4 end
+    (localfunc 62:8-62:44 ['inner'#33 62:23-62:28 1] (function 62:8-62:44 2 'inner' {62:30-62:41 end
+     (return 62:31-62:40 [ (number 62:38-62:40 67)])}))
+    (return 63:8-63:27 [ (binary 63:15-63:27 Add (number 63:15-63:17 42) (call 63:20-63:27 63:26-63:27 (local 63:20-63:25 'inner'#33) []))])}))
+   (localfunc 66:4-68:7 ['caller'#34 66:19-66:25 0] (function 66:4-68:7 1 'caller' {66:27-68:4 end
+    (expr 67:8-67:17 (call 67:8-67:17 67:16-67:17 (local 67:8-67:15 'inlinee'#32) []))}))
+   (for 70:4-72:7 do ['_'#35 70:8-70:9 0] (number 70:12-70:13 1) (local 70:15-70:33 'INLINING_THRESHOLD'#0) {70:36-72:4 end
+    (expr 71:8-71:16 (call 71:8-71:16 71:15-71:16 (local 71:8-71:14 'caller'#34) []))})})
+  (do 75:0-99:3 {75:0-99:3 end
+   (localfunc 79:4-89:7 ['append'#36 79:19-79:25 0] (function 79:4-89:7 1 'append' ['list'#37 79:26-79:30 1] ...79:32-79:35 {79:36-89:4 end
+    (let 80:8-80:22 ['new'#38 80:14-80:17 1] [ (table 80:20-80:22)])
+    (let 81:8-81:25 ['len'#39 81:14-81:17 1] [ (unary 81:20-81:25 Len (local 81:21-81:25 'list'#37))])
+    (for 82:8-84:11 do ['key'#40 82:12-82:15 1] (number 82:18-82:19 1) (local 82:21-82:24 'len'#39) {82:27-84:8 end
+     (assign 83:12-83:32 [ (indexexpr 83:12-83:20 (local 83:12-83:15 'new'#38) (local 83:16-83:19 'key'#40))] [ (indexexpr 83:23-83:32 (local 83:23-83:27 'list'#37) (local 83:28-83:31 'key'#40))])})
+    (for 85:8-87:11 do ['i'#41 85:12-85:13 1] (number 85:16-85:17 1) (call 85:19-85:35 85:26-85:35 (global 85:19-85:25 'select') [ (string 85:26-85:29 "#") (varargs 85:31-85:34)]) {85:38-87:8 end
+     (assign 86:12-86:41 [ (indexexpr 86:12-86:24 (local 86:12-86:15 'new'#38) (binary 86:16-86:23 Add (local 86:16-86:19 'len'#39) (local 86:22-86:23 'i'#41)))] [ (call 86:27-86:41 86:34-86:41 (global 86:27-86:33 'select') [ (local 86:34-86:35 'i'#41) (varargs 86:37-86:40)])])})
+    (return 88:8-88:18 [ (local 88:15-88:18 'new'#38)])}))
+   (localfunc 91:4-94:7 ['run'#42 91:19-91:22 0] (function 91:4-94:7 1 'run' {91:24-94:4 end
+    (let 92:8-92:43 ['r'#43 92:14-92:15 1] [ (call 92:18-92:43 92:25-92:43 (local 92:18-92:24 'append'#36) [ (table 92:25-92:33 (number 92:27-92:28 1) (number 92:30-92:31 2)) (number 92:35-92:36 7) (number 92:38-92:39 8) (number 92:41-92:42 9)])])
+    (return 93:8-93:45 [ (binary 93:15-93:45 Add (binary 93:15-93:38 Add (binary 93:15-93:25 Mul (unary 93:15-93:17 Len (local 93:16-93:17 'r'#43)) (number 93:20-93:25 10000)) (binary 93:28-93:38 Mul (indexexpr 93:28-93:32 (local 93:28-93:29 'r'#43) (number 93:30-93:31 3)) (number 93:35-93:38 100))) (indexexpr 93:41-93:45 (local 93:41-93:42 'r'#43) (number 93:43-93:44 5)))])}))
+   (for 96:4-98:7 do ['_'#44 96:8-96:9 0] (number 96:12-96:13 1) (local 96:15-96:33 'INLINING_THRESHOLD'#0) {96:36-98:4 end
+    (expr 97:8-97:83 (call 97:8-97:83 97:15-97:83 (global 97:8-97:14 'assert') [ (binary 97:15-97:29 CompareEq (call 97:15-97:20 97:19-97:20 (local 97:15-97:18 'run'#42) []) (number 97:24-97:29 50709)) (string 97:31-97:82 "vararg select must not be miscompiled by inlining")]))})})
+  (do 101:0-119:3 {101:0-119:3 end
+   (func 103:4-108:7 (global 103:13-103:22 'recursive') (function 103:4-108:7 1 'recursive' ['n'#45 103:23-103:24 1] {103:25-108:4 end
+    (if 104:8-106:11 then (binary 104:11-104:16 CompareGt (local 104:11-104:12 'n'#45) (number 104:15-104:16 0)) {104:21-106:8 end
+     (return 105:12-105:37 [ (group 105:19-105:37 (call 105:20-105:36 105:30-105:36 (global 105:20-105:29 'recursive') [ (binary 105:30-105:35 Sub (local 105:30-105:31 'n'#45) (number 105:34-105:35 1))]))])})
+    (return 107:8-107:16 [ (number 107:15-107:16 0)])}))
+   (func 110:4-112:7 (global 110:13-110:19 'caller') (function 110:4-112:7 1 'caller' ['n'#46 110:20-110:21 1] {110:22-112:4 end
+    (return 111:8-111:29 [ (group 111:15-111:29 (call 111:16-111:28 111:26-111:28 (global 111:16-111:25 'recursive') [ (local 111:26-111:27 'n'#46)]))])}))
+   (for 114:4-116:7 do ['_'#47 114:8-114:9 0] (number 114:12-114:13 1) (local 114:15-114:33 'INLINING_THRESHOLD'#0) {114:36-116:4 end
+    (expr 115:8-115:30 (call 115:8-115:30 115:15-115:30 (global 115:8-115:14 'assert') [ (binary 115:15-115:29 CompareEq (call 115:15-115:24 115:22-115:24 (global 115:15-115:21 'caller') [ (number 115:22-115:23 0)]) (number 115:28-115:29 0))]))})
+   (expr 118:4-118:26 (call 118:4-118:26 118:11-118:26 (global 118:4-118:10 'assert') [ (binary 118:11-118:25 CompareEq (call 118:11-118:20 118:18-118:20 (global 118:11-118:17 'caller') [ (number 118:18-118:19 1)]) (number 118:24-118:25 0))]))})
+  (do 121:0-140:3 {121:0-140:3 end
+   (localfunc 122:4-127:7 ['rotate'#48 122:19-122:25 0] (function 122:4-127:7 1 'rotate' ['first'#49 122:26-122:31 1] ['second'#50 122:33-122:39 1] ...122:41-122:44 {122:45-127:4 end
+    (forin 123:8-125:11 in do ['_'#51 123:12-123:13 1] [ (table 123:17-123:22 (varargs 123:18-123:21))] {123:25-125:8 end
+     (assign 124:12-124:41 [ (local 124:12-124:17 'first'#49) (local 124:19-124:25 'second'#50)] [ (local 124:28-124:34 'second'#50) (local 124:36-124:41 'first'#49)])})
+    (return 126:8-126:28 [ (local 126:15-126:20 'first'#49) (local 126:22-126:28 'second'#50)])}))
+   (localfunc 129:4-133:7 ['caller'#52 129:19-129:25 0] (function 129:4-133:7 1 'caller' ['value'#53 129:26-129:31 1] {129:32-133:4 end
+    (let 130:8-130:70 ['first'#54 130:14-130:19 1] ['second'#55 130:21-130:27 1] [ (call 130:30-130:70 130:37-130:70 (local 130:30-130:36 'rotate'#48) [ (local 130:37-130:42 'value'#53) (string 130:44-130:51 "other") (true 130:53-130:57) (true 130:59-130:63) (true 130:65-130:69)])])
+    (let 131:8-131:57 ['missingFirst'#56 131:14-131:26 1] ['missingSecond'#57 131:28-131:41 1] [ (call 131:44-131:57 131:51-131:57 (local 131:44-131:50 'rotate'#48) [ (local 131:51-131:56 'value'#53)])])
+    (return 132:8-132:57 [ (local 132:15-132:20 'first'#54) (local 132:22-132:28 'second'#55) (local 132:30-132:42 'missingFirst'#56) (local 132:44-132:57 'missingSecond'#57)])}))
+   (for 135:4-139:7 do ['i'#58 135:8-135:9 0] (number 135:12-135:13 1) (local 135:15-135:33 'INLINING_THRESHOLD'#0) {135:36-139:4 end
+    (let 136:8-136:68 ['first'#59 136:14-136:19 0] ['second'#60 136:21-136:27 0] ['missingFirst'#61 136:29-136:41 0] ['missingSecond'#62 136:43-136:56 0] [ (call 136:59-136:68 136:66-136:68 (local 136:59-136:65 'caller'#52) [ (local 136:66-136:67 'i'#58)])])
+    (expr 137:8-137:48 (call 137:8-137:48 137:15-137:48 (global 137:8-137:14 'assert') [ (binary 137:15-137:47 And (binary 137:15-137:31 CompareEq (local 137:15-137:20 'first'#59) (string 137:24-137:31 "other")) (binary 137:36-137:47 CompareEq (local 137:36-137:42 'second'#60) (local 137:46-137:47 'i'#58)))]))
+    (expr 138:8-138:58 (call 138:8-138:58 138:15-138:58 (global 138:8-138:14 'assert') [ (binary 138:15-138:57 And (binary 138:15-138:32 CompareEq (local 138:15-138:27 'missingFirst'#61) (local 138:31-138:32 'i'#58)) (binary 138:37-138:57 CompareEq (local 138:37-138:50 'missingSecond'#62) (nil 138:54-138:57)))]))})})
+  (errorstat 142:0-142:5 [ (global 142:0-142:5 'class')])
+  (errorstat 142:6-142:18 [ (global 142:6-142:18 'InlinedPoint')])
+  (errorstat 143:4-143:10 [ (global 143:4-143:10 'public')])
+  (errorstat 143:11-143:12 [ (global 143:11-143:12 'x')])
+  (errorstat 144:4-144:10 [ (global 144:4-144:10 'public')])
+  (errorstat 144:11-144:12 [ (global 144:11-144:12 'y')])}
+! ExpectedToken 142:0-142:5 Incomplete statement: expected assignment or a function call
+! ExpectedToken 142:6-142:18 Incomplete statement: expected assignment or a function call
+! ExpectedToken 143:4-143:10 Incomplete statement: expected assignment or a function call
+! ExpectedToken 143:11-143:12 Incomplete statement: expected assignment or a function call
+! ExpectedToken 144:4-144:10 Incomplete statement: expected assignment or a function call
+! ExpectedToken 144:11-144:12 Incomplete statement: expected assignment or a function call
+! ExpectedToken 145:0-145:3 Expected <eof>, got 'end'

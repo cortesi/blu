@@ -1,0 +1,16 @@
+mode strict
+definitions instances
+errors
+4:26-4:31 type-mismatch Value of type 'number' cannot be used where '{  }' is required
+types
+1:8-6:11 (unknown) -> ()
+1:17-1:20 (unknown) -> ()
+2:15-2:34 boolean
+2:15-2:22 string
+2:15-2:19 <T>(T) -> string
+2:20-2:21 unknown
+2:26-2:34 "vector"
+3:26-3:29 number
+3:26-3:27 vector
+4:26-4:31 *error-type*
+4:26-4:27 number

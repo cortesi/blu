@@ -1,0 +1,10 @@
+options declare classes
+ {0:0-8:10 end
+  (expr 0:0-0:39 (call 0:0-0:39 0:7-0:39 (global 0:0-0:6 'assert') [ (binary 0:7-0:38 CompareEq (call 0:7-0:33 0:19-0:33 (indexname 0:7-0:18 . 'find'@0:14-0:18 (global 0:7-0:13 'string')) [ (string 0:19-0:24 "123") (string 0:26-0:29 "2") (number 0:31-0:32 0)]) (number 0:37-0:38 2))]))
+  (expr 1:0-3:31 (call 1:0-3:31 3:11-3:31 (instantiate 1:0-3:10 (call 1:0-1:13 1:6-1:13 (global 1:0-1:5 'print') [ (string 1:6-1:9 "+")]) < (ref 3:4-3:10 'assert'@3:4-3:10)>) [ (binary 3:11-3:30 CompareEq (call 3:11-3:25 3:22-3:25 (indexname 3:11-3:21 . 'len'@3:18-3:21 (global 3:11-3:17 'string')) [ (string 3:22-3:24 "")]) (number 3:29-3:30 0))]))
+  (expr 4:0-4:33 (call 4:0-4:33 4:7-4:33 (global 4:0-4:6 'assert') [ (binary 4:7-4:32 CompareEq (call 4:7-4:27 4:18-4:27 (indexname 4:7-4:17 . 'len'@4:14-4:17 (global 4:7-4:13 'string')) [ (string 4:18-4:26 "\00\00\00")]) (number 4:31-4:32 3))]))
+  (expr 5:0-5:38 (call 5:0-5:38 5:7-5:38 (global 5:0-5:6 'assert') [ (binary 5:7-5:37 CompareEq (call 5:7-5:31 5:18-5:31 (indexname 5:7-5:17 . 'len'@5:14-5:17 (global 5:7-5:13 'string')) [ (string 5:18-5:30 "1234567890")]) (number 5:35-5:37 10))]))
+  (expr 6:0-8:10 (call 6:0-8:10 8:1-8:10 (call 6:0-6:28 6:7-6:28 (global 6:0-6:6 'assert') [ (binary 6:7-6:27 CompareEq (call 6:7-6:22 6:18-6:22 (indexname 6:7-6:17 . 'len'@6:14-6:17 (global 6:7-6:13 'string')) [ (number 6:18-6:21 123)]) (number 6:26-6:27 3))]) [ (binary 8:1-8:9 CompareEq (unary 8:1-8:4 Len (string 8:2-8:4 "")) (number 8:8-8:9 0))]))}
+! ExpectedToken 1:12-1:13 Expected expression after ',' but got ')' instead
+! ExpectedToken 3:10-3:11 expected '>'
+! MalformedSyntax 8:0-8:1 Ambiguous syntax: this looks like an argument list for a function call, but could also be a start of new statement; use ';' to separate statements

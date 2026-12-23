@@ -1,0 +1,5 @@
+options declare classes
+ {0:0-4:4 end
+  (class 1:8-3:8 ['Point'#0 1:14-1:19 0 const]
+   (typefunction 2:12-2:62 'describe'@2:21-2:29 (function 2:12-2:62 1 'describe' ['self'#1 2:30-2:34 1] {2:35-2:59 end
+    (return 2:36-2:58 [ (indexname 2:43-2:58 . '__tostring'@2:48-2:58 (local 2:43-2:47 'self'#1))])})))}

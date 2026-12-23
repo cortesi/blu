@@ -1,0 +1,7 @@
+mode strict
+errors
+0:14-0:31 resolver Required module does not export a value
+types
+0:14-0:31 *error-type*
+0:14-0:21 any
+0:22-0:30 "game/A"

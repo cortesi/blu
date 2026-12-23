@@ -1,0 +1,36 @@
+item Class public Child
+  refs Base A Key Value Later
+  | declare class Child extends Base
+  |     first: A
+  |     [Key]: Value
+  |     last: Later
+  |     repeated: Key
+  | end
+item Field public Child.first
+  refs A
+  | first: A
+item Field public Child.last
+  refs Later
+  | last: Later
+item Field public Child.repeated
+  refs Key
+  | repeated: Key
+item TypeAlias public Container
+  refs Key Wrapper Later Middle Value Tail
+  | export type Container<T> = {
+  |     nested: { [Key]: Wrapper<T>, field: Later, repeated: Key },
+  |     [Middle]: Value,
+  |     last: Tail,
+  | }
+item Field public Container.nested
+  refs Key Wrapper Later
+  | nested: { [Key]: Wrapper<T>, field: Later, repeated: Key }
+item Field public Container.nested.field
+  refs Later
+  | field: Later
+item Field public Container.nested.repeated
+  refs Key
+  | repeated: Key
+item Field public Container.last
+  refs Tail
+  | last: Tail

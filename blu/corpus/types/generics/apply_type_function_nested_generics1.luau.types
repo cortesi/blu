@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+5:33-9:9 { getReturnValue: <V>(() -> V) -> V }
+6:29-8:15 <U>(() -> U) -> U
+7:23-7:27 U
+7:23-7:25 () -> U
+16:47-19:9 { id: string, nested: MyObject }
+17:17-17:22 "Foo"
+18:21-18:27 MyObject

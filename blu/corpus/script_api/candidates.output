@@ -1,0 +1,17 @@
+> query missing
+error not_found: script API source or symbol was not found: missing
+  candidate common
+  candidate zeta
+> query common
+error ambiguous: script API query is ambiguous: common
+  candidate common
+> json {"filter":"missing"}
+{"kind":"not_found","message":"script API source or symbol was not found: missing","candidates":["common","zeta"],"remediation":null,"actual_bytes":null,"limit_bytes":null}
+> json {"filter":"common"}
+{"kind":"ambiguous","message":"script API query is ambiguous: common","candidates":["common"],"remediation":null,"actual_bytes":null,"limit_bytes":null}
+> query mAtCh
+error not_found: script API source or symbol was not found: mAtCh
+  candidate GammaMatch
+  candidate betaMATCH
+  candidate Alpha
+  candidate aardvark

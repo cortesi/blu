@@ -1,0 +1,13 @@
+invalid argument #1 to 'save': expected table, got number
+invalid argument #1 to 'find': expected integer, got non-integral number 1.5
+invalid argument #1 to 'find': expected integer, got string
+invalid argument #1 to 'find': number 9223372036854776000 is out of range for a 64-bit integer
+invalid argument #1 to 'save': at .id: expected integer, got nil
+invalid argument #1 to 'save': at .isGift: expected boolean, got string
+invalid argument #1 to 'save': at .note: expected string, got number
+invalid argument #1 to 'save': at .note: expected UTF-8 string
+invalid argument #1 to 'save': at .lines: at [2]: at .sku: expected string, got number
+invalid argument #1 to 'save': at .lines: at [1]: at .count: integer out of range for u8
+invalid argument #1 to 'save': at .lines: at [1]: at .count: integer out of range for u8
+invalid argument #1 to 'save': at .status: expected one of "Open", "on its way", got "lost"
+invalid argument #1 to 'save': at .status: expected one of "Open", "on its way", got number

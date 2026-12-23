@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+2:14-2:35 { define: <T>(QueueOptions<T> | nil) -> TypedQueue<T> }
+2:14-2:21 any
+2:22-2:34 "core/queue"
+8:41-12:1 { handle: ((Lease<Job>) -> ())? }
+9:13-11:7 (Lease<Job>) -> ()
+10:26-10:42 string
+10:26-10:37 Job
+10:26-10:31 Lease<Job>
+14:10-14:31 TypedQueue<Job>
+14:10-14:22 <T>(QueueOptions<T> | nil) -> TypedQueue<T>
+14:10-14:15 { define: <T>(QueueOptions<T> | nil) -> TypedQueue<T> }
+14:23-14:30 QueueOptions<Job>
+15:15-15:22 Job
+15:15-15:16 TypedQueue<Job>

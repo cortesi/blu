@@ -1,0 +1,19 @@
+mode strict
+errors
+types
+1:18-1:20 T
+3:8-5:11 ({- read method: free@0 -}) -> ()
+3:17-3:25 <a>({- read method: a -}) -> ()
+3:17-3:18 T
+4:12-4:25 free@0
+4:12-4:23 free@0
+4:12-4:16 {- read method: free@0 -}
+7:8-9:11 ({- read method: free@0 -}) -> ()
+7:17-7:26 <a>({- read method: a -}) -> ()
+7:17-7:18 T
+8:12-8:25 free@0
+8:12-8:23 free@0
+8:12-8:16 {- read method: free@0 -}
+11:8-11:19 nil
+11:8-11:17 <a>({- read method: a -}) -> ()
+11:8-11:9 T

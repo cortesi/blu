@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:8-1:28 (free@0, free@0) -> ()
+1:17-1:18 (free@0, free@0) -> ()
+2:69-2:77 any
+2:70-2:76 any
+2:70-2:71 (free@0, free@0) -> ()
+3:8-3:22 free@0
+3:8-3:9 ((false, number) -> ()) & ((true, string) -> ())
+3:10-3:14 true
+3:16-3:21 "foo"
+4:8-4:20 free@0
+4:8-4:9 ((false, number) -> ()) & ((true, string) -> ())
+4:10-4:15 false
+4:17-4:19 number

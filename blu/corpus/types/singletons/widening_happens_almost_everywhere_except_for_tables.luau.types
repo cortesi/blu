@@ -1,0 +1,19 @@
+mode strict
+errors
+types
+5:8-15:11 ("Cat" | "Dog") -> Cat | Dog | nil
+6:15-6:27 boolean
+6:15-6:18 "Cat" | "Dog"
+6:22-6:27 "Cat"
+7:31-7:56 { meows: boolean, tag: "Cat" }
+7:38-7:41 "Cat"
+7:51-7:55 true
+8:23-8:29 { meows: boolean, tag: "Cat" }
+9:19-9:31 boolean
+9:19-9:22 "Dog"
+9:26-9:31 "Dog"
+10:31-10:56 { barks: boolean, tag: "Dog" }
+10:38-10:41 "Dog"
+10:51-10:55 true
+11:23-11:29 { barks: boolean, tag: "Dog" }
+13:23-13:26 nil

@@ -1,0 +1,963 @@
+abs	0	0
+abs	-0	0
+abs	1	1
+abs	-1	1
+abs	0.5	0.5
+abs	-0.5	0.5
+abs	1.5	1.5
+abs	2.5	2.5
+abs	-2.5	2.5
+abs	3.7	3.7
+abs	-3.7	3.7
+abs	10	10
+abs	10000000000	10000000000
+abs	-10000000000	10000000000
+abs	4503599627370496	4503599627370496
+abs	1e+300	1e+300
+abs	5e-324	4.940656458412e-324
+abs	inf	inf
+abs	-inf	inf
+abs	nan	nan
+acos	0	1.570796326795
+acos	-0	1.570796326795
+acos	1	0
+acos	-1	3.14159265359
+acos	0.5	1.047197551197
+acos	-0.5	2.094395102393
+acos	1.5	nan
+acos	2.5	nan
+acos	-2.5	nan
+acos	3.7	nan
+acos	-3.7	nan
+acos	10	nan
+acos	10000000000	nan
+acos	-10000000000	nan
+acos	4503599627370496	nan
+acos	1e+300	nan
+acos	5e-324	1.570796326795
+acos	inf	nan
+acos	-inf	nan
+acos	nan	nan
+asin	0	0
+asin	-0	-0
+asin	1	1.570796326795
+asin	-1	-1.570796326795
+asin	0.5	0.5235987755983
+asin	-0.5	-0.5235987755983
+asin	1.5	nan
+asin	2.5	nan
+asin	-2.5	nan
+asin	3.7	nan
+asin	-3.7	nan
+asin	10	nan
+asin	10000000000	nan
+asin	-10000000000	nan
+asin	4503599627370496	nan
+asin	1e+300	nan
+asin	5e-324	4.940656458412e-324
+asin	inf	nan
+asin	-inf	nan
+asin	nan	nan
+atan	0	0
+atan	-0	-0
+atan	1	0.7853981633974
+atan	-1	-0.7853981633974
+atan	0.5	0.4636476090008
+atan	-0.5	-0.4636476090008
+atan	1.5	0.9827937232473
+atan	2.5	1.190289949683
+atan	-2.5	-1.190289949683
+atan	3.7	1.306832603169
+atan	-3.7	-1.306832603169
+atan	10	1.471127674304
+atan	10000000000	1.570796326695
+atan	-10000000000	-1.570796326695
+atan	4503599627370496	1.570796326795
+atan	1e+300	1.570796326795
+atan	5e-324	4.940656458412e-324
+atan	inf	1.570796326795
+atan	-inf	-1.570796326795
+atan	nan	nan
+ceil	0	0
+ceil	-0	-0
+ceil	1	1
+ceil	-1	-1
+ceil	0.5	1
+ceil	-0.5	-0
+ceil	1.5	2
+ceil	2.5	3
+ceil	-2.5	-2
+ceil	3.7	4
+ceil	-3.7	-3
+ceil	10	10
+ceil	10000000000	10000000000
+ceil	-10000000000	-10000000000
+ceil	4503599627370496	4503599627370496
+ceil	1e+300	1e+300
+ceil	5e-324	1
+ceil	inf	inf
+ceil	-inf	-inf
+ceil	nan	nan
+cos	0	1
+cos	-0	1
+cos	1	0.5403023058681
+cos	-1	0.5403023058681
+cos	0.5	0.8775825618904
+cos	-0.5	0.8775825618904
+cos	1.5	0.0707372016677
+cos	2.5	-0.8011436155469
+cos	-2.5	-0.8011436155469
+cos	3.7	-0.8481000317104
+cos	-3.7	-0.8481000317104
+cos	10	-0.8390715290765
+cos	10000000000	0.8731196226769
+cos	-10000000000	0.8731196226769
+cos	4503599627370496	-0.4855348677422
+cos	1e+300	-0.5753861119575
+cos	5e-324	1
+cos	inf	nan
+cos	-inf	nan
+cos	nan	nan
+cosh	0	1
+cosh	-0	1
+cosh	1	1.543080634815
+cosh	-1	1.543080634815
+cosh	0.5	1.127625965206
+cosh	-0.5	1.127625965206
+cosh	1.5	2.352409615243
+cosh	2.5	6.132289479664
+cosh	-2.5	6.132289479664
+cosh	3.7	20.23601394327
+cosh	-3.7	20.23601394327
+cosh	10	11013.2329201
+cosh	10000000000	inf
+cosh	-10000000000	inf
+cosh	4503599627370496	inf
+cosh	1e+300	inf
+cosh	5e-324	1
+cosh	inf	inf
+cosh	-inf	inf
+cosh	nan	nan
+deg	0	0
+deg	-0	-0
+deg	1	57.29577951308
+deg	-1	-57.29577951308
+deg	0.5	28.64788975654
+deg	-0.5	-28.64788975654
+deg	1.5	85.94366926962
+deg	2.5	143.2394487827
+deg	-2.5	-143.2394487827
+deg	3.7	211.9943841984
+deg	-3.7	-211.9943841984
+deg	10	572.9577951308
+deg	10000000000	572957795130.8
+deg	-10000000000	-572957795130.8
+deg	4503599627370496	258037251265019650
+deg	1e+300	5.729577951308233e+301
+deg	5e-324	2.816174181295e-322
+deg	inf	inf
+deg	-inf	-inf
+deg	nan	nan
+exp	0	1
+exp	-0	1
+exp	1	2.718281828459
+exp	-1	0.3678794411714
+exp	0.5	1.6487212707
+exp	-0.5	0.6065306597126
+exp	1.5	4.481689070338
+exp	2.5	12.1824939607
+exp	-2.5	0.0820849986239
+exp	3.7	40.44730436007
+exp	-3.7	0.02472352647034
+exp	10	22026.46579481
+exp	10000000000	inf
+exp	-10000000000	0
+exp	4503599627370496	inf
+exp	1e+300	inf
+exp	5e-324	1
+exp	inf	inf
+exp	-inf	0
+exp	nan	nan
+floor	0	0
+floor	-0	-0
+floor	1	1
+floor	-1	-1
+floor	0.5	0
+floor	-0.5	-1
+floor	1.5	1
+floor	2.5	2
+floor	-2.5	-3
+floor	3.7	3
+floor	-3.7	-4
+floor	10	10
+floor	10000000000	10000000000
+floor	-10000000000	-10000000000
+floor	4503599627370496	4503599627370496
+floor	1e+300	1e+300
+floor	5e-324	0
+floor	inf	inf
+floor	-inf	-inf
+floor	nan	nan
+frexp	0	0	0
+frexp	-0	-0	0
+frexp	1	0.5	1
+frexp	-1	-0.5	1
+frexp	0.5	0.5	0
+frexp	-0.5	-0.5	0
+frexp	1.5	0.75	1
+frexp	2.5	0.625	2
+frexp	-2.5	-0.625	2
+frexp	3.7	0.925	2
+frexp	-3.7	-0.925	2
+frexp	10	0.625	4
+frexp	10000000000	0.5820766091347	34
+frexp	-10000000000	-0.5820766091347	34
+frexp	4503599627370496	0.5	53
+frexp	1e+300	0.7466108948026	997
+frexp	5e-324	0.5	-1073
+frexp	inf	inf	0
+frexp	-inf	-inf	0
+frexp	nan	nan	0
+isfinite	0	true
+isfinite	-0	true
+isfinite	1	true
+isfinite	-1	true
+isfinite	0.5	true
+isfinite	-0.5	true
+isfinite	1.5	true
+isfinite	2.5	true
+isfinite	-2.5	true
+isfinite	3.7	true
+isfinite	-3.7	true
+isfinite	10	true
+isfinite	10000000000	true
+isfinite	-10000000000	true
+isfinite	4503599627370496	true
+isfinite	1e+300	true
+isfinite	5e-324	true
+isfinite	inf	false
+isfinite	-inf	false
+isfinite	nan	false
+isinf	0	false
+isinf	-0	false
+isinf	1	false
+isinf	-1	false
+isinf	0.5	false
+isinf	-0.5	false
+isinf	1.5	false
+isinf	2.5	false
+isinf	-2.5	false
+isinf	3.7	false
+isinf	-3.7	false
+isinf	10	false
+isinf	10000000000	false
+isinf	-10000000000	false
+isinf	4503599627370496	false
+isinf	1e+300	false
+isinf	5e-324	false
+isinf	inf	true
+isinf	-inf	true
+isinf	nan	false
+isnan	0	false
+isnan	-0	false
+isnan	1	false
+isnan	-1	false
+isnan	0.5	false
+isnan	-0.5	false
+isnan	1.5	false
+isnan	2.5	false
+isnan	-2.5	false
+isnan	3.7	false
+isnan	-3.7	false
+isnan	10	false
+isnan	10000000000	false
+isnan	-10000000000	false
+isnan	4503599627370496	false
+isnan	1e+300	false
+isnan	5e-324	false
+isnan	inf	false
+isnan	-inf	false
+isnan	nan	true
+log	0	-inf
+log	-0	-inf
+log	1	0
+log	-1	nan
+log	0.5	-0.6931471805599
+log	-0.5	nan
+log	1.5	0.4054651081082
+log	2.5	0.9162907318742
+log	-2.5	nan
+log	3.7	1.30833281965
+log	-3.7	nan
+log	10	2.302585092994
+log	10000000000	23.02585092994
+log	-10000000000	nan
+log	4503599627370496	36.04365338912
+log	1e+300	690.7755278982
+log	5e-324	-744.4400719214
+log	inf	inf
+log	-inf	nan
+log	nan	nan
+log10	0	-inf
+log10	-0	-inf
+log10	1	0
+log10	-1	nan
+log10	0.5	-0.301029995664
+log10	-0.5	nan
+log10	1.5	0.1760912590557
+log10	2.5	0.397940008672
+log10	-2.5	nan
+log10	3.7	0.568201724067
+log10	-3.7	nan
+log10	10	1
+log10	10000000000	10
+log10	-10000000000	nan
+log10	4503599627370496	15.65355977453
+log10	1e+300	300
+log10	5e-324	-323.3062153431
+log10	inf	inf
+log10	-inf	nan
+log10	nan	nan
+modf	0	0	0
+modf	-0	-0	0
+modf	1	1	0
+modf	-1	-1	0
+modf	0.5	0	0.5
+modf	-0.5	-0	-0.5
+modf	1.5	1	0.5
+modf	2.5	2	0.5
+modf	-2.5	-2	-0.5
+modf	3.7	3	0.7
+modf	-3.7	-3	-0.7
+modf	10	10	0
+modf	10000000000	10000000000	0
+modf	-10000000000	-10000000000	0
+modf	4503599627370496	4503599627370496	0
+modf	1e+300	1e+300	0
+modf	5e-324	0	4.940656458412e-324
+modf	inf	inf	0
+modf	-inf	-inf	-0
+modf	nan	nan	nan
+rad	0	0
+rad	-0	-0
+rad	1	0.01745329251994
+rad	-1	-0.01745329251994
+rad	0.5	0.008726646259972
+rad	-0.5	-0.008726646259972
+rad	1.5	0.02617993877991
+rad	2.5	0.04363323129986
+rad	-2.5	-0.04363323129986
+rad	3.7	0.06457718232379
+rad	-3.7	-0.06457718232379
+rad	10	0.1745329251994
+rad	10000000000	174532925.1994
+rad	-10000000000	-174532925.1994
+rad	4503599627370496	7.86026416892e+13
+rad	1e+300	1.7453292519943297e+298
+rad	5e-324	0
+rad	inf	inf
+rad	-inf	-inf
+rad	nan	nan
+round	0	0
+round	-0	-0
+round	1	1
+round	-1	-1
+round	0.5	1
+round	-0.5	-1
+round	1.5	2
+round	2.5	3
+round	-2.5	-3
+round	3.7	4
+round	-3.7	-4
+round	10	10
+round	10000000000	10000000000
+round	-10000000000	-10000000000
+round	4503599627370496	4503599627370496
+round	1e+300	1e+300
+round	5e-324	0
+round	inf	inf
+round	-inf	-inf
+round	nan	nan
+sign	0	0
+sign	-0	0
+sign	1	1
+sign	-1	-1
+sign	0.5	1
+sign	-0.5	-1
+sign	1.5	1
+sign	2.5	1
+sign	-2.5	-1
+sign	3.7	1
+sign	-3.7	-1
+sign	10	1
+sign	10000000000	1
+sign	-10000000000	-1
+sign	4503599627370496	1
+sign	1e+300	1
+sign	5e-324	1
+sign	inf	1
+sign	-inf	-1
+sign	nan	0
+sin	0	0
+sin	-0	-0
+sin	1	0.8414709848079
+sin	-1	-0.8414709848079
+sin	0.5	0.4794255386042
+sin	-0.5	-0.4794255386042
+sin	1.5	0.9974949866041
+sin	2.5	0.598472144104
+sin	-2.5	-0.598472144104
+sin	3.7	-0.5298361409085
+sin	-3.7	0.5298361409085
+sin	10	-0.5440211108894
+sin	10000000000	-0.4875060250875
+sin	-10000000000	0.4875060250875
+sin	4503599627370496	0.8742173026236
+sin	1e+300	-0.8178819121159
+sin	5e-324	4.940656458412e-324
+sin	inf	nan
+sin	-inf	nan
+sin	nan	nan
+sinh	0	0
+sinh	-0	-0
+sinh	1	1.175201193644
+sinh	-1	-1.175201193644
+sinh	0.5	0.5210953054937
+sinh	-0.5	-0.5210953054937
+sinh	1.5	2.129279455095
+sinh	2.5	6.05020448104
+sinh	-2.5	-6.05020448104
+sinh	3.7	20.2112904168
+sinh	-3.7	-20.2112904168
+sinh	10	11013.2328747
+sinh	10000000000	inf
+sinh	-10000000000	-inf
+sinh	4503599627370496	inf
+sinh	1e+300	inf
+sinh	5e-324	4.940656458412e-324
+sinh	inf	inf
+sinh	-inf	-inf
+sinh	nan	nan
+sqrt	0	0
+sqrt	-0	-0
+sqrt	1	1
+sqrt	-1	nan
+sqrt	0.5	0.7071067811865
+sqrt	-0.5	nan
+sqrt	1.5	1.224744871392
+sqrt	2.5	1.581138830084
+sqrt	-2.5	nan
+sqrt	3.7	1.923538406167
+sqrt	-3.7	nan
+sqrt	10	3.162277660168
+sqrt	10000000000	100000
+sqrt	-10000000000	nan
+sqrt	4503599627370496	67108864
+sqrt	1e+300	1e+150
+sqrt	5e-324	2.222758749485e-162
+sqrt	inf	inf
+sqrt	-inf	nan
+sqrt	nan	nan
+tan	0	0
+tan	-0	-0
+tan	1	1.557407724655
+tan	-1	-1.557407724655
+tan	0.5	0.5463024898438
+tan	-0.5	-0.5463024898438
+tan	1.5	14.10141994717
+tan	2.5	-0.7470222972387
+tan	-2.5	0.7470222972387
+tan	3.7	0.6247330752246
+tan	-3.7	-0.6247330752246
+tan	10	0.6483608274591
+tan	10000000000	-0.5583496378112
+tan	-10000000000	0.5583496378112
+tan	4503599627370496	-1.800524248009
+tan	1e+300	1.421448823875
+tan	5e-324	4.940656458412e-324
+tan	inf	nan
+tan	-inf	nan
+tan	nan	nan
+tanh	0	0
+tanh	-0	-0
+tanh	1	0.7615941559558
+tanh	-1	-0.7615941559558
+tanh	0.5	0.46211715726
+tanh	-0.5	-0.46211715726
+tanh	1.5	0.9051482536449
+tanh	2.5	0.9866142981514
+tanh	-2.5	-0.9866142981514
+tanh	3.7	0.9987782412811
+tanh	-3.7	-0.9987782412811
+tanh	10	0.9999999958777
+tanh	10000000000	1
+tanh	-10000000000	-1
+tanh	4503599627370496	1
+tanh	1e+300	1
+tanh	5e-324	4.940656458412e-324
+tanh	inf	1
+tanh	-inf	-1
+tanh	nan	nan
+atan2	0	0	0
+atan2	0	-0	3.14159265359
+atan2	0	1	0
+atan2	0	2	0
+atan2	0	-2	3.14159265359
+atan2	0	3.5	0
+atan2	0	-7	3.14159265359
+atan2	0	inf	0
+atan2	0	nan	nan
+atan2	-0	0	-0
+atan2	-0	-0	-3.14159265359
+atan2	-0	1	-0
+atan2	-0	2	-0
+atan2	-0	-2	-3.14159265359
+atan2	-0	3.5	-0
+atan2	-0	-7	-3.14159265359
+atan2	-0	inf	-0
+atan2	-0	nan	nan
+atan2	1	0	1.570796326795
+atan2	1	-0	1.570796326795
+atan2	1	1	0.7853981633974
+atan2	1	2	0.4636476090008
+atan2	1	-2	2.677945044589
+atan2	1	3.5	0.2782996590051
+atan2	1	-7	2.999695598986
+atan2	1	inf	0
+atan2	1	nan	nan
+atan2	-2.5	0	-1.570796326795
+atan2	-2.5	-0	-1.570796326795
+atan2	-2.5	1	-1.190289949683
+atan2	-2.5	2	-0.8960553845713
+atan2	-2.5	-2	-2.245537269018
+atan2	-2.5	3.5	-0.6202494859828
+atan2	-2.5	-7	-2.798568713169
+atan2	-2.5	inf	-0
+atan2	-2.5	nan	nan
+atan2	7	0	1.570796326795
+atan2	7	-0	1.570796326795
+atan2	7	1	1.428899272191
+atan2	7	2	1.29249666779
+atan2	7	-2	1.8490959858
+atan2	7	3.5	1.107148717794
+atan2	7	-7	2.356194490192
+atan2	7	inf	0
+atan2	7	nan	nan
+atan2	10000000000	0	1.570796326795
+atan2	10000000000	-0	1.570796326795
+atan2	10000000000	1	1.570796326695
+atan2	10000000000	2	1.570796326595
+atan2	10000000000	-2	1.570796326995
+atan2	10000000000	3.5	1.570796326445
+atan2	10000000000	-7	1.570796327495
+atan2	10000000000	inf	0
+atan2	10000000000	nan	nan
+atan2	inf	0	1.570796326795
+atan2	inf	-0	1.570796326795
+atan2	inf	1	1.570796326795
+atan2	inf	2	1.570796326795
+atan2	inf	-2	1.570796326795
+atan2	inf	3.5	1.570796326795
+atan2	inf	-7	1.570796326795
+atan2	inf	inf	0.7853981633974
+atan2	inf	nan	nan
+atan2	nan	0	nan
+atan2	nan	-0	nan
+atan2	nan	1	nan
+atan2	nan	2	nan
+atan2	nan	-2	nan
+atan2	nan	3.5	nan
+atan2	nan	-7	nan
+atan2	nan	inf	nan
+atan2	nan	nan	nan
+fmod	0	0	nan
+fmod	0	-0	nan
+fmod	0	1	0
+fmod	0	2	0
+fmod	0	-2	0
+fmod	0	3.5	0
+fmod	0	-7	0
+fmod	0	inf	0
+fmod	0	nan	nan
+fmod	-0	0	nan
+fmod	-0	-0	nan
+fmod	-0	1	-0
+fmod	-0	2	-0
+fmod	-0	-2	-0
+fmod	-0	3.5	-0
+fmod	-0	-7	-0
+fmod	-0	inf	-0
+fmod	-0	nan	nan
+fmod	1	0	nan
+fmod	1	-0	nan
+fmod	1	1	0
+fmod	1	2	1
+fmod	1	-2	1
+fmod	1	3.5	1
+fmod	1	-7	1
+fmod	1	inf	1
+fmod	1	nan	nan
+fmod	-2.5	0	nan
+fmod	-2.5	-0	nan
+fmod	-2.5	1	-0.5
+fmod	-2.5	2	-0.5
+fmod	-2.5	-2	-0.5
+fmod	-2.5	3.5	-2.5
+fmod	-2.5	-7	-2.5
+fmod	-2.5	inf	-2.5
+fmod	-2.5	nan	nan
+fmod	7	0	nan
+fmod	7	-0	nan
+fmod	7	1	0
+fmod	7	2	1
+fmod	7	-2	1
+fmod	7	3.5	0
+fmod	7	-7	0
+fmod	7	inf	7
+fmod	7	nan	nan
+fmod	10000000000	0	nan
+fmod	10000000000	-0	nan
+fmod	10000000000	1	0
+fmod	10000000000	2	0
+fmod	10000000000	-2	0
+fmod	10000000000	3.5	0.5
+fmod	10000000000	-7	4
+fmod	10000000000	inf	10000000000
+fmod	10000000000	nan	nan
+fmod	inf	0	nan
+fmod	inf	-0	nan
+fmod	inf	1	nan
+fmod	inf	2	nan
+fmod	inf	-2	nan
+fmod	inf	3.5	nan
+fmod	inf	-7	nan
+fmod	inf	inf	nan
+fmod	inf	nan	nan
+fmod	nan	0	nan
+fmod	nan	-0	nan
+fmod	nan	1	nan
+fmod	nan	2	nan
+fmod	nan	-2	nan
+fmod	nan	3.5	nan
+fmod	nan	-7	nan
+fmod	nan	inf	nan
+fmod	nan	nan	nan
+pow	0	0	1
+pow	0	-0	1
+pow	0	1	0
+pow	0	2	0
+pow	0	-2	inf
+pow	0	3.5	0
+pow	0	-7	inf
+pow	0	inf	0
+pow	0	nan	nan
+pow	-0	0	1
+pow	-0	-0	1
+pow	-0	1	-0
+pow	-0	2	0
+pow	-0	-2	inf
+pow	-0	3.5	0
+pow	-0	-7	-inf
+pow	-0	inf	0
+pow	-0	nan	nan
+pow	1	0	1
+pow	1	-0	1
+pow	1	1	1
+pow	1	2	1
+pow	1	-2	1
+pow	1	3.5	1
+pow	1	-7	1
+pow	1	inf	1
+pow	1	nan	1
+pow	-2.5	0	1
+pow	-2.5	-0	1
+pow	-2.5	1	-2.5
+pow	-2.5	2	6.25
+pow	-2.5	-2	0.16
+pow	-2.5	3.5	nan
+pow	-2.5	-7	-0.0016384
+pow	-2.5	inf	inf
+pow	-2.5	nan	nan
+pow	7	0	1
+pow	7	-0	1
+pow	7	1	7
+pow	7	2	49
+pow	7	-2	0.02040816326531
+pow	7	3.5	907.4926996952
+pow	7	-7	1.214265678902e-06
+pow	7	inf	inf
+pow	7	nan	nan
+pow	10000000000	0	1
+pow	10000000000	-0	1
+pow	10000000000	1	10000000000
+pow	10000000000	2	100000000000000000000
+pow	10000000000	-2	1e-20
+pow	10000000000	3.5	1e+35
+pow	10000000000	-7	1e-70
+pow	10000000000	inf	inf
+pow	10000000000	nan	nan
+pow	inf	0	1
+pow	inf	-0	1
+pow	inf	1	inf
+pow	inf	2	inf
+pow	inf	-2	0
+pow	inf	3.5	inf
+pow	inf	-7	0
+pow	inf	inf	inf
+pow	inf	nan	nan
+pow	nan	0	1
+pow	nan	-0	1
+pow	nan	1	nan
+pow	nan	2	nan
+pow	nan	-2	nan
+pow	nan	3.5	nan
+pow	nan	-7	nan
+pow	nan	inf	nan
+pow	nan	nan	nan
+max	0	0	0
+max	0	-0	0
+max	0	1	1
+max	0	2	2
+max	0	-2	0
+max	0	3.5	3.5
+max	0	-7	0
+max	0	inf	inf
+max	0	nan	0
+max	-0	0	-0
+max	-0	-0	-0
+max	-0	1	1
+max	-0	2	2
+max	-0	-2	-0
+max	-0	3.5	3.5
+max	-0	-7	-0
+max	-0	inf	inf
+max	-0	nan	-0
+max	1	0	1
+max	1	-0	1
+max	1	1	1
+max	1	2	2
+max	1	-2	1
+max	1	3.5	3.5
+max	1	-7	1
+max	1	inf	inf
+max	1	nan	1
+max	-2.5	0	0
+max	-2.5	-0	-0
+max	-2.5	1	1
+max	-2.5	2	2
+max	-2.5	-2	-2
+max	-2.5	3.5	3.5
+max	-2.5	-7	-2.5
+max	-2.5	inf	inf
+max	-2.5	nan	-2.5
+max	7	0	7
+max	7	-0	7
+max	7	1	7
+max	7	2	7
+max	7	-2	7
+max	7	3.5	7
+max	7	-7	7
+max	7	inf	inf
+max	7	nan	7
+max	10000000000	0	10000000000
+max	10000000000	-0	10000000000
+max	10000000000	1	10000000000
+max	10000000000	2	10000000000
+max	10000000000	-2	10000000000
+max	10000000000	3.5	10000000000
+max	10000000000	-7	10000000000
+max	10000000000	inf	inf
+max	10000000000	nan	10000000000
+max	inf	0	inf
+max	inf	-0	inf
+max	inf	1	inf
+max	inf	2	inf
+max	inf	-2	inf
+max	inf	3.5	inf
+max	inf	-7	inf
+max	inf	inf	inf
+max	inf	nan	inf
+max	nan	0	nan
+max	nan	-0	nan
+max	nan	1	nan
+max	nan	2	nan
+max	nan	-2	nan
+max	nan	3.5	nan
+max	nan	-7	nan
+max	nan	inf	nan
+max	nan	nan	nan
+min	0	0	0
+min	0	-0	0
+min	0	1	0
+min	0	2	0
+min	0	-2	-2
+min	0	3.5	0
+min	0	-7	-7
+min	0	inf	0
+min	0	nan	0
+min	-0	0	-0
+min	-0	-0	-0
+min	-0	1	-0
+min	-0	2	-0
+min	-0	-2	-2
+min	-0	3.5	-0
+min	-0	-7	-7
+min	-0	inf	-0
+min	-0	nan	-0
+min	1	0	0
+min	1	-0	-0
+min	1	1	1
+min	1	2	1
+min	1	-2	-2
+min	1	3.5	1
+min	1	-7	-7
+min	1	inf	1
+min	1	nan	1
+min	-2.5	0	-2.5
+min	-2.5	-0	-2.5
+min	-2.5	1	-2.5
+min	-2.5	2	-2.5
+min	-2.5	-2	-2.5
+min	-2.5	3.5	-2.5
+min	-2.5	-7	-7
+min	-2.5	inf	-2.5
+min	-2.5	nan	-2.5
+min	7	0	0
+min	7	-0	-0
+min	7	1	1
+min	7	2	2
+min	7	-2	-2
+min	7	3.5	3.5
+min	7	-7	-7
+min	7	inf	7
+min	7	nan	7
+min	10000000000	0	0
+min	10000000000	-0	-0
+min	10000000000	1	1
+min	10000000000	2	2
+min	10000000000	-2	-2
+min	10000000000	3.5	3.5
+min	10000000000	-7	-7
+min	10000000000	inf	10000000000
+min	10000000000	nan	10000000000
+min	inf	0	0
+min	inf	-0	-0
+min	inf	1	1
+min	inf	2	2
+min	inf	-2	-2
+min	inf	3.5	3.5
+min	inf	-7	-7
+min	inf	inf	inf
+min	inf	nan	inf
+min	nan	0	nan
+min	nan	-0	nan
+min	nan	1	nan
+min	nan	2	nan
+min	nan	-2	nan
+min	nan	3.5	nan
+min	nan	-7	nan
+min	nan	inf	nan
+min	nan	nan	nan
+ldexp	0	0	0
+ldexp	0	-0	0
+ldexp	0	1	0
+ldexp	0	2	0
+ldexp	0	-2	0
+ldexp	0	3.5	0
+ldexp	0	-7	0
+ldexp	0	inf	0
+ldexp	0	nan	0
+ldexp	-0	0	-0
+ldexp	-0	-0	-0
+ldexp	-0	1	-0
+ldexp	-0	2	-0
+ldexp	-0	-2	-0
+ldexp	-0	3.5	-0
+ldexp	-0	-7	-0
+ldexp	-0	inf	-0
+ldexp	-0	nan	-0
+ldexp	1	0	1
+ldexp	1	-0	1
+ldexp	1	1	2
+ldexp	1	2	4
+ldexp	1	-2	0.25
+ldexp	1	3.5	8
+ldexp	1	-7	0.0078125
+ldexp	1	inf	inf
+ldexp	1	nan	1
+ldexp	-2.5	0	-2.5
+ldexp	-2.5	-0	-2.5
+ldexp	-2.5	1	-5
+ldexp	-2.5	2	-10
+ldexp	-2.5	-2	-0.625
+ldexp	-2.5	3.5	-20
+ldexp	-2.5	-7	-0.01953125
+ldexp	-2.5	inf	-inf
+ldexp	-2.5	nan	-2.5
+ldexp	7	0	7
+ldexp	7	-0	7
+ldexp	7	1	14
+ldexp	7	2	28
+ldexp	7	-2	1.75
+ldexp	7	3.5	56
+ldexp	7	-7	0.0546875
+ldexp	7	inf	inf
+ldexp	7	nan	7
+ldexp	10000000000	0	10000000000
+ldexp	10000000000	-0	10000000000
+ldexp	10000000000	1	20000000000
+ldexp	10000000000	2	40000000000
+ldexp	10000000000	-2	2500000000
+ldexp	10000000000	3.5	80000000000
+ldexp	10000000000	-7	78125000
+ldexp	10000000000	inf	inf
+ldexp	10000000000	nan	10000000000
+ldexp	inf	0	inf
+ldexp	inf	-0	inf
+ldexp	inf	1	inf
+ldexp	inf	2	inf
+ldexp	inf	-2	inf
+ldexp	inf	3.5	inf
+ldexp	inf	-7	inf
+ldexp	inf	inf	inf
+ldexp	inf	nan	inf
+ldexp	nan	0	nan
+ldexp	nan	-0	nan
+ldexp	nan	1	nan
+ldexp	nan	2	nan
+ldexp	nan	-2	nan
+ldexp	nan	3.5	nan
+ldexp	nan	-7	nan
+ldexp	nan	inf	nan
+ldexp	nan	nan	nan
+3	3	4.011168719591	0.6931471805599
+1	9	2	nan	1
+3	1	2	nan
+2	5	150	nan
+3.141592653589793	6.283185307179586	2.718281828459045	1.618033988749895	1.4142135623730951	inf	nan
+noise	0
+noise	0.125
+noise	0.19945059716701508
+noise	0.5010709762573242
+noise	0
+noise	-0.07081153988838196
+3	10	4	16
+false	missing argument #1 to 'floor' (number expected)
+false	invalid argument #1 to 'floor' (number expected, got nil)
+false	invalid argument #1 to 'floor' (number expected, got string)
+false	invalid argument #1 to 'floor' (number expected, got table)
+false	missing argument #1 to 'max' (number expected)
+false	invalid argument #2 to 'max' (number expected, got table)
+false	invalid argument #3 to 'min' (number expected, got string)
+false	invalid argument #3 to 'clamp' (max must be greater than or equal to min)
+false	invalid argument #3 to 'clamp' (max must be greater than or equal to min)
+false	missing argument #3 to 'clamp' (number expected)
+false	missing argument #2 to 'pow' (number expected)
+false	invalid argument #2 to 'log' (number expected, got string)
+true	0
+false	invalid argument #2 to 'noise' (number expected, got boolean)
+false	missing argument #3 to 'lerp' (number expected)
+false	missing argument #5 to 'map' (number expected)
+false	missing argument #1 to 'isnan' (number expected)
+false	invalid argument #1 to 'frexp' (number expected, got string)
+false	invalid argument #2 to 'atan2' (number expected, got nil)

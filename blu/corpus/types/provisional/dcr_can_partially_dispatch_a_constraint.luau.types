@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-2:11 (number) -> ()
+4:8-7:11 (free@0, number) -> ()
+4:17-4:27 (free@0, number) -> ()
+5:12-5:30 nil
+5:12-5:23 (number) -> ()
+5:24-5:29 number
+6:12-6:17 number
+6:21-6:22 number

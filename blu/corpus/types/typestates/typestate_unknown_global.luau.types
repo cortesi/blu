@@ -1,0 +1,6 @@
+mode strict
+errors
+1:8-1:9 unknown-symbol Unknown symbol 'x'
+types
+1:8-1:9 number
+1:12-1:13 number

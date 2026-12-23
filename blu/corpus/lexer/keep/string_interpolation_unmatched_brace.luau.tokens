@@ -1,0 +1,7 @@
+Char(123)|0:0-0:1||'{'|
+InterpStringBegin|1:8-1:16||`hello {|=hello 
+QuotedString|1:16-1:23||"world"|=world
+BrokenString|1:23-1:24||malformed string|
+Char(125)|2:4-2:5||'}'|
+Comment|2:6-2:53||comment|= this might be incorrectly parsed as a string
+Eof|2:53-2:53||<eof>|

@@ -1,0 +1,6 @@
+mode strict
+errors
+2:19-2:20 type-mismatch Property 'b' has incompatible read and write types (expected 'boolean', got 'number'). Annotate the table literal or local with the expected type
+types
+1:8-3:11 ({ a: string, b: number }) -> { a: any, b: boolean }
+2:19-2:20 { a: string, b: number }

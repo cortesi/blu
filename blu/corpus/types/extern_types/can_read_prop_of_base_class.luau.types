@@ -1,0 +1,11 @@
+mode strict
+definitions classes
+errors
+types
+1:18-1:34 ChildClass
+1:18-1:32 () -> ChildClass
+1:18-1:28 typeof(ChildClass)
+2:18-2:33 number
+2:18-2:19 number
+2:22-2:33 number
+2:22-2:23 ChildClass

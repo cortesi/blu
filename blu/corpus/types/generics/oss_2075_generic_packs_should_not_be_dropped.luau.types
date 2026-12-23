@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+1:8-1:66 <Return...>(() -> (Return...)) -> ()
+3:8-5:12 nil
+3:8-3:9 <Return...>(() -> (Return...)) -> ()
+3:10-5:11 () -> number
+4:19-4:20 number
+7:8-7:76 <Rest...>((string, Rest...) -> any) -> ()
+8:8-8:16 nil
+8:8-8:9 <Rest...>((string, Rest...) -> any) -> ()
+8:10-8:15 (any, nil | number) -> never
+14:8-14:48 <T...>(X<T...>) -> ()
+16:8-18:11 (X<string, number>) -> ()
+17:12-17:18 nil
+17:12-17:15 <T...>(X<T...>) -> ()
+17:16-17:17 X<string, number>

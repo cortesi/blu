@@ -1,0 +1,11 @@
+item TypeAlias public Order
+  refs number
+  | export type Order = { id: number }
+item Field public Order.id
+  refs number
+  | id: number
+item Method public Module.find
+  refs number Order
+  | read find: (id: number) -> Order?
+item Method public Module.odd name
+  | read ["odd name"]: () -> ()

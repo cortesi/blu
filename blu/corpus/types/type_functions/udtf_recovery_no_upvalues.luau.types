@@ -1,0 +1,4 @@
+mode strict
+errors
+4:16-4:17 parse type function cannot reference outer local 'var'
+types

@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:8-2:11 ({ write foo: number }) -> ()
+1:17-1:18 ({ write foo: number }) -> ()

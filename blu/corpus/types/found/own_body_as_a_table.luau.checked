@@ -1,0 +1,7 @@
+mode strict
+errors
+1:15-1:23 type-mismatch Value of type '() -> {  }' is not a table
+types
+1:0-1:61 () -> {  }
+1:40-1:48 () -> {  }
+1:56-1:57 {  }

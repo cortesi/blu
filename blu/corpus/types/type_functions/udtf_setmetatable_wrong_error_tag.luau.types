@@ -1,0 +1,7 @@
+mode strict
+errors
+7:17-7:20 generic Type function failed during evaluation: invalid-metatable
+7:17-7:20 type-function Type function instance foo<{}> is uninhabited
+7:25-7:28 type-mismatch Value of type 'nil' cannot be used where 'foo<{}>' is required; guard the optional value before use
+types
+7:25-7:28 nil

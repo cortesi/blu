@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+3:3-3:4 nil
+12:7-12:14 nil

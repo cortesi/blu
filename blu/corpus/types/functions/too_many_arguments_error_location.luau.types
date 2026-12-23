@@ -1,0 +1,16 @@
+mode strict
+errors
+4:8-4:18 call Expected 2 values, got 1
+9:8-9:23 call Expected 2 values, got 0
+types
+3:8-3:52 (number, number) -> ()
+3:17-3:27 (number, number) -> ()
+4:8-4:21 nil
+4:8-4:18 (number, number) -> ()
+4:19-4:20 number
+6:8-8:11 () -> (number, number) -> ()
+6:17-6:30 () -> (number, number) -> ()
+7:19-7:29 (number, number) -> ()
+9:8-9:25 nil
+9:8-9:23 (number, number) -> ()
+9:8-9:21 () -> (number, number) -> ()

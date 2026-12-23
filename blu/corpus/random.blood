@@ -1,0 +1,253 @@
+/// Random scripts that always end.
+namespace blu.corpus
+
+/// What random scripts are made of. In a piece, `A` and `B` stand for any value, `V` for a variable, `C` for a constant,
+/// `@` for a new variable, and `W` for one more, which only the block that makes it can see. `U` is the same as the last
+/// `V` before it.
+priv struct Pieces {
+    /// Comes first in each script. It declares `v0`.
+    start: str
+    constants: Vec<str>
+    /// Values made of others.
+    values: Vec<str>
+    statements: Vec<str>
+    /// Statements with others inside, which go where `|` is. What a `local function @` makes can be used after it.
+    blocks: Vec<str>
+    /// How many tries there are for each time that it stops. If most pieces are refused, it takes more.
+    tries: u64 = 5
+}
+
+priv struct Program {
+    pieces: Pieces
+    out: str
+    /// The variables in scope are `v0` up to this.
+    locals: u64 = 1
+    /// The number for a piece's new variable.
+    new: u64 = 1
+    /// The variable that a piece named last.
+    used: u64 = 0
+    depth: u64 = 0
+    /// What the blocks that are open still need at their end, the innermost last.
+    ends: Vec<str> = []
+    longest: u64 = 1_200
+}
+
+priv fn new_program(move pieces: Pieces) -> Program {
+    let out = pieces.start.clone()
+    Program { pieces, out }
+}
+
+/// The script so far, with its blocks closed.
+priv fn closed(p: Program) -> str {
+    let out = p.out.clone()
+    for i in 0..p.ends.len() { out.push(p.ends[p.ends.len() - 1 - i]) }
+    out
+}
+
+priv fn write_value(mut p: Program, mut t: std.Tape) {
+    p.depth += 1
+    match if p.depth > 4 { t.pick(2) } else { t.pick(8) } {
+        0 => p.out.push(p.pieces.constants[t.pick(p.pieces.constants.len())])
+        1 | 2 => write_variable(mut p, mut t)
+        _ => {
+            let piece = p.pieces.values[t.pick(p.pieces.values.len())].clone()
+            write_piece(mut p, piece, mut t)
+        }
+    }
+    p.depth -= 1
+}
+
+/// A variable, more often than not one of the last few.
+priv fn write_variable(mut p: Program, mut t: std.Tape) {
+    let back = if t.pick(3) > 0 { std.num.min(p.locals, 3) } else { p.locals }
+    p.used = p.locals - 1 - t.pick(back)
+    p.out.push("v${p.used}")
+}
+
+/// Writes a piece with something for each letter that stands for something.
+priv fn write_piece(mut p: Program, piece: str, mut t: std.Tape) {
+    let bytes = std.bytes.of_str(piece)
+    let new = p.new
+    let from: u64 = 0
+    for i in 0..bytes.len() {
+        if !(bytes[i] is 'A' | 'B' | 'V' | 'C' | '@' | 'U' | 'W') { continue }
+        p.out.push(std.text.from_utf8_lossy(bytes[from..i]))
+        match bytes[i] {
+            'V' => write_variable(mut p, mut t)
+            'C' => p.out.push(p.pieces.constants[t.pick(p.pieces.constants.len())])
+            '@' => p.out.push("v$new")
+            'U' => p.out.push("v${p.used}")
+            'W' => p.out.push("v${new + 1}")
+            _ => write_value(mut p, mut t)
+        }
+        from = i + 1
+    }
+    p.out.push(std.text.from_utf8_lossy(bytes[from..]))
+}
+
+/// Adds statements. One that `fits` refuses is taken out again, with all that's in it: it sees the whole script so far.
+priv fn write_statements(mut p: Program, mut t: std.Tape, fits: |str| -> bool) {
+    let locals = p.locals
+    p.depth += 1
+    while p.out.len() < p.longest + p.pieces.start.len() && t.pick(p.pieces.tries) > 0 {
+        let before = p.out.len()
+        p.new = p.locals
+        if p.depth > 4 || t.pick(12) < 5 {
+            let piece = p.pieces.statements[t.pick(p.pieces.statements.len())].clone()
+            write_piece(mut p, piece, mut t)
+            p.out.push("\n")
+            if !fits(closed(p)) { p.out = p.out[..before].clone(); continue }
+            if piece.contains("@") { p.locals += 1 }
+            continue
+        }
+        let halves = p.pieces.blocks[t.pick(p.pieces.blocks.len())].split("|")
+        write_piece(mut p, halves[0], mut t)
+        p.out.push("\n")
+        // The end can name the block's variable, which is there by then.
+        let head = std.mem.replace(mut p.out, "")
+        let outer = p.locals
+        if halves[0].contains("@") { p.locals += 1 }
+        if halves[0].contains("W") { p.locals += 1 }
+        write_piece(mut p, halves[1], mut t)
+        p.ends.push("${std.mem.replace(mut p.out, head)}\n")
+        if !fits(closed(p)) { p.out = p.out[..before].clone(); p.ends.truncate(p.ends.len() - 1); p.locals = outer; continue }
+        write_statements(mut p, mut t, fits)
+        p.locals = if halves[0].starts_with("local function @") { outer + 1 } else { outer }
+        p.out.push(p.ends.pop() ?? "")
+    }
+    p.depth -= 1
+    p.locals = locals
+}
+
+/// Pieces that work with values of any kind. `t` and `m` are tables, `m` with a metatable. Nothing here gives a table's
+/// address, which may differ.
+priv fn untyped_pieces() -> Pieces {
+    Pieces {
+        start: "local v0 = 1
+local t = {1, 2, 3, k = 'k'}
+local meta = {__index = function(s, k) coroutine.isyieldable() return k end, __add = function(a, b) return 'sum' end, __concat = function(a, b) return 'joined' end,
+    __call = function(s, ...) return select('#', ...) end, __lt = function() return true end, __tostring = function() return 'm' .. #t end, __iter = function() return next, {4, 5} end}
+local m = setmetatable({}, meta)
+local function show(v) if type(v) == 'table' then return v == m and tostring(v) or '{' .. #v .. '}' end return type(v) == 'function' and 'f' or tostring(v) end
+local function say(...) local o = {} for i = 1, select('#', ...) do o[i] = show((select(i, ...))) end print(table.concat(o, ' ')) end
+"
+        constants: ["1", "nil", "'a'", "0", "2.5", "true", "false", "t", "m", "t.k", "'12'", "{}", "{1, 'b', x = 3}", "-3"]
+        values: ["(A == B)", "(A and B)", "show(A)", "(function() return A end)()", "{A, B}"]
+        statements: [
+            "say(A)", "t[#t + 1] = A", "t.k = A", "table.insert(t, A)", "say(m[A])", "say(pcall(function() return A + B end))", "say(pcall(error, A))"
+            "say(('abcab'):gsub('[ab]', function(c) return A and c .. c end))", "local s = {3, 1, 2} table.sort(s, function(a, b) return a < b end) say(s[1], s[3], A)"
+            "say(select('#', A, B, table.unpack(t)))", "say(string.format('%*|%*', show(A), show(B)))", "say(xpcall(function() return A .. B end, function(e) return 'h', e end))"
+            "table.remove(t)", "collectgarbage()", "local @ = A", "local @ = A", "V = A", "V = A"
+        ]
+        blocks: [
+            "if A then|end", "for @ = 1, 3 do|end", "for _, @ in {7, 'x', m} do|end", "for _, @ in m do|end"
+            "say(pcall(function(...) local @ = ...|return C end, 5, 6))", "say(pcall(function(...) local @ = ...|error(C) end, 'e'))"
+            "do local co = coroutine.wrap(function(@) coroutine.yield(@)|coroutine.yield('mid') return @ end) say(co(8)) say(pcall(co)) say(pcall(co)) end"
+            "local function @(n) if n == 0 then return 'end' end|return @(n - 1) end say(pcall(@, 2))"
+        ]
+    }
+}
+
+/// Pieces that the type checker takes in strict mode without `any`, at least in some of their combinations. An index that's
+/// missing gives `nil` at run time, which Luau's types don't say, so each goes through `maybe`. For the same reason no type
+/// here is `{[string]: number}`, which fits `{x: number}`.
+priv fn typed_pieces() -> Pieces {
+    Pieces {
+        start: "--!strict
+local v0 = 1
+local function maybe<T>(v: T): T? return v end
+local Point = {}
+Point.__index = Point
+function Point.new(x: number) return setmetatable({x = x, y = nil :: string?}, Point) end
+type Point = typeof(Point.new(1))
+function Point.twice(self: Point): Point return Point.new(self.x * 2) end
+"
+        constants: ["1", "nil", "'a'", "0", "2.5", "true", "false", "'12'", "(-3)", "Point.new(3)", "{1, 2}", "{'a'}", "{x = 1}", "{x = 'b', y = 2}", "{}"]
+        values: [
+            "(A + B)", "(A .. B)", "(A < B)", "(A == B)", "(A and B)", "(A or B)", "(not A)", "(#A)", "(-A)", "(if A then B else A)", "(A).x", "(A).y", "(A)()", "(A)(B)", "V(A, B)"
+            "(A):twice()", "(A):upper()", "maybe(V[A])", "maybe(V[1])", "math.max(A, B)", "string.rep(A, 2)", "tostring(A)", "tonumber(A)", "{A, B}", "{x = A}", "{x = A, y = B}"
+            "(function() return A end)", "(function(...) return ... end)(A, B)", "table.concat(A)", "`{A}b`", "type(A)", "(V.x or A)", "Point.new(A)", "(V == nil)", "(type(V) == 'number')"
+        ]
+        statements: [
+            "local @ = A", "local @ = A", "local @ = A", "V = A", "V = A", "V = A", "V.x = A", "V.y = A", "V[A] = B", "V += A", "V ..= A", "V(A)", "table.insert(V, A)"
+            "print(A)", "print(V())", "print(V(A))", "print(V(A))", "print(V(A, B))", "print(V.x)", "print(V + A)", "print(#V)"
+            "local @: number? = A", "local @: string | number = A", "local @: {x: number} = A", "local @: {number} = A", "local @: unknown = A"
+            "local @: number | (() -> number) = A", "local @: {x: number?, y: string?} = A", "local @: number? = nil", "local @: (number) -> number? = A"
+            "local function @(a, b) return a + b end print(@(A, B))", "local function @(a, b) if a then return a end return b end print(@(A, B))", "local function @(a) a.x = B return a end print(@(A))", "local function @() V = A end print(@())"
+            "local function @(a) return {x = a, y = 'b'} end print(@(A))", "local function @(a) if a then return a.x end return nil end print(@(A))", "local function @(a, b) b = b or A return b end print(@(A, B))"
+            "local function @(a, b) if b then return @(b) end return a end print(@(A, B))", "local function @() return {} end local a, b = @(), @() a.x = A b.x = B print(a.x)", "local function @(a) local o = {} o.x = a return o end local o = @(A) o.x = B print(o.x)"
+            "local function @(a) return a:upper() end print(@(A))", "local function @(...) local a, b = ... return b end print(@(A, B))", "local function @(a, b) return a.x + b end print(@(A, B), @(B, A))", "local function @(a, b) return a(b) end print(@(A, B))"
+            "local @ = V()", "local @ = V(A)", "local @ = V(A, B)", "local @ = V", "local @ = V.x", "V[1] = A", "local @ = select(2, A, B)", "local function @() local l = {} return {x = 1, l = l} end print(@())"
+            "table.insert(V.l, A)", "local @ = maybe(V.l[1])"
+            "if V then return end print(U)", "if V then break end print(U)", "if V then continue end print(U)", "if type(V) ~= 'number' then return end print(U)", "if not V then V = A end"
+            "if type(V) == 'number' then return end if type(U) == 'string' then print(U) end", "if type(V) == 'number' or type(U) == 'string' then print(U) end", "local @ = {} function @.with(v) return @ end print(@.with(A).with(B))"
+            "local function @(a) return @ end @(A)(B)", "local @ = table.freeze({x = A}) print(@.x)", "local @ = table.freeze({x = A}) @.x = B", "local @ = table.freeze({A, B}) print(maybe(@[1]))", "local @ = {x = A :: number | string} if @.x ~= 1 then return end @.x = B print(@.x)"
+            "for i = 1, V do U = A print(U) end", "for _, v in V do U = A print(v) end", "local function @(a) return #a end print(@(A))", "local function @(a, b) if a < b then return a end return b end print(@(A, B))"
+            "local function @(a: unknown) if type(a) == 'number' then return a end if type(a) == 'string' then return a end return nil end print(@(A))", "local function @(k) return setmetatable({x = A}, k) end print(@(Point).x)"
+            "if V then U = A else U = B end", "assert(V) print(U)", "assert(type(V) == 'string') print(U)", "local @, _ = A, B"
+        ]
+        blocks: [
+            "if A then|end", "if V then print(U)|end", "if not V then print(U)|end", "if V == A then print(U)|end", "if V ~= nil then print(U)|end", "if type(V) == 'number' then print(U)|end"
+            "if type(V) == 'string' then print(U)|end", "if type(V) == 'table' then print(U)|end", "if type(V) == 'function' then print(U)|end", "if V.x then|end"
+            "if type(V) ~= 'nil' and A then print(U)|end", "while A do|end", "repeat|until A", "while V do print(U)|end"
+            "for @ = 1, 3 do|end", "for @, W in A do|end", "for @, W in pairs(A) do|end", "for @, W in ipairs(A) do|end", "for @ = 1, 3 do|break end", "do|end"
+            "local function @(W)|return A end", "local function @(W: number)|return A end", "local function @(W: string?)|return A end", "local function @(W)|end"
+            "local function @(W: number): number?|return A end", "local function @(W: Point)|return W.x end", "V = function()|return A end", "print(pcall(function()|return A end))"
+        ]
+        tries: 60
+    }
+}
+
+/// Pieces for the body of a type function. Most calls of `types` fail for some types, so `try` keeps the script going.
+priv fn type_function_pieces() -> Pieces {
+    Pieces {
+        start: "type function other(a, b) return if a == b then a else types.unionof(a, b or a) end
+type Pair<A, B> = {first: A, second: B, both: Pair<A, B>?}
+type function made(v0, v1)
+local function try(f, ...) local ok, v = pcall(f, ...) return if ok and type(v) == 'userdata' then v else types.never end
+"
+        constants: [
+            "types.number", "types.string", "types.never", "types.unknown", "types.any", "types.singleton('x')", "types.singleton(true)", "types.singleton(nil)", "types.generic('T')"
+            "types.generic('P', true)", "types.newtable()", "types.newfunction()", "Pair(v0, v1)", "nil"
+        ]
+        values: [
+            "types.unionof(A, B)", "types.intersectionof(A, B)", "types.negationof(A)", "types.optional(A)", "types.copy(A)", "types.newtable({[A] = B})", "types.newtable({[C] = {read = A}})"
+            "types.newtable(nil, {index = A, readresult = B, writeresult = A}, A)", "types.newfunction({head = {A, B}}, {head = {A}, tail = B})", "types.newfunction({tail = A}, {}, {B})"
+            "(A):inner()", "(A):components()[1]", "(A):readproperty(B)", "(A):indexer().index", "(A):metatable()", "(A):parameters().head[1]", "(A):returns().tail", "(A):generics()[1]", "other(A, B)"
+            "Pair(A, B)", "made(A, B)", "try(function() return A end)", "(if (A):issubtypeof(B) then A else B)", "(if A == B then A else B)", "(if (A).tag == 'table' then A else B)", "types.singleton(tostring(A))"
+        ]
+        statements: [
+            "local @ = try(function() return A end)", "local @ = try(function() return A end)", "local @ = try(function() return A end)", "V = try(function() return A end)", "V = try(function() return A end)"
+            "try(function() V:setproperty(A, B) end)", "try(function() V:setreadproperty(A, V) end)", "try(function() V:setindexer(A, B) end)", "try(function() V:setwriteindexer(A, V) end)"
+            "try(function() V:setmetatable(A) end)", "try(function() V:setparameters({A, V}, B) end)", "try(function() V:setreturns({A}, V) end)", "try(function() V:setgenerics({A, B}) end)"
+            "print(V)", "V = C", "print(tostring(V), V.tag)", "if V == U and V == C then error('stopped') end", "try(function() V.x = A end)", "try(function() for k, v in V:properties() do V:setproperty(k, v.read or A) end end)"
+        ]
+        blocks: [
+            "for @ = 1, 3 do @ = V|end", "for @ = 1, 200 do @ = v0 v0 = try(function() return A end)|end", "do|end", "if V == V then|end", "if V ~= V then|end", "if V:is('table') then|end", "while V do|end"
+            "local function @(W) W = W or v0|return V end", "try(function()|return A end)", "V = try(function()|return A end)"
+        ]
+        tries: 9
+    }
+}
+
+/// How a script uses the type function `made`, with what ends its body.
+priv fn type_function_uses() -> str {
+    "return v0 end
+type One = made<number, 'a'>
+type Two<T> = made<{x: T, [string]: T}, (T, ...string) -> T?>
+type Three = made<One | nil, Two<One>>
+type Four<T> = {next: Four<T>?, value: made<T, One>}
+local one: One, two: Two<string>, three: Three, four: Four<boolean>
+local function use<T>(value: made<T, T>, other: Two<T>): T return value end
+one = two; print(three, four.value, use(one, two))
+"
+}
+
+/// A script with a random type function.
+priv fn type_function_script(mut t: std.Tape) -> str {
+    let p = new_program(type_function_pieces())
+    p.locals = 2
+    p.ends.push(type_function_uses())
+    write_statements(mut p, mut t, |_| true)
+    closed(p)
+}

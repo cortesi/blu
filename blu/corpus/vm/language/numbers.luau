@@ -1,0 +1,6 @@
+print(0, -0, 1, 1.5, 100, 1e15, 1e16, 1e17, 123456789012345678, 1e21, 1e22, 1e100, 1e-5, 1e-7, 5e-324, 1.7976931348623157e308)
+print(0.1, 0.1 + 0.2, 1 / 3, 2 / 3, 100 / 3, 1e15 / 7, 2 ^ 53, 2 ^ 63, -2 ^ 63, 0x7fffffff, 0b101, 1_000_000)
+print(1 / 0, -1 / 0, tostring(0 / 0)) print(3.0, 3.10, -3.25, 1e3, 12345.678)
+print(tonumber("0x1p4"), tonumber("1e1"), tonumber("  12  "), tonumber("12a"), tonumber(""), tonumber("0x"), tonumber("1e"), tonumber("."), tonumber(".5"), tonumber("5."))
+print(tonumber("ff", 16), tonumber("zz", 36), tonumber("8", 8), tonumber("-ff", 16), tonumber("1010", 2), tonumber("inf"), tonumber("nan"), tonumber(nil))
+print(tonumber(5), tonumber({}), tonumber("0x10", 16), tonumber("1", 2))

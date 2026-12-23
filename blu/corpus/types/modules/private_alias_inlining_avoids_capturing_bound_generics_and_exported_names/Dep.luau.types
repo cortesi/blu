@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+13:7-13:9 {  }

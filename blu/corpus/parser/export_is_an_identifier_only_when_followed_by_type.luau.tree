@@ -1,0 +1,5 @@
+options 
+ {0:0-2:8 end
+  (errorstat 1:12-1:18 [ (global 1:12-1:18 'export')])
+  (func 1:19-1:35 (global 1:28-1:29 'a') (function 1:19-1:35 1 'a' {1:31-1:32 end}))}
+! ExpectedToken 1:12-1:18 Incomplete statement: expected assignment or a function call

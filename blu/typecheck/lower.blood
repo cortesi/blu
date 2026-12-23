@@ -1,0 +1,381 @@
+/// Types as a script writes them.
+namespace blu.typecheck
+
+/// The type that a built-in name stands for.
+priv fn primitive_named(text: str) -> Option<TypeId> {
+    match text {
+        "nil" => .Some(NIL)
+        "boolean" => .Some(BOOLEAN)
+        "number" => .Some(NUMBER)
+        "string" => .Some(STRING)
+        "thread" => .Some(THREAD)
+        "buffer" => .Some(BUFFER)
+        "vector" => .Some(VECTOR)
+        "any" => .Some(ANY)
+        "unknown" => .Some(UNKNOWN)
+        "never" => .Some(NEVER)
+        "fun" => .Some(ANY_FUNCTION)
+        _ => .None
+    }
+}
+
+fn Checker.lower(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.TypeId) -> TypeId {
+    if c.too_complex(ast.type_node(id).location) { return ERROR }
+    let level = c.enter()
+    let ty = c.lower_here(ast, id)
+    c.leave(level)
+    ty
+}
+
+priv fn Checker.lower_here(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.TypeId) -> TypeId {
+    match ast.type_node(id).kind {
+        .Reference { .. } => c.lower_reference(ast, id)
+        .Typeof(expr) => if c.linking { ANY } else { c.type_of(ast, expr) }
+        .Optional => NIL
+        .Group(inner) => c.lower(ast, inner)
+        .Union(types) => {
+            let parts: Vec<TypeId> = []
+            for t in types { parts.push(c.lower(ast, t)) }
+            c.written_union(parts)
+        }
+        .Intersection(types) => {
+            let parts: Vec<TypeId> = []
+            for t in types { parts.push(c.lower(ast, t)) }
+            let list = c.s.list(parts)
+            c.s.add(.Intersection(list))
+        }
+        .Function(f) => c.lower_function(ast, f.view())
+        .Table { props, indexer } => c.lower_table(ast, props, indexer)
+        .SingletonString(bytes) => c.s.text(std.text.from_utf8_lossy(bytes))
+        .SingletonBool(b) => if b { TRUE } else { FALSE }
+        .Error { types, .. } => {
+            for t in types { let _ = c.lower(ast, t) }
+            ERROR
+        }
+    }
+}
+
+/// A union as the script wrote it. Only what's there twice goes away, because an alias in it may not be known yet.
+priv fn Checker.written_union(mut c: Checker, parts: [TypeId]) -> TypeId {
+    let flat: Vec<TypeId> = []
+    for p in parts {
+        let members = c.s.options(p)
+        for m in members { if !flat.contains(c.s.follow(m)) { flat.push(c.s.follow(m)) } }
+    }
+    if flat.len() == 1 { return flat[0] }
+    let list = c.s.list(flat)
+    c.s.add(.Union(list))
+}
+
+priv fn Checker.lower_function(mut c: Checker, ast: blu.syntax.Ast, f: blu.syntax.FunctionType) -> TypeId {
+    let types_in_reach = c.type_params.len()
+    let packs_in_reach = c.pack_params.len()
+    let (generics, generic_packs) = c.declare_generics(f.generics)
+    let args = c.lower_list(ast, f.arg_types)
+    let returns = c.lower_pack(ast, f.return_types)
+    c.type_params.truncate(types_in_reach)
+    c.pack_params.truncate(packs_in_reach)
+    let arg_names: Vec<Option<blu.syntax.Name>> = []
+    for n in f.arg_names { arg_names.push(if n is .Some(a) { .Some(c.name(a.name)) } else { .None }) }
+    let is_checked = f.attributes.any(|a| ast.names.text(a.name) == "checked")
+    c.s.new_function(FunctionType { generics, generic_packs, args, returns, arg_names, is_checked })
+}
+
+priv fn Checker.lower_table(mut c: Checker, ast: blu.syntax.Ast, props: [blu.syntax.TableProp], indexer: Option<blu.syntax.TableIndexer>) -> TypeId {
+    let table = TableType {}
+    for p in props {
+        let ty = c.lower(ast, p.prop_type)
+        c.add_property(mut table, c.name(p.name), ty, p.access)
+    }
+    if indexer is .Some(i) {
+        let key = c.lower(ast, i.index_type)
+        let value = c.lower(ast, i.result_type)
+        table.indexer = .Some(Indexer { key, value, read_only: i.read_only })
+    }
+    c.s.new_table(table)
+}
+
+/// Adds a declared property. `read x` and `write x` can be declared apart.
+priv fn Checker.add_property(c: Checker, mut table: TableType, name: blu.syntax.Name, ty: TypeId, access: blu.syntax.Access) {
+    let old = table.props.get_cloned(name)
+    let p = match access {
+        .ReadWrite => Property.of(ty)
+        .ReadOnly => Property { read: .Some(ty), write: if old is .Some(o) && o.read is .None { o.write } else { .None } }
+        .WriteOnly => Property { read: if old is .Some(o) && o.write is .None { o.read } else { .None }, write: .Some(ty) }
+    }
+    table.props.insert(name, p)
+}
+
+fn Checker.lower_list(mut c: Checker, ast: blu.syntax.Ast, list: blu.syntax.TypeList) -> PackId {
+    let types: Vec<TypeId> = []
+    for t in list.types { types.push(c.lower(ast, t)) }
+    let tail: Option<PackId> = if list.tail_type is .Some(p) { Option.Some(c.lower_pack(ast, p)) } else { .None }
+    c.s.new_pack(types, tail)
+}
+
+fn Checker.lower_pack(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.PackId) -> PackId {
+    let node = ast.pack(id)
+    match node.kind {
+        .Explicit(list) => c.lower_list(ast, list)
+        .Variadic(t) => {
+            let ty = c.lower(ast, t)
+            c.s.add_pack(.Variadic(ty))
+        }
+        .Generic(name) => {
+            let called = c.name(name)
+            if c.pack_param(called) is .Some(p) { return p }
+            let text = c.text(called)
+            if c.type_param(called) is .Some(_) {
+                c.report(node.location, .Generics("Generic type parameter '$text' was used where a type pack was expected"))
+            } else {
+                c.report(node.location, .UnknownType(text))
+            }
+            ERROR_PACK
+        }
+    }
+}
+
+priv fn Checker.type_param(c: Checker, name: blu.syntax.Name) -> Option<TypeId> {
+    let i = c.type_params.len()
+    while i > 0 {
+        i -= 1
+        if c.type_params[i].0 == name { return .Some(c.type_params[i].1) }
+    }
+    .None
+}
+
+priv fn Checker.pack_param(c: Checker, name: blu.syntax.Name) -> Option<PackId> {
+    let i = c.pack_params.len()
+    while i > 0 {
+        i -= 1
+        if c.pack_params[i].0 == name { return .Some(c.pack_params[i].1) }
+    }
+    .None
+}
+
+priv fn Checker.lower_reference(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.TypeId) -> TypeId {
+    let node = ast.type_node(id)
+    let .Reference { prefix, name: written, name_location, parameters } = node.kind else { return ERROR }
+    let text = if prefix is .Some(p) { "${ast.names.text(p.name)}.${ast.names.text(written)}" } else { ast.names.text(written).to_owned() }
+    let name = if prefix is .Some(_) { c.s.names.intern(text) } else { c.name(written) }
+    // `T<>` has parameters, though none are there.
+    let has_list = parameters.len() > 0 || name_location.end < node.location.end
+    if prefix is .None && !has_list {
+        if c.type_param(name) is .Some(t) { return t }
+        if c.pack_param(name) is .Some(_) {
+            c.report(name_location, .Generics("Generic type pack parameter '$text' was used where a type was expected"))
+            return ERROR
+        }
+    }
+    c.here = name_location
+    let module: Option<ImportId> = if prefix is .Some(p) { c.find_module(c.name(p.name)) } else { .None }
+    match if module is .Some(m) { c.imported_type(m, c.name(written)) } else { c.find_type(name) } {
+        .Some(.Known(t)) => return t
+        .Some(.Alias(alias)) => return c.lower_alias(ast, alias, parameters, has_list, if c.instances.open > 0 { node.location } else { name_location })
+        .Some(.Function(function)) => {
+            if !has_list { c.report(name_location, .Generics("Type function '$text' must be applied before use")) }
+            let args = c.lower_arguments(ast, text, parameters, name_location) ?? return ERROR
+            if !c.linking { c.prepare_function(ast, function) }
+            c.here = name_location
+            return c.reduce(name, .Some(function), args)
+        }
+        .None => {}
+    }
+    if prefix is .None && primitive_named(text) is .Some(t) { return t }
+    if prefix is .None && text == "Not" && parameters.len() == 1 && parameters[0] is .Type(t) {
+        let inner = c.lower(ast, t)
+        return c.s.add(.Negation(inner))
+    }
+    if prefix is .None && has_list && is_type_function(text) {
+        let args = c.lower_arguments(ast, text, parameters, name_location) ?? return ERROR
+        c.here = name_location
+        return c.reduce(name, .None, args)
+    }
+    c.report(if prefix is .Some(_) { node.location } else { name_location }, .UnknownType(text))
+    for p in parameters {
+        match p {
+            .Type(t) => { let _ = c.lower(ast, t) }
+            .Pack(p) => { let _ = c.lower_pack(ast, p) }
+        }
+    }
+    ERROR
+}
+
+/// The arguments of a type function, which can't be packs.
+fn Checker.lower_arguments(mut c: Checker, ast: blu.syntax.Ast, name: str, args: [blu.syntax.TypeArgument], location: blu.syntax.Location) -> Option<Vec<TypeId>> {
+    let types: Vec<TypeId> = []
+    for a in args {
+        match a {
+            .Type(t) => types.push(c.lower(ast, t))
+            .Pack(_) => {
+                c.report(location, .Generics("Type function '$name' cannot be applied to a type pack"))
+                return .None
+            }
+        }
+    }
+    .Some(types)
+}
+
+// Aliases with parameters
+
+priv fn Checker.lower_alias(
+    mut c: Checker, ast: blu.syntax.Ast, id: AliasId, args: [blu.syntax.TypeArgument], has_list: bool, location: blu.syntax.Location
+) -> TypeId {
+    if !c.linking { c.read_alias(ast, id) }
+    let (types, packs, open, ty) = {
+        let a = c.aliases.at_view(id)
+        (a.generics.len(), a.generic_packs.len(), a.state == .Open, a.ty)
+    }
+    if types + packs == 0 {
+        if args.len() > 0 { c.report_count(id, 0, 0, args.len(), 0, location) }
+        return ty
+    }
+    let .Some((type_args, pack_args)) = c.alias_arguments(ast, id, args, has_list, location) else { return ERROR }
+    if open && c.reading_aliases[c.reading_aliases.len() - 1] == id {
+        // Inside itself, an alias can only be used with its own parameters. Anything else could go on for ever.
+        let a = c.aliases.at_view(id)
+        if a.generics != type_args || a.generic_packs != pack_args {
+            c.report(location, .Generics("Recursive alias '${c.text(c.aliases.at_view(id).name)}' was used with different parameters"))
+            return ERROR
+        }
+    }
+    c.instance(id, type_args, pack_args)
+}
+
+/// What a use of an alias fills in for each parameter: what it says, or else the defaults.
+priv fn Checker.alias_arguments(
+    mut c: Checker, ast: blu.syntax.Ast, id: AliasId, args: [blu.syntax.TypeArgument], has_list: bool, location: blu.syntax.Location
+) -> Option<(Vec<TypeId>, Vec<PackId>)> {
+    let (type_count, pack_count) = { let a = c.aliases.at_view(id); (a.generics.len(), a.generic_packs.len()) }
+    let Written { types, packs, extra, is_out_of_order } = c.written_arguments(ast, args, type_count)
+    if is_out_of_order || packs.len() > 0 && types.len() < type_count && c.aliases.at_view(id).defaults[types.len()] is .Some(_) {
+        c.report(location, .Generics("Type parameters must come before type pack parameters in alias '${c.text(c.aliases.at_view(id).name)}'"))
+        return .None
+    }
+    let given_types = types.len() + extra.len()
+    let given_packs = packs.len()
+    // Types that are left over fill the first pack.
+    if extra.len() > 0 && packs.len() == 0 && pack_count > 0 { packs.push(c.s.new_pack(extra, .None)); extra = [] }
+    if !c.fill_defaults(id, mut types, mut packs, has_list, args.len() == 0) || extra.len() > 0 {
+        c.report_count(id, type_count, pack_count, given_types, given_packs, location)
+        return .None
+    }
+    .Some((types, packs))
+}
+
+/// The arguments that a use of an alias writes, sorted by what each is for.
+priv struct Written {
+    types: Vec<TypeId> = []
+    packs: Vec<PackId> = []
+    /// Types beyond the last type parameter.
+    extra: Vec<TypeId> = []
+    /// A type after a pack.
+    is_out_of_order: bool = false
+}
+
+priv fn Checker.written_arguments(mut c: Checker, ast: blu.syntax.Ast, args: [blu.syntax.TypeArgument], type_count: u64) -> Written {
+    let out = Written {}
+    for a in args {
+        match a {
+            .Pack(p) => out.packs.push(c.lower_pack(ast, p))
+            .Type(t) => {
+                let is_group = ast.type_node(t).kind is .Group(_)
+                let ty = c.lower(ast, t)
+                if is_group && (out.packs.len() > 0 || out.types.len() >= type_count) {
+                    out.packs.push(c.s.new_pack([ty], .None))
+                } else if out.packs.len() > 0 {
+                    out.is_out_of_order = true
+                } else if out.types.len() < type_count {
+                    out.types.push(ty)
+                } else {
+                    out.extra.push(ty)
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Adds the defaults of the parameters that nothing was written for. Whether that leaves none without a value, and none of the
+/// packs without a parameter. A default can mention the parameters before it.
+priv fn Checker.fill_defaults(mut c: Checker, id: AliasId, mut types: Vec<TypeId>, mut packs: Vec<PackId>, has_list: bool, is_bare: bool) -> bool {
+    let (type_count, pack_count) = { let a = c.aliases.at_view(id); (a.generics.len(), a.generic_packs.len()) }
+    let subst = Substitution {}
+    for i in 0..type_count {
+        let (generic, default): (TypeId, Option<TypeId>) = { let a = c.aliases.at_view(id); (a.generics[i], if i < a.defaults.len() { a.defaults[i] } else { .None }) }
+        if i >= types.len() {
+            if default is .Some(d) && (has_list || is_bare) { types.push(c.substitute(mut subst, d)) } else { return false }
+        }
+        subst.types.insert(generic, types[i])
+    }
+    for i in 0..pack_count {
+        let (generic, default): (PackId, Option<PackId>) = { let a = c.aliases.at_view(id); (a.generic_packs[i], if i < a.pack_defaults.len() { a.pack_defaults[i] } else { .None }) }
+        if i >= packs.len() {
+            if default is .Some(d) {
+                packs.push(c.substitute_pack(mut subst, d))
+            } else if pack_count == 1 && has_list {
+                packs.push(EMPTY_PACK)
+            } else {
+                return false
+            }
+        }
+        subst.packs.insert(generic, packs[i])
+    }
+    packs.len() <= pack_count
+}
+
+priv fn Checker.report_count(
+    mut c: Checker, id: AliasId, types: u64, packs: u64, given_types: u64, given_packs: u64, location: blu.syntax.Location
+) {
+    let name = c.text(c.aliases.at_view(id).name)
+    let type_words = if types == 1 { "type argument" } else { "type arguments" }
+    let pack_words = if packs == 1 { "type-pack argument" } else { "type-pack arguments" }
+    c.report(location, .Generics("Generic alias '$name' expected $types $type_words and $packs $pack_words, got $given_types and $given_packs"))
+}
+
+// Classes that the host declares
+
+/// The function that a method is: its first argument is the object.
+priv fn Checker.with_self(mut c: Checker, ty: TypeId, own: TypeId) -> TypeId {
+    let .Function(id) = c.s.get(ty) else { return ty }
+    let f = c.s.functions.at(id)
+    f.args = c.s.new_pack([own], .Some(f.args))
+    f.has_self = true
+    c.s.new_function(f)
+}
+
+/// Fills in a class. Its name is known already, so that classes can mention each other.
+fn Checker.lower_class(mut c: Checker, ast: blu.syntax.Ast, d: blu.syntax.DeclaredClass, location: blu.syntax.Location) {
+    let name = c.name(d.name)
+    let .Some(.Known(own)) = c.find_type(name) else { return }
+    let .Class(id) = c.s.get(own) else { return }
+    let class = ClassType { name }
+    if d.super_name is .Some(p) {
+        match c.find_type(c.name(p)) {
+            .Some(.Known(t)) if c.s.get(t) is .Class(_) => class.parent = .Some(t)
+            _ => c.report(location, .UnknownType(c.text(c.name(p))))
+        }
+    }
+    let table = TableType {}
+    for p in d.props {
+        let ty = c.lower(ast, p.declared_type)
+        if p.is_method { ty = c.with_self(ty, own) }
+        // Two declarations of one method are its overloads.
+        let called = c.name(p.name)
+        if p.access == .ReadWrite && table.props.get_cloned(called) is .Some(old) && old.read is .Some(first) && old.write is .Some(_) {
+            let parts: Vec<TypeId> = if c.s.get(first) is .Intersection(types) { c.s.items(types) } else { [first].to_vec() }
+            parts.push(ty)
+            let list = c.s.list(parts)
+            table.props.insert(called, Property.of(c.s.add(.Intersection(list))))
+            continue
+        }
+        c.add_property(mut table, called, ty, p.access)
+    }
+    class.props = table.props
+    if d.indexer is .Some(i) {
+        let key = c.lower(ast, i.index_type)
+        let value = c.lower(ast, i.result_type)
+        class.indexer = .Some(Indexer { key, value, read_only: i.read_only })
+    }
+    c.s.fill_class(id, class)
+}

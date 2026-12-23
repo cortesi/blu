@@ -1,0 +1,7 @@
+/// The browser owns the byte buffers. Blood owns all Luau and editor state.
+Package {
+    name: "sandbox_wasm"
+    deps: [Dep { name: "sandbox_engine" }]
+    ffi: Ffi { symbols: ["sandbox_open", "sandbox_request", "sandbox_read", "sandbox_close"] }
+    caps: []
+}

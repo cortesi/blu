@@ -1,0 +1,37 @@
+mode strict
+errors
+types
+1:8-10:11 (thread) -> ()
+1:17-1:18 (thread) -> ()
+3:12-3:29 free@0
+3:12-3:27 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+3:12-3:17 typeof(debug)
+4:12-4:35 free@0
+4:12-4:27 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+4:12-4:17 typeof(debug)
+4:28-4:31 nil
+4:33-4:34 number
+5:12-5:34 free@0
+5:12-5:27 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+5:12-5:17 typeof(debug)
+5:28-5:33 "msg"
+6:12-6:37 free@0
+6:12-6:27 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+6:12-6:17 typeof(debug)
+6:28-6:33 "msg"
+6:35-6:36 number
+7:12-7:31 free@0
+7:12-7:27 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+7:12-7:17 typeof(debug)
+7:28-7:30 thread
+8:12-8:38 free@0
+8:12-8:27 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+8:12-8:17 typeof(debug)
+8:28-8:30 thread
+8:32-8:37 "msg"
+9:12-9:41 free@0
+9:12-9:27 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+9:12-9:17 typeof(debug)
+9:28-9:30 thread
+9:32-9:37 "msg"
+9:39-9:40 number

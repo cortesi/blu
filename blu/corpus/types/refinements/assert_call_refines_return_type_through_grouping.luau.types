@@ -1,0 +1,22 @@
+mode strict
+definitions instances
+errors
+types
+1:8-4:11 (nil | number) -> number
+2:12-2:21 number
+2:12-2:18 any
+2:19-2:20 nil | number
+3:19-3:20 number
+6:8-9:11 (nil | number) -> number
+7:12-7:23 number
+7:12-7:20 any
+7:13-7:19 any
+7:21-7:22 nil | number
+8:19-8:20 number
+11:8-14:11 (nil | number) -> number
+12:12-12:25 number
+12:12-12:22 any
+12:13-12:21 any
+12:14-12:20 any
+12:23-12:24 nil | number
+13:19-13:20 number

@@ -1,0 +1,16 @@
+options export comments
+ {0:0-3:4 end
+  (func 1:8-2:35 (global 1:17-1:18 'f') (function 1:8-2:35 1 'f' -> (pack 2:0-2:6 [ (ref 2:0-2:6 'number'@2:0-2:6)]) {2:7-2:32 end
+   (errorstat 2:7-2:13 [ (global 2:7-2:13 'string')])
+   (errorstat 2:13-2:14 [ (error 2:13-2:14 2)])
+   (errorstat 2:15-2:22 [ (global 2:15-2:22 'declare')])
+   (errorstat 2:23-2:24 [ (error 2:23-2:24 4)])
+   (errorstat 2:24-2:25 [ (error 2:24-2:25 5)])
+   (errorstat 2:26-2:31 [ (error 2:26-2:31 6)])}))}
+! ExpectedToken 2:6-2:7 Expected a statement, got ','; did you forget to wrap the list of return types in parentheses?
+! ExpectedToken 2:7-2:13 Incomplete statement: expected assignment or a function call
+! ExpectedToken 2:13-2:14 Expected identifier when parsing expression, got ')'
+! ExpectedToken 2:15-2:22 Incomplete statement: expected assignment or a function call
+! ExpectedToken 2:23-2:24 Expected identifier when parsing expression, got '1'
+! ExpectedToken 2:24-2:25 Expected identifier when parsing expression, got ','
+! ExpectedToken 2:26-2:31 Expected identifier when parsing expression, got "foo"

@@ -1,0 +1,45 @@
+/// Compares blu's highlights with the saved ones. This file is pure, like `compare.blood`.
+namespace blu.corpus
+
+/// One line for each span: its range, its class and its text.
+priv fn spans_of(source: str, language: blu.highlight.Language) -> str {
+    let out: str = ""
+    for s in blu.highlight.highlight(source, language).spans() {
+        let class = "${s.class}".replace("Class.", "")
+        out.push("${s.range.begin}..${s.range.end} $class ${escaped(s.text(source))}\n")
+    }
+    out
+}
+
+/// `source` in every palette and depth, each with prefixes and without. An escape character is a `\e`.
+priv fn renderings_of(source: str) -> str {
+    let highlights = blu.highlight.highlight(source, .Luau)
+    let dark = blu.highlight.Palette.dark()
+    let light = blu.highlight.Palette.light()
+    let out: str = ""
+    for name in ["dark", "light"] {
+        for depth in [blu.highlight.Depth.TrueColor, blu.highlight.Depth.Ansi256, blu.highlight.Depth.Ansi16] {
+            let palette: view blu.highlight.Palette = if name == "dark" { dark } else { light }
+            let title = "$name ${"$depth".replace("Depth.", "")}"
+            out.push("== $title\n${blu.highlight.ansi(source, highlights, palette, depth)}\n")
+            out.push("== $title prefixed\n${blu.highlight.ansi_prefixed(source, highlights, palette, depth, "| ")}\n")
+        }
+    }
+    out.replace("\x1b", "\\e")
+}
+
+priv fn check_spans(name: str, source: [u8], saved: str) needs { std.test.Asserts } {
+    check_same(name, saved, spans_of(std.text.from_utf8_lossy(source), .Luau))
+}
+
+priv fn check_json_spans(name: str, source: [u8], saved: str) needs { std.test.Asserts } {
+    check_same(name, saved, spans_of(std.text.from_utf8_lossy(source), .Json))
+}
+
+priv fn check_renderings(name: str, source: [u8], saved: str) needs { std.test.Asserts } {
+    check_same(name, saved, renderings_of(std.text.from_utf8_lossy(source)))
+}
+
+priv fn check_same(name: str, want: str, got: str) needs { std.test.Asserts } {
+    if line_difference(name, want, got) is .Some(difference) { std.test.fail_msg(difference) }
+}

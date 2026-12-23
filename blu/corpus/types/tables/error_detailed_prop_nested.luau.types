@@ -1,0 +1,10 @@
+mode strict
+errors
+8:13-8:14 type-mismatch Property 'y' has incompatible read and write types (expected 'string', got 'number'). Annotate the table literal or local with the expected type
+types
+7:13-7:52 { a: boolean, b: AS }
+7:19-7:24 false
+7:30-7:50 { x: number, y: number }
+7:36-7:39 number
+7:45-7:48 number
+8:13-8:14 A

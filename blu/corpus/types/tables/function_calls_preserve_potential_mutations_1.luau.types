@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-4:11 ({- read g: free@0 -}) -> ()
+2:22-2:27 free@0
+2:22-2:25 free@0
+2:22-2:23 {- read g: free@0 -}
+3:31-3:36 nil | number
+3:31-3:34 free@0
+3:31-3:32 {- read g: free@0 -}

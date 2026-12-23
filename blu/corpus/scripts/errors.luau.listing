@@ -1,0 +1,1981 @@
+P0 "doit" line 5, params 1, upvalues 0, stack 7
+  @0 6: GetImport { dst: R1, path: K1 }
+  @1 6: Move { dst: R2, src: R0 }
+  @2 6: Call { func: R1, args: 1, results: 2 }
+  @3 7: JumpIfEqNil { lhs: R1, negate: true, target: @5 }
+  @4 7: Return { from: R2, count: 1 }
+  @5 8: Move { dst: R4, src: R1 }
+  @6 8: FastPcall { handler: false, args: 1, skip: 1 }
+  @7 8: GetImport { dst: R3, path: K3 }
+  @8 8: Call { func: R3, args: 1, results: 2 }
+  @9 9: Not { dst: R6, src: R3 }
+  @10 9: And { dst: R5, lhs: R6, rhs: R4 }
+  @11 9: Return { from: R5, count: 1 }
+  K0 "loadstring"
+  K1 import K0
+  K2 "pcall"
+  K3 import K2
+P1 "checkmessage" line 13, params 2, upvalues 0, stack 2
+  @0 15: Return { from: R0, count: 0 }
+P2 "checksyntax" line 17, params 4, upvalues 0, stack 12
+  @0 18: GetGlobal { dst: R4, name: K0 }
+  @1 18: Move { dst: R5, src: R0 }
+  @2 18: Call { func: R4, args: 1, results: 1 }
+  @3 19: GetImport { dst: R5, path: K3 }
+  @4 19: Move { dst: R6, src: R2 }
+  @5 19: LoadK { dst: R7, value: K4 }
+  @6 19: LoadK { dst: R8, value: K5 }
+  @7 19: Call { func: R5, args: 3, results: 1 }
+  @8 19: Move { dst: R2, src: R5 }
+  @9 19: LoadNil { dst: R5 }
+  @10 20: GetImport { dst: R5, path: K7 }
+  @11 20: LoadK { dst: R6, value: K8 }
+  @12 20: Call { func: R5, args: 1, results: 1 }
+  @13 21: GetImport { dst: R7, path: K10 }
+  @14 21: Move { dst: R8, src: R4 }
+  @15 21: Move { dst: R9, src: R5 }
+  @16 21: Call { func: R7, args: 2, results: rest }
+  @17 21: FastCall { builtin: Assert, skip: 1 }
+  @18 21: GetImport { dst: R6, path: K12 }
+  @19 21: Call { func: R6, args: rest, results: 0 }
+  @20 22: GetImport { dst: R7, path: K10 }
+  @21 22: Move { dst: R8, src: R4 }
+  @22 22: Move { dst: R9, src: R4 }
+  @23 22: LoadN { dst: R10, value: 1 }
+  @24 22: LoadB { dst: R11, value: true, skip: false }
+  @25 22: Call { func: R7, args: 4, results: rest }
+  @26 22: FastCall { builtin: Assert, skip: 1 }
+  @27 22: GetImport { dst: R6, path: K12 }
+  @28 22: Call { func: R6, args: rest, results: 0 }
+  @29 23: Return { from: R0, count: 0 }
+  K0 "doit"
+  K1 "string"
+  K2 "gsub"
+  K3 import K1 K2
+  K4 "(%p)"
+  K5 "%%%1"
+  K6 "format"
+  K7 import K1 K6
+  K8 "^%%[string \22.*\22%%]:"
+  K9 "find"
+  K10 import K1 K9
+  K11 "assert"
+  K12 import K11
+P3 "lineerror" line 119, params 1, upvalues 0, stack 6
+  @0 120: GetImport { dst: R2, path: K1 }
+  @1 120: Move { dst: R3, src: R0 }
+  @2 120: Call { func: R2, args: 1, results: rest }
+  @3 120: FastPcall { handler: false, args: 0, skip: 1 }
+  @4 120: GetImport { dst: R1, path: K3 }
+  @5 120: Call { func: R1, args: rest, results: 2 }
+  @6 121: GetImport { dst: R3, path: K6 }
+  @7 121: Move { dst: R4, src: R2 }
+  @8 121: LoadK { dst: R5, value: K7 }
+  @9 121: Call { func: R3, args: 2, results: 1 }
+  @10 122: Move { dst: R4, src: R3 }
+  @11 122: JumpIfNot { cond: R4, target: @13 }
+  @12 122: AddK { dst: R4, lhs: R3, rhs: K8 }
+  @13 122: Return { from: R4, count: 1 }
+  K0 "loadstring"
+  K1 import K0
+  K2 "pcall"
+  K3 import K2
+  K4 "string"
+  K5 "match"
+  K6 import K4 K5
+  K7 ":(%d+):"
+  K8 0
+P4 "y" line 145, params 0, upvalues 0, stack 2
+  @0 145: GetGlobal { dst: R1, name: K1 }
+  @1 145: AddK { dst: R0, lhs: R1, rhs: K0 }
+  @2 145: SetGlobal { src: R0, name: K1 }
+  @3 145: LoadNil { dst: R0 }
+  @4 145: GetGlobal { dst: R0, name: K2 }
+  @5 145: Call { func: R0, args: 0, results: 0 }
+  @6 145: Return { from: R0, count: 0 }
+  K0 1
+  K1 "C"
+  K2 "y"
+P5 "checkstackmessage" line 147, params 1, upvalues 0, stack 4
+  @0 148: GetImport { dst: R1, path: K2 }
+  @1 148: Move { dst: R2, src: R0 }
+  @2 148: LoadK { dst: R3, value: K3 }
+  @3 148: Call { func: R1, args: 2, results: 1 }
+  @4 148: Return { from: R1, count: 1 }
+  K0 "string"
+  K1 "find"
+  K2 import K0 K1
+  K3 "^.-:%d+: stack overflow"
+P6 "g" line 158, params 0, upvalues 0, stack 1
+  @0 160: GetGlobal { dst: R0, name: K0 }
+  @1 160: Call { func: R0, args: 0, results: 0 }
+  @2 161: Return { from: R0, count: 0 }
+  K0 "y"
+P7 "__index" line 176, params 2, upvalues 1, stack 4
+  @0 177: GetUpval { dst: R3, upvalue: U0 }
+  @1 177: AddK { dst: R2, lhs: R3, rhs: K0 }
+  @2 177: SetUpval { src: R2, upvalue: U0 }
+  @3 178: GetTable { dst: R2, table: R0, key: R1 }
+  @4 178: Return { from: R2, count: 1 }
+  K0 1
+P8 "__newindex" line 180, params 3, upvalues 1, stack 5
+  @0 181: GetUpval { dst: R4, upvalue: U0 }
+  @1 181: AddK { dst: R3, lhs: R4, rhs: K0 }
+  @2 181: SetUpval { src: R3, upvalue: U0 }
+  @3 182: SetTable { src: R2, table: R0, key: R1 }
+  @4 183: Return { from: R0, count: 0 }
+  K0 1
+P9 "__tostring" line 184, params 1, upvalues 1, stack 3
+  @0 185: GetUpval { dst: R2, upvalue: U0 }
+  @1 185: AddK { dst: R1, lhs: R2, rhs: K0 }
+  @2 185: SetUpval { src: R1, upvalue: U0 }
+  @3 186: FastCall1 { builtin: ToString, arg: R0, skip: 2 }
+  @4 186: Move { dst: R2, src: R0 }
+  @5 186: GetImport { dst: R1, path: K2 }
+  @6 186: Call { func: R1, args: 1, results: rest }
+  @7 186: Return { from: R1, count: rest }
+  K0 1
+  K1 "tostring"
+  K2 import K1
+P10 "ehassert" line 190, params 1, upvalues 1, stack 4
+  @0 191: JumpIf { cond: R0, target: @8 }
+  @1 192: GetImport { dst: R1, path: K2 }
+  @2 192: LoadN { dst: R2, value: 2 }
+  @3 192: LoadK { dst: R3, value: K3 }
+  @4 192: Call { func: R1, args: 2, results: 1 }
+  @5 192: SetUpval { src: R1, upvalue: U0 }
+  @6 193: GetImport { dst: R1, path: K5 }
+  @7 193: Call { func: R1, args: 0, results: 0 }
+  @8 195: Return { from: R0, count: 0 }
+  K0 "debug"
+  K1 "info"
+  K2 import K0 K1
+  K3 "l"
+  K4 "error"
+  K5 import K4
+P11 "" line 217, params 0, upvalues 1, stack 2
+  @0 217: GetUpval { dst: R0, upvalue: U0 }
+  @1 217: GetUpval { dst: R1, upvalue: U0 }
+  @2 217: GetTable { dst: R0, table: R0, key: R1 }
+  @3 217: Return { from: R0, count: 1 }
+P12 "" line 224, params 0, upvalues 1, stack 3
+  @0 224: GetUpval { dst: R0, upvalue: U0 }
+  @1 224: GetUpval { dst: R1, upvalue: U0 }
+  @2 224: LoadK { dst: R2, value: K0 }
+  @3 224: SetTable { src: R2, table: R0, key: R1 }
+  @4 224: LoadNil { dst: R0 }
+  @5 224: LoadNil { dst: R1 }
+  @6 224: LoadNil { dst: R2 }
+  @7 224: Return { from: R0, count: 0 }
+  K0 "kohuke"
+P13 "" line 230, params 0, upvalues 1, stack 2
+  @0 230: GetUpval { dst: R0, upvalue: U0 }
+  @1 230: GetUpval { dst: R1, upvalue: U0 }
+  @2 230: GetTable { dst: R0, table: R0, key: R1 }
+  @3 230: Return { from: R0, count: 1 }
+P14 "" line 231, params 0, upvalues 1, stack 1
+  @0 231: GetUpval { dst: R0, upvalue: U0 }
+  @1 231: GetTableN { dst: R0, table: R0, index: 1 }
+  @2 231: Return { from: R0, count: 1 }
+P15 "" line 232, params 0, upvalues 1, stack 1
+  @0 232: GetUpval { dst: R0, upvalue: U0 }
+  @1 232: GetTableKs { dst: R0, table: R0, key: K0 }
+  @2 232: Return { from: R0, count: 1 }
+  K0 "StringConstant"
+P16 "" line 235, params 0, upvalues 0, stack 0
+  @0 235: Return { from: R0, count: 0 }
+P17 "" line 201, params 1, upvalues 4, stack 8
+  @0 202: GetUpval { dst: R1, upvalue: U0 }
+  @1 202: GetImport { dst: R2, path: K2 }
+  @2 202: Move { dst: R3, src: R0 }
+  @3 202: LoadK { dst: R4, value: K3 }
+  @4 202: Call { func: R2, args: 2, results: rest }
+  @5 202: Call { func: R1, args: rest, results: 0 }
+  @6 203: GetImport { dst: R1, path: K5 }
+  @7 203: LoadK { dst: R2, value: K6 }
+  @8 203: GetUpval { dst: R3, upvalue: U1 }
+  @9 203: Call { func: R1, args: 2, results: 0 }
+  @10 204: GetUpval { dst: R1, upvalue: U0 }
+  @11 204: GetUpval { dst: R3, upvalue: U1 }
+  @12 204: LoadN { dst: R4, value: 1 }
+  @13 204: JumpIfLt { lhs: R4, rhs: R3, target: @15 }
+  @14 204: LoadB { dst: R2, value: false, skip: true }
+  @15 204: LoadB { dst: R2, value: true, skip: false }
+  @16 204: Call { func: R1, args: 1, results: 0 }
+  @17 206: LoadNil { dst: R1 }
+  @18 206: LoadNil { dst: R2 }
+  @19 209: LoadN { dst: R3, value: 1 }
+  @20 209: SetUpval { src: R3, upvalue: U1 }
+  @21 210: GetImport { dst: R4, path: K8 }
+  @22 210: GetUpval { dst: R5, upvalue: U2 }
+  @23 210: FastPcall { handler: false, args: 2, skip: 1 }
+  @24 210: GetImport { dst: R3, path: K10 }
+  @25 210: Call { func: R3, args: 2, results: 2 }
+  @26 210: Move { dst: R1, src: R3 }
+  @27 210: Move { dst: R2, src: R4 }
+  @28 210: LoadNil { dst: R3 }
+  @29 210: LoadNil { dst: R4 }
+  @30 211: GetImport { dst: R3, path: K5 }
+  @31 211: LoadK { dst: R4, value: K11 }
+  @32 211: GetUpval { dst: R5, upvalue: U1 }
+  @33 211: Call { func: R3, args: 2, results: 0 }
+  @34 212: GetUpval { dst: R3, upvalue: U0 }
+  @35 212: Not { dst: R4, src: R1 }
+  @36 212: JumpIfNot { cond: R4, target: @41 }
+  @37 212: GetImport { dst: R4, path: K2 }
+  @38 212: Move { dst: R5, src: R2 }
+  @39 212: LoadK { dst: R6, value: K12 }
+  @40 212: Call { func: R4, args: 2, results: 1 }
+  @41 212: Call { func: R3, args: 1, results: 0 }
+  @42 213: GetUpval { dst: R3, upvalue: U0 }
+  @43 213: GetUpval { dst: R5, upvalue: U1 }
+  @44 213: LoadN { dst: R6, value: 1 }
+  @45 213: JumpIfLt { lhs: R6, rhs: R5, target: @47 }
+  @46 213: LoadB { dst: R4, value: false, skip: true }
+  @47 213: LoadB { dst: R4, value: true, skip: false }
+  @48 213: Call { func: R3, args: 1, results: 0 }
+  @49 216: LoadN { dst: R3, value: 1 }
+  @50 216: SetUpval { src: R3, upvalue: U1 }
+  @51 217: NewClosure { dst: R4, proto: P11 }
+  @52 217: CaptureUpval { upvalue: U2 }
+  @53 217: FastPcall { handler: false, args: 1, skip: 1 }
+  @54 217: GetImport { dst: R3, path: K10 }
+  @55 217: Call { func: R3, args: 1, results: 2 }
+  @56 217: Move { dst: R1, src: R3 }
+  @57 217: Move { dst: R2, src: R4 }
+  @58 217: LoadNil { dst: R3 }
+  @59 217: LoadNil { dst: R4 }
+  @60 218: GetImport { dst: R3, path: K5 }
+  @61 218: LoadK { dst: R4, value: K13 }
+  @62 218: GetUpval { dst: R5, upvalue: U1 }
+  @63 218: Call { func: R3, args: 2, results: 0 }
+  @64 219: GetUpval { dst: R3, upvalue: U0 }
+  @65 219: Not { dst: R4, src: R1 }
+  @66 219: JumpIfNot { cond: R4, target: @71 }
+  @67 219: GetImport { dst: R4, path: K2 }
+  @68 219: Move { dst: R5, src: R2 }
+  @69 219: LoadK { dst: R6, value: K12 }
+  @70 219: Call { func: R4, args: 2, results: 1 }
+  @71 219: Call { func: R3, args: 1, results: 0 }
+  @72 220: GetUpval { dst: R3, upvalue: U0 }
+  @73 220: GetUpval { dst: R5, upvalue: U1 }
+  @74 220: LoadN { dst: R6, value: 1 }
+  @75 220: JumpIfLt { lhs: R6, rhs: R5, target: @77 }
+  @76 220: LoadB { dst: R4, value: false, skip: true }
+  @77 220: LoadB { dst: R4, value: true, skip: false }
+  @78 220: Call { func: R3, args: 1, results: 0 }
+  @79 223: LoadN { dst: R3, value: 1 }
+  @80 223: SetUpval { src: R3, upvalue: U1 }
+  @81 224: NewClosure { dst: R4, proto: P12 }
+  @82 224: CaptureUpval { upvalue: U2 }
+  @83 224: FastPcall { handler: false, args: 1, skip: 1 }
+  @84 224: GetImport { dst: R3, path: K10 }
+  @85 224: Call { func: R3, args: 1, results: 2 }
+  @86 224: Move { dst: R1, src: R3 }
+  @87 224: Move { dst: R2, src: R4 }
+  @88 224: LoadNil { dst: R3 }
+  @89 224: LoadNil { dst: R4 }
+  @90 225: GetImport { dst: R3, path: K5 }
+  @91 225: LoadK { dst: R4, value: K14 }
+  @92 225: GetUpval { dst: R5, upvalue: U1 }
+  @93 225: Call { func: R3, args: 2, results: 0 }
+  @94 226: GetUpval { dst: R3, upvalue: U0 }
+  @95 226: Not { dst: R4, src: R1 }
+  @96 226: JumpIfNot { cond: R4, target: @101 }
+  @97 226: GetImport { dst: R4, path: K2 }
+  @98 226: Move { dst: R5, src: R2 }
+  @99 226: LoadK { dst: R6, value: K12 }
+  @100 226: Call { func: R4, args: 2, results: 1 }
+  @101 226: Call { func: R3, args: 1, results: 0 }
+  @102 227: GetUpval { dst: R3, upvalue: U0 }
+  @103 227: GetUpval { dst: R5, upvalue: U1 }
+  @104 227: LoadN { dst: R6, value: 1 }
+  @105 227: JumpIfLt { lhs: R6, rhs: R5, target: @107 }
+  @106 227: LoadB { dst: R4, value: false, skip: true }
+  @107 227: LoadB { dst: R4, value: true, skip: false }
+  @108 227: Call { func: R3, args: 1, results: 0 }
+  @109 230: GetUpval { dst: R3, upvalue: U0 }
+  @110 230: NewClosure { dst: R5, proto: P13 }
+  @111 230: CaptureUpval { upvalue: U3 }
+  @112 230: FastPcall { handler: false, args: 1, skip: 1 }
+  @113 230: GetImport { dst: R4, path: K10 }
+  @114 230: Call { func: R4, args: 1, results: rest }
+  @115 230: Call { func: R3, args: rest, results: 0 }
+  @116 231: GetUpval { dst: R3, upvalue: U0 }
+  @117 231: NewClosure { dst: R5, proto: P14 }
+  @118 231: CaptureUpval { upvalue: U3 }
+  @119 231: FastPcall { handler: false, args: 1, skip: 1 }
+  @120 231: GetImport { dst: R4, path: K10 }
+  @121 231: Call { func: R4, args: 1, results: rest }
+  @122 231: Call { func: R3, args: rest, results: 0 }
+  @123 232: GetUpval { dst: R3, upvalue: U0 }
+  @124 232: NewClosure { dst: R5, proto: P15 }
+  @125 232: CaptureUpval { upvalue: U3 }
+  @126 232: FastPcall { handler: false, args: 1, skip: 1 }
+  @127 232: GetImport { dst: R4, path: K10 }
+  @128 232: Call { func: R4, args: 1, results: rest }
+  @129 232: Call { func: R3, args: rest, results: 0 }
+  @130 235: GetImport { dst: R3, path: K17 }
+  @131 235: DupClosure { dst: R4, closure: K18 }
+  @132 235: Call { func: R3, args: 1, results: 1 }
+  @133 236: GetImport { dst: R4, path: K20 }
+  @134 236: Move { dst: R5, src: R3 }
+  @135 236: Call { func: R4, args: 1, results: 2 }
+  @136 236: Move { dst: R1, src: R4 }
+  @137 236: Move { dst: R2, src: R5 }
+  @138 236: LoadNil { dst: R4 }
+  @139 236: LoadNil { dst: R5 }
+  @140 237: GetUpval { dst: R4, upvalue: U0 }
+  @141 237: Not { dst: R5, src: R1 }
+  @142 237: JumpIfNot { cond: R5, target: @147 }
+  @143 237: GetImport { dst: R5, path: K2 }
+  @144 237: Move { dst: R6, src: R2 }
+  @145 237: LoadK { dst: R7, value: K3 }
+  @146 237: Call { func: R5, args: 2, results: 1 }
+  @147 237: Call { func: R4, args: 1, results: 0 }
+  @148 239: LoadB { dst: R4, value: true, skip: false }
+  @149 239: Return { from: R4, count: 1 }
+  K0 "string"
+  K1 "find"
+  K2 import K0 K1
+  K3 "C stack overflow"
+  K4 "print"
+  K5 import K4
+  K6 "after __tostring C stack overflow"
+  K7 "tostring"
+  K8 import K7
+  K9 "pcall"
+  K10 import K9
+  K11 "after __tostring overflow in handler"
+  K12 "error in error handling"
+  K13 "after __index overflow in handler"
+  K14 "after __newindex overflow in handler"
+  K15 "coroutine"
+  K16 "create"
+  K17 import K15 K16
+  K18 closure P16
+  K19 "resume"
+  K20 import K15 K19
+P18 "cstackoverflows" line 173, params 1, upvalues 1, stack 10
+  @0 174: LoadN { dst: R1, value: 1 }
+  @1 175: NewTable { dst: R3, hash_size: 0, array_size: 0 }
+  @2 175: DupTable { dst: R4, template: K3 }
+  @3 176: NewClosure { dst: R5, proto: P7 }
+  @4 176: CaptureRef { src: R1 }
+  @5 176: SetTableKs { src: R5, table: R4, key: K0 }
+  @6 180: NewClosure { dst: R5, proto: P8 }
+  @7 180: CaptureRef { src: R1 }
+  @8 180: SetTableKs { src: R5, table: R4, key: K1 }
+  @9 184: NewClosure { dst: R5, proto: P9 }
+  @10 184: CaptureRef { src: R1 }
+  @11 184: SetTableKs { src: R5, table: R4, key: K2 }
+  @12 184: FastCall2 { builtin: SetMetatable, arg: R3, arg2: R4, skip: 1 }
+  @13 175: GetImport { dst: R2, path: K5 }
+  @14 175: Call { func: R2, args: 2, results: 1 }
+  @15 190: NewClosure { dst: R3, proto: P10 }
+  @16 190: CaptureUpval { upvalue: U0 }
+  @17 197: GetImport { dst: R4, path: K7 }
+  @18 197: LoadB { dst: R5, value: true, skip: false }
+  @19 197: Call { func: R4, args: 1, results: 1 }
+  @20 198: FastCall1 { builtin: GetMetatable, arg: R4, skip: 2 }
+  @21 198: Move { dst: R6, src: R4 }
+  @22 198: GetImport { dst: R5, path: K9 }
+  @23 198: Call { func: R5, args: 1, results: 1 }
+  @24 198: GetImport { dst: R6, path: K11 }
+  @25 198: SetTableKs { src: R6, table: R5, key: K0 }
+  @26 198: LoadNil { dst: R5 }
+  @27 198: LoadNil { dst: R6 }
+  @28 199: GetImport { dst: R7, path: K14 }
+  @29 199: GetImport { dst: R8, path: K11 }
+  @30 199: LoadK { dst: R9, value: K15 }
+  @31 199: Call { func: R7, args: 2, results: 1 }
+  @32 199: JumpIfEqS { lhs: R7, negate: false, value: K16, target: @34 }
+  @33 199: LoadB { dst: R6, value: false, skip: true }
+  @34 199: LoadB { dst: R6, value: true, skip: false }
+  @35 199: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @36 199: GetImport { dst: R5, path: K18 }
+  @37 199: Call { func: R5, args: 1, results: 0 }
+  @38 201: Move { dst: R6, src: R0 }
+  @39 201: NewClosure { dst: R7, proto: P17 }
+  @40 201: CaptureVal { src: R3 }
+  @41 201: CaptureRef { src: R1 }
+  @42 201: CaptureVal { src: R2 }
+  @43 201: CaptureVal { src: R4 }
+  @44 240: Move { dst: R8, src: R2 }
+  @45 201: FastPcall { handler: true, args: 3, skip: 1 }
+  @46 201: GetImport { dst: R5, path: K20 }
+  @47 201: Call { func: R5, args: 3, results: rest }
+  @48 201: CloseUpvals { from: R1 }
+  @49 201: Return { from: R5, count: rest }
+  K0 "__index"
+  K1 "__newindex"
+  K2 "__tostring"
+  K3 template K0 K1 K2
+  K4 "setmetatable"
+  K5 import K4
+  K6 "newproxy"
+  K7 import K6
+  K8 "getmetatable"
+  K9 import K8
+  K10 "print"
+  K11 import K10
+  K12 "debug"
+  K13 "info"
+  K14 import K12 K13
+  K15 "s"
+  K16 "[C]"
+  K17 "assert"
+  K18 import K17
+  K19 "xpcall"
+  K20 import K19
+P19 "" line 255, params 1, upvalues 0, stack 3
+  @0 256: GetImport { dst: R1, path: K2 }
+  @1 256: Call { func: R1, args: 0, results: 0 }
+  @2 257: FastCall1 { builtin: ToString, arg: R0, skip: 2 }
+  @3 257: Move { dst: R2, src: R0 }
+  @4 257: GetImport { dst: R1, path: K4 }
+  @5 257: Call { func: R1, args: 1, results: rest }
+  @6 257: Return { from: R1, count: rest }
+  K0 "coroutine"
+  K1 "yield"
+  K2 import K0 K1
+  K3 "tostring"
+  K4 import K3
+P20 "" line 254, params 0, upvalues 1, stack 2
+  @0 255: GetUpval { dst: R0, upvalue: U0 }
+  @1 255: DupClosure { dst: R1, closure: K0 }
+  @2 255: Call { func: R0, args: 1, results: rest }
+  @3 255: Return { from: R0, count: rest }
+  K0 closure P19
+P21 "" line 285, params 0, upvalues 2, stack 3
+  @0 285: GetUpval { dst: R0, upvalue: U0 }
+  @1 285: GetUpval { dst: R2, upvalue: U1 }
+  @2 285: SubK { dst: R1, lhs: R2, rhs: K0 }
+  @3 285: Call { func: R0, args: 1, results: rest }
+  @4 285: Return { from: R0, count: rest }
+  K0 1
+P22 "f" line 282, params 1, upvalues 1, stack 5
+  @0 283: JumpIfEqN { lhs: R0, negate: true, value: K0, target: @5 }
+  @1 283: GetImport { dst: R1, path: K2 }
+  @2 283: LoadK { dst: R2, value: K3 }
+  @3 283: Call { func: R1, args: 1, results: 0 }
+  @4 283: Return { from: R0, count: 0 }
+  @5 285: NewClosure { dst: R1, proto: P21 }
+  @6 285: CaptureUpval { upvalue: U0 }
+  @7 285: CaptureVal { src: R0 }
+  @8 286: Move { dst: R3, src: R1 }
+  @9 286: Move { dst: R4, src: R1 }
+  @10 286: FastPcall { handler: true, args: 2, skip: 1 }
+  @11 286: GetImport { dst: R2, path: K5 }
+  @12 286: Call { func: R2, args: 2, results: 2 }
+  @13 287: Return { from: R2, count: 2 }
+  @14 289: Return { from: R0, count: 0 }
+  K0 0
+  K1 "error"
+  K2 import K1
+  K3 "a\0a"
+  K4 "xpcall"
+  K5 import K4
+P23 "f" line 296, params 0, upvalues 0, stack 2
+  @0 296: GetImport { dst: R0, path: K1 }
+  @1 296: DupTable { dst: R1, template: K4 }
+  @2 296: Call { func: R0, args: 1, results: 0 }
+  @3 296: Return { from: R0, count: 0 }
+  K0 "error"
+  K1 import K0
+  K2 "msg"
+  K3 "x"
+  K4 template K2=K3
+P24 "" line 297, params 1, upvalues 0, stack 5
+  @0 297: DupTable { dst: R1, template: K1 }
+  @1 297: GetTableKs { dst: R3, table: R0, key: K0 }
+  @2 297: LoadK { dst: R4, value: K2 }
+  @3 297: Concat { dst: R2, first: R3, last: R4 }
+  @4 297: SetTableKs { src: R2, table: R1, key: K0 }
+  @5 297: Return { from: R1, count: 1 }
+  K0 "msg"
+  K1 template K0
+  K2 "y"
+P25 "testrep" line 323, params 2, upvalues 1, stack 8
+  @0 324: LoadK { dst: R3, value: K0 }
+  @1 324: Move { dst: R4, src: R0 }
+  @2 324: GetImport { dst: R5, path: K3 }
+  @3 324: Move { dst: R6, src: R1 }
+  @4 324: GetUpval { dst: R7, upvalue: U0 }
+  @5 324: Call { func: R5, args: 2, results: 1 }
+  @6 324: Concat { dst: R2, first: R3, last: R5 }
+  @7 325: GetImport { dst: R3, path: K5 }
+  @8 325: Move { dst: R4, src: R2 }
+  @9 325: Call { func: R3, args: 1, results: 2 }
+  @10 326: Not { dst: R6, src: R3 }
+  @11 326: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @12 326: GetImport { dst: R5, path: K7 }
+  @13 326: Call { func: R5, args: 1, results: 0 }
+  @14 327: Return { from: R0, count: 0 }
+  K0 "local a; "
+  K1 "string"
+  K2 "rep"
+  K3 import K1 K2
+  K4 "loadstring"
+  K5 import K4
+  K6 "assert"
+  K7 import K6
+P26 "" line 370, params 0, upvalues 0, stack 2
+  @0 371: GetImport { dst: R0, path: K1 }
+  @1 371: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @2 371: GetTable { dst: R0, table: R0, key: R1 }
+  @3 371: Return { from: R0, count: 1 }
+  K0 "game"
+  K1 import K0
+P27 "" line 373, params 0, upvalues 0, stack 1
+  @0 374: GetImport { dst: R0, path: K3 }
+  @1 374: Return { from: R0, count: 1 }
+  K0 "game"
+  K1 "CoreGui"
+  K2 "Name"
+  K3 import K0 K1 K2
+P28 "" line 379, params 0, upvalues 0, stack 6
+  @0 380: GetImport { dst: R2, path: K2 }
+  @1 380: GetImport { dst: R3, path: K5 }
+  @2 380: Call { func: R3, args: 0, results: 1 }
+  @3 380: LoadN { dst: R4, value: 0 }
+  @4 380: LoadK { dst: R5, value: K6 }
+  @5 380: FastPcall { handler: false, args: 4, skip: 1 }
+  @6 380: GetImport { dst: R1, path: K8 }
+  @7 380: Call { func: R1, args: 4, results: 1 }
+  @8 380: Not { dst: R1, src: R1 }
+  @9 380: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @10 380: GetImport { dst: R0, path: K10 }
+  @11 380: Call { func: R0, args: 1, results: 0 }
+  @12 381: Return { from: R0, count: 0 }
+  K0 "debug"
+  K1 "getinfo"
+  K2 import K0 K1
+  K3 "coroutine"
+  K4 "running"
+  K5 import K3 K4
+  K6 ">"
+  K7 "pcall"
+  K8 import K7
+  K9 "assert"
+  K10 import K9
+P29 "ecall" line 396, params 1 and ..., upvalues 0, stack 10
+  @0 396: PrepVarargs { params: 1 }
+  @1 397: Move { dst: R2, src: R0 }
+  @2 397: GetVarargs { dst: R3, count: rest }
+  @3 397: FastPcall { handler: false, args: 1, skip: 1 }
+  @4 397: GetImport { dst: R1, path: K1 }
+  @5 397: Call { func: R1, args: rest, results: 2 }
+  @6 398: Not { dst: R4, src: R1 }
+  @7 398: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @8 398: GetImport { dst: R3, path: K3 }
+  @9 398: Call { func: R3, args: 1, results: 0 }
+  @10 399: LoadK { dst: R9, value: K6 }
+  @11 399: NameCall { dst: R7, object: R2, key: K7 }
+  @12 399: Call { func: R7, args: 2, results: 1 }
+  @13 399: OrK { dst: R6, lhs: R7, rhs: K5 }
+  @14 399: AddK { dst: R5, lhs: R6, rhs: K4 }
+  @15 399: Length { dst: R6, src: R2 }
+  @16 399: NameCall { dst: R3, object: R2, key: K8 }
+  @17 399: Call { func: R3, args: 3, results: rest }
+  @18 399: Return { from: R3, count: rest }
+  K0 "pcall"
+  K1 import K0
+  K2 "assert"
+  K3 import K2
+  K4 2
+  K5 -1
+  K6 ": "
+  K7 "find"
+  K8 "sub"
+P30 "" line 403, params 0, upvalues 0, stack 2
+  @0 403: LoadNil { dst: R1 }
+  @1 403: AddK { dst: R0, lhs: R1, rhs: K0 }
+  @2 403: Return { from: R0, count: 1 }
+  K0 5
+P31 "" line 404, params 0, upvalues 0, stack 3
+  @0 404: LoadK { dst: R1, value: K0 }
+  @1 404: LoadK { dst: R2, value: K1 }
+  @2 404: Add { dst: R0, lhs: R1, rhs: R2 }
+  @3 404: Return { from: R0, count: 1 }
+  K0 "a"
+  K1 "b"
+P32 "" line 405, params 0, upvalues 0, stack 3
+  @0 405: LoadN { dst: R1, value: 1 }
+  @1 405: LoadNil { dst: R2 }
+  @2 405: JumpIfLt { lhs: R2, rhs: R1, target: @4 }
+  @3 405: LoadB { dst: R0, value: false, skip: true }
+  @4 405: LoadB { dst: R0, value: true, skip: false }
+  @5 405: Return { from: R0, count: 1 }
+P33 "" line 406, params 0, upvalues 0, stack 3
+  @0 406: LoadK { dst: R1, value: K0 }
+  @1 406: LoadN { dst: R2, value: 5 }
+  @2 406: JumpIfLe { lhs: R1, rhs: R2, target: @4 }
+  @3 406: LoadB { dst: R0, value: false, skip: true }
+  @4 406: LoadB { dst: R0, value: true, skip: false }
+  @5 406: Return { from: R0, count: 1 }
+  K0 "a"
+P34 "" line 409, params 0, upvalues 0, stack 3
+  @0 409: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 409: LoadNil { dst: R1 }
+  @2 409: LoadN { dst: R2, value: 2 }
+  @3 409: SetTable { src: R2, table: R0, key: R1 }
+  @4 409: LoadNil { dst: R1 }
+  @5 409: LoadNil { dst: R2 }
+  @6 409: Return { from: R0, count: 0 }
+P35 "" line 410, params 0, upvalues 0, stack 3
+  @0 410: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 410: LoadK { dst: R1, value: K0 }
+  @2 410: LoadN { dst: R2, value: 2 }
+  @3 410: SetTable { src: R2, table: R0, key: R1 }
+  @4 410: LoadNil { dst: R1 }
+  @5 410: LoadNil { dst: R2 }
+  @6 410: Return { from: R0, count: 0 }
+  K0 0x7ff8000000000000
+P36 "" line 412, params 0, upvalues 0, stack 5
+  @0 412: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 412: LoadNil { dst: R3 }
+  @2 412: LoadN { dst: R4, value: 2 }
+  @3 412: FastCall3 { builtin: RawSet, arg: R0, arg2: R3, arg3: R4, skip: 2 }
+  @4 412: Move { dst: R2, src: R0 }
+  @5 412: GetImport { dst: R1, path: K1 }
+  @6 412: Call { func: R1, args: 3, results: 0 }
+  @7 412: Return { from: R0, count: 0 }
+  K0 "rawset"
+  K1 import K0
+P37 "" line 413, params 0, upvalues 0, stack 5
+  @0 413: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 413: LoadK { dst: R3, value: K0 }
+  @2 413: LoadN { dst: R4, value: 2 }
+  @3 413: FastCall3 { builtin: RawSet, arg: R0, arg2: R3, arg3: R4, skip: 2 }
+  @4 413: Move { dst: R2, src: R0 }
+  @5 413: GetImport { dst: R1, path: K2 }
+  @6 413: Call { func: R1, args: 3, results: 0 }
+  @7 413: Return { from: R0, count: 0 }
+  K0 0x7ff8000000000000
+  K1 "rawset"
+  K2 import K1
+P38 "" line 415, params 0, upvalues 0, stack 3
+  @0 415: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 415: LoadNil { dst: R1 }
+  @2 415: LoadNil { dst: R2 }
+  @3 415: SetTable { src: R2, table: R0, key: R1 }
+  @4 415: LoadNil { dst: R1 }
+  @5 415: LoadNil { dst: R2 }
+  @6 415: Return { from: R0, count: 0 }
+P39 "" line 416, params 0, upvalues 0, stack 3
+  @0 416: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 416: LoadK { dst: R1, value: K0 }
+  @2 416: LoadNil { dst: R2 }
+  @3 416: SetTable { src: R2, table: R0, key: R1 }
+  @4 416: LoadNil { dst: R1 }
+  @5 416: LoadNil { dst: R2 }
+  @6 416: Return { from: R0, count: 0 }
+  K0 0x7ff8000000000000
+P40 "" line 418, params 0, upvalues 0, stack 5
+  @0 418: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 418: LoadNil { dst: R3 }
+  @2 418: LoadNil { dst: R4 }
+  @3 418: FastCall3 { builtin: RawSet, arg: R0, arg2: R3, arg3: R4, skip: 2 }
+  @4 418: Move { dst: R2, src: R0 }
+  @5 418: GetImport { dst: R1, path: K1 }
+  @6 418: Call { func: R1, args: 3, results: 0 }
+  @7 418: Return { from: R0, count: 0 }
+  K0 "rawset"
+  K1 import K0
+P41 "" line 419, params 0, upvalues 0, stack 5
+  @0 419: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 419: LoadK { dst: R3, value: K0 }
+  @2 419: LoadNil { dst: R4 }
+  @3 419: FastCall3 { builtin: RawSet, arg: R0, arg2: R3, arg3: R4, skip: 2 }
+  @4 419: Move { dst: R2, src: R0 }
+  @5 419: GetImport { dst: R1, path: K2 }
+  @6 419: Call { func: R1, args: 3, results: 0 }
+  @7 419: Return { from: R0, count: 0 }
+  K0 0x7ff8000000000000
+  K1 "rawset"
+  K2 import K1
+P42 "" line 422, params 0, upvalues 0, stack 3
+  @0 422: LoadK { dst: R2, value: K0 }
+  @1 422: LoadN { dst: R0, value: 2 }
+  @2 422: LoadN { dst: R1, value: 1 }
+  @3 422: ForNPrep { base: R0, target: @5 }
+  @4 422: ForNLoop { base: R0, target: @4 }
+  @5 422: LoadNil { dst: R2 }
+  @6 422: Return { from: R0, count: 0 }
+  K0 "a"
+P43 "" line 423, params 0, upvalues 0, stack 3
+  @0 423: LoadN { dst: R2, value: 1 }
+  @1 423: LoadK { dst: R0, value: K0 }
+  @2 423: LoadN { dst: R1, value: 1 }
+  @3 423: ForNPrep { base: R0, target: @5 }
+  @4 423: ForNLoop { base: R0, target: @4 }
+  @5 423: LoadNil { dst: R2 }
+  @6 423: Return { from: R0, count: 0 }
+  K0 "a"
+P44 "" line 424, params 0, upvalues 0, stack 3
+  @0 424: LoadN { dst: R2, value: 1 }
+  @1 424: LoadN { dst: R0, value: 2 }
+  @2 424: LoadK { dst: R1, value: K0 }
+  @3 424: ForNPrep { base: R0, target: @5 }
+  @4 424: ForNLoop { base: R0, target: @4 }
+  @5 424: LoadNil { dst: R2 }
+  @6 424: Return { from: R0, count: 0 }
+  K0 "a"
+P45 "" line 427, params 0, upvalues 0, stack 2
+  @0 427: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 427: NameCall { dst: R0, object: R0, key: K0 }
+  @2 427: Call { func: R0, args: 1, results: 0 }
+  @3 427: Return { from: R0, count: 0 }
+  K0 "foo"
+P46 "" line 428, params 0, upvalues 0, stack 2
+  @0 428: LoadK { dst: R0, value: K0 }
+  @1 428: NameCall { dst: R0, object: R0, key: K1 }
+  @2 428: Call { func: R0, args: 1, results: 0 }
+  @3 428: Return { from: R0, count: 0 }
+  K0 ""
+  K1 "foo"
+P47 "" line 429, params 0, upvalues 0, stack 2
+  @0 429: LoadN { dst: R0, value: 42 }
+  @1 429: NameCall { dst: R0, object: R0, key: K0 }
+  @2 429: Call { func: R0, args: 1, results: 0 }
+  @3 429: Return { from: R0, count: 0 }
+  K0 "foo"
+P48 "" line 430, params 0, upvalues 0, stack 2
+  @0 430: DupTable { dst: R0, template: K2 }
+  @1 430: NameCall { dst: R0, object: R0, key: K0 }
+  @2 430: Call { func: R0, args: 1, results: 0 }
+  @3 430: Return { from: R0, count: 0 }
+  K0 "foo"
+  K1 42
+  K2 template K0=K1
+P49 "" line 431, params 0, upvalues 0, stack 3
+  @0 431: GetImport { dst: R0, path: K1 }
+  @1 431: LoadB { dst: R1, value: true, skip: false }
+  @2 431: Call { func: R0, args: 1, results: 1 }
+  @3 431: FastCall1 { builtin: GetMetatable, arg: R0, skip: 2 }
+  @4 431: Move { dst: R2, src: R0 }
+  @5 431: GetImport { dst: R1, path: K3 }
+  @6 431: Call { func: R1, args: 1, results: 1 }
+  @7 431: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @8 431: SetTableKs { src: R2, table: R1, key: K4 }
+  @9 431: LoadNil { dst: R1 }
+  @10 431: LoadNil { dst: R2 }
+  @11 431: NameCall { dst: R1, object: R0, key: K5 }
+  @12 431: Call { func: R1, args: 1, results: 0 }
+  @13 431: Return { from: R0, count: 0 }
+  K0 "newproxy"
+  K1 import K0
+  K2 "getmetatable"
+  K3 import K2
+  K4 "__index"
+  K5 "foo"
+P50 "" line 432, params 0, upvalues 0, stack 0
+  @0 432: Return { from: R0, count: 0 }
+P51 "" line 432, params 0, upvalues 0, stack 3
+  @0 432: GetImport { dst: R0, path: K1 }
+  @1 432: LoadB { dst: R1, value: true, skip: false }
+  @2 432: Call { func: R0, args: 1, results: 1 }
+  @3 432: FastCall1 { builtin: GetMetatable, arg: R0, skip: 2 }
+  @4 432: Move { dst: R2, src: R0 }
+  @5 432: GetImport { dst: R1, path: K3 }
+  @6 432: Call { func: R1, args: 1, results: 1 }
+  @7 432: DupClosure { dst: R2, closure: K4 }
+  @8 432: SetTableKs { src: R2, table: R1, key: K5 }
+  @9 432: LoadNil { dst: R1 }
+  @10 432: LoadNil { dst: R2 }
+  @11 432: NameCall { dst: R1, object: R0, key: K6 }
+  @12 432: Call { func: R1, args: 1, results: 0 }
+  @13 432: Return { from: R0, count: 0 }
+  K0 "newproxy"
+  K1 import K0
+  K2 "getmetatable"
+  K3 import K2
+  K4 closure P50
+  K5 "__index"
+  K6 "foo"
+P52 "" line 433, params 0, upvalues 0, stack 2
+  @0 433: GetImport { dst: R0, path: K1 }
+  @1 433: LoadK { dst: R1, value: K2 }
+  @2 433: Call { func: R0, args: 1, results: 0 }
+  @3 433: Return { from: R0, count: 0 }
+  K0 "error"
+  K1 import K0
+  K2 "nope"
+P53 "" line 433, params 0, upvalues 0, stack 3
+  @0 433: GetImport { dst: R0, path: K1 }
+  @1 433: LoadB { dst: R1, value: true, skip: false }
+  @2 433: Call { func: R0, args: 1, results: 1 }
+  @3 433: FastCall1 { builtin: GetMetatable, arg: R0, skip: 2 }
+  @4 433: Move { dst: R2, src: R0 }
+  @5 433: GetImport { dst: R1, path: K3 }
+  @6 433: Call { func: R1, args: 1, results: 1 }
+  @7 433: DupClosure { dst: R2, closure: K4 }
+  @8 433: SetTableKs { src: R2, table: R1, key: K5 }
+  @9 433: LoadNil { dst: R1 }
+  @10 433: LoadNil { dst: R2 }
+  @11 433: NameCall { dst: R1, object: R0, key: K6 }
+  @12 433: Call { func: R1, args: 1, results: 0 }
+  @13 433: Return { from: R0, count: 0 }
+  K0 "newproxy"
+  K1 import K0
+  K2 "getmetatable"
+  K3 import K2
+  K4 closure P52
+  K5 "__index"
+  K6 "foo"
+P54 "" line 1, params 0 and ..., upvalues 0, stack 25
+  @0 1: PrepVarargs { params: 0 }
+  @1 3: GetImport { dst: R0, path: K1 }
+  @2 3: LoadK { dst: R1, value: K2 }
+  @3 3: Call { func: R0, args: 1, results: 0 }
+  @4 5: DupClosure { dst: R0, closure: K3 }
+  @5 5: SetGlobal { src: R0, name: K4 }
+  @6 13: DupClosure { dst: R0, closure: K5 }
+  @7 13: SetGlobal { src: R0, name: K6 }
+  @8 17: DupClosure { dst: R0, closure: K7 }
+  @9 17: SetGlobal { src: R0, name: K8 }
+  @10 27: GetGlobal { dst: R2, name: K4 }
+  @11 27: LoadK { dst: R3, value: K9 }
+  @12 27: Call { func: R2, args: 1, results: 1 }
+  @13 27: JumpIfEqS { lhs: R2, negate: false, value: K10, target: @15 }
+  @14 27: LoadB { dst: R1, value: false, skip: true }
+  @15 27: LoadB { dst: R1, value: true, skip: false }
+  @16 27: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @17 27: GetImport { dst: R0, path: K12 }
+  @18 27: Call { func: R0, args: 1, results: 0 }
+  @19 34: GetGlobal { dst: R1, name: K4 }
+  @20 34: LoadK { dst: R2, value: K13 }
+  @21 34: Call { func: R1, args: 1, results: rest }
+  @22 34: FastCall { builtin: Assert, skip: 1 }
+  @23 34: GetImport { dst: R0, path: K12 }
+  @24 34: Call { func: R0, args: rest, results: 0 }
+  @25 35: GetGlobal { dst: R1, name: K4 }
+  @26 35: LoadK { dst: R2, value: K14 }
+  @27 35: Call { func: R1, args: 1, results: rest }
+  @28 35: FastCall { builtin: Assert, skip: 1 }
+  @29 35: GetImport { dst: R0, path: K12 }
+  @30 35: Call { func: R0, args: rest, results: 0 }
+  @31 36: GetGlobal { dst: R1, name: K4 }
+  @32 36: LoadK { dst: R2, value: K15 }
+  @33 36: Call { func: R1, args: 1, results: 1 }
+  @34 36: Not { dst: R1, src: R1 }
+  @35 36: JumpIfNot { cond: R1, target: @39 }
+  @36 36: GetGlobal { dst: R1, name: K4 }
+  @37 36: LoadK { dst: R2, value: K16 }
+  @38 36: Call { func: R1, args: 1, results: 1 }
+  @39 36: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @40 36: GetImport { dst: R0, path: K12 }
+  @41 36: Call { func: R0, args: 1, results: 0 }
+  @42 37: GetGlobal { dst: R1, name: K4 }
+  @43 37: LoadK { dst: R2, value: K17 }
+  @44 37: Call { func: R1, args: 1, results: rest }
+  @45 37: FastCall { builtin: Assert, skip: 1 }
+  @46 37: GetImport { dst: R0, path: K12 }
+  @47 37: Call { func: R0, args: rest, results: 0 }
+  @48 38: GetGlobal { dst: R1, name: K4 }
+  @49 38: LoadK { dst: R2, value: K18 }
+  @50 38: Call { func: R1, args: 1, results: rest }
+  @51 38: FastCall { builtin: Assert, skip: 1 }
+  @52 38: GetImport { dst: R0, path: K12 }
+  @53 38: Call { func: R0, args: rest, results: 0 }
+  @54 39: GetGlobal { dst: R0, name: K8 }
+  @55 39: LoadK { dst: R1, value: K19 }
+  @56 39: LoadK { dst: R2, value: K20 }
+  @57 39: LoadK { dst: R3, value: K21 }
+  @58 39: LoadN { dst: R4, value: 1 }
+  @59 39: Call { func: R0, args: 4, results: 0 }
+  @60 40: GetGlobal { dst: R1, name: K4 }
+  @61 40: LoadK { dst: R2, value: K22 }
+  @62 40: Call { func: R1, args: 1, results: rest }
+  @63 40: FastCall { builtin: Assert, skip: 1 }
+  @64 40: GetImport { dst: R0, path: K12 }
+  @65 40: Call { func: R0, args: rest, results: 0 }
+  @66 41: GetGlobal { dst: R1, name: K4 }
+  @67 41: LoadK { dst: R2, value: K23 }
+  @68 41: Call { func: R1, args: 1, results: rest }
+  @69 41: FastCall { builtin: Assert, skip: 1 }
+  @70 41: GetImport { dst: R0, path: K12 }
+  @71 41: Call { func: R0, args: rest, results: 0 }
+  @72 42: GetGlobal { dst: R1, name: K4 }
+  @73 42: LoadK { dst: R2, value: K24 }
+  @74 42: Call { func: R1, args: 1, results: rest }
+  @75 42: FastCall { builtin: Assert, skip: 1 }
+  @76 42: GetImport { dst: R0, path: K12 }
+  @77 42: Call { func: R0, args: rest, results: 0 }
+  @78 43: GetGlobal { dst: R1, name: K4 }
+  @79 43: LoadK { dst: R2, value: K25 }
+  @80 43: Call { func: R1, args: 1, results: rest }
+  @81 43: FastCall { builtin: Assert, skip: 1 }
+  @82 43: GetImport { dst: R0, path: K12 }
+  @83 43: Call { func: R0, args: rest, results: 0 }
+  @84 44: GetGlobal { dst: R1, name: K4 }
+  @85 44: LoadK { dst: R2, value: K26 }
+  @86 44: Call { func: R1, args: 1, results: rest }
+  @87 44: FastCall { builtin: Assert, skip: 1 }
+  @88 44: GetImport { dst: R0, path: K12 }
+  @89 44: Call { func: R0, args: rest, results: 0 }
+  @90 45: GetGlobal { dst: R1, name: K4 }
+  @91 45: LoadK { dst: R2, value: K27 }
+  @92 45: Call { func: R1, args: 1, results: rest }
+  @93 45: FastCall { builtin: Assert, skip: 1 }
+  @94 45: GetImport { dst: R0, path: K12 }
+  @95 45: Call { func: R0, args: rest, results: 0 }
+  @96 46: GetGlobal { dst: R1, name: K4 }
+  @97 46: LoadK { dst: R2, value: K28 }
+  @98 46: Call { func: R1, args: 1, results: rest }
+  @99 46: FastCall { builtin: Assert, skip: 1 }
+  @100 46: GetImport { dst: R0, path: K12 }
+  @101 46: Call { func: R0, args: rest, results: 0 }
+  @102 47: GetGlobal { dst: R1, name: K4 }
+  @103 47: LoadK { dst: R2, value: K29 }
+  @104 47: Call { func: R1, args: 1, results: rest }
+  @105 47: FastCall { builtin: Assert, skip: 1 }
+  @106 47: GetImport { dst: R0, path: K12 }
+  @107 47: Call { func: R0, args: rest, results: 0 }
+  @108 49: GetGlobal { dst: R0, name: K8 }
+  @109 49: LoadK { dst: R1, value: K30 }
+  @110 52: LoadK { dst: R2, value: K31 }
+  @111 52: LoadK { dst: R3, value: K32 }
+  @112 52: LoadN { dst: R4, value: 3 }
+  @113 49: Call { func: R0, args: 4, results: 0 }
+  @114 57: GetGlobal { dst: R0, name: K6 }
+  @115 57: LoadK { dst: R1, value: K33 }
+  @116 57: LoadK { dst: R2, value: K34 }
+  @117 57: Call { func: R0, args: 2, results: 0 }
+  @118 58: GetGlobal { dst: R0, name: K6 }
+  @119 58: LoadK { dst: R1, value: K35 }
+  @120 59: LoadK { dst: R2, value: K36 }
+  @121 58: Call { func: R0, args: 2, results: 0 }
+  @122 60: GetGlobal { dst: R0, name: K6 }
+  @123 60: LoadK { dst: R1, value: K37 }
+  @124 60: LoadK { dst: R2, value: K38 }
+  @125 60: Call { func: R0, args: 2, results: 0 }
+  @126 61: GetGlobal { dst: R0, name: K6 }
+  @127 61: LoadK { dst: R1, value: K39 }
+  @128 61: LoadK { dst: R2, value: K40 }
+  @129 61: Call { func: R0, args: 2, results: 0 }
+  @130 62: GetImport { dst: R1, path: K43 }
+  @131 62: GetGlobal { dst: R2, name: K4 }
+  @132 62: LoadK { dst: R3, value: K44 }
+  @133 62: Call { func: R2, args: 1, results: 1 }
+  @134 62: LoadK { dst: R3, value: K45 }
+  @135 62: Call { func: R1, args: 2, results: 1 }
+  @136 62: Not { dst: R1, src: R1 }
+  @137 62: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @138 62: GetImport { dst: R0, path: K12 }
+  @139 62: Call { func: R0, args: 1, results: 0 }
+  @140 63: GetGlobal { dst: R0, name: K6 }
+  @141 63: LoadK { dst: R1, value: K44 }
+  @142 63: LoadK { dst: R2, value: K46 }
+  @143 63: Call { func: R0, args: 2, results: 0 }
+  @144 65: LoadNil { dst: R0 }
+  @145 65: SetGlobal { src: R0, name: K47 }
+  @146 65: LoadNil { dst: R0 }
+  @147 66: GetGlobal { dst: R0, name: K6 }
+  @148 66: LoadK { dst: R1, value: K48 }
+  @149 66: LoadK { dst: R2, value: K49 }
+  @150 66: Call { func: R0, args: 2, results: 0 }
+  @151 67: GetGlobal { dst: R0, name: K6 }
+  @152 67: LoadK { dst: R1, value: K50 }
+  @153 67: LoadK { dst: R2, value: K51 }
+  @154 67: Call { func: R0, args: 2, results: 0 }
+  @155 68: GetGlobal { dst: R0, name: K6 }
+  @156 68: LoadK { dst: R1, value: K52 }
+  @157 68: LoadK { dst: R2, value: K53 }
+  @158 68: Call { func: R0, args: 2, results: 0 }
+  @159 69: GetGlobal { dst: R0, name: K6 }
+  @160 69: LoadK { dst: R1, value: K54 }
+  @161 69: LoadK { dst: R2, value: K55 }
+  @162 69: Call { func: R0, args: 2, results: 0 }
+  @163 70: GetGlobal { dst: R1, name: K4 }
+  @164 70: LoadK { dst: R2, value: K56 }
+  @165 70: Call { func: R1, args: 1, results: 1 }
+  @166 70: Not { dst: R1, src: R1 }
+  @167 70: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @168 70: GetImport { dst: R0, path: K12 }
+  @169 70: Call { func: R0, args: 1, results: 0 }
+  @170 72: GetGlobal { dst: R0, name: K6 }
+  @171 72: LoadK { dst: R1, value: K57 }
+  @172 72: LoadK { dst: R2, value: K58 }
+  @173 72: Call { func: R0, args: 2, results: 0 }
+  @174 73: GetGlobal { dst: R0, name: K6 }
+  @175 73: LoadK { dst: R1, value: K59 }
+  @176 73: LoadK { dst: R2, value: K49 }
+  @177 73: Call { func: R0, args: 2, results: 0 }
+  @178 74: GetGlobal { dst: R0, name: K6 }
+  @179 74: LoadK { dst: R1, value: K60 }
+  @180 74: LoadK { dst: R2, value: K61 }
+  @181 74: Call { func: R0, args: 2, results: 0 }
+  @182 75: GetGlobal { dst: R0, name: K6 }
+  @183 75: LoadK { dst: R1, value: K62 }
+  @184 75: LoadK { dst: R2, value: K49 }
+  @185 75: Call { func: R0, args: 2, results: 0 }
+  @186 76: GetImport { dst: R1, path: K43 }
+  @187 76: GetGlobal { dst: R2, name: K4 }
+  @188 76: LoadK { dst: R3, value: K63 }
+  @189 76: Call { func: R2, args: 1, results: 1 }
+  @190 76: LoadK { dst: R3, value: K64 }
+  @191 76: Call { func: R1, args: 2, results: 1 }
+  @192 76: Not { dst: R1, src: R1 }
+  @193 76: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @194 76: GetImport { dst: R0, path: K12 }
+  @195 76: Call { func: R0, args: 1, results: 0 }
+  @196 77: GetImport { dst: R1, path: K43 }
+  @197 77: GetGlobal { dst: R2, name: K4 }
+  @198 77: LoadK { dst: R3, value: K65 }
+  @199 77: Call { func: R2, args: 1, results: 1 }
+  @200 77: LoadK { dst: R3, value: K64 }
+  @201 77: Call { func: R1, args: 2, results: 1 }
+  @202 77: Not { dst: R1, src: R1 }
+  @203 77: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @204 77: GetImport { dst: R0, path: K12 }
+  @205 77: Call { func: R0, args: 1, results: 0 }
+  @206 79: GetGlobal { dst: R0, name: K6 }
+  @207 79: LoadK { dst: R1, value: K66 }
+  @208 88: LoadK { dst: R2, value: K49 }
+  @209 79: Call { func: R0, args: 2, results: 0 }
+  @210 90: GetGlobal { dst: R0, name: K6 }
+  @211 90: LoadK { dst: R1, value: K67 }
+  @212 93: LoadK { dst: R2, value: K68 }
+  @213 90: Call { func: R0, args: 2, results: 0 }
+  @214 95: GetGlobal { dst: R0, name: K6 }
+  @215 95: LoadK { dst: R1, value: K69 }
+  @216 102: LoadK { dst: R2, value: K70 }
+  @217 95: Call { func: R0, args: 2, results: 0 }
+  @218 104: GetGlobal { dst: R0, name: K6 }
+  @219 104: LoadK { dst: R1, value: K71 }
+  @220 106: LoadK { dst: R2, value: K72 }
+  @221 104: Call { func: R0, args: 2, results: 0 }
+  @222 108: GetGlobal { dst: R0, name: K6 }
+  @223 108: LoadK { dst: R1, value: K73 }
+  @224 108: LoadK { dst: R2, value: K74 }
+  @225 108: Call { func: R0, args: 2, results: 0 }
+  @226 110: GetGlobal { dst: R0, name: K6 }
+  @227 110: LoadK { dst: R1, value: K75 }
+  @228 110: LoadK { dst: R2, value: K76 }
+  @229 110: Call { func: R0, args: 2, results: 0 }
+  @230 112: GetGlobal { dst: R0, name: K6 }
+  @231 112: LoadK { dst: R1, value: K77 }
+  @232 112: LoadK { dst: R2, value: K78 }
+  @233 112: Call { func: R0, args: 2, results: 0 }
+  @234 114: GetImport { dst: R0, path: K1 }
+  @235 114: LoadK { dst: R1, value: K79 }
+  @236 114: Call { func: R0, args: 1, results: 0 }
+  @237 119: DupClosure { dst: R0, closure: K80 }
+  @238 119: SetGlobal { src: R0, name: K81 }
+  @239 125: GetGlobal { dst: R2, name: K81 }
+  @240 125: LoadK { dst: R3, value: K82 }
+  @241 125: Call { func: R2, args: 1, results: 1 }
+  @242 125: JumpIfEqN { lhs: R2, negate: false, value: K83, target: @244 }
+  @243 125: LoadB { dst: R1, value: false, skip: true }
+  @244 125: LoadB { dst: R1, value: true, skip: false }
+  @245 125: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @246 125: GetImport { dst: R0, path: K12 }
+  @247 125: Call { func: R0, args: 1, results: 0 }
+  @248 128: GetGlobal { dst: R2, name: K81 }
+  @249 128: LoadK { dst: R3, value: K84 }
+  @250 128: Call { func: R2, args: 1, results: 1 }
+  @251 128: JumpIfEqN { lhs: R2, negate: false, value: K85, target: @253 }
+  @252 128: LoadB { dst: R1, value: false, skip: true }
+  @253 128: LoadB { dst: R1, value: true, skip: false }
+  @254 128: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @255 128: GetImport { dst: R0, path: K12 }
+  @256 128: Call { func: R0, args: 1, results: 0 }
+  @257 135: LoadN { dst: R0, value: 3 }
+  @258 135: SetGlobal { src: R0, name: K86 }
+  @259 135: LoadNil { dst: R0 }
+  @260 135: GetGlobal { dst: R2, name: K81 }
+  @261 135: LoadK { dst: R3, value: K87 }
+  @262 135: Call { func: R2, args: 1, results: 1 }
+  @263 135: JumpIfEqN { lhs: R2, negate: false, value: K88, target: @265 }
+  @264 135: LoadB { dst: R1, value: false, skip: true }
+  @265 135: LoadB { dst: R1, value: true, skip: false }
+  @266 135: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @267 135: GetImport { dst: R0, path: K12 }
+  @268 135: Call { func: R0, args: 1, results: 0 }
+  @269 136: LoadN { dst: R0, value: 0 }
+  @270 136: SetGlobal { src: R0, name: K86 }
+  @271 136: LoadNil { dst: R0 }
+  @272 136: GetGlobal { dst: R2, name: K81 }
+  @273 136: LoadK { dst: R3, value: K87 }
+  @274 136: Call { func: R2, args: 1, results: 1 }
+  @275 136: JumpIfEqNil { lhs: R2, negate: false, target: @277 }
+  @276 136: LoadB { dst: R1, value: false, skip: true }
+  @277 136: LoadB { dst: R1, value: true, skip: false }
+  @278 136: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @279 136: GetImport { dst: R0, path: K12 }
+  @280 136: Call { func: R0, args: 1, results: 0 }
+  @281 137: LoadN { dst: R0, value: 1 }
+  @282 137: SetGlobal { src: R0, name: K86 }
+  @283 137: LoadNil { dst: R0 }
+  @284 137: GetGlobal { dst: R2, name: K81 }
+  @285 137: LoadK { dst: R3, value: K87 }
+  @286 137: Call { func: R2, args: 1, results: 1 }
+  @287 137: JumpIfEqN { lhs: R2, negate: false, value: K83, target: @289 }
+  @288 137: LoadB { dst: R1, value: false, skip: true }
+  @289 137: LoadB { dst: R1, value: true, skip: false }
+  @290 137: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @291 137: GetImport { dst: R0, path: K12 }
+  @292 137: Call { func: R0, args: 1, results: 0 }
+  @293 138: LoadN { dst: R0, value: 2 }
+  @294 138: SetGlobal { src: R0, name: K86 }
+  @295 138: LoadNil { dst: R0 }
+  @296 138: GetGlobal { dst: R2, name: K81 }
+  @297 138: LoadK { dst: R3, value: K87 }
+  @298 138: Call { func: R2, args: 1, results: 1 }
+  @299 138: JumpIfEqN { lhs: R2, negate: false, value: K85, target: @301 }
+  @300 138: LoadB { dst: R1, value: false, skip: true }
+  @301 138: LoadB { dst: R1, value: true, skip: false }
+  @302 138: FastCall1 { builtin: Assert, arg: R1, skip: 1 }
+  @303 138: GetImport { dst: R0, path: K12 }
+  @304 138: Call { func: R0, args: 1, results: 0 }
+  @305 140: LoadNil { dst: R0 }
+  @306 140: SetGlobal { src: R0, name: K81 }
+  @307 140: LoadNil { dst: R0 }
+  @308 143: LoadN { dst: R0, value: 0 }
+  @309 143: SetGlobal { src: R0, name: K89 }
+  @310 143: LoadNil { dst: R0 }
+  @311 145: DupClosure { dst: R0, closure: K90 }
+  @312 145: SetGlobal { src: R0, name: K91 }
+  @313 147: DupClosure { dst: R0, closure: K92 }
+  @314 151: Move { dst: R2, src: R0 }
+  @315 151: GetGlobal { dst: R3, name: K4 }
+  @316 151: LoadK { dst: R4, value: K93 }
+  @317 151: Call { func: R3, args: 1, results: rest }
+  @318 151: Call { func: R2, args: rest, results: rest }
+  @319 151: FastCall { builtin: Assert, skip: 1 }
+  @320 151: GetImport { dst: R1, path: K12 }
+  @321 151: Call { func: R1, args: rest, results: 0 }
+  @322 152: Move { dst: R2, src: R0 }
+  @323 152: GetGlobal { dst: R3, name: K4 }
+  @324 152: LoadK { dst: R4, value: K93 }
+  @325 152: Call { func: R3, args: 1, results: rest }
+  @326 152: Call { func: R2, args: rest, results: rest }
+  @327 152: FastCall { builtin: Assert, skip: 1 }
+  @328 152: GetImport { dst: R1, path: K12 }
+  @329 152: Call { func: R1, args: rest, results: 0 }
+  @330 153: Move { dst: R2, src: R0 }
+  @331 153: GetGlobal { dst: R3, name: K4 }
+  @332 153: LoadK { dst: R4, value: K93 }
+  @333 153: Call { func: R3, args: 1, results: rest }
+  @334 153: Call { func: R2, args: rest, results: rest }
+  @335 153: FastCall { builtin: Assert, skip: 1 }
+  @336 153: GetImport { dst: R1, path: K12 }
+  @337 153: Call { func: R1, args: rest, results: 0 }
+  @338 156: LoadN { dst: R1, value: 0 }
+  @339 156: SetGlobal { src: R1, name: K89 }
+  @340 156: LoadNil { dst: R1 }
+  @341 158: DupClosure { dst: R1, closure: K94 }
+  @342 162: Move { dst: R3, src: R1 }
+  @343 162: GetImport { dst: R4, path: K97 }
+  @344 162: FastPcall { handler: true, args: 2, skip: 1 }
+  @345 162: GetImport { dst: R2, path: K99 }
+  @346 162: Call { func: R2, args: 2, results: 2 }
+  @347 163: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @348 164: GetImport { dst: R5, path: K101 }
+  @349 164: Move { dst: R6, src: R3 }
+  @350 164: LoadK { dst: R7, value: K102 }
+  @351 164: Call { func: R5, args: 2, results: 3 }
+  @352 164: ForGPrep { base: R5, target: @367 }
+  @353 165: GetImport { dst: R10, path: K104 }
+  @354 165: Move { dst: R11, src: R8 }
+  @355 165: LoadK { dst: R12, value: K105 }
+  @356 165: Call { func: R10, args: 2, results: 1 }
+  @357 166: JumpIfNot { cond: R10, target: @366 }
+  @358 166: Move { dst: R12, src: R4 }
+  @359 166: FastCall1 { builtin: ToNumber, arg: R10, skip: 2 }
+  @360 166: Move { dst: R14, src: R10 }
+  @361 166: GetImport { dst: R13, path: K107 }
+  @362 166: Call { func: R13, args: 1, results: rest }
+  @363 166: FastCall { builtin: TableInsert, skip: 1 }
+  @364 166: GetImport { dst: R11, path: K110 }
+  @365 166: Call { func: R11, args: rest, results: 0 }
+  @366 167: LoadNil { dst: R10 }
+  @367 164: ForGLoop { base: R5, vars: 1, inext: false, target: @353 }
+  @368 164: LoadNil { dst: R8 }
+  @369 167: LoadNil { dst: R0 }
+  @370 167: LoadNil { dst: R1 }
+  @371 167: LoadNil { dst: R2 }
+  @372 167: LoadNil { dst: R3 }
+  @373 167: LoadNil { dst: R4 }
+  @374 171: LoadNil { dst: R0 }
+  @375 173: NewClosure { dst: R1, proto: P18 }
+  @376 173: CaptureRef { src: R0 }
+  @377 243: GetImport { dst: R2, path: K112 }
+  @378 243: JumpIf { cond: R2, target: @427 }
+  @379 246: Move { dst: R2, src: R1 }
+  @380 246: GetImport { dst: R3, path: K114 }
+  @381 246: Call { func: R2, args: 1, results: 2 }
+  @382 248: Not { dst: R5, src: R2 }
+  @383 248: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @384 248: GetImport { dst: R4, path: K12 }
+  @385 248: Call { func: R4, args: 1, results: 0 }
+  @386 249: JumpIfEqB { lhs: R3, negate: false, value: true, target: @388 }
+  @387 249: LoadB { dst: R5, value: false, skip: true }
+  @388 249: LoadB { dst: R5, value: true, skip: false }
+  @389 249: LoadK { dst: R7, value: K115 }
+  @390 249: FastCall1 { builtin: ToString, arg: R0, skip: 2 }
+  @391 249: Move { dst: R9, src: R0 }
+  @392 249: GetImport { dst: R8, path: K114 }
+  @393 249: Call { func: R8, args: 1, results: 1 }
+  @394 249: Concat { dst: R6, first: R7, last: R8 }
+  @395 249: FastCall2 { builtin: Assert, arg: R5, arg2: R6, skip: 1 }
+  @396 249: GetImport { dst: R4, path: K12 }
+  @397 249: Call { func: R4, args: 2, results: 0 }
+  @398 249: LoadNil { dst: R2 }
+  @399 249: LoadNil { dst: R3 }
+  @400 254: GetImport { dst: R2, path: K118 }
+  @401 254: DupClosure { dst: R3, closure: K119 }
+  @402 254: CaptureVal { src: R1 }
+  @403 254: Call { func: R2, args: 1, results: 1 }
+  @404 261: Move { dst: R3, src: R2 }
+  @405 261: Call { func: R3, args: 0, results: 0 }
+  @406 263: Move { dst: R3, src: R2 }
+  @407 263: Call { func: R3, args: 0, results: 2 }
+  @408 264: Not { dst: R6, src: R3 }
+  @409 264: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @410 264: GetImport { dst: R5, path: K12 }
+  @411 264: Call { func: R5, args: 1, results: 0 }
+  @412 265: JumpIfEqB { lhs: R4, negate: false, value: true, target: @414 }
+  @413 265: LoadB { dst: R6, value: false, skip: true }
+  @414 265: LoadB { dst: R6, value: true, skip: false }
+  @415 265: LoadK { dst: R8, value: K115 }
+  @416 265: FastCall1 { builtin: ToString, arg: R0, skip: 2 }
+  @417 265: Move { dst: R10, src: R0 }
+  @418 265: GetImport { dst: R9, path: K114 }
+  @419 265: Call { func: R9, args: 1, results: 1 }
+  @420 265: Concat { dst: R7, first: R8, last: R9 }
+  @421 265: FastCall2 { builtin: Assert, arg: R6, arg2: R7, skip: 1 }
+  @422 265: GetImport { dst: R5, path: K12 }
+  @423 265: Call { func: R5, args: 2, results: 0 }
+  @424 265: LoadNil { dst: R2 }
+  @425 265: LoadNil { dst: R3 }
+  @426 265: LoadNil { dst: R4 }
+  @427 279: GetImport { dst: R3, path: K121 }
+  @428 279: GetImport { dst: R4, path: K121 }
+  @429 279: FastPcall { handler: true, args: 2, skip: 1 }
+  @430 279: GetImport { dst: R2, path: K99 }
+  @431 279: Call { func: R2, args: 2, results: 2 }
+  @432 280: Not { dst: R5, src: R2 }
+  @433 280: JumpIfNot { cond: R5, target: @441 }
+  @434 280: FastCall1 { builtin: Type, arg: R3, skip: 2 }
+  @435 280: Move { dst: R7, src: R3 }
+  @436 280: GetImport { dst: R6, path: K123 }
+  @437 280: Call { func: R6, args: 1, results: 1 }
+  @438 280: JumpIfEqS { lhs: R6, negate: false, value: K41, target: @440 }
+  @439 280: LoadB { dst: R5, value: false, skip: true }
+  @440 280: LoadB { dst: R5, value: true, skip: false }
+  @441 280: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @442 280: GetImport { dst: R4, path: K12 }
+  @443 280: Call { func: R4, args: 1, results: 0 }
+  @444 282: NewClosure { dst: R4, proto: P22 }
+  @445 282: CaptureRef { src: R4 }
+  @446 292: Move { dst: R5, src: R4 }
+  @447 292: LoadN { dst: R6, value: 3 }
+  @448 292: Call { func: R5, args: 1, results: 0 }
+  @449 296: DupClosure { dst: R5, closure: K124 }
+  @450 296: Move { dst: R4, src: R5 }
+  @451 297: Move { dst: R6, src: R4 }
+  @452 297: DupClosure { dst: R7, closure: K125 }
+  @453 297: FastPcall { handler: true, args: 2, skip: 1 }
+  @454 297: GetImport { dst: R5, path: K99 }
+  @455 297: Call { func: R5, args: 2, results: 2 }
+  @456 297: Move { dst: R2, src: R5 }
+  @457 297: Move { dst: R3, src: R6 }
+  @458 297: LoadNil { dst: R5 }
+  @459 297: LoadNil { dst: R6 }
+  @460 298: GetTableKs { dst: R7, table: R3, key: K126 }
+  @461 298: JumpIfEqS { lhs: R7, negate: false, value: K127, target: @463 }
+  @462 298: LoadB { dst: R6, value: false, skip: true }
+  @463 298: LoadB { dst: R6, value: true, skip: false }
+  @464 298: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @465 298: GetImport { dst: R5, path: K12 }
+  @466 298: Call { func: R5, args: 1, results: 0 }
+  @467 300: GetImport { dst: R5, path: K1 }
+  @468 300: LoadK { dst: R6, value: K79 }
+  @469 300: Call { func: R5, args: 1, results: 0 }
+  @470 301: GetGlobal { dst: R5, name: K8 }
+  @471 301: LoadK { dst: R6, value: K128 }
+  @472 301: LoadK { dst: R7, value: K20 }
+  @473 301: LoadK { dst: R8, value: K120 }
+  @474 301: LoadN { dst: R9, value: 1 }
+  @475 301: Call { func: R5, args: 4, results: 0 }
+  @476 302: GetGlobal { dst: R5, name: K8 }
+  @477 302: LoadK { dst: R6, value: K129 }
+  @478 302: LoadK { dst: R7, value: K20 }
+  @479 302: LoadK { dst: R8, value: K129 }
+  @480 302: LoadN { dst: R9, value: 1 }
+  @481 302: Call { func: R5, args: 4, results: 0 }
+  @482 303: GetGlobal { dst: R5, name: K8 }
+  @483 303: LoadK { dst: R6, value: K130 }
+  @484 303: LoadK { dst: R7, value: K20 }
+  @485 303: LoadK { dst: R8, value: K130 }
+  @486 303: LoadN { dst: R9, value: 1 }
+  @487 303: Call { func: R5, args: 4, results: 0 }
+  @488 304: GetGlobal { dst: R5, name: K8 }
+  @489 304: LoadK { dst: R6, value: K131 }
+  @490 304: LoadK { dst: R7, value: K20 }
+  @491 304: LoadK { dst: R8, value: K131 }
+  @492 304: LoadN { dst: R9, value: 1 }
+  @493 304: Call { func: R5, args: 4, results: 0 }
+  @494 307: GetGlobal { dst: R5, name: K8 }
+  @495 307: LoadK { dst: R6, value: K132 }
+  @496 307: LoadK { dst: R7, value: K20 }
+  @497 307: LoadK { dst: R8, value: K133 }
+  @498 307: LoadN { dst: R9, value: 1 }
+  @499 307: Call { func: R5, args: 4, results: 0 }
+  @500 309: GetGlobal { dst: R5, name: K4 }
+  @501 309: LoadK { dst: R6, value: K134 }
+  @502 309: Call { func: R5, args: 1, results: 0 }
+  @503 310: LoadB { dst: R6, value: false, skip: false }
+  @504 310: GetImport { dst: R7, path: K136 }
+  @505 310: JumpIfEqN { lhs: R7, negate: true, value: K88, target: @510 }
+  @506 310: GetImport { dst: R7, path: K138 }
+  @507 310: JumpIfEqNil { lhs: R7, negate: false, target: @509 }
+  @508 310: LoadB { dst: R6, value: false, skip: true }
+  @509 310: LoadB { dst: R6, value: true, skip: false }
+  @510 310: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @511 310: GetImport { dst: R5, path: K12 }
+  @512 310: Call { func: R5, args: 1, results: 0 }
+  @513 311: GetImport { dst: R5, path: K1 }
+  @514 311: LoadK { dst: R6, value: K79 }
+  @515 311: Call { func: R5, args: 1, results: 0 }
+  @516 313: LoadN { dst: R5, value: 1000 }
+  @517 313: SetGlobal { src: R5, name: K139 }
+  @518 313: LoadNil { dst: R5 }
+  @519 314: GetImport { dst: R6, path: K141 }
+  @520 314: FastCall2K { builtin: RawGet, arg: R6, skip: 2, arg2: K142 }
+  @521 314: LoadK { dst: R7, value: K142 }
+  @522 314: GetImport { dst: R5, path: K144 }
+  @523 314: Call { func: R5, args: 2, results: 1 }
+  @524 314: JumpIfNot { cond: R5, target: @528 }
+  @525 314: LoadN { dst: R5, value: 100 }
+  @526 314: SetGlobal { src: R5, name: K139 }
+  @527 314: LoadNil { dst: R5 }
+  @528 315: LoadN { dst: R7, value: 1 }
+  @529 315: GetGlobal { dst: R5, name: K139 }
+  @530 315: LoadN { dst: R6, value: 1 }
+  @531 315: ForNPrep { base: R5, target: @539 }
+  @532 316: GetGlobal { dst: R8, name: K4 }
+  @533 316: LoadK { dst: R9, value: K145 }
+  @534 316: Call { func: R8, args: 1, results: 0 }
+  @535 317: GetGlobal { dst: R8, name: K4 }
+  @536 317: LoadK { dst: R9, value: K146 }
+  @537 317: Call { func: R8, args: 1, results: 0 }
+  @538 315: ForNLoop { base: R5, target: @532 }
+  @539 315: LoadNil { dst: R7 }
+  @540 322: GetImport { dst: R6, path: K112 }
+  @541 322: JumpIfNot { cond: R6, target: @544 }
+  @542 322: LoadN { dst: R5, value: 200 }
+  @543 322: Jump { target: @545 }
+  @544 322: LoadN { dst: R5, value: 500 }
+  @545 323: DupClosure { dst: R6, closure: K147 }
+  @546 323: CaptureVal { src: R5 }
+  @547 328: Move { dst: R7, src: R6 }
+  @548 328: LoadK { dst: R8, value: K148 }
+  @549 328: LoadK { dst: R9, value: K149 }
+  @550 328: Call { func: R7, args: 2, results: 0 }
+  @551 329: Move { dst: R7, src: R6 }
+  @552 329: LoadK { dst: R8, value: K148 }
+  @553 329: LoadK { dst: R9, value: K150 }
+  @554 329: Call { func: R7, args: 2, results: 0 }
+  @555 330: Move { dst: R7, src: R6 }
+  @556 330: LoadK { dst: R8, value: K20 }
+  @557 330: LoadK { dst: R9, value: K151 }
+  @558 330: Call { func: R7, args: 2, results: 0 }
+  @559 331: Move { dst: R7, src: R6 }
+  @560 331: LoadK { dst: R8, value: K20 }
+  @561 331: LoadK { dst: R9, value: K152 }
+  @562 331: Call { func: R7, args: 2, results: 0 }
+  @563 332: Move { dst: R7, src: R6 }
+  @564 332: LoadK { dst: R8, value: K20 }
+  @565 332: LoadK { dst: R9, value: K153 }
+  @566 332: Call { func: R7, args: 2, results: 0 }
+  @567 333: Move { dst: R7, src: R6 }
+  @568 333: LoadK { dst: R8, value: K20 }
+  @569 333: LoadK { dst: R9, value: K154 }
+  @570 333: Call { func: R7, args: 2, results: 0 }
+  @571 334: Move { dst: R7, src: R6 }
+  @572 334: LoadK { dst: R8, value: K20 }
+  @573 334: LoadK { dst: R9, value: K155 }
+  @574 334: Call { func: R7, args: 2, results: 0 }
+  @575 335: Move { dst: R7, src: R6 }
+  @576 335: LoadK { dst: R8, value: K148 }
+  @577 335: LoadK { dst: R9, value: K156 }
+  @578 335: Call { func: R7, args: 2, results: 0 }
+  @579 336: Move { dst: R7, src: R6 }
+  @580 336: LoadK { dst: R8, value: K148 }
+  @581 336: LoadK { dst: R9, value: K157 }
+  @582 336: Call { func: R7, args: 2, results: 0 }
+  @583 341: LoadK { dst: R7, value: K158 }
+  @584 342: LoadN { dst: R10, value: 1 }
+  @585 342: LoadN { dst: R8, value: 70 }
+  @586 342: LoadN { dst: R9, value: 1 }
+  @587 342: ForNPrep { base: R8, target: @594 }
+  @588 343: Move { dst: R11, src: R7 }
+  @589 343: LoadK { dst: R12, value: K135 }
+  @590 343: Move { dst: R13, src: R10 }
+  @591 343: LoadK { dst: R14, value: K159 }
+  @592 343: Concat { dst: R7, first: R11, last: R14 }
+  @593 342: ForNLoop { base: R8, target: @588 }
+  @594 342: LoadNil { dst: R10 }
+  @595 345: Move { dst: R8, src: R7 }
+  @596 345: LoadK { dst: R9, value: K160 }
+  @597 345: Concat { dst: R7, first: R8, last: R9 }
+  @598 346: LoadN { dst: R10, value: 1 }
+  @599 346: LoadN { dst: R8, value: 70 }
+  @600 346: LoadN { dst: R9, value: 1 }
+  @601 346: ForNPrep { base: R8, target: @610 }
+  @602 347: Move { dst: R11, src: R7 }
+  @603 347: LoadK { dst: R12, value: K161 }
+  @604 347: Move { dst: R13, src: R10 }
+  @605 347: LoadK { dst: R14, value: K162 }
+  @606 347: Move { dst: R15, src: R10 }
+  @607 347: LoadK { dst: R16, value: K163 }
+  @608 347: Concat { dst: R7, first: R11, last: R16 }
+  @609 346: ForNLoop { base: R8, target: @602 }
+  @610 346: LoadNil { dst: R10 }
+  @611 349: GetImport { dst: R8, path: K165 }
+  @612 349: Move { dst: R9, src: R7 }
+  @613 349: Call { func: R8, args: 1, results: 2 }
+  @614 350: Not { dst: R11, src: R8 }
+  @615 350: FastCall1 { builtin: Assert, arg: R11, skip: 1 }
+  @616 350: GetImport { dst: R10, path: K12 }
+  @617 350: Call { func: R10, args: 1, results: 0 }
+  @618 354: LoadK { dst: R7, value: K166 }
+  @619 355: LoadN { dst: R12, value: 1 }
+  @620 355: LoadN { dst: R10, value: 300 }
+  @621 355: LoadN { dst: R11, value: 1 }
+  @622 355: ForNPrep { base: R10, target: @629 }
+  @623 356: Move { dst: R13, src: R7 }
+  @624 356: LoadK { dst: R14, value: K135 }
+  @625 356: Move { dst: R15, src: R12 }
+  @626 356: LoadK { dst: R16, value: K159 }
+  @627 356: Concat { dst: R7, first: R13, last: R16 }
+  @628 355: ForNLoop { base: R10, target: @623 }
+  @629 355: LoadNil { dst: R12 }
+  @630 358: Move { dst: R10, src: R7 }
+  @631 358: LoadK { dst: R11, value: K160 }
+  @632 358: Concat { dst: R7, first: R10, last: R11 }
+  @633 359: GetImport { dst: R10, path: K165 }
+  @634 359: Move { dst: R11, src: R7 }
+  @635 359: Call { func: R10, args: 1, results: 2 }
+  @636 360: Not { dst: R13, src: R10 }
+  @637 360: FastCall1 { builtin: Assert, arg: R13, skip: 1 }
+  @638 360: GetImport { dst: R12, path: K12 }
+  @639 360: Call { func: R12, args: 1, results: 0 }
+  @640 370: DupClosure { dst: R13, closure: K167 }
+  @641 373: DupClosure { dst: R14, closure: K168 }
+  @642 369: FastPcall { handler: true, args: 2, skip: 1 }
+  @643 369: GetImport { dst: R12, path: K99 }
+  @644 369: Call { func: R12, args: 2, results: 2 }
+  @645 369: Move { dst: R10, src: R12 }
+  @646 369: Move { dst: R11, src: R13 }
+  @647 369: LoadNil { dst: R12 }
+  @648 369: LoadNil { dst: R13 }
+  @649 376: Not { dst: R13, src: R10 }
+  @650 376: FastCall1 { builtin: Assert, arg: R13, skip: 1 }
+  @651 376: GetImport { dst: R12, path: K12 }
+  @652 376: Call { func: R12, args: 1, results: 0 }
+  @653 377: GetImport { dst: R12, path: K1 }
+  @654 377: Move { dst: R13, src: R11 }
+  @655 377: Call { func: R12, args: 1, results: 0 }
+  @656 379: GetImport { dst: R12, path: K118 }
+  @657 379: DupClosure { dst: R13, closure: K169 }
+  @658 379: Call { func: R12, args: 1, results: 1 }
+  @659 381: Call { func: R12, args: 0, results: 0 }
+  @660 384: GetImport { dst: R12, path: K165 }
+  @661 384: LoadK { dst: R13, value: K170 }
+  @662 384: LoadK { dst: R14, value: K171 }
+  @663 384: Call { func: R12, args: 2, results: 2 }
+  @664 385: Not { dst: R15, src: R12 }
+  @665 385: JumpIfNot { cond: R15, target: @672 }
+  @666 385: LoadK { dst: R18, value: K172 }
+  @667 385: NameCall { dst: R16, object: R13, key: K103 }
+  @668 385: Call { func: R16, args: 2, results: 1 }
+  @669 385: JumpIfEqS { lhs: R16, negate: false, value: K173, target: @671 }
+  @670 385: LoadB { dst: R15, value: false, skip: true }
+  @671 385: LoadB { dst: R15, value: true, skip: false }
+  @672 385: FastCall1 { builtin: Assert, arg: R15, skip: 1 }
+  @673 385: GetImport { dst: R14, path: K12 }
+  @674 385: Call { func: R14, args: 1, results: 0 }
+  @675 387: GetImport { dst: R14, path: K165 }
+  @676 387: LoadK { dst: R15, value: K170 }
+  @677 387: LoadK { dst: R17, value: K174 }
+  @678 387: GetImport { dst: R18, path: K176 }
+  @679 387: LoadK { dst: R19, value: K177 }
+  @680 387: LoadN { dst: R20, value: 10 }
+  @681 387: Call { func: R18, args: 2, results: 1 }
+  @682 387: Concat { dst: R16, first: R17, last: R18 }
+  @683 387: Call { func: R14, args: 2, results: 2 }
+  @684 388: Not { dst: R17, src: R14 }
+  @685 388: JumpIfNot { cond: R17, target: @692 }
+  @686 388: LoadK { dst: R20, value: K172 }
+  @687 388: NameCall { dst: R18, object: R15, key: K103 }
+  @688 388: Call { func: R18, args: 2, results: 1 }
+  @689 388: JumpIfEqS { lhs: R18, negate: false, value: K178, target: @691 }
+  @690 388: LoadB { dst: R17, value: false, skip: true }
+  @691 388: LoadB { dst: R17, value: true, skip: false }
+  @692 388: FastCall1 { builtin: Assert, arg: R17, skip: 1 }
+  @693 388: GetImport { dst: R16, path: K12 }
+  @694 388: Call { func: R16, args: 1, results: 0 }
+  @695 390: GetImport { dst: R16, path: K165 }
+  @696 390: LoadK { dst: R17, value: K170 }
+  @697 390: LoadK { dst: R18, value: K179 }
+  @698 390: Call { func: R16, args: 2, results: 2 }
+  @699 391: Not { dst: R19, src: R16 }
+  @700 391: JumpIfNot { cond: R19, target: @707 }
+  @701 391: LoadK { dst: R22, value: K172 }
+  @702 391: NameCall { dst: R20, object: R17, key: K103 }
+  @703 391: Call { func: R20, args: 2, results: 1 }
+  @704 391: JumpIfEqS { lhs: R20, negate: false, value: K173, target: @706 }
+  @705 391: LoadB { dst: R19, value: false, skip: true }
+  @706 391: LoadB { dst: R19, value: true, skip: false }
+  @707 391: FastCall1 { builtin: Assert, arg: R19, skip: 1 }
+  @708 391: GetImport { dst: R18, path: K12 }
+  @709 391: Call { func: R18, args: 1, results: 0 }
+  @710 393: GetImport { dst: R18, path: K165 }
+  @711 393: LoadK { dst: R19, value: K170 }
+  @712 393: LoadK { dst: R21, value: K180 }
+  @713 393: GetImport { dst: R22, path: K176 }
+  @714 393: LoadK { dst: R23, value: K177 }
+  @715 393: LoadN { dst: R24, value: 10 }
+  @716 393: Call { func: R22, args: 2, results: 1 }
+  @717 393: Concat { dst: R20, first: R21, last: R22 }
+  @718 393: Call { func: R18, args: 2, results: 2 }
+  @719 394: Not { dst: R21, src: R18 }
+  @720 394: JumpIfNot { cond: R21, target: @727 }
+  @721 394: LoadK { dst: R24, value: K172 }
+  @722 394: NameCall { dst: R22, object: R19, key: K103 }
+  @723 394: Call { func: R22, args: 2, results: 1 }
+  @724 394: JumpIfEqS { lhs: R22, negate: false, value: K181, target: @726 }
+  @725 394: LoadB { dst: R21, value: false, skip: true }
+  @726 394: LoadB { dst: R21, value: true, skip: false }
+  @727 394: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @728 394: GetImport { dst: R20, path: K12 }
+  @729 394: Call { func: R20, args: 1, results: 0 }
+  @730 396: DupClosure { dst: R20, closure: K182 }
+  @731 396: SetGlobal { src: R20, name: K183 }
+  @732 403: GetGlobal { dst: R22, name: K183 }
+  @733 403: DupClosure { dst: R23, closure: K184 }
+  @734 403: Call { func: R22, args: 1, results: 1 }
+  @735 403: JumpIfEqS { lhs: R22, negate: false, value: K185, target: @737 }
+  @736 403: LoadB { dst: R21, value: false, skip: true }
+  @737 403: LoadB { dst: R21, value: true, skip: false }
+  @738 403: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @739 403: GetImport { dst: R20, path: K12 }
+  @740 403: Call { func: R20, args: 1, results: 0 }
+  @741 404: GetGlobal { dst: R22, name: K183 }
+  @742 404: DupClosure { dst: R23, closure: K186 }
+  @743 404: Call { func: R22, args: 1, results: 1 }
+  @744 404: JumpIfEqS { lhs: R22, negate: false, value: K187, target: @746 }
+  @745 404: LoadB { dst: R21, value: false, skip: true }
+  @746 404: LoadB { dst: R21, value: true, skip: false }
+  @747 404: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @748 404: GetImport { dst: R20, path: K12 }
+  @749 404: Call { func: R20, args: 1, results: 0 }
+  @750 405: GetGlobal { dst: R22, name: K183 }
+  @751 405: DupClosure { dst: R23, closure: K188 }
+  @752 405: Call { func: R22, args: 1, results: 1 }
+  @753 405: JumpIfEqS { lhs: R22, negate: false, value: K189, target: @755 }
+  @754 405: LoadB { dst: R21, value: false, skip: true }
+  @755 405: LoadB { dst: R21, value: true, skip: false }
+  @756 405: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @757 405: GetImport { dst: R20, path: K12 }
+  @758 405: Call { func: R20, args: 1, results: 0 }
+  @759 406: GetGlobal { dst: R22, name: K183 }
+  @760 406: DupClosure { dst: R23, closure: K190 }
+  @761 406: Call { func: R22, args: 1, results: 1 }
+  @762 406: JumpIfEqS { lhs: R22, negate: false, value: K191, target: @764 }
+  @763 406: LoadB { dst: R21, value: false, skip: true }
+  @764 406: LoadB { dst: R21, value: true, skip: false }
+  @765 406: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @766 406: GetImport { dst: R20, path: K12 }
+  @767 406: Call { func: R20, args: 1, results: 0 }
+  @768 409: GetGlobal { dst: R22, name: K183 }
+  @769 409: DupClosure { dst: R23, closure: K192 }
+  @770 409: Call { func: R22, args: 1, results: 1 }
+  @771 409: JumpIfEqS { lhs: R22, negate: false, value: K193, target: @773 }
+  @772 409: LoadB { dst: R21, value: false, skip: true }
+  @773 409: LoadB { dst: R21, value: true, skip: false }
+  @774 409: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @775 409: GetImport { dst: R20, path: K12 }
+  @776 409: Call { func: R20, args: 1, results: 0 }
+  @777 410: GetGlobal { dst: R22, name: K183 }
+  @778 410: DupClosure { dst: R23, closure: K194 }
+  @779 410: Call { func: R22, args: 1, results: 1 }
+  @780 410: JumpIfEqS { lhs: R22, negate: false, value: K195, target: @782 }
+  @781 410: LoadB { dst: R21, value: false, skip: true }
+  @782 410: LoadB { dst: R21, value: true, skip: false }
+  @783 410: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @784 410: GetImport { dst: R20, path: K12 }
+  @785 410: Call { func: R20, args: 1, results: 0 }
+  @786 412: GetGlobal { dst: R22, name: K183 }
+  @787 412: DupClosure { dst: R23, closure: K196 }
+  @788 412: Call { func: R22, args: 1, results: 1 }
+  @789 412: JumpIfEqS { lhs: R22, negate: false, value: K193, target: @791 }
+  @790 412: LoadB { dst: R21, value: false, skip: true }
+  @791 412: LoadB { dst: R21, value: true, skip: false }
+  @792 412: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @793 412: GetImport { dst: R20, path: K12 }
+  @794 412: Call { func: R20, args: 1, results: 0 }
+  @795 413: GetGlobal { dst: R22, name: K183 }
+  @796 413: DupClosure { dst: R23, closure: K197 }
+  @797 413: Call { func: R22, args: 1, results: 1 }
+  @798 413: JumpIfEqS { lhs: R22, negate: false, value: K195, target: @800 }
+  @799 413: LoadB { dst: R21, value: false, skip: true }
+  @800 413: LoadB { dst: R21, value: true, skip: false }
+  @801 413: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @802 413: GetImport { dst: R20, path: K12 }
+  @803 413: Call { func: R20, args: 1, results: 0 }
+  @804 415: GetGlobal { dst: R22, name: K183 }
+  @805 415: DupClosure { dst: R23, closure: K198 }
+  @806 415: Call { func: R22, args: 1, results: 1 }
+  @807 415: JumpIfEqS { lhs: R22, negate: false, value: K193, target: @809 }
+  @808 415: LoadB { dst: R21, value: false, skip: true }
+  @809 415: LoadB { dst: R21, value: true, skip: false }
+  @810 415: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @811 415: GetImport { dst: R20, path: K12 }
+  @812 415: Call { func: R20, args: 1, results: 0 }
+  @813 416: GetGlobal { dst: R22, name: K183 }
+  @814 416: DupClosure { dst: R23, closure: K199 }
+  @815 416: Call { func: R22, args: 1, results: 1 }
+  @816 416: JumpIfEqS { lhs: R22, negate: false, value: K195, target: @818 }
+  @817 416: LoadB { dst: R21, value: false, skip: true }
+  @818 416: LoadB { dst: R21, value: true, skip: false }
+  @819 416: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @820 416: GetImport { dst: R20, path: K12 }
+  @821 416: Call { func: R20, args: 1, results: 0 }
+  @822 418: GetGlobal { dst: R22, name: K183 }
+  @823 418: DupClosure { dst: R23, closure: K200 }
+  @824 418: Call { func: R22, args: 1, results: 1 }
+  @825 418: JumpIfEqS { lhs: R22, negate: false, value: K193, target: @827 }
+  @826 418: LoadB { dst: R21, value: false, skip: true }
+  @827 418: LoadB { dst: R21, value: true, skip: false }
+  @828 418: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @829 418: GetImport { dst: R20, path: K12 }
+  @830 418: Call { func: R20, args: 1, results: 0 }
+  @831 419: GetGlobal { dst: R22, name: K183 }
+  @832 419: DupClosure { dst: R23, closure: K201 }
+  @833 419: Call { func: R22, args: 1, results: 1 }
+  @834 419: JumpIfEqS { lhs: R22, negate: false, value: K195, target: @836 }
+  @835 419: LoadB { dst: R21, value: false, skip: true }
+  @836 419: LoadB { dst: R21, value: true, skip: false }
+  @837 419: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @838 419: GetImport { dst: R20, path: K12 }
+  @839 419: Call { func: R20, args: 1, results: 0 }
+  @840 422: GetGlobal { dst: R22, name: K183 }
+  @841 422: DupClosure { dst: R23, closure: K202 }
+  @842 422: Call { func: R22, args: 1, results: 1 }
+  @843 422: JumpIfEqS { lhs: R22, negate: false, value: K203, target: @845 }
+  @844 422: LoadB { dst: R21, value: false, skip: true }
+  @845 422: LoadB { dst: R21, value: true, skip: false }
+  @846 422: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @847 422: GetImport { dst: R20, path: K12 }
+  @848 422: Call { func: R20, args: 1, results: 0 }
+  @849 423: GetGlobal { dst: R22, name: K183 }
+  @850 423: DupClosure { dst: R23, closure: K204 }
+  @851 423: Call { func: R22, args: 1, results: 1 }
+  @852 423: JumpIfEqS { lhs: R22, negate: false, value: K205, target: @854 }
+  @853 423: LoadB { dst: R21, value: false, skip: true }
+  @854 423: LoadB { dst: R21, value: true, skip: false }
+  @855 423: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @856 423: GetImport { dst: R20, path: K12 }
+  @857 423: Call { func: R20, args: 1, results: 0 }
+  @858 424: GetGlobal { dst: R22, name: K183 }
+  @859 424: DupClosure { dst: R23, closure: K206 }
+  @860 424: Call { func: R22, args: 1, results: 1 }
+  @861 424: JumpIfEqS { lhs: R22, negate: false, value: K207, target: @863 }
+  @862 424: LoadB { dst: R21, value: false, skip: true }
+  @863 424: LoadB { dst: R21, value: true, skip: false }
+  @864 424: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @865 424: GetImport { dst: R20, path: K12 }
+  @866 424: Call { func: R20, args: 1, results: 0 }
+  @867 427: GetGlobal { dst: R22, name: K183 }
+  @868 427: DupClosure { dst: R23, closure: K208 }
+  @869 427: Call { func: R22, args: 1, results: 1 }
+  @870 427: JumpIfEqS { lhs: R22, negate: false, value: K209, target: @872 }
+  @871 427: LoadB { dst: R21, value: false, skip: true }
+  @872 427: LoadB { dst: R21, value: true, skip: false }
+  @873 427: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @874 427: GetImport { dst: R20, path: K12 }
+  @875 427: Call { func: R20, args: 1, results: 0 }
+  @876 428: GetGlobal { dst: R22, name: K183 }
+  @877 428: DupClosure { dst: R23, closure: K210 }
+  @878 428: Call { func: R22, args: 1, results: 1 }
+  @879 428: JumpIfEqS { lhs: R22, negate: false, value: K211, target: @881 }
+  @880 428: LoadB { dst: R21, value: false, skip: true }
+  @881 428: LoadB { dst: R21, value: true, skip: false }
+  @882 428: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @883 428: GetImport { dst: R20, path: K12 }
+  @884 428: Call { func: R20, args: 1, results: 0 }
+  @885 429: GetGlobal { dst: R22, name: K183 }
+  @886 429: DupClosure { dst: R23, closure: K212 }
+  @887 429: Call { func: R22, args: 1, results: 1 }
+  @888 429: JumpIfEqS { lhs: R22, negate: false, value: K213, target: @890 }
+  @889 429: LoadB { dst: R21, value: false, skip: true }
+  @890 429: LoadB { dst: R21, value: true, skip: false }
+  @891 429: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @892 429: GetImport { dst: R20, path: K12 }
+  @893 429: Call { func: R20, args: 1, results: 0 }
+  @894 430: GetGlobal { dst: R22, name: K183 }
+  @895 430: DupClosure { dst: R23, closure: K214 }
+  @896 430: Call { func: R22, args: 1, results: 1 }
+  @897 430: JumpIfEqS { lhs: R22, negate: false, value: K215, target: @899 }
+  @898 430: LoadB { dst: R21, value: false, skip: true }
+  @899 430: LoadB { dst: R21, value: true, skip: false }
+  @900 430: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @901 430: GetImport { dst: R20, path: K12 }
+  @902 430: Call { func: R20, args: 1, results: 0 }
+  @903 431: GetGlobal { dst: R22, name: K183 }
+  @904 431: DupClosure { dst: R23, closure: K216 }
+  @905 431: Call { func: R22, args: 1, results: 1 }
+  @906 431: JumpIfEqS { lhs: R22, negate: false, value: K217, target: @908 }
+  @907 431: LoadB { dst: R21, value: false, skip: true }
+  @908 431: LoadB { dst: R21, value: true, skip: false }
+  @909 431: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @910 431: GetImport { dst: R20, path: K12 }
+  @911 431: Call { func: R20, args: 1, results: 0 }
+  @912 432: GetGlobal { dst: R22, name: K183 }
+  @913 432: DupClosure { dst: R23, closure: K218 }
+  @914 432: Call { func: R22, args: 1, results: 1 }
+  @915 432: JumpIfEqS { lhs: R22, negate: false, value: K217, target: @917 }
+  @916 432: LoadB { dst: R21, value: false, skip: true }
+  @917 432: LoadB { dst: R21, value: true, skip: false }
+  @918 432: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @919 432: GetImport { dst: R20, path: K12 }
+  @920 432: Call { func: R20, args: 1, results: 0 }
+  @921 433: GetGlobal { dst: R22, name: K183 }
+  @922 433: DupClosure { dst: R23, closure: K219 }
+  @923 433: Call { func: R22, args: 1, results: 1 }
+  @924 433: JumpIfEqS { lhs: R22, negate: false, value: K170, target: @926 }
+  @925 433: LoadB { dst: R21, value: false, skip: true }
+  @926 433: LoadB { dst: R21, value: true, skip: false }
+  @927 433: FastCall1 { builtin: Assert, arg: R21, skip: 1 }
+  @928 433: GetImport { dst: R20, path: K12 }
+  @929 433: Call { func: R20, args: 1, results: 0 }
+  @930 435: LoadK { dst: R20, value: K220 }
+  @931 435: CloseUpvals { from: R0 }
+  @932 435: Return { from: R20, count: 1 }
+  K0 "print"
+  K1 import K0
+  K2 "testing errors"
+  K3 closure P0
+  K4 "doit"
+  K5 closure P1
+  K6 "checkmessage"
+  K7 closure P2
+  K8 "checksyntax"
+  K9 "error('hi', 0)"
+  K10 "hi"
+  K11 "assert"
+  K12 import K11
+  K13 "unpack({}, 1, n=2^30)"
+  K14 "a=math.sin()"
+  K15 "tostring(1)"
+  K16 "tostring()"
+  K17 "tonumber()"
+  K18 "repeat until 1; a"
+  K19 "break label"
+  K20 ""
+  K21 "label"
+  K22 ";"
+  K23 "a=1;;"
+  K24 "return;;"
+  K25 "assert(false)"
+  K26 "assert(nil)"
+  K27 "a=math.sin\0a(3)"
+  K28 "function a (... , ...) end"
+  K29 "function a (, ...) end"
+  K30 "  local a = {4\0a\0a"
+  K31 "'}' expected (to close '{' at line 1)"
+  K32 "<eof>"
+  K33 "a=1; bbbb=2; a=math.sin(3)+bbbb(3)"
+  K34 "global 'bbbb'"
+  K35 "a=1; local a,bbbb=2,3; a = math.sin(1) and bbbb(3)"
+  K36 "local 'bbbb'"
+  K37 "a={}; do local a=1 end a:bbbb(3)"
+  K38 "method 'bbbb'"
+  K39 "local a={}; a.bbbb(3)"
+  K40 "field 'bbbb'"
+  K41 "string"
+  K42 "find"
+  K43 import K41 K42
+  K44 "a={13}; local bbbb=1; a[bbbb](3)"
+  K45 "'bbbb'"
+  K46 "number"
+  K47 "aaa"
+  K48 "aaa.bbb:ddd(9)"
+  K49 "global 'aaa'"
+  K50 "local aaa={bbb=1}; aaa.bbb:ddd(9)"
+  K51 "field 'bbb'"
+  K52 "local aaa={bbb={}}; aaa.bbb:ddd(9)"
+  K53 "method 'ddd'"
+  K54 "local a,b,c; (function () a = b+1 end)()"
+  K55 "upvalue 'b'"
+  K56 "local aaa={bbb={ddd=next}}; aaa.bbb:ddd(nil)"
+  K57 "b=1; local aaa='a'; x=aaa+b"
+  K58 "local 'aaa'"
+  K59 "aaa={}; x=3/aaa"
+  K60 "aaa='2'; b=nil;x=aaa*b"
+  K61 "global 'b'"
+  K62 "aaa={}; x=-aaa"
+  K63 "aaa={}; x=(aaa or aaa)+(aaa and aaa)"
+  K64 "'aaa'"
+  K65 "aaa={}; (aaa or aaa)()"
+  K66 "aaa=9\0arepeat until 3==3\0alocal x=math.sin(math.cos(3))\0aif math.sin(1) == x then return math.sin(1) end   -- tail call\0alocal a,b = 1, {\0a  {x='a'..'b'..'c', y='b', z=x},\0a  {1,2,3,4,5} or 3+3<=3+3,\0a  3+1>3+1,\0a  {d = x and aaa[x or y]}}\0a"
+  K67 "local x,y = {},1\0aif math.sin(1) == 0 then return 3 end    -- return\0ax.a()"
+  K68 "field 'a'"
+  K69 "prefix = nil\0ainsert = nil\0awhile 1 do  \0a  local a\0a  if nil then break end\0a  insert(prefix, a)\0aend"
+  K70 "global 'insert'"
+  K71 "  -- tail call\0a  return math.sin(\22a\22)\0a"
+  K72 "'sin'"
+  K73 "collectgarbage(\22nooption\22)"
+  K74 "invalid option"
+  K75 "x = print .. \22a\22"
+  K76 "concatenate"
+  K77 "getmetatable(io.stdin).__gc()"
+  K78 "no value"
+  K79 "+"
+  K80 closure P3
+  K81 "lineerror"
+  K82 "local a\0a for i=1,'a' do \0a print(i) \0a end"
+  K83 2
+  K84 "function a.x.y ()\0aa=a+1\0aend"
+  K85 1
+  K86 "X"
+  K87 "function g() f() end\0afunction f(x) error('a', X) end\0ag()\0a"
+  K88 3
+  K89 "C"
+  K90 closure P4
+  K91 "y"
+  K92 closure P5
+  K93 "y()"
+  K94 closure P6
+  K95 "debug"
+  K96 "traceback"
+  K97 import K95 K96
+  K98 "xpcall"
+  K99 import K98
+  K100 "gmatch"
+  K101 import K41 K100
+  K102 "[^\0a]*"
+  K103 "match"
+  K104 import K41 K103
+  K105 ":(%d+):"
+  K106 "tonumber"
+  K107 import K106
+  K108 "table"
+  K109 "insert"
+  K110 import K108 K109
+  K111 "limitedstack"
+  K112 import K111
+  K113 "tostring"
+  K114 import K113
+  K115 "error in xpcall eh, line "
+  K116 "coroutine"
+  K117 "wrap"
+  K118 import K116 K117
+  K119 closure P20
+  K120 "error"
+  K121 import K120
+  K122 "type"
+  K123 import K122
+  K124 closure P23
+  K125 closure P24
+  K126 "msg"
+  K127 "xy"
+  K128 "syntax error"
+  K129 "1.000"
+  K130 "[[a]]"
+  K131 "'aa'"
+  K132 "\ffa = 1"
+  K133 "\ff"
+  K134 "I = loadstring(\22a=9+\22); a=3"
+  K135 "a"
+  K136 import K135
+  K137 "I"
+  K138 import K137
+  K139 "lim"
+  K140 "_G"
+  K141 import K140
+  K142 "_soft"
+  K143 "rawget"
+  K144 import K143
+  K145 "a = "
+  K146 "a = 4+nil"
+  K147 closure P25
+  K148 "a="
+  K149 "{"
+  K150 "("
+  K151 "a("
+  K152 "do "
+  K153 "while a do "
+  K154 "if a then else "
+  K155 "function foo () "
+  K156 "a.."
+  K157 "a^"
+  K158 "function foo ()\0a  local "
+  K159 ", "
+  K160 "b\0a"
+  K161 "function foo"
+  K162 " ()\0a a"
+  K163 "=3\0a"
+  K164 "loadstring"
+  K165 import K164
+  K166 "\0afunction foo ()\0a  local "
+  K167 closure P26
+  K168 closure P27
+  K169 closure P28
+  K170 "nope"
+  K171 "@short"
+  K172 "[^ ]+"
+  K173 "short:1:"
+  K174 "@"
+  K175 "rep"
+  K176 import K41 K175
+  K177 "thisisaverylongstringitssolongthatitwontfitintotheinternalbufferprovidedtovariousdebugfacilities"
+  K178 "...wontfitintotheinternalbufferprovidedtovariousdebugfacilitiesthisisaverylongstringitssolongthatitwontfitintotheinternalbufferprovidedtovariousdebugfacilitiesthisisaverylongstringitssolongthatitwontfitintotheinternalbufferprovidedtovariousdebugfacilities:1:"
+  K179 "=short"
+  K180 "="
+  K181 "thisisaverylongstringitssolongthatitwontfitintotheinternalbufferprovidedtovariousdebugfacilitiesthisisaverylongstringitssolongthatitwontfitintotheinternalbufferprovidedtovariousdebugfacilitiesthisisaverylongstringitssolongthatitwontfitintotheinternalbuffe:1:"
+  K182 closure P29
+  K183 "ecall"
+  K184 closure P30
+  K185 "attempt to perform arithmetic (add) on nil and number"
+  K186 closure P31
+  K187 "attempt to perform arithmetic (add) on string"
+  K188 closure P32
+  K189 "attempt to compare nil < number"
+  K190 closure P33
+  K191 "attempt to compare string <= number"
+  K192 closure P34
+  K193 "table index is nil"
+  K194 closure P35
+  K195 "table index is NaN"
+  K196 closure P36
+  K197 closure P37
+  K198 closure P38
+  K199 closure P39
+  K200 closure P40
+  K201 closure P41
+  K202 closure P42
+  K203 "invalid 'for' initial value (number expected, got string)"
+  K204 closure P43
+  K205 "invalid 'for' limit (number expected, got string)"
+  K206 closure P44
+  K207 "invalid 'for' step (number expected, got string)"
+  K208 closure P45
+  K209 "attempt to call missing method 'foo' of table"
+  K210 closure P46
+  K211 "attempt to call missing method 'foo' of string"
+  K212 closure P47
+  K213 "attempt to index number with 'foo'"
+  K214 closure P48
+  K215 "attempt to call a number value"
+  K216 closure P49
+  K217 "attempt to call missing method 'foo' of userdata"
+  K218 closure P51
+  K219 closure P53
+  K220 "OK"

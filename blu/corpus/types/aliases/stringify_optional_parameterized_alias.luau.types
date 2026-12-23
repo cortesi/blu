@@ -1,0 +1,8 @@
+mode strict
+errors
+7:20-7:30 type-mismatch Value of type 'Node<T> | nil' cannot be used where 'Node<T>' is required; guard the optional value before use
+types
+3:8-9:11 <T>(Node<T> | nil) -> ()
+6:15-6:19 Node<T> | nil
+7:20-7:30 Node<T> | nil
+7:20-7:24 Node<T>

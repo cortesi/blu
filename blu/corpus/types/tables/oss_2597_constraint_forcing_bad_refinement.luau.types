@@ -1,0 +1,26 @@
+mode strict
+errors
+types
+1:24-3:9 MyClass
+2:22-2:24 { call: <T>(MyClass, ((MyClass) -> ()) | { fn: ((MyClass) -> ())? }) -> () }
+11:8-19:11 <T>(MyClass, ((MyClass) -> ()) | { fn: ((MyClass) -> ())? }) -> ()
+11:17-11:37 <T>(MyClass, ((MyClass) -> ()) | { fn: ((MyClass) -> ())? }) -> ()
+11:17-11:32 { call: <T>(MyClass, ((MyClass) -> ()) | { fn: ((MyClass) -> ())? }) -> () }
+11:17-11:24 MyClass
+12:15-12:36 boolean
+12:15-12:22 string
+12:15-12:19 <T>(T) -> string
+12:20-12:21 ((MyClass) -> ()) | { fn: ((MyClass) -> ())? }
+12:26-12:36 "function"
+13:16-13:23 nil
+13:16-13:17 (MyClass) -> ()
+13:18-13:22 MyClass
+14:19-14:23 ((MyClass) -> ())?
+14:19-14:20 { fn: ((MyClass) -> ())? }
+15:33-15:37 (MyClass) -> ()
+15:33-15:34 { fn: (MyClass) -> () }
+16:26-16:34 (MyClass) -> ()
+17:16-17:26 nil
+17:16-17:20 (MyClass) -> ()
+17:16-17:17 { fn: (MyClass) -> () }
+17:21-17:25 MyClass

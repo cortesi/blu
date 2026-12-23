@@ -1,0 +1,89 @@
+/// How large an empty table is likely to get, from the assignments that follow it.
+namespace blu.bytecode
+
+@derive(Copy)
+priv struct TableShape {
+    /// How many named fields it gets.
+    fields: u16 = 0
+    /// How many items it gets, counting from 1.
+    items: u32 = 0
+}
+
+/// A loop such as `for i = 1, 16` can fill a table. Longer ones let it grow by itself.
+priv const MAX_LOOP_ITEMS: f64 = 16.0
+
+priv struct Shapes {
+    found: std.BTreeMap<blu.syntax.ExprId, TableShape> = std.BTreeMap.new()
+    /// The empty table that each local starts with.
+    tables: std.arena.Arena<blu.syntax.LocalId, Option<blu.syntax.ExprId>>
+    /// How often the loop of each loop variable runs.
+    loops: std.arena.Arena<blu.syntax.LocalId, u32>
+    fields: std.BTreeSet<(blu.syntax.ExprId, blu.syntax.Name)> = std.BTreeSet.new()
+}
+
+priv fn table_shapes(ast: blu.syntax.Ast) -> std.BTreeMap<blu.syntax.ExprId, TableShape> {
+    let s = Shapes { tables: std.arena.Arena.filled(ast.local_count(), .None), loops: std.arena.Arena.filled(ast.local_count(), 0) }
+    // A loop comes after its body, so its variables have to be known first.
+    for i in 0..ast.stat_count() {
+        match ast.stat(blu.syntax.StatId.of(i)).kind {
+            .Local { vars, values, .. } => if vars.len() == 1 && values.len() == 1 { s.tables.set_at(vars[0], empty_table(ast, values[0])) }
+            .For { var, from, to, step: .None, .. } => if number_of(ast, from) == .Some(1.0) && number_of(ast, to) is .Some(last) {
+                if last >= 1.0 && last <= MAX_LOOP_ITEMS { s.loops.set_at(var, last.to_i64().to_u32()) }
+            }
+            _ => {}
+        }
+    }
+    for i in 0..ast.stat_count() {
+        match ast.stat(blu.syntax.StatId.of(i)).kind {
+            .Assign { vars, .. } => for var in vars { grow(ast, var, mut s) }
+            .Function { name, .. } => grow(ast, name, mut s)
+            _ => {}
+        }
+    }
+    s.found
+}
+
+/// The table in `{}` and `setmetatable({}, …)`.
+priv fn empty_table(ast: blu.syntax.Ast, value: blu.syntax.ExprId) -> Option<blu.syntax.ExprId> {
+    match ast.expr(value).kind {
+        .Table(items) => if items.len() == 0 { .Some(value) } else { .None }
+        .Call { func, args, is_self: false, .. } => {
+            if args.len() != 2 { return .None }
+            let .Global(name) = ast.expr(func).kind else { return .None }
+            if ast.names.text(name) != "setmetatable" { return .None }
+            if ast.expr(args[0]).kind is .Table(items) && items.len() == 0 { .Some(args[0]) } else { .None }
+        }
+        _ => .None
+    }
+}
+
+priv fn number_of(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Option<f64> {
+    if ast.expr(id).kind is .Number(n) { .Some(n) } else { .None }
+}
+
+priv fn table_in(ast: blu.syntax.Ast, object: blu.syntax.ExprId, s: Shapes) -> Option<blu.syntax.ExprId> {
+    if ast.expr(object).kind is .Local(local) { s.tables.at(local) } else { .None }
+}
+
+priv fn grow(ast: blu.syntax.Ast, target: blu.syntax.ExprId, mut s: Shapes) {
+    match ast.expr(target).kind {
+        .IndexName { expr, index, .. } => {
+            let .Some(table) = table_in(ast, expr, s) else { return }
+            if !s.fields.insert((table, index)) { return }
+            let shape = s.found.get_cloned(table) ?? TableShape {}
+            if shape.fields < 65535 { shape.fields += 1 }
+            s.found.insert(table, shape)
+        }
+        .IndexExpr { expr, index } => {
+            let .Some(table) = table_in(ast, expr, s) else { return }
+            let shape = s.found.get_cloned(table) ?? TableShape {}
+            match ast.expr(index).kind {
+                .Number(n) => if n == (shape.items + 1).to_f64() { shape.items += 1 }
+                .Local(local) => if shape.items == 0 { shape.items = s.loops.at(local) }
+                _ => {}
+            }
+            s.found.insert(table, shape)
+        }
+        _ => {}
+    }
+}

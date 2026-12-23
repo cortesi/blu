@@ -1,0 +1,357 @@
+/// Instructions. Each is a small value that names its operands, so there is nothing to decode.
+namespace blu.bytecode
+
+/// A register of the running function.
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct Reg { priv raw: u8 }
+
+/// A constant of the running function.
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct ConstId { priv raw: u32 }
+
+/// One of the first constants of the running function, for instructions with no room for more.
+@derive(Copy, Eq, Ord, Hash)
+pub struct NearConst { priv raw: u16 }
+
+/// The short form of `k`, if it's near enough.
+pub fn ConstId.near(k: ConstId) -> Option<NearConst> {
+    if k.raw <= 0xffff { .Some(NearConst { raw: k.raw.to_u16() }) } else { .None }
+}
+
+pub fn NearConst.id(k: NearConst) -> ConstId { ConstId { raw: k.raw.to_u32() } }
+
+/// A function of the chunk.
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct ProtoId { priv raw: u32 }
+
+/// A variable that the running function captured.
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct UpvalueId { priv raw: u8 }
+
+/// The place of an instruction in its function.
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct Pc { priv raw: u32 }
+
+pub impl std.Show for Reg { fn show(r: Reg, mut out: str) { out.push("R${r.raw}") } }
+pub impl std.Show for ConstId { fn show(k: ConstId, mut out: str) { out.push("K${k.raw}") } }
+pub impl std.Show for NearConst { fn show(k: NearConst, mut out: str) { out.push("K${k.raw}") } }
+pub impl std.Show for ProtoId { fn show(p: ProtoId, mut out: str) { out.push("P${p.raw}") } }
+pub impl std.Show for UpvalueId { fn show(u: UpvalueId, mut out: str) { out.push("U${u.raw}") } }
+pub impl std.Show for Pc { fn show(pc: Pc, mut out: str) { out.push("@${pc.raw}") } }
+
+/// How many values an instruction takes or gives.
+@derive(Copy, Eq)
+pub enum Count {
+    Exactly(u8)
+    /// Every value that the last call or `...` left on top of the stack.
+    Rest
+}
+
+pub impl std.Show for Count {
+    fn show(c: Count, mut out: str) {
+        match c {
+            .Exactly(n) => out.push("$n")
+            .Rest => out.push("rest")
+        }
+    }
+}
+
+@derive(Copy, Eq, Show)
+pub enum Instr {
+    LoadNil { dst: Reg }
+    /// Then skips the next instruction, if `skip` is set.
+    LoadB { dst: Reg, value: bool, skip: bool }
+    LoadN { dst: Reg, value: i16 }
+    LoadK { dst: Reg, value: ConstId }
+    Move { dst: Reg, src: Reg }
+
+    GetGlobal { dst: Reg, name: ConstId }
+    SetGlobal { src: Reg, name: ConstId }
+    GetUpval { dst: Reg, upvalue: UpvalueId }
+    SetUpval { src: Reg, upvalue: UpvalueId }
+    /// Detaches captured variables from `from` and every register above it.
+    CloseUpvals { from: Reg }
+    /// A path such as `math.floor`, looked up once when the chunk is loaded.
+    GetImport { dst: Reg, path: ConstId }
+
+    GetTable { dst: Reg, table: Reg, key: Reg }
+    SetTable { src: Reg, table: Reg, key: Reg }
+    GetTableKs { dst: Reg, table: Reg, key: ConstId }
+    SetTableKs { src: Reg, table: Reg, key: ConstId }
+    GetTableN { dst: Reg, table: Reg, index: u16 }
+    SetTableN { src: Reg, table: Reg, index: u16 }
+
+    NewClosure { dst: Reg, proto: ProtoId }
+    /// A closure that is the same value each time, because it captures nothing that can differ.
+    DupClosure { dst: Reg, closure: ConstId }
+    /// These follow a `NewClosure` or `DupClosure`, one for each upvalue.
+    CaptureVal { src: Reg }
+    CaptureRef { src: Reg }
+    CaptureUpval { upvalue: UpvalueId }
+
+    /// Puts the method in `dst` and `object` in the register after it.
+    NameCall { dst: Reg, object: Reg, key: ConstId }
+    /// Arguments follow `func`, and results replace it.
+    Call { func: Reg, args: Count, results: Count }
+    Return { from: Reg, count: Count }
+
+    Jump { target: Pc }
+    /// The end of a loop, where a script can be interrupted.
+    JumpBack { target: Pc }
+    /// Jumps unless a script has given some function an environment of its own.
+    JumpIfPlainEnv { target: Pc }
+    JumpIf { cond: Reg, target: Pc }
+    JumpIfNot { cond: Reg, target: Pc }
+    JumpIfEq { lhs: Reg, rhs: Reg, target: Pc }
+    JumpIfLe { lhs: Reg, rhs: Reg, target: Pc }
+    JumpIfLt { lhs: Reg, rhs: Reg, target: Pc }
+    JumpIfNotEq { lhs: Reg, rhs: Reg, target: Pc }
+    JumpIfNotLe { lhs: Reg, rhs: Reg, target: Pc }
+    JumpIfNotLt { lhs: Reg, rhs: Reg, target: Pc }
+    /// These jump when `lhs` equals the constant, or when it doesn't if `negate` is set.
+    JumpIfEqNil { lhs: Reg, negate: bool, target: Pc }
+    JumpIfEqB { lhs: Reg, negate: bool, value: bool, target: Pc }
+    JumpIfEqN { lhs: Reg, negate: bool, value: NearConst, target: Pc }
+    JumpIfEqS { lhs: Reg, negate: bool, value: NearConst, target: Pc }
+    /// These jump when `lhs` is less than the constant, and so on, or when it isn't if `negate` is set.
+    JumpIfLtK { lhs: Reg, negate: bool, value: NearConst, target: Pc }
+    JumpIfLeK { lhs: Reg, negate: bool, value: NearConst, target: Pc }
+    JumpIfGtK { lhs: Reg, negate: bool, value: NearConst, target: Pc }
+    JumpIfGeK { lhs: Reg, negate: bool, value: NearConst, target: Pc }
+
+    Add { dst: Reg, lhs: Reg, rhs: Reg }
+    Sub { dst: Reg, lhs: Reg, rhs: Reg }
+    Mul { dst: Reg, lhs: Reg, rhs: Reg }
+    Div { dst: Reg, lhs: Reg, rhs: Reg }
+    IDiv { dst: Reg, lhs: Reg, rhs: Reg }
+    Mod { dst: Reg, lhs: Reg, rhs: Reg }
+    Pow { dst: Reg, lhs: Reg, rhs: Reg }
+    AddK { dst: Reg, lhs: Reg, rhs: ConstId }
+    SubK { dst: Reg, lhs: Reg, rhs: ConstId }
+    MulK { dst: Reg, lhs: Reg, rhs: ConstId }
+    DivK { dst: Reg, lhs: Reg, rhs: ConstId }
+    IDivK { dst: Reg, lhs: Reg, rhs: ConstId }
+    ModK { dst: Reg, lhs: Reg, rhs: ConstId }
+    PowK { dst: Reg, lhs: Reg, rhs: ConstId }
+    AddRk { dst: Reg, rhs: Reg, lhs: ConstId }
+    MulRk { dst: Reg, rhs: Reg, lhs: ConstId }
+    SubRk { dst: Reg, rhs: Reg, lhs: ConstId }
+    DivRk { dst: Reg, rhs: Reg, lhs: ConstId }
+    And { dst: Reg, lhs: Reg, rhs: Reg }
+    Or { dst: Reg, lhs: Reg, rhs: Reg }
+    AndK { dst: Reg, lhs: Reg, rhs: ConstId }
+    OrK { dst: Reg, lhs: Reg, rhs: ConstId }
+    /// Joins the registers from `first` to `last`.
+    Concat { dst: Reg, first: Reg, last: Reg }
+    Not { dst: Reg, src: Reg }
+    Minus { dst: Reg, src: Reg }
+    Length { dst: Reg, src: Reg }
+
+    NewTable { dst: Reg, hash_size: u16, array_size: u32 }
+    DupTable { dst: Reg, template: ConstId }
+    /// Stores `count` registers from `from` on at `index`, `index + 1` and so on.
+    SetList { table: Reg, from: Reg, count: Count, index: u32 }
+
+    /// `base` holds the limit, `base + 1` the step and `base + 2` the index.
+    ForNPrep { base: Reg, target: Pc }
+    ForNLoop { base: Reg, target: Pc }
+    /// `base` holds the iterator, `base + 1` its state and `base + 2` its control value. The loop's
+    /// variables follow.
+    ForGPrep { base: Reg, target: Pc }
+    ForGPrepInext { base: Reg, target: Pc }
+    ForGPrepNext { base: Reg, target: Pc }
+    ForGLoop { base: Reg, vars: u8, inext: bool, target: Pc }
+
+    PrepVarargs { params: u8 }
+    GetVarargs { dst: Reg, count: Count }
+
+    /// These try a library function without a call. If that works, the next `skip` instructions and the
+    /// `Call` after them are passed over. If not, they make the call the ordinary way.
+    FastCall { builtin: Builtin, skip: u8 }
+    FastCall1 { builtin: Builtin, arg: Reg, skip: u8 }
+    FastCall2 { builtin: Builtin, arg: Reg, arg2: Reg, skip: u8 }
+    FastCall2K { builtin: Builtin, arg: Reg, skip: u8, arg2: ConstId }
+    FastCall3 { builtin: Builtin, arg: Reg, arg2: Reg, arg3: Reg, skip: u8 }
+    /// `pcall`, or `xpcall` when `handler` is set.
+    FastPcall { handler: bool, args: u8, skip: u8 }
+}
+
+test "instructions stay small" {
+    // The tag takes four bytes, so a variant's fields have eight. Put the small ones first.
+    assert std.mem.size_of<Instr>() == 12
+}
+
+/// Where this instruction jumps to, if it can jump.
+pub fn Instr.target(i: Instr) -> Option<Pc> {
+    match i {
+        .Jump { target } => .Some(target)
+        .JumpBack { target } => .Some(target)
+        .JumpIf { target, .. } => .Some(target)
+        .JumpIfNot { target, .. } => .Some(target)
+        .JumpIfEq { target, .. } => .Some(target)
+        .JumpIfLe { target, .. } => .Some(target)
+        .JumpIfLt { target, .. } => .Some(target)
+        .JumpIfNotEq { target, .. } => .Some(target)
+        .JumpIfNotLe { target, .. } => .Some(target)
+        .JumpIfNotLt { target, .. } => .Some(target)
+        .JumpIfEqNil { target, .. } => .Some(target)
+        .JumpIfEqB { target, .. } => .Some(target)
+        .JumpIfEqN { target, .. } => .Some(target)
+        .JumpIfEqS { target, .. } => .Some(target)
+        .JumpIfLtK { target, .. } => .Some(target)
+        .JumpIfLeK { target, .. } => .Some(target)
+        .JumpIfGtK { target, .. } => .Some(target)
+        .JumpIfGeK { target, .. } => .Some(target)
+        .JumpIfPlainEnv { target } => .Some(target)
+        .ForNPrep { target, .. } => .Some(target)
+        .ForNLoop { target, .. } => .Some(target)
+        .ForGPrep { target, .. } => .Some(target)
+        .ForGPrepInext { target, .. } => .Some(target)
+        .ForGPrepNext { target, .. } => .Some(target)
+        .ForGLoop { target, .. } => .Some(target)
+        .LoadNil { .. } | .LoadB { .. } | .LoadN { .. } | .LoadK { .. } | .Move { .. } | .GetGlobal { .. } | .SetGlobal { .. }
+        | .GetUpval { .. } | .SetUpval { .. } | .CloseUpvals { .. } | .GetImport { .. } | .GetTable { .. } | .SetTable { .. }
+        | .GetTableKs { .. } | .SetTableKs { .. } | .GetTableN { .. } | .SetTableN { .. } | .NewClosure { .. } | .DupClosure { .. }
+        | .CaptureVal { .. } | .CaptureRef { .. } | .CaptureUpval { .. } | .NameCall { .. } | .Call { .. } | .Return { .. } | .Add { .. }
+        | .Sub { .. } | .Mul { .. } | .Div { .. } | .IDiv { .. } | .Mod { .. } | .Pow { .. } | .AddK { .. } | .SubK { .. } | .MulK { .. }
+        | .DivK { .. } | .IDivK { .. } | .ModK { .. } | .PowK { .. } | .AddRk { .. } | .MulRk { .. } | .SubRk { .. } | .DivRk { .. } | .And { .. } | .Or { .. }
+        | .AndK { .. } | .OrK { .. } | .Concat { .. } | .Not { .. } | .Minus { .. } | .Length { .. } | .NewTable { .. } | .DupTable { .. }
+        | .SetList { .. } | .PrepVarargs { .. } | .GetVarargs { .. } | .FastCall { .. } | .FastCall1 { .. } | .FastCall2 { .. }
+        | .FastCall2K { .. } | .FastCall3 { .. } | .FastPcall { .. } => .None
+    }
+}
+
+/// This jump, to `target` instead.
+priv fn with_target(i: Instr, target: Pc) -> Instr {
+    match i {
+        .Jump { .. } => .Jump { target }
+        .JumpBack { .. } => .JumpBack { target }
+        .JumpIf { cond, .. } => .JumpIf { cond, target }
+        .JumpIfNot { cond, .. } => .JumpIfNot { cond, target }
+        .JumpIfEq { lhs, rhs, .. } => .JumpIfEq { lhs, rhs, target }
+        .JumpIfLe { lhs, rhs, .. } => .JumpIfLe { lhs, rhs, target }
+        .JumpIfLt { lhs, rhs, .. } => .JumpIfLt { lhs, rhs, target }
+        .JumpIfNotEq { lhs, rhs, .. } => .JumpIfNotEq { lhs, rhs, target }
+        .JumpIfNotLe { lhs, rhs, .. } => .JumpIfNotLe { lhs, rhs, target }
+        .JumpIfNotLt { lhs, rhs, .. } => .JumpIfNotLt { lhs, rhs, target }
+        .JumpIfEqNil { lhs, negate, .. } => .JumpIfEqNil { lhs, negate, target }
+        .JumpIfEqB { lhs, negate, value, .. } => .JumpIfEqB { lhs, negate, value, target }
+        .JumpIfEqN { lhs, negate, value, .. } => .JumpIfEqN { lhs, negate, value, target }
+        .JumpIfEqS { lhs, negate, value, .. } => .JumpIfEqS { lhs, negate, value, target }
+        .JumpIfLtK { lhs, negate, value, .. } => .JumpIfLtK { lhs, negate, value, target }
+        .JumpIfLeK { lhs, negate, value, .. } => .JumpIfLeK { lhs, negate, value, target }
+        .JumpIfGtK { lhs, negate, value, .. } => .JumpIfGtK { lhs, negate, value, target }
+        .JumpIfGeK { lhs, negate, value, .. } => .JumpIfGeK { lhs, negate, value, target }
+        .JumpIfPlainEnv { .. } => .JumpIfPlainEnv { target }
+        .ForNPrep { base, .. } => .ForNPrep { base, target }
+        .ForNLoop { base, .. } => .ForNLoop { base, target }
+        .ForGPrep { base, .. } => .ForGPrep { base, target }
+        .ForGPrepInext { base, .. } => .ForGPrepInext { base, target }
+        .ForGPrepNext { base, .. } => .ForGPrepNext { base, target }
+        .ForGLoop { base, vars, inext, .. } => .ForGLoop { base, vars, inext, target }
+        .LoadNil { .. } | .LoadB { .. } | .LoadN { .. } | .LoadK { .. } | .Move { .. } | .GetGlobal { .. } | .SetGlobal { .. }
+        | .GetUpval { .. } | .SetUpval { .. } | .CloseUpvals { .. } | .GetImport { .. } | .GetTable { .. } | .SetTable { .. }
+        | .GetTableKs { .. } | .SetTableKs { .. } | .GetTableN { .. } | .SetTableN { .. } | .NewClosure { .. } | .DupClosure { .. }
+        | .CaptureVal { .. } | .CaptureRef { .. } | .CaptureUpval { .. } | .NameCall { .. } | .Call { .. } | .Return { .. } | .Add { .. }
+        | .Sub { .. } | .Mul { .. } | .Div { .. } | .IDiv { .. } | .Mod { .. } | .Pow { .. } | .AddK { .. } | .SubK { .. } | .MulK { .. }
+        | .DivK { .. } | .IDivK { .. } | .ModK { .. } | .PowK { .. } | .AddRk { .. } | .MulRk { .. } | .SubRk { .. } | .DivRk { .. } | .And { .. } | .Or { .. }
+        | .AndK { .. } | .OrK { .. } | .Concat { .. } | .Not { .. } | .Minus { .. } | .Length { .. } | .NewTable { .. } | .DupTable { .. }
+        | .SetList { .. } | .PrepVarargs { .. } | .GetVarargs { .. } | .FastCall { .. } | .FastCall1 { .. } | .FastCall2 { .. }
+        | .FastCall2K { .. } | .FastCall3 { .. } | .FastPcall { .. } => i
+    }
+}
+
+/// How many registers the function needs for this instruction: one more than the highest that it reads
+/// or writes, or 0 if it uses none.
+pub fn Instr.registers_needed(i: Instr) -> u32 {
+    match i {
+        .LoadNil { dst } => at(dst) + 1
+        .LoadB { dst, .. } => at(dst) + 1
+        .LoadN { dst, .. } => at(dst) + 1
+        .LoadK { dst, .. } => at(dst) + 1
+        .Move { dst, src } => max_u32(at(dst), at(src)) + 1
+        .GetGlobal { dst, .. } => at(dst) + 1
+        .SetGlobal { src, .. } => at(src) + 1
+        .GetUpval { dst, .. } => at(dst) + 1
+        .SetUpval { src, .. } => at(src) + 1
+        .GetImport { dst, .. } => at(dst) + 1
+        .GetTable { dst, table, key } => max_u32(max_u32(at(dst), at(table)), at(key)) + 1
+        .SetTable { src, table, key } => max_u32(max_u32(at(src), at(table)), at(key)) + 1
+        .GetTableKs { dst, table, .. } => max_u32(at(dst), at(table)) + 1
+        .SetTableKs { src, table, .. } => max_u32(at(src), at(table)) + 1
+        .GetTableN { dst, table, .. } => max_u32(at(dst), at(table)) + 1
+        .SetTableN { src, table, .. } => max_u32(at(src), at(table)) + 1
+        .NewClosure { dst, .. } => at(dst) + 1
+        .DupClosure { dst, .. } => at(dst) + 1
+        .CaptureVal { src } => at(src) + 1
+        .CaptureRef { src } => at(src) + 1
+        .NameCall { dst, object, .. } => max_u32(at(dst) + 2, at(object) + 1)
+        .Call { func, args, results } => at(func) + max_u32(1 + args.known(), results.known())
+        .Return { from, count } => at(from) + count.known()
+        .JumpIf { cond, .. } => at(cond) + 1
+        .JumpIfNot { cond, .. } => at(cond) + 1
+        .JumpIfEq { lhs, rhs, .. } => max_u32(at(lhs), at(rhs)) + 1
+        .JumpIfLe { lhs, rhs, .. } => max_u32(at(lhs), at(rhs)) + 1
+        .JumpIfLt { lhs, rhs, .. } => max_u32(at(lhs), at(rhs)) + 1
+        .JumpIfNotEq { lhs, rhs, .. } => max_u32(at(lhs), at(rhs)) + 1
+        .JumpIfNotLe { lhs, rhs, .. } => max_u32(at(lhs), at(rhs)) + 1
+        .JumpIfNotLt { lhs, rhs, .. } => max_u32(at(lhs), at(rhs)) + 1
+        .JumpIfEqNil { lhs, .. } => at(lhs) + 1
+        .JumpIfEqB { lhs, .. } => at(lhs) + 1
+        .JumpIfEqN { lhs, .. } => at(lhs) + 1
+        .JumpIfEqS { lhs, .. } => at(lhs) + 1
+        .JumpIfLtK { lhs, .. } => at(lhs) + 1
+        .JumpIfLeK { lhs, .. } => at(lhs) + 1
+        .JumpIfGtK { lhs, .. } => at(lhs) + 1
+        .JumpIfGeK { lhs, .. } => at(lhs) + 1
+        .Add { dst, lhs, rhs } => max_u32(max_u32(at(dst), at(lhs)), at(rhs)) + 1
+        .Sub { dst, lhs, rhs } => max_u32(max_u32(at(dst), at(lhs)), at(rhs)) + 1
+        .Mul { dst, lhs, rhs } => max_u32(max_u32(at(dst), at(lhs)), at(rhs)) + 1
+        .Div { dst, lhs, rhs } => max_u32(max_u32(at(dst), at(lhs)), at(rhs)) + 1
+        .IDiv { dst, lhs, rhs } => max_u32(max_u32(at(dst), at(lhs)), at(rhs)) + 1
+        .Mod { dst, lhs, rhs } => max_u32(max_u32(at(dst), at(lhs)), at(rhs)) + 1
+        .Pow { dst, lhs, rhs } => max_u32(max_u32(at(dst), at(lhs)), at(rhs)) + 1
+        .AddK { dst, lhs, .. } => max_u32(at(dst), at(lhs)) + 1
+        .SubK { dst, lhs, .. } => max_u32(at(dst), at(lhs)) + 1
+        .MulK { dst, lhs, .. } => max_u32(at(dst), at(lhs)) + 1
+        .DivK { dst, lhs, .. } => max_u32(at(dst), at(lhs)) + 1
+        .IDivK { dst, lhs, .. } => max_u32(at(dst), at(lhs)) + 1
+        .ModK { dst, lhs, .. } => max_u32(at(dst), at(lhs)) + 1
+        .PowK { dst, lhs, .. } => max_u32(at(dst), at(lhs)) + 1
+        .AddRk { dst, rhs, .. } => max_u32(at(dst), at(rhs)) + 1
+        .MulRk { dst, rhs, .. } => max_u32(at(dst), at(rhs)) + 1
+        .SubRk { dst, rhs, .. } => max_u32(at(dst), at(rhs)) + 1
+        .DivRk { dst, rhs, .. } => max_u32(at(dst), at(rhs)) + 1
+        .And { dst, lhs, rhs } => max_u32(max_u32(at(dst), at(lhs)), at(rhs)) + 1
+        .Or { dst, lhs, rhs } => max_u32(max_u32(at(dst), at(lhs)), at(rhs)) + 1
+        .AndK { dst, lhs, .. } => max_u32(at(dst), at(lhs)) + 1
+        .OrK { dst, lhs, .. } => max_u32(at(dst), at(lhs)) + 1
+        .Concat { dst, first, last } => max_u32(max_u32(at(dst), at(first)), at(last)) + 1
+        .Not { dst, src } => max_u32(at(dst), at(src)) + 1
+        .Minus { dst, src } => max_u32(at(dst), at(src)) + 1
+        .Length { dst, src } => max_u32(at(dst), at(src)) + 1
+        .NewTable { dst, .. } => at(dst) + 1
+        .DupTable { dst, .. } => at(dst) + 1
+        .SetList { table, from, count, .. } => max_u32(at(table) + 1, at(from) + count.known())
+        .ForNPrep { base, .. } => at(base) + 3
+        .ForNLoop { base, .. } => at(base) + 3
+        .ForGPrep { base, .. } => at(base) + 3
+        .ForGPrepInext { base, .. } => at(base) + 3
+        .ForGPrepNext { base, .. } => at(base) + 3
+        .ForGLoop { base, vars, .. } => at(base) + 3 + max_u32(vars.to_u32(), 2)
+        .GetVarargs { dst, count } => at(dst) + count.known()
+        .FastCall1 { arg, .. } => at(arg) + 1
+        .FastCall2 { arg, arg2, .. } => max_u32(at(arg), at(arg2)) + 1
+        .FastCall2K { arg, .. } => at(arg) + 1
+        .FastCall3 { arg, arg2, arg3, .. } => max_u32(max_u32(at(arg), at(arg2)), at(arg3)) + 1
+        .CloseUpvals { .. } | .CaptureUpval { .. } | .Jump { .. } | .JumpBack { .. } | .JumpIfPlainEnv { .. } | .PrepVarargs { .. } | .FastCall { .. }
+        | .FastPcall { .. } => 0
+    }
+}
+
+priv fn at(r: Reg) -> u32 { r.raw.to_u32() }
+
+priv fn max_u32(a: u32, b: u32) -> u32 { if a > b { a } else { b } }
+
+/// The number of values, or 0 if only the running code knows it.
+priv fn Count.known(c: Count) -> u32 { if c is .Exactly(n) { n.to_u32() } else { 0 } }

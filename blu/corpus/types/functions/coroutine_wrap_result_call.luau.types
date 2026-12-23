@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-3:11 (free@0, free@0) -> ()
+1:17-1:20 (free@0, free@0) -> ()
+2:12-2:32 any
+2:12-2:29 any
+2:12-2:26 function
+2:12-2:21 typeof(coroutine)
+2:27-2:28 free@0
+2:30-2:31 free@0

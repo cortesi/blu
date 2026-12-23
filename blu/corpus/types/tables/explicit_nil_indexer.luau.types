@@ -1,0 +1,7 @@
+mode strict
+errors
+2:19-2:26 type-mismatch Value of type 'nil | number' cannot be used where 'number' is required; guard the optional value before use
+types
+1:8-3:11 ({ [string]: nil | number }) -> number
+2:19-2:26 nil | number
+2:19-2:20 { [string]: nil | number }

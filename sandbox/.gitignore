@@ -1,0 +1,4 @@
+/node_modules/
+/web/editor.mjs
+/web/playground.mjs
+/web/blu.wasm

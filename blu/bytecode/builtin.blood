@@ -1,0 +1,34 @@
+/// Library functions that have an instruction of their own to call them.
+namespace blu.bytecode
+
+@derive(Copy, Eq, Show)
+pub enum Builtin {
+    Assert, Type, TypeOf, RawSet, RawGet, RawEqual, SelectVararg, RawLen, GetMetatable
+    SetMetatable, ToNumber, ToString
+    MathAbs, MathAcos, MathAsin, MathAtan2, MathAtan, MathCeil, MathCosh, MathCos, MathDeg, MathExp
+    MathFloor, MathFmod, MathFrexp, MathLdexp, MathLog10, MathLog, MathMax, MathMin, MathModf
+    MathPow, MathRad, MathSinh, MathSin, MathSqrt, MathTanh, MathTan, MathClamp, MathSign
+    MathRound, MathLerp, MathIsnan, MathIsinf, MathIsfinite
+    Bit32Arshift, Bit32Band, Bit32Bnot, Bit32Bor, Bit32Bxor, Bit32Btest, Bit32Extract, Bit32Lrotate
+    Bit32Lshift, Bit32Replace, Bit32Rrotate, Bit32Rshift, Bit32Countlz, Bit32Countrz, Bit32ExtractK
+    Bit32Byteswap
+    StringByte, StringChar, StringLen, StringSub
+    TableInsert, TableUnpack, TableCreate, TableClear
+    Vector, VectorMagnitude, VectorNormalize, VectorCross, VectorDot, VectorFloor, VectorCeil
+    VectorAbs, VectorSign, VectorClamp, VectorMin, VectorMax, VectorLerp
+    BufferReadi8, BufferReadu8, BufferWriteu8, BufferReadi16, BufferReadu16, BufferWriteu16
+    BufferReadi32, BufferReadu32, BufferWriteu32, BufferReadf32, BufferWritef32, BufferReadf64
+    BufferWritef64
+}
+
+/// Whether the VM has a fast way for this many arguments. This has to agree with `blu.vm.fast_call`.
+pub fn Builtin.has_shortcut(b: Builtin, count: u64) -> bool {
+    match b {
+        .MathFloor | .MathCeil | .MathAbs | .MathSqrt | .MathRound | .Bit32Bnot | .RawLen | .GetMetatable | .StringLen => count == 1
+        .Bit32Band | .Bit32Bor | .Bit32Bxor | .MathMax | .MathMin => count >= 1 && count <= 3
+        .MathPow | .Bit32Btest | .Bit32Lshift | .Bit32Rshift | .RawGet => count == 2
+        .StringByte => count == 1 || count == 2
+        .MathClamp => count == 3
+        _ => false
+    }
+}

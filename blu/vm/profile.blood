@@ -1,0 +1,73 @@
+namespace blu.vm
+
+@derive(Copy)
+priv struct LineRange { base: u64 = 0, count: u64 = 0 }
+
+/// Count executed instructions by their own source line. Library instructions
+/// and other VM work, such as string copies or collections, cost the most
+/// recent tracked line. Work before the first tracked instruction is separate.
+pub struct LineProfile {
+    priv sources: Map<str, LineRange> = Map.new()
+    // Index zero collects work before the first tracked line.
+    priv counts: Vec<u64> = [0]
+    priv active: LineRange = LineRange {}
+    priv last: u64 = 0
+}
+
+pub fn LineProfile.new() -> LineProfile { LineProfile {} }
+
+/// Register the name shown by chunk_id and the number of source lines.
+/// Only the host chooses how many counters to allocate.
+pub fn LineProfile.track(mut p: LineProfile, source: str, lines: u64) {
+    if p.sources.contains(source) { return }
+    p.sources.insert(source.clone(), LineRange { base: p.counts.len() - 1, count: lines })
+    for _ in 0..lines { p.counts.push(0) }
+}
+
+/// Counts in line order, starting at line one.
+pub fn LineProfile.lines(p: LineProfile, source: str) -> [u64] {
+    let range = p.sources.get_cloned(source) ?? LineRange {}
+    p.counts[range.base + 1..range.base + 1 + range.count]
+}
+
+/// Start another measurement while keeping the same source files.
+pub fn LineProfile.clear(mut p: LineProfile) {
+    for n in mut p.counts { n = 0 }
+    p.last = 0
+    p.active = LineRange {}
+}
+
+// Specialize the interpreter so ordinary runs have no branches or counters.
+priv trait Meter {
+    fn enter(mut m: Self, code: Code)
+    fn instruction(mut m: Self, code: Code, pc: u64)
+    fn paid(mut m: Self, steps: u64)
+}
+
+impl Meter for () {
+    @inline(always) fn enter(mut _m: (), _code: Code) {}
+    @inline(always) fn instruction(mut _m: (), _code: Code, _pc: u64) {}
+    @inline(always) fn paid(mut _m: (), _steps: u64) {}
+}
+
+impl Meter for LineProfile {
+    fn enter(mut m: LineProfile, code: Code) {
+        m.active = if code.origin == .Script { m.sources.get_cloned(code.source) ?? LineRange {} }
+            else { LineRange {} }
+    }
+
+    @inline(always)
+    @overflow(wrap)
+    fn instruction(mut m: LineProfile, code: Code, pc: u64) {
+        if pc < code.lines.len() {
+            let line = code.lines[pc].to_u64()
+            if line > 0 && line <= m.active.count { m.last = m.active.base + line }
+        }
+        m.counts[m.last] += 1
+    }
+
+    @inline(always)
+    fn paid(mut m: LineProfile, steps: u64) {
+        m.counts[m.last] += steps
+    }
+}

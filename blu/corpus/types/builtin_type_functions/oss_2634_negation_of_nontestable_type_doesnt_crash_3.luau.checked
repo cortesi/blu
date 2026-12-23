@@ -1,0 +1,8 @@
+mode strict
+errors
+6:8-6:9 call Value of type 'number' is not callable
+types
+5:24-5:34 any
+5:24-5:27 nil
+6:8-6:11 *error-type*
+6:8-6:9 (() -> ()) | number

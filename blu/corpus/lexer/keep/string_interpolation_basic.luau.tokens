@@ -1,0 +1,4 @@
+InterpStringBegin|0:0-0:6||`foo {|=foo 
+QuotedString|0:6-0:11||"bar"|=bar
+InterpStringEnd|0:11-0:13||}`|=
+Eof|0:13-0:13||<eof>|

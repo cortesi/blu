@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+4:15-8:11 (Object | any) -> ()
+5:15-5:36 boolean
+5:19-5:36 boolean
+5:19-5:33 ({  }) -> boolean
+5:19-5:24 typeof(table)
+5:34-5:35 Object | any
+6:16-6:30 free@0
+6:16-6:27 ({  }) -> ()
+6:16-6:21 typeof(table)
+6:28-6:29 Object | any

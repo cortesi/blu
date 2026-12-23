@@ -1,0 +1,210 @@
+/// Turns what isn't alive into findings.
+namespace blu.deadcode
+
+/// What's wrong with a part of a module.
+priv struct Found {
+    kind: FindingKind
+    name: str = ""
+    /// The first is where it's reported.
+    places: Vec<blu.syntax.Location>
+    /// Places that must go too, but don't count as part of it.
+    others: Vec<Place> = []
+    message: str
+}
+
+/// What's alive for the program itself, and when the tests run too.
+priv struct Life {
+    program: Alive
+    all: Alive
+}
+
+/// Which modules are there for the tests.
+priv struct Roles { tests: Vec<str> }
+
+priv fn report(checks: blu.typecheck.Checks, p: Loaded, mut g: Graph, fields: Option<Fields>, program: Program) -> Report {
+    let allowed: std.BTreeMap<ModuleId, Allowed> = std.BTreeMap.new()
+    for id in p.ids() {
+        let m = p.modules.at_view(id)
+        if m.kind != .Own { continue }
+        let (.Some(parsed), .Some(source)) = (checks.parsed(m.key), checks.source(m.key)) else { continue }
+        let a = read_allowed(parsed.ast, source.view_of())
+        keep_allowed(m, a, mut g)
+        allowed.insert(id, a)
+    }
+    let roles = roles_of(program)
+    if fields is .Some(f) { keep_fields(p, f, allowed, roles, mut g) }
+    let starts: Vec<NodeId> = []
+    for e in program.entries { add_starts(p, mut starts, e) }
+    // Something that nobody requires stays if it says that it should.
+    for name in program.modules {
+        let .Some(id) = p.by_key.get_cloned(blu.lib.module_name(name)) else { continue }
+        if allowed.get_view(id) is .Some(a) && a.has_kind(.UnreachableModule) { add_starts(p, mut starts, Entry { module: name.clone() }) }
+    }
+    let own_starts = starts.clone()
+    for e in program.tests { add_starts(p, mut starts, e) }
+    if fields is .Some(f) { while keep_shared_names(p, f, g.reach(starts), mut g) is .More {} }
+    let life = Life { program: g.reach(own_starts), all: g.reach(starts) }
+    let out = Report {}
+    for (key, id) in p.by_key.entries_cloned() {
+        let m = p.modules.at_view(id)
+        if m.kind != .Own { continue }
+        let (.Some(parsed), .Some(source), .Some(a)) = (checks.parsed(key), checks.source(key), allowed.get_view(id)) else { continue }
+        if life.all.has(m.runs) && (m.is_open || life.all.has(m.escaped)) { out.unclear.push(key.clone()) }
+        let found = find_in_module(m, parsed.ast, life, roles)
+        if life.all.has(m.runs) {
+            if fields is .Some(f) { add_dead_fields(p, f, m, life.all, mut found) }
+            if checks.checked(key) is .Some(checked) { for b in unreachable_branches(m, parsed.ast, checked) { found.push(b.clone()) } }
+        }
+        add_findings(mut out.findings, key, source.view_of(), a, move found)
+    }
+    out.findings.sort_by { a, b =>
+        b.lines.cmp(a.lines).then(a.module.cmp(b.module)).then(a.location.begin.cmp(b.location.begin)).then(a.kind.cmp(b.kind)).then(a.name.cmp(b.name))
+    }
+    out
+}
+
+priv fn roles_of(program: Program) -> Roles {
+    let tests = [blu.lib.module_name(t) for t in program.test_modules]
+    let own = [blu.lib.module_name(e.module) for e in program.entries]
+    for t in program.tests {
+        let key = blu.lib.module_name(t.module)
+        if !own.contains(key) { tests.push(key) }
+    }
+    Roles { tests }
+}
+
+/// What's allowed to be there stays, and so does what it needs.
+priv fn keep_allowed(m: Module, a: Allowed, mut g: Graph) {
+    for e in m.exports { if e.definitions.any({ d => a.has(.UnusedExport, d.place) }) { g.link(m.runs, e.node) } }
+    for item in m.items { if item.definitions.any({ d => a.has(item.kind, d.place) }) { g.link(m.runs, item.node) } }
+}
+
+/// Keeps the fields that are allowed to be there, and those that a test sets: nothing is reported in a test.
+priv fn keep_fields(p: Loaded, f: Fields, allowed: std.BTreeMap<ModuleId, Allowed>, roles: Roles, mut g: Graph) {
+    for d in f.definitions {
+        let field = f.list[d.field]
+        let m = p.modules.at_view(d.module)
+        let is_allowed = allowed.get_view(d.module) is .Some(a) && a.has(if field.is_method { .DeadMethod } else { .DeadField }, d.place)
+        if is_allowed || roles.tests.contains(m.key) { g.link(m.runs, field.is_read) }
+    }
+}
+
+@derive(Copy)
+priv enum Kept { More, Nothing }
+
+/// A field that only dead code sets isn't reported, so its type goes on declaring it. A type with a field of the same name must
+/// keep that too, or its records may no longer fit the first type.
+priv fn keep_shared_names(p: Loaded, f: Fields, alive: Alive, mut g: Graph) -> Kept {
+    let is_set: Vec<bool> = [false for _ in f.list]
+    for d in f.definitions { if alive.has(d.around) { is_set[d.field] = true } }
+    let names: std.BTreeSet<str> = std.BTreeSet.new()
+    for i in 0..f.list.len() { if !is_set[i] { let _ = names.insert(f.list[i].name.clone()) } }
+    let kept = Kept.Nothing
+    for d in f.definitions {
+        let field = f.list[d.field]
+        if !is_set[d.field] || alive.has(field.node) || !names.contains(field.name) { continue }
+        g.link(p.modules.at_view(d.module).runs, field.is_read)
+        kept = .More
+    }
+    kept
+}
+
+/// Adds the fields that nobody reads, to the first module with living code that defines each. In dead code they go with it.
+priv fn add_dead_fields(p: Loaded, f: Fields, m: Module, alive: Alive, mut found: Vec<Found>) {
+    let done: std.BTreeSet<u64> = std.BTreeSet.new()
+    for d in f.definitions {
+        if alive.has(f.list[d.field].node) || !alive.has(d.around) || !done.insert(d.field) || d.module != m.id { continue }
+        let field = f.list[d.field]
+        let name = "${field.owner}.${field.name}"
+        let message = if field.is_method { "method `$name` is never called" } else { "field `$name` is written but never read" }
+        let x = Found { kind: if field.is_method { .DeadMethod } else { .DeadField }, name, places: [], message }
+        for other in f.definitions {
+            if other.field != d.field { continue }
+            if other.module == m.id { x.places.push(other.place) } else { x.others.push(Place { module: p.modules.at_view(other.module).key.clone(), location: other.place }) }
+        }
+        if f.types.get_view(field.owner) is .Some(record) && record.names.get_cloned(field.name) is .Some(location) {
+            x.others.push(Place { module: p.modules.at_view(record.module).key.clone(), location })
+        }
+        found.push(x)
+    }
+}
+
+/// The nodes that are alive because the host uses a module.
+priv fn add_starts(p: Loaded, mut starts: Vec<NodeId>, entry: Entry) {
+    let .Some(id) = p.by_key.get_cloned(blu.lib.module_name(entry.module)) else { return }
+    let m = p.modules.at_view(id)
+    starts.push(m.runs)
+    match entry.visible {
+        .Everything => {
+            for e in m.exports { starts.push(e.node) }
+            starts.push(m.all_types)
+        }
+        .Only { values, types } => {
+            for e in m.exports { if values.contains(e.name) { starts.push(e.node) } }
+            for item in m.items { if item.kind == .UnusedExportType && types.contains(item.name) { starts.push(item.node) } }
+        }
+    }
+}
+
+priv fn find_in_module(m: Module, ast: blu.syntax.Ast, life: Life, roles: Roles) -> Vec<Found> {
+    let whole = ast.block(ast.root).location
+    if !life.all.has(m.runs) { return [Found { kind: .UnreachableModule, places: [whole], message: "module `${m.key}` is unreachable from all roots" }] }
+    let out: Vec<Found> = []
+    let is_test = roles.tests.contains(m.key)
+    let is_used = life.program.has(m.runs)
+    if !is_used && !is_test { out.push(Found { kind: .TestOnlyModule, places: [whole], message: "production module `${m.key}` is reached only from test roots" }) }
+    for e in m.exports {
+        if e.is_fixed || e.definitions.len() == 0 { continue }
+        let places = [d.place for d in e.definitions]
+        if !life.all.has(e.node) {
+            out.push(Found { kind: .UnusedExport, name: e.name.clone(), places, message: "export `${e.name}` is never referenced" })
+        } else if is_used && !is_test && !life.program.has(e.node) {
+            out.push(Found { kind: .TestOnlyExport, name: e.name.clone(), places, message: "export `${e.name}` is referenced only by tests" })
+        }
+    }
+    for item in m.items {
+        if item.is_fixed || life.all.has(item.node) && !(item.kind == .UnusedExport && is_used && !is_test && !life.program.has(item.node)) { continue }
+        let kind: FindingKind = if life.all.has(item.node) { .TestOnlyExport } else { item.kind }
+        out.push(Found { kind, name: item.name.clone(), places: [d.place for d in item.definitions], message: item_message(kind, item.name) })
+    }
+    for f in unreachable_statements(m, ast) { out.push(f.clone()) }
+    out
+}
+
+priv fn item_message(kind: FindingKind, name: str) -> str {
+    match kind {
+        .UnusedExport => "export `$name` is never referenced"
+        .TestOnlyExport => "export `$name` is referenced only by tests"
+        .UnusedType => "type `$name` is never referenced"
+        .UnusedExportType => "exported type `$name` is never referenced"
+        _ => "local `$name` is unreachable from live code"
+    }
+}
+
+/// Adds what isn't allowed, and isn't inside something else that's found.
+priv fn add_findings(mut out: Vec<Finding>, key: str, source: [u8], a: Allowed, move found: Vec<Found>) {
+    let starts = blu.syntax.source_line_starts(source)
+    for i in 0..found.len() {
+        let f = found[i]
+        if f.places.any({ place => a.has(f.kind, place) }) { continue }
+        let outside = [place for place in f.places if !is_in_another(found, i, place)]
+        if outside.len() == 0 && f.others.all({ o => o.module == key }) { continue }
+        let first = if outside.len() > 0 { outside[0] } else { f.places[0] }
+        let lines: u64 = 0
+        for place in f.places { lines += count_lines(source, starts, place) }
+        let others = [Place { module: key.clone(), location } for location in f.places if location != first]
+        for o in f.others { others.push(o.clone()) }
+        out.push(Finding {
+            kind: f.kind, module: key.clone(), name: f.name.clone(), location: first, others, lines, message: f.message.clone()
+        })
+    }
+}
+
+/// Whether something else that goes takes this place with it.
+priv fn is_in_another(found: [Found], own: u64, place: blu.syntax.Location) -> bool {
+    for i in 0..found.len() {
+        if i == own || (found[i].kind is .TestOnlyModule | .TestOnlyExport) { continue }
+        if found[i].places.any({ o => o != place && o.encloses(place) }) { return true }
+    }
+    false
+}

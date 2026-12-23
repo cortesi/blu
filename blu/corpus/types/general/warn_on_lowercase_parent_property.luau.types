@@ -1,0 +1,9 @@
+mode strict
+errors
+1:26-1:32 unknown-symbol Unknown symbol 'script'
+types
+1:18-1:54 any
+1:18-1:25 any
+1:26-1:53 *error-type*
+1:26-1:39 *error-type*
+1:26-1:32 *error-type*

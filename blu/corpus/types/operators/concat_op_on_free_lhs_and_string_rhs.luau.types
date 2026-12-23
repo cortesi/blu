@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:8-3:11 (number | string) -> concat<number | string, string>
+2:19-2:27 concat<number | string, string>
+2:19-2:20 number | string
+2:24-2:27 "y"

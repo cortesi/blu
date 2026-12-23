@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:18-1:20 T
+2:8-2:11 number
+2:8-2:9 T
+2:14-2:15 number
+4:8-6:11 ({- read x: free@0 -}) -> free@0
+4:17-4:25 ({- read x: free@0 -}) -> free@0
+4:17-4:18 T
+5:19-5:25 free@0
+5:19-5:23 {- read x: free@0 -}
+8:18-8:29 number
+8:18-8:26 ({- read x: free@0 -}) -> free@0
+8:18-8:19 T
+8:27-8:28 T

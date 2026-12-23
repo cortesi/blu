@@ -1,0 +1,17 @@
+mode strict
+errors
+5:27-5:39 type-mismatch Value of type 'number | string' cannot be used where 'boolean' is required
+types
+1:8-3:11 <a>(a, a) -> a
+2:19-2:55 a
+2:22-2:41 boolean
+2:22-2:35 number
+2:22-2:33 @checked (nil | number, nil | number) -> number
+2:22-2:26 typeof(math)
+2:38-2:41 number
+2:47-2:48 a
+2:54-2:55 a
+5:27-5:39 number | string
+5:27-5:28 <a>(a, a) -> a
+5:29-5:30 number
+5:32-5:38 "five"

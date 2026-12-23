@@ -1,0 +1,7 @@
+mode strict
+errors
+2:26-2:42 type-mismatch Value of type 'nil | number' cannot be used where 'number' is required; guard the optional value before use
+types
+2:26-2:42 nil | number
+2:26-2:34 <T>(T, nil | number) -> nil | number
+2:35-2:41 "asdf"

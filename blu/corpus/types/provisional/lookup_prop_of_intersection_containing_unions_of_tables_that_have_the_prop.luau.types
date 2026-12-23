@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:8-3:11 <T>(({ variable: number } | { variable: string }) & T) -> number | string
+2:19-2:35 number | string
+2:19-2:26 ({ variable: number } | { variable: string }) & T

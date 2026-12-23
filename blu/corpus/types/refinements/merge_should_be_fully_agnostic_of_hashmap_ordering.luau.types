@@ -1,0 +1,31 @@
+mode strict
+definitions instances
+errors
+types
+1:8-8:11 (string | { x: string }, free@0) -> ()
+2:12-2:39 true
+2:12-2:18 any
+2:19-2:38 boolean
+2:19-2:26 string
+2:19-2:23 <T>(T) -> string
+2:24-2:25 free@0
+2:30-2:38 "string"
+3:12-3:61 true
+3:12-3:18 any
+3:19-3:60 boolean
+3:19-3:38 boolean
+3:19-3:26 string
+3:19-3:23 <T>(T) -> string
+3:24-3:25 string | { x: string }
+3:30-3:38 "string"
+3:42-3:60 boolean
+3:42-3:49 string
+3:42-3:46 <T>(T) -> string
+3:47-3:48 { x: string }
+3:53-3:60 "table"
+5:15-5:34 boolean
+5:15-5:22 string
+5:15-5:19 <T>(T) -> string
+5:20-5:21 string | { x: string }
+5:26-5:34 "string"
+6:28-6:29 string

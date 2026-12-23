@@ -1,0 +1,14 @@
+mode strict
+definitions instances
+errors
+types
+1:8-3:11 (free@0) -> boolean
+2:19-2:59 boolean
+2:19-2:41 boolean
+2:19-2:29 string
+2:19-2:23 <T>(T) -> string
+2:24-2:28 free@0
+2:33-2:41 "string"
+2:46-2:59 boolean
+2:46-2:50 free@0 & string
+2:53-2:59 "luau"

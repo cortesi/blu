@@ -1,0 +1,4 @@
+options 
+ {0:0-3:4 end
+  (typealias 1:8-1:45 'Packed1' (genericpack 1:21-1:22 'T') (functype 1:29-1:45 [ ... (packname 1:30-1:34 'T')] -> (pack 1:39-1:45 [ ... (packname 1:40-1:44 'T')])))
+  (typealias 2:8-2:75 'Packed2' (genericpack 2:21-2:22 'T') (functype 2:29-2:75 [ (ref 2:30-2:43 'Packed1'@2:30-2:37 < (packname 2:38-2:42 'T')>) ... (packname 2:45-2:49 'T')] -> (pack 2:54-2:75 [ (ref 2:55-2:68 'Packed1'@2:55-2:62 < (packname 2:63-2:67 'T')>) ... (packname 2:70-2:74 'T')])))}

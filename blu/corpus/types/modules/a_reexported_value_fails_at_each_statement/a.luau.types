@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:10-1:22 { x: number }
+1:10-1:17 any
+1:18-1:21 "l"
+2:7-2:18 { obj: { x: number } }
+2:15-2:16 { x: number }

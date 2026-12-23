@@ -1,0 +1,35 @@
+mode strict
+types only
+errors
+types
+1:15-1:32 any
+1:15-1:22 any
+1:23-1:31 "report"
+2:0-4:3 (Report) -> string
+3:11-3:22 string
+3:11-3:16 Report
+5:0-10:3 ({Item}) -> {Item}
+6:4-8:8 nil
+6:4-6:14 <V>({V}, ((V, V) -> boolean)?) -> ()
+6:4-6:9 typeof(table)
+6:15-6:20 {Item}
+6:22-8:7 (Item, Item) -> boolean
+7:15-7:66 boolean
+7:15-7:39 string
+7:15-7:22 string
+7:15-7:16 Item
+7:26-7:39 string
+7:26-7:29 "/"
+7:33-7:39 string
+7:33-7:34 Item
+7:42-7:66 string
+7:42-7:49 string
+7:42-7:43 Item
+7:53-7:66 string
+7:53-7:56 "/"
+7:60-7:66 string
+7:60-7:61 Item
+9:11-9:16 {Item}
+11:7-11:43 { render: (Report) -> string, sorted: ({Item}) -> {Item} }
+11:18-11:24 (Report) -> string
+11:35-11:41 ({Item}) -> {Item}

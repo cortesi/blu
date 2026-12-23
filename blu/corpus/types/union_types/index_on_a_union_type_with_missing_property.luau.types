@@ -1,0 +1,8 @@
+mode strict
+errors
+5:19-5:22 type-mismatch Key 'x' is missing from 'B' in type 'A | B'
+types
+4:8-6:11 (A | B) -> number
+4:17-4:18 (A | B) -> number
+5:19-5:22 number
+5:19-5:20 A | B

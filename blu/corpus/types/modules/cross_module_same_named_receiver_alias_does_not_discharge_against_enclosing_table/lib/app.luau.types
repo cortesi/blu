@@ -1,0 +1,11 @@
+mode strict
+errors
+7:17-7:20 type-mismatch Property 'token' has incompatible read and write types (expected '(Sup) -> number', got '(Sub) -> number'). Annotate the table literal or local with the expected type
+types
+0:15-0:36 {  }
+0:15-0:22 any
+0:23-0:35 "lib/shapes"
+6:17-6:27 any
+6:17-6:20 nil
+7:17-7:20 Sub
+8:7-8:10 Sup

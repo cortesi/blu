@@ -1,0 +1,6 @@
+mode strict
+errors
+2:8-2:23 resolver Redefinition of type 'A'
+3:28-3:29 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+3:28-3:29 number

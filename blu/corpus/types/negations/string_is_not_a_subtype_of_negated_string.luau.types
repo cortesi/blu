@@ -1,0 +1,9 @@
+mode strict
+errors
+3:12-3:13 type-mismatch Value of type 'string' cannot be used where 'string & ~"hello"' is required
+types
+1:8-1:52 (string & ~"hello") -> ()
+1:17-1:20 (string & ~"hello") -> ()
+3:8-3:14 nil
+3:8-3:11 (string & ~"hello") -> ()
+3:12-3:13 string

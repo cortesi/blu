@@ -1,0 +1,65 @@
+P0 "" line 13, params 0, upvalues 0, stack 0
+  @0 13: Return { from: R0, count: 0 }
+P1 "f" line 1, params 2 and ..., upvalues 0, stack 6
+  @0 1: PrepVarargs { params: 2 }
+  @1 2: Move { dst: R2, src: R0 }
+  @2 2: Call { func: R2, args: 0, results: 0 }
+  @3 3: Move { dst: R2, src: R0 }
+  @4 3: LoadN { dst: R3, value: 1 }
+  @5 3: Move { dst: R4, src: R1 }
+  @6 3: Call { func: R2, args: 2, results: 0 }
+  @7 4: Move { dst: R2, src: R0 }
+  @8 4: Move { dst: R3, src: R0 }
+  @9 4: LoadN { dst: R4, value: 1 }
+  @10 4: Call { func: R3, args: 1, results: 1 }
+  @11 4: Move { dst: R4, src: R0 }
+  @12 4: LoadN { dst: R5, value: 2 }
+  @13 4: Call { func: R4, args: 1, results: rest }
+  @14 4: Call { func: R2, args: rest, results: 0 }
+  @15 5: Move { dst: R2, src: R0 }
+  @16 5: LoadN { dst: R3, value: 1 }
+  @17 5: Move { dst: R4, src: R0 }
+  @18 5: LoadN { dst: R5, value: 2 }
+  @19 5: Call { func: R4, args: 1, results: rest }
+  @20 5: Call { func: R2, args: rest, results: 0 }
+  @21 6: Move { dst: R2, src: R0 }
+  @22 6: GetVarargs { dst: R3, count: rest }
+  @23 6: Call { func: R2, args: rest, results: 0 }
+  @24 7: Move { dst: R2, src: R0 }
+  @25 7: GetVarargs { dst: R3, count: 1 }
+  @26 7: Call { func: R2, args: 1, results: 0 }
+  @27 8: LoadN { dst: R4, value: 1 }
+  @28 8: Move { dst: R5, src: R0 }
+  @29 8: Call { func: R5, args: 0, results: rest }
+  @30 8: NameCall { dst: R2, object: R1, key: K0 }
+  @31 8: Call { func: R2, args: rest, results: 0 }
+  @32 9: GetTableKs { dst: R2, table: R1, key: K1 }
+  @33 9: GetTableKs { dst: R2, table: R2, key: K2 }
+  @34 9: NameCall { dst: R2, object: R2, key: K0 }
+  @35 9: Call { func: R2, args: 1, results: 0 }
+  @36 10: Move { dst: R2, src: R0 }
+  @37 10: LoadK { dst: R3, value: K3 }
+  @38 10: Call { func: R2, args: 1, results: 0 }
+  @39 11: Move { dst: R2, src: R0 }
+  @40 11: NewTable { dst: R3, hash_size: 0, array_size: 1 }
+  @41 11: LoadN { dst: R4, value: 1 }
+  @42 11: SetList { table: R3, from: R4, count: 1, index: 1 }
+  @43 11: Call { func: R2, args: 1, results: 0 }
+  @44 12: Move { dst: R2, src: R0 }
+  @45 12: LoadN { dst: R3, value: 1 }
+  @46 12: Call { func: R2, args: 1, results: 1 }
+  @47 12: LoadN { dst: R3, value: 2 }
+  @48 12: Call { func: R2, args: 1, results: 1 }
+  @49 13: DupClosure { dst: R3, closure: K4 }
+  @50 13: Call { func: R3, args: 0, results: 0 }
+  @51 14: Return { from: R0, count: 0 }
+  K0 "m"
+  K1 "x"
+  K2 "y"
+  K3 "text"
+  K4 closure P0
+P2 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 15: Return { from: R0, count: 0 }
+  K0 closure P1

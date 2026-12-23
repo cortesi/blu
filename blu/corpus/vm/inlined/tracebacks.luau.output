@@ -1,0 +1,28 @@
+level	1	tracebacks	1	false
+	4	tracebacks	0	true
+level	1	tracebacks	1	false
+mid	3	tracebacks	1	false
+	6	tracebacks	0	true
+true
+x
+tracebacks:9 function trace
+tracebacks:11 function two
+tracebacks:12
+|
+tracebacks:13 function co_trace
+tracebacks:14
+
+co_trace	13
+	14
+true
+false	e
+false	tracebacks:17: e
+false	tracebacks:19: e
+false	tracebacks:21: e
+false	e
+false	tracebacks:17: e
+tracebacks:17 function lvl
+tracebacks:19 function outer
+tracebacks:22
+tracebacks:22
+

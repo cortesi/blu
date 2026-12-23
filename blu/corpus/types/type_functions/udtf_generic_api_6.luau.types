@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+11:0-13:3 (free@0, free@0) -> { x: free@0, y: free@0 }
+12:11-12:25 { x: free@0, y: free@0 }
+12:16-12:17 free@0
+12:23-12:24 free@0
+17:0-17:67 (<a, b>(a) -> b) -> <T, U>(T) -> U
+17:60-17:63 <a, b>(a) -> b

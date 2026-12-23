@@ -1,0 +1,60 @@
+P0 "none" line 1, params 0, upvalues 0, stack 0
+  @0 1: Return { from: R0, count: 0 }
+P1 "many" line 2, params 2, upvalues 0, stack 2
+  @0 2: Return { from: R0, count: 2 }
+P2 "swapped" line 3, params 2, upvalues 0, stack 3
+  @0 3: Move { dst: R2, src: R0 }
+  @1 3: Return { from: R1, count: 2 }
+P3 "tail" line 4, params 1, upvalues 1, stack 3
+  @0 4: GetUpval { dst: R1, upvalue: U0 }
+  @1 4: Move { dst: R2, src: R0 }
+  @2 4: Call { func: R1, args: 1, results: rest }
+  @3 4: Return { from: R1, count: rest }
+P4 "some" line 5, params 1, upvalues 1, stack 4
+  @0 5: Move { dst: R1, src: R0 }
+  @1 5: GetUpval { dst: R2, upvalue: U0 }
+  @2 5: Move { dst: R3, src: R0 }
+  @3 5: Call { func: R2, args: 1, results: rest }
+  @4 5: Return { from: R1, count: rest }
+P5 "cut" line 6, params 1, upvalues 1, stack 3
+  @0 6: GetUpval { dst: R1, upvalue: U0 }
+  @1 6: Move { dst: R2, src: R0 }
+  @2 6: Call { func: R1, args: 1, results: 1 }
+  @3 6: Return { from: R1, count: 1 }
+P6 "all" line 7, params 0 and ..., upvalues 0, stack 1
+  @0 7: PrepVarargs { params: 0 }
+  @1 7: GetVarargs { dst: R0, count: rest }
+  @2 7: Return { from: R0, count: rest }
+P7 "" line 8, params 0, upvalues 1, stack 1
+  @0 8: LoadN { dst: R0, value: 1 }
+  @1 8: SetUpval { src: R0, upvalue: U0 }
+  @2 8: Return { from: R0, count: 0 }
+P8 "captured" line 8, params 1, upvalues 0, stack 4
+  @0 8: Move { dst: R1, src: R0 }
+  @1 8: NewClosure { dst: R2, proto: P7 }
+  @2 8: CaptureRef { src: R1 }
+  @3 8: Move { dst: R3, src: R1 }
+  @4 8: CloseUpvals { from: R1 }
+  @5 8: Return { from: R2, count: 2 }
+P9 "" line 1, params 0 and ..., upvalues 0, stack 8
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 2: DupClosure { dst: R1, closure: K1 }
+  @3 3: DupClosure { dst: R2, closure: K2 }
+  @4 4: DupClosure { dst: R3, closure: K3 }
+  @5 4: CaptureVal { src: R3 }
+  @6 5: DupClosure { dst: R4, closure: K4 }
+  @7 5: CaptureVal { src: R3 }
+  @8 6: DupClosure { dst: R5, closure: K5 }
+  @9 6: CaptureVal { src: R3 }
+  @10 7: DupClosure { dst: R6, closure: K6 }
+  @11 8: DupClosure { dst: R7, closure: K7 }
+  @12 9: Return { from: R0, count: 0 }
+  K0 closure P0
+  K1 closure P1
+  K2 closure P2
+  K3 closure P3
+  K4 closure P4
+  K5 closure P5
+  K6 closure P6
+  K7 closure P8

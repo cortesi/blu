@@ -1,0 +1,10 @@
+mode strict
+errors
+1:24-1:76 type-pack Expected 3 values, got 2
+types
+1:24-1:76 nil | string
+1:24-1:74 () -> (nil | string, nil | number)
+1:24-1:37 @checked (string, string) -> () -> (...string)
+1:24-1:30 typeof(string)
+1:38-1:60 "T(his)() is a string"
+1:62-1:73 "(T[()])()"

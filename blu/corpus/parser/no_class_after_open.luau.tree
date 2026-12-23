@@ -1,0 +1,4 @@
+options declare classes
+ {0:0-4:4 end
+  (class 1:7-3:0 export open ['Animal'#0 1:18-1:24 0 const]
+   (property 2:11-2:26 export 'species'@2:11-2:18 (ref 2:20-2:26 'string'@2:20-2:26)))}

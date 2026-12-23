@@ -1,0 +1,39 @@
+mode strict
+definitions instances
+errors
+2:20-2:21 type-mismatch Value of type '{  }' cannot be used where '{free@0}' is required
+9:18-9:27 type-mismatch Value of type 'table' cannot be used where '{*error-type*}' is required
+18:18-18:27 type-mismatch Value of type 'table' cannot be used where '{*error-type*}' is required
+types
+1:26-1:28 {  }
+2:8-2:23 nil
+2:8-2:13 <T...>(T...) -> ()
+2:14-2:22 free@0
+2:14-2:19 {  }
+2:20-2:21 number
+4:8-11:11 (unknown) -> nil
+5:15-5:38 boolean
+5:15-5:27 string
+5:15-5:19 <T>(T) -> string
+5:20-5:26 unknown
+5:31-5:38 "table"
+6:23-6:26 nil
+9:12-9:28 nil
+9:12-9:17 <T...>(T...) -> ()
+9:18-9:27 *error-type*
+9:18-9:24 table
+9:25-9:26 number
+10:19-10:22 nil
+13:8-20:11 (unknown) -> nil
+14:15-14:40 boolean
+14:15-14:29 string
+14:15-14:21 <T>(T) -> string
+14:22-14:28 unknown
+14:33-14:40 "table"
+15:23-15:26 nil
+18:12-18:28 nil
+18:12-18:17 <T...>(T...) -> ()
+18:18-18:27 *error-type*
+18:18-18:24 table
+18:25-18:26 number
+19:19-19:22 nil

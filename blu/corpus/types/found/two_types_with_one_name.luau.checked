@@ -1,0 +1,16 @@
+errors
+5:21-5:26 type-mismatch Value of type 'P' (which is '{ a: number }') cannot be used where 'P' (which is '{ a: string }') is required
+7:18-7:23 type-mismatch Type 'typeof(table)' has no indexer, so it takes no key of type 'typeof(table)'
+9:14-9:15 type-mismatch Type '{ a: number }' has no indexer, so it takes no key of type 'number'
+types
+2:17-2:26 { a: number }
+2:23-2:24 number
+5:21-5:26 P
+7:12-7:24 *error-type*
+7:12-7:17 typeof(table)
+7:18-7:23 typeof(table)
+8:25-8:34 { a: number }
+8:31-8:32 number
+9:12-9:16 *error-type*
+9:12-9:13 { a: number }
+9:14-9:15 number

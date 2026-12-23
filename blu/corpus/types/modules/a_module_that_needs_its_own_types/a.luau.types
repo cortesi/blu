@@ -1,0 +1,12 @@
+mode strict
+types only
+errors
+2:33-2:34 type-mismatch Value of type 'number' cannot be used where 'A | nil' is required
+types
+0:10-0:22 any
+0:10-0:17 any
+0:18-0:21 "a"
+2:15-2:38 { next: A | nil }
+2:24-2:36 { next: A | nil }
+2:33-2:34 number
+3:7-3:8 A

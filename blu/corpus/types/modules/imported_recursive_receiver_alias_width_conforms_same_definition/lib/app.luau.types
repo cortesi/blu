@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+0:10-0:31 {  }
+0:10-0:17 any
+0:18-0:30 "lib/shapes"
+1:18-1:40 Rich
+1:18-1:30 any
+1:19-1:29 any
+1:19-1:22 nil
+2:7-2:8 Thin

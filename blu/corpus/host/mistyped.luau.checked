@@ -1,0 +1,18 @@
+mistyped:5: Value of type '{ id: number, lines: {read LineLike}, status: "Open" | "on its way" }' cannot be used where 'OrderLike' is required
+mistyped:6: Value of type '"1"' cannot be used where 'number' is required
+mistyped:7: Value of type '"Lost"' cannot be used where '"Open" | "on its way"' is required
+mistyped:8: Value of type '{ sku: string }' cannot be used where 'LineLike' is required
+mistyped:9: Value of type 'number' cannot be used where 'nil | string' is required
+mistyped:10: Value of type '"yes"' cannot be used where 'boolean' is required
+mistyped:11: Value of type 'number' cannot be used where '"Open" | "on its way"' is required
+mistyped:12: Value of type 'number' cannot be used where 'string' is required
+mistyped:13: Value of type 'nil' cannot be used where 'number' is required; guard the optional value before use
+mistyped:14: Value of type '"2"' cannot be used where 'number' is required
+mistyped:15: Value of type '{ name: string }' cannot be used where 'TreeLike' is required
+mistyped:16: Value of type '"dear"' cannot be used where 'number' is required
+mistyped:17: Value of type 'Order | nil' could be nil when reading 'id'
+mistyped:18: Value of type 'Door' cannot be used where 'Key' is required
+mistyped:19: Value of type '"x"' cannot be used where 'nil | number' is required
+mistyped:20: Type 'Door' is missing property 'slam'
+mistyped:21: Type 'typeof(doors)' is missing property 'close'
+mistyped:22: Value of type '"7"' cannot be used where 'number' is required

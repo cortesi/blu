@@ -1,0 +1,9 @@
+mode strict
+errors
+2:18-2:19 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:8-1:64 ({ a: string, [string]: number }) -> ()
+2:8-2:22 nil
+2:8-2:11 ({ a: string, [string]: number }) -> ()
+2:12-2:21 { a: string, [string]: number }
+2:18-2:19 number

@@ -1,0 +1,9 @@
+P0 "" line 1, params 0 and ..., upvalues 0, stack 2
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: GetImport { dst: R0, path: K1 }
+  @2 1: LoadK { dst: R1, value: K2 }
+  @3 1: Call { func: R0, args: 1, results: 0 }
+  @4 2: Return { from: R0, count: 0 }
+  K0 "print"
+  K1 import K0
+  K2 "no return"

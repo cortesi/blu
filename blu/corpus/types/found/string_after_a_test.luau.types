@@ -1,0 +1,5 @@
+mode strict
+errors
+3:4-3:8 type-mismatch Value of type '{  }' cannot be used where 'never' is required
+8:11-8:13 operator Operator '#' could not be applied to operand of type number; there is no corresponding overload for __len
+types

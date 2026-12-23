@@ -1,0 +1,51 @@
+namespace blu.cli
+
+priv fn parse_of(input: Input) -> Request { .Do { command: .Parse, input: input.clone() } }
+
+test "a source is a file, a snippet or standard input" {
+    for (args, want) in [
+        (["parse", "a.luau"], Input.File("a.luau"))
+        (["parse", "-"], .Stdin)
+        (["parse", "--expr=x()"], .Snippet("x()"))
+        (["parse", "-e=x()"], .Snippet("x()"))
+        (["parse", "-ex()"], .Snippet("x()"))
+    ] {
+        std.test.assert_eq(args[1], request_of(args)?, parse_of(want.clone()))
+    }
+    assert request_of(["parse", "-e", "--!strict"])? == parse_of(.Snippet("--!strict"))
+    assert request_of(["parse", "--", "-a.luau"])? == parse_of(.File("-a.luau"))
+}
+
+test "help and the version can be asked for" {
+    assert request_of(["--help"])? == .Help(.None)
+    assert request_of(["help"])? == .Help(.None)
+    assert request_of(["help", "parse"])? == .Help(.Some(.Parse))
+    assert request_of(["parse", "a", "-h"])? == .Help(.Some(.Parse))
+    assert request_of(["-V"])? == .Version
+}
+
+priv fn refusal(args: [str]) -> str { (try { let _ = request_of(args)?; "" } catch { e => e.message }) }
+
+test "wrong usage says what's wrong" {
+    assert refusal([]) == "expected a command"
+    assert refusal(["fly"]) == "unrecognized command 'fly'"
+    assert refusal(["help", "fly"]) == "unrecognized command 'fly'"
+    assert refusal(["parse"]) == "expected source via -e SNIPPET, a file path, or `-` for stdin"
+    assert refusal(["parse", "-e"]) == "'-e' needs a snippet"
+    assert refusal(["parse", "--fast", "a"]) == "unexpected argument '--fast'"
+    assert refusal(["parse", "a", "b"]) == "expected one source, but got 'b' too"
+    assert refusal(["parse", "-e", "x()", "b"]) == "expected one source, but got 'b' too"
+}
+
+priv fn run_with(steps: u64, memory_bytes: u64) -> Request { .Do { command: .Run(RunLimits { steps, memory_bytes }), input: .File("a") } }
+
+test "run has limits, which options change" {
+    assert request_of(["run", "a"])? == run_with(1_000_000_000, 268_435_456)
+    assert request_of(["run", "--steps", "7", "a", "--memory=2K"])? == run_with(7, 2_048)
+    assert request_of(["run", "--memory", "3M", "--steps=0", "a"])? == run_with(0, 3_145_728)
+    assert refusal(["run", "a", "--steps"]) == "'--steps' needs a number"
+    assert refusal(["run", "a", "--steps", "many"]) == "'--steps' can't be 'many'"
+    assert refusal(["run", "a", "--memory=1T"]) == "'--memory' can't be '1T'"
+    assert refusal(["run", "a", "--memory=99999999999G"]) == "'--memory' can't be '99999999999G'"
+    assert refusal(["check", "a", "--steps=1"]) == "unexpected argument '--steps=1'"
+}

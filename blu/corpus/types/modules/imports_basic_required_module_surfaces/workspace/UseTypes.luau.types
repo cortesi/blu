@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+0:14-0:40 {  }
+0:14-0:21 any
+0:22-0:39 "workspace/Types"

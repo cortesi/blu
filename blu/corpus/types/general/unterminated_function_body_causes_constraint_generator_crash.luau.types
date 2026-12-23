@@ -1,0 +1,12 @@
+mode strict
+errors
+4:1-4:2 parse Expected '(' when parsing function, got ')'
+5:0-5:1 parse Expected identifier when parsing expression, got '}'
+13:1-13:4 parse Expected '}' (to close '{' at line 12), got 'bar'
+13:1-13:11 parse Expected function call arguments after '('
+14:0-14:1 parse Expected identifier when parsing expression, got '}'
+34:1-34:3 parse Expected '}' (to close '{' at line 33), got 'pb'
+34:1-34:10 parse Expected function call arguments after '('
+35:0-35:1 parse Expected identifier when parsing expression, got '}'
+36:0-36:0 parse Expected 'end' (to close 'function' at line 4), got <eof>
+types

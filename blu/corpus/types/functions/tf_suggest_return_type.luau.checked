@@ -1,0 +1,22 @@
+mode strict
+errors
+types
+1:8-3:11 (number) -> number
+1:17-1:20 (number) -> number
+2:19-2:53 number
+2:19-2:30 false | number
+2:19-2:24 boolean
+2:19-2:20 number
+2:23-2:24 number
+2:29-2:30 number
+2:34-2:53 number
+2:34-2:42 number
+2:34-2:37 (number) -> number
+2:38-2:41 number
+2:38-2:39 number
+2:40-2:41 number
+2:45-2:53 number
+2:45-2:48 (number) -> number
+2:49-2:52 number
+2:49-2:50 number
+2:51-2:52 number

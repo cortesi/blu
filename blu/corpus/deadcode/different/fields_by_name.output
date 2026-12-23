@@ -1,0 +1,5 @@
+main:5: field `Two.spare` is written but never read [dead_field, 2]
+shapes:2: local `helper` is unreachable from live code [dead_local, 1]
+shapes:4: field `Shape.color` is written but never read [dead_field, 1]
+shapes:4: field `Shape.tags` is written but never read [dead_field, 1]
+shapes:4: method `Shape.draw` is never called [dead_method, 1]

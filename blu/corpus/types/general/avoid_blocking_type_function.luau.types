@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+2:8-5:11 (nil | string) -> string
+3:22-3:29 string
+3:22-3:23 nil | string
+3:27-3:29 ""
+4:19-4:28 string
+4:19-4:26 @checked (string) -> string
+4:19-4:20 string

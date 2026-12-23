@@ -1,0 +1,2 @@
+m:3: export `spare` is never referenced [unused_export, 1]
+m:5: export `gone` is never referenced [unused_export, 1]

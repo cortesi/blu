@@ -1,0 +1,10 @@
+mode strict
+errors
+7:32-7:43 type-mismatch Property 'val' has incompatible read and write types (expected 'nil | number', got 'nil'). Annotate the table literal or local with the expected type
+types
+3:8-5:11 <T>(T) -> Ref<T | nil>
+4:19-4:30 { val: T | nil }
+4:27-4:28 T
+7:32-7:43 Ref<nil>
+7:32-7:38 <T>(T) -> Ref<T | nil>
+7:39-7:42 nil

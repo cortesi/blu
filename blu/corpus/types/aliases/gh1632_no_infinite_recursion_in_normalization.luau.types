@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+12:8-16:11 (any, any) -> ()
+14:15-14:35 boolean
+14:16-14:34 boolean
+14:16-14:25 any
+14:16-14:20 any
+14:29-14:34 any

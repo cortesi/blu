@@ -1,0 +1,294 @@
+/// Switching between coroutines, and the other functions that need the driver.
+namespace blu.vm
+
+/// Puts the running coroutine away with a new status, and takes out another.
+fn Vm.switch_to(mut vm: Vm, next: ThreadId, status: Status) {
+    let here = vm.flow.id.index()
+    let steps = vm.flow.steps
+    vm.heap.threads.items[here].status = status
+    vm.heap.threads.items[here].regs = std.mem.take(mut vm.regs)
+    vm.heap.threads.items[here].flow = std.mem.replace(mut vm.flow, new_flow(next))
+    vm.regs = std.mem.take(mut vm.heap.threads.items[next.index()].regs)
+    vm.flow = std.mem.replace(mut vm.heap.threads.items[next.index()].flow, new_flow(next))
+    vm.flow.steps = steps
+    vm.heap.threads.items[next.index()].status = .Running
+}
+
+fn Vm.control(mut vm: Vm, what: Control) -> After fails { Raise } {
+    let args = vm.pending_args()
+    vm.results.truncate(0)
+    match what {
+        .Resume => return vm.resume_coroutine(args)?
+        .Yield => return vm.yield_values(args)?
+        .Close => vm.close_coroutine(args)?
+        .Running => vm.results.push(if vm.flow.id.raw == 0 { .Nil } else { .Thread(vm.flow.id) })
+        .IsYieldable => vm.results.push(.Bool(vm.flow.id.raw != 0))
+        .CollectGarbage => vm.garbage_option(args)?
+        .Load => if !vm.load_text(args)? { return .Stop(.Control(what)) }
+        .Info => vm.debug_info(args)?
+        .Traceback => vm.debug_traceback(args)?
+        .GetFenv => vm.get_env(args)?
+        .SetFenv => vm.set_env(args)?
+        .Pcall | .Xpcall => {}
+    }
+    vm.finish_call()?
+}
+
+priv fn wrong_type(args: [Value], at: u64, name: str, expected: str) -> Raise {
+    if at >= args.len() { return .Message("missing argument #${at + 1} to '$name' ($expected expected)") }
+    .Message("invalid argument #${at + 1} to '$name' ($expected expected, got ${args[at].type_name()})")
+}
+
+priv fn thread_arg(args: [Value], name: str) -> ThreadId fails { Raise } {
+    if args.len() > 0 && args[0] is .Thread(id) { return id }
+    fail wrong_type(args, 0, name, "thread")
+}
+
+pub fn status_name(s: Status) -> str {
+    match s {
+        .Suspended => "suspended"
+        .Running => "running"
+        .Normal => "normal"
+        .Dead => "dead"
+    }
+}
+
+fn Vm.resume_coroutine(mut vm: Vm, args: [Value]) -> After fails { Raise } {
+    let id = thread_arg(args, "resume")?
+    let status = vm.heap.thread(id).status
+    let depth = depth(vm.flow) + 1
+    if status != .Suspended || depth >= vm.heap.limits.max_call_depth {
+        let text = if status != .Suspended { "cannot resume ${status_name(status)} coroutine" } else { "stack overflow" }
+        vm.results.push(.Bool(false))
+        vm.results.push(.String(vm.heap.name(text)))
+        return vm.finish_call()?
+    }
+    vm.heap.threads.items[id.index()].resumer = .Some(vm.flow.id)
+    vm.switch_to(id, .Normal)
+    vm.flow.below = depth
+    vm.results = args[1..].to_vec()
+    vm.after = .Moved
+    let .Some(entry) = vm.heap.thread(id).entry else { return vm.finish_call()? }
+    vm.heap.threads.items[id.index()].entry = .None
+    make_room(mut vm.regs, mut vm.heap, args.len() + 1)?
+    vm.regs[0] = entry
+    for i in 1..args.len() { let v: Value = args[i]; vm.regs[i] = v }
+    call(vm.codes, mut vm.regs, mut vm.flow, mut vm.heap, 0, args.len().to_u32() - 1, .Finish)?
+}
+
+/// Why a coroutine stops running.
+@derive(Copy, Eq)
+priv enum Leaving { Yields, Returns, Fails }
+
+/// Goes back to whoever resumed the running coroutine, with these results.
+fn Vm.back_to_resumer(mut vm: Vm, why: Leaving, values: [Value]) -> After fails { Raise } {
+    let here = vm.flow.id.index()
+    let .Some(resumer) = vm.heap.threads.items[here].resumer else { return .Stop(.Done) }
+    vm.heap.threads.items[here].resumer = .None
+    vm.switch_to(resumer, if why == .Yields { .Suspended } else { .Dead })
+    vm.results = [.Bool(why != .Fails)]
+    for v in values { vm.results.push(v) }
+    vm.after = .Moved
+    vm.finish_call()?
+}
+
+fn Vm.yield_values(mut vm: Vm, args: [Value]) -> After fails { Raise } {
+    if vm.flow.id.raw == 0 { fail .Message("attempt to yield from outside a coroutine") }
+    vm.back_to_resumer(.Yields, args)?
+}
+
+/// The coroutine's own function has returned.
+fn Vm.finish_coroutine(mut vm: Vm) -> After fails { Raise } {
+    let values = vm.regs[..vm.flow.top.to_u64()].to_vec()
+    vm.regs = []
+    vm.back_to_resumer(.Returns, values)?
+}
+
+/// Ends the running coroutine with an error. Its frames stay, for a traceback.
+fn Vm.kill(mut vm: Vm, error: Value) -> After fails { Raise } {
+    close_cells(vm.regs, mut vm.flow, mut vm.heap, 0)
+    vm.heap.threads.items[vm.flow.id.index()].death = .Some(error)
+    vm.back_to_resumer(.Fails, [error])?
+}
+
+fn Vm.close_coroutine(mut vm: Vm, args: [Value]) -> () fails { Raise } {
+    let id = thread_arg(args, "close")?
+    let status = vm.heap.thread(id).status
+    if status == .Running || status == .Normal { fail .Message("cannot close ${status_name(status)} coroutine") }
+    let at = id.index()
+    let regs = std.mem.take(mut vm.heap.threads.items[at].regs)
+    let flow = std.mem.replace(mut vm.heap.threads.items[at].flow, new_flow(id))
+    close_cells(regs, mut flow, mut vm.heap, 0)
+    vm.heap.threads.items[at].status = .Dead
+    vm.heap.threads.items[at].entry = .None
+    let death: Option<Value> = vm.heap.threads.items[at].death
+    vm.heap.threads.items[at].death = .None
+    vm.results.push(.Bool(death is .None))
+    if death is .Some(error) { vm.results.push(error) }
+}
+
+// Memory
+
+fn Vm.garbage_option(mut vm: Vm, args: [Value]) -> () fails { Raise } {
+    let option = if args.len() == 0 || args[0].is_nil() { "collect" } else if args[0] is .String(id) {
+        std.text.from_utf8_lossy(vm.heap.bytes(id))
+    } else { fail .Message("bad argument #1 to 'collectgarbage' (string expected)") }
+    let result: Value = .Number(0.0)
+    match option {
+        "count" => result = .Number(vm.heap.used.to_f64() / 1024.0)
+        "collect" => vm.collect_keeping([])
+        "stop" => vm.heap.paused = true
+        "restart" => vm.heap.paused = false
+        "isrunning" => result = .Bool(!vm.heap.paused)
+        "step" => {
+            if args.len() > 1 && !(args[1] is .Number(_) | .Nil) { fail .Message("bad argument #2 to 'collectgarbage' (number expected)") }
+            vm.collect_keeping([])
+            result = .Bool(true)
+        }
+        "setpause" | "setstepmul" | "generational" | "incremental" => fail .Message("collectgarbage option '$option' is not supported")
+        _ => fail .Message("invalid option")
+    }
+    vm.results.push(result)
+}
+
+// Code
+
+/// Whether the script could pay for it.
+fn Vm.load_text(mut vm: Vm, args: [Value]) -> bool fails { Raise } {
+    if args.len() == 0 || !(args[0] is .String(_)) { fail .Message("bad argument #1 to 'loadstring' (string expected)") }
+    let source: Vec<u8> = if args[0] is .String(id) { vm.heap.bytes(id).to_vec() } else { [] }
+    let name = if args.len() > 1 && args[1] is .String(id) { vm.heap.spend(vm.heap.bytes(id).len()); std.text.from_utf8_lossy(vm.heap.bytes(id)) } else { std.text.from_utf8_lossy(source) }
+    let compiled = try { vm.compile(source)? } catch {
+        e => {
+            vm.results.push(.Nil)
+            vm.results.push(.String(vm.heap.name(describe(name, e))))
+            return true
+        }
+    }
+    let .Some(chunk) = compiled else { return false }
+    let bytes = code_bytes(chunk)
+    vm.heap.expect(bytes)?
+    let home = vm.caller()
+    let function = load_code(mut vm.codes, mut vm.heap, chunk, name, home, .Script, bytes)
+    vm.results.push(.Function(vm.heap.add_closure(function, vm.thread_globals())))
+    true
+}
+
+/// Why a chunk doesn't compile, as `chunk:line: message`.
+pub fn describe(name: str, e: blu.bytecode.CompileError) -> str {
+    let at = match e {
+        .Syntax(p) => (p.location, p.message.clone())
+        .Refused { location, message } => (location, message.clone())
+        .TooComplex(location) => (location, blu.syntax.TOO_COMPLEX.clone())
+        .TooLarge { location, what } => (location, "$what limit exceeded")
+    }
+    "${chunk_id(name)}:${at.0.begin.line + 1}: ${at.1}"
+}
+
+/// The function that an argument means: a function, or a level that counts from the caller.
+fn Vm.function_at(vm: Vm, v: Value, name: str) -> ClosureId fails { Raise } {
+    if v is .Function(id) { return id }
+    let level = if v is .Number(n) { n } else { 1.0 }
+    if level < 0.0 { fail .Message("invalid argument #1 to '$name' (level must be non-negative)") }
+    if frame_info(vm.codes, vm.regs, vm.flow, vm.heap, std.num.max(level.to_u64(), 1)) is .Some(info) && info.function is .Function(id) { return id }
+    fail .Message("invalid argument #1 to '$name' (invalid level)")
+}
+
+priv fn Vm.thread_globals(vm: Vm) -> TableId { vm.heap.thread(vm.flow.id).globals ?? vm.heap.known.globals }
+
+fn Vm.get_env(mut vm: Vm, args: [Value]) -> () fails { Raise } {
+    let env = if args.len() > 0 && args[0] is .Number(n) && n == 0.0 { vm.thread_globals() } else {
+        vm.heap.closure(vm.function_at(if args.len() > 0 { args[0] } else { .Nil }, "getfenv")?).env
+    }
+    vm.results.push(.Table(env))
+}
+
+fn Vm.set_env(mut vm: Vm, args: [Value]) -> () fails { Raise } {
+    let env = if args.len() > 1 && args[1] is .Table(t) { t } else { fail wrong_type(args, 1, "setfenv", "table") }
+    if args[0] is .Number(n) && n == 0.0 { vm.heap.threads.items[vm.flow.id.index()].globals = .Some(env); return }
+    let id = vm.function_at(args[0], "setfenv")?
+    if !(vm.heap.closure(id).callee is .Luau(_)) { fail .Message("'setfenv' cannot change environment of given object") }
+    vm.heap.closures.items[id.index()].env = env
+    vm.heap.plain_envs = false
+    vm.results.push(.Function(id))
+}
+
+// Looking at the stack
+
+/// The level argument of a debug function.
+priv fn level_arg(args: [Value], at: u64) -> u64 fails { Raise } {
+    let n = if at < args.len() && args[at] is .Number(n) { n } else { fail .Message("invalid argument #${at + 1} to 'info' (function or level expected)") }
+    if n <= -1.0 { fail .Message("invalid argument #${at + 1} to 'info' (level can't be negative)") }
+    n.to_u64()
+}
+
+fn Vm.debug_info(mut vm: Vm, args: [Value]) -> () fails { Raise } {
+    let options_at: u64 = 1
+    let info: Option<Info> = .None
+    if args.len() > 0 && args[0] is .Thread(id) {
+        options_at = 2
+        let level = level_arg(args, 1)?
+        info = if id == vm.flow.id { frame_info(vm.codes, vm.regs, vm.flow, vm.heap, level) } else {
+            let dead = vm.heap.thread(id).death is .Some(_)
+            frame_info(vm.codes, vm.heap.threads.items[id.index()].regs, vm.heap.threads.items[id.index()].flow, vm.heap, if dead { level + 1 } else { level })
+        }
+    } else if args.len() > 0 && args[0] is .Function(id) { info = .Some(function_info(vm.codes, vm.heap, id, .None)) } else {
+        let level = level_arg(args, 0)?
+        info = if level == 0 && vm.regs[vm.flow.call.at.to_u64()] is .Function(id) { .Some(function_info(vm.codes, vm.heap, id, .None)) } else {
+            frame_info(vm.codes, vm.regs, vm.flow, vm.heap, level)
+        }
+    }
+    if options_at >= args.len() || !is_text(args[options_at]) { fail wrong_type(args, options_at, "info", "string") }
+    let options: Vec<u8> = []
+    push_text(mut options, vm.heap, args[options_at])
+    let .Some(found) = info else { return }
+    vm.push_info(found, options, options_at)?
+}
+
+fn Vm.push_info(mut vm: Vm, info: Info, options: [u8], at: u64) -> () fails { Raise } {
+    for i in 0..options.len() {
+        for j in 0..i { if options[j] == options[i] { fail .Message("invalid argument #${at + 1} to 'info' (duplicate option)") } }
+        match options[i] {
+            's' => vm.results.push(.String(vm.heap.name(info.source)))
+            'l' => vm.results.push(.Number(info.line.to_f64()))
+            'n' => {
+                let text = if info.name == "" { vm.heap.name(global_name(mut vm.heap, info.function)) } else { vm.heap.name(info.name) }
+                vm.results.push(.String(text))
+            }
+            'f' => vm.results.push(info.function)
+            'a' => {
+                vm.results.push(.Number(info.params.to_f64()))
+                vm.results.push(.Bool(info.is_vararg))
+            }
+            _ => fail .Message("invalid argument #${at + 1} to 'info' (invalid option)")
+        }
+    }
+}
+
+fn Vm.debug_traceback(mut vm: Vm, args: [Value]) -> () fails { Raise } {
+    let other: Option<ThreadId> = if args.len() > 0 && args[0] is .Thread(id) { .Some(id) } else { .None }
+    let from: u64 = if other is .Some(_) { 1 } else { 0 }
+    let text: Vec<u8> = []
+    if from < args.len() && !args[from].is_nil() {
+        if !is_text(args[from]) { fail wrong_type(args, from, "traceback", "string") }
+        push_text(mut text, vm.heap, args[from])
+        text.push('\n')
+    }
+    let level = 1.0
+    if from + 1 < args.len() && !args[from + 1].is_nil() {
+        let .Some(n) = vm.heap.to_number(args[from + 1]) else { fail wrong_type(args, from + 1, "traceback", "number") }
+        level = n
+    }
+    if level < 0.0 { fail .Message("level can't be negative") }
+    let first = std.num.max(level.to_u64(), 1)
+    let lines = if other is .Some(id) && id != vm.flow.id {
+        let flow = std.mem.replace(mut vm.heap.threads.items[id.index()].flow, new_flow(id))
+        let regs = std.mem.take(mut vm.heap.threads.items[id.index()].regs)
+        let lines = traceback(vm.codes, regs, flow, mut vm.heap, first)
+        vm.heap.threads.items[id.index()].flow = flow
+        vm.heap.threads.items[id.index()].regs = regs
+        lines
+    } else { traceback(vm.codes, vm.regs, vm.flow, mut vm.heap, first) }
+    text.push_str(lines)
+    vm.results.push(.String(vm.heap.own_text(text)))
+}

@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:24-1:28 true
+2:25-2:30 false

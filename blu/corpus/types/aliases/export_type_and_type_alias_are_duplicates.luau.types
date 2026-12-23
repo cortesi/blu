@@ -1,0 +1,4 @@
+mode strict
+errors
+2:8-2:25 resolver Redefinition of type 'Foo'
+types

@@ -1,0 +1,4 @@
+mode strict
+errors
+4:4-4:4 parse expected 'else'
+types

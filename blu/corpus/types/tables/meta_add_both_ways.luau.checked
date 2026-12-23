@@ -1,0 +1,14 @@
+mode strict
+errors
+7:18-7:23 type-mismatch Value of type 'number' cannot be used where 'Vector' is required
+types
+3:29-3:55 Vector
+3:29-3:41 any
+3:42-3:44 {  }
+3:46-3:54 VectorMt
+6:18-6:23 Vector
+6:18-6:19 Vector
+6:22-6:23 number
+7:18-7:23 Vector
+7:18-7:19 number
+7:22-7:23 Vector

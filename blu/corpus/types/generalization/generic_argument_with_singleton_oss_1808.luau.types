@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-3:11 <T>(((T) -> T) | false) -> ((T) -> T) | false
+2:19-2:24 ((T) -> T) | false
+4:8-4:19 free@0
+4:8-4:12 <T>(((T) -> T) | false) -> ((T) -> T) | false
+4:13-4:18 false

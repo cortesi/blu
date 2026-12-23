@@ -1,0 +1,18 @@
+mode strict
+errors
+types
+1:25-1:27 vectorMt
+3:8-5:11 (Vector, number) -> Vector
+3:17-3:31 (Vector, number) -> Vector
+3:17-3:25 vectorMt
+4:19-4:23 Vector
+8:26-8:52 { @metatable vectorMt, {  } }
+8:26-8:38 any
+8:39-8:41 {  }
+8:43-8:51 vectorMt
+10:18-10:23 Vector
+10:18-10:19 Vector
+10:22-10:23 number
+11:18-11:23 Vector
+11:18-11:19 number
+11:22-11:23 Vector

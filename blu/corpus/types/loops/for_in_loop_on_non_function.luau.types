@@ -1,0 +1,7 @@
+mode strict
+errors
+3:17-3:25 call Value is not callable
+types
+1:25-1:26 number
+3:17-3:27 free@0
+3:17-3:25 number

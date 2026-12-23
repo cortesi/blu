@@ -1,0 +1,12 @@
+mode strict
+errors
+2:23-2:24 type-mismatch Value of type '"c"' cannot be used where '"a"' is required
+3:29-3:30 type-mismatch Value of type '"c"' cannot be used where '"b"' is required
+4:24-4:25 type-mismatch Value of type '"c"' cannot be used where '"a"' is required
+5:29-5:32 type-mismatch Value of type '"c"' cannot be used where '"b"' is required
+types
+1:18-1:21 "c"
+2:23-2:24 "c"
+3:29-3:30 "c"
+4:24-4:25 "c"
+5:29-5:32 "c"

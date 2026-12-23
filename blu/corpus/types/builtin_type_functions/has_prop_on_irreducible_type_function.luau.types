@@ -1,0 +1,12 @@
+mode strict
+errors
+1:13-1:22 operator Operator '+' could not be applied to operands of types "a" and "b"; there is no corresponding overload for __add
+2:6-2:12 type-mismatch Value of type 'number' cannot be used where '{  }' is required
+types
+1:13-1:22 number
+1:13-1:16 "a"
+1:19-1:22 "b"
+2:0-2:13 nil
+2:0-2:5 <T...>(T...) -> ()
+2:6-2:12 *error-type*
+2:6-2:10 number

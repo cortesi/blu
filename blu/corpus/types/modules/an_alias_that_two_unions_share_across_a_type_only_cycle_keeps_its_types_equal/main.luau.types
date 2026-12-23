@@ -1,0 +1,14 @@
+mode strict
+types only
+errors
+types
+1:14-1:30 any
+1:14-1:21 any
+1:22-1:29 "reads"
+2:14-2:30 any
+2:14-2:21 any
+2:22-2:29 "rules"
+3:0-5:3 (Ruleset) -> Reads
+4:11-4:22 Reads
+4:11-4:16 Ruleset
+6:7-6:15 (Ruleset) -> Reads

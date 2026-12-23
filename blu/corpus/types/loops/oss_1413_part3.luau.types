@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+1:8-7:11 () -> ()
+2:24-2:25 number
+3:24-3:39 number
+3:24-3:33 number
+3:24-3:27 number
+3:30-3:33 number
+3:36-3:39 number
+4:18-4:23 false
+5:22-5:25 number
+8:8-14:11 () -> ()
+9:24-9:25 number
+10:18-10:23 false
+11:28-11:43 number
+11:28-11:37 number
+11:28-11:31 number
+11:34-11:37 number
+11:40-11:43 number
+12:22-12:25 number

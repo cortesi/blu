@@ -1,0 +1,56 @@
+> query plain.run
+detail plain.run
+  entry plain.run (plain) [ready] require plain
+  entry plain.Options (plain) [ready] require plain
+| -- plain.Options (plain)
+| export type Options = { value: string }
+| 
+| -- plain.run (plain)
+| run: (options: Options) -> ()
+> query main.run
+detail main.run
+  entry main.run (main) [ready] require app/main
+  entry a.A (library/a) [ready] require library/a
+  entry b.B (library/b) [ready] require library/b
+  entry main.First (main) [ready] require app/main
+  entry main.Second (main) [ready] require app/main
+| local alpha = require("library/a")
+| 
+| local beta = require("library/b")
+| 
+| -- a.A (library/a)
+| export type A = string
+| 
+| -- b.B (library/b)
+| export type B = number
+| 
+| -- main.First (main)
+| export type First = alpha.A
+| 
+| -- main.Second (main)
+| export type Second = beta.B
+| 
+| -- main.run (main)
+| run: (first: First, second: Second) -> ()
+> query A
+detail A
+  entry a.A (library/a) [ready] require library/a
+| -- a.A (library/a)
+| export type A = string
+> query main.run
+detail main.run
+  entry main.run (main) [ready] require app/main
+  entry main.First (main) [ready] require app/main
+  entry main.Second (main) [ready] require app/main
+| local alpha = require("library/a")
+| 
+| local beta = require("library/b")
+| 
+| -- main.First (main)
+| export type First = alpha.A
+| 
+| -- main.Second (main)
+| export type Second = beta.B
+| 
+| -- main.run (main)
+| run: (first: First, second: Second) -> ()

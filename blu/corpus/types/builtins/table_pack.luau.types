@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:18-1:44 { [number]: boolean | number | string, n: number }
+1:18-1:28 <V>(...V) -> { [number]: V, n: number }
+1:18-1:23 typeof(table)
+1:29-1:30 number
+1:32-1:37 "foo"
+1:39-1:43 true

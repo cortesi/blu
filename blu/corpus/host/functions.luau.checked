@@ -1,0 +1,7 @@
+# The checker has no numbers without a sign, so it accepts `halve(-1)` in line 13.
+functions:11: Generic pack call argument count is incompatible
+functions:12: Generic pack call argument count is incompatible
+functions:14: Value of type '"dear"' cannot be used where 'number' is required
+functions:15: Value of type 'true' cannot be used where 'string' is required
+functions:16: Value of type '"x"' cannot be used where 'nil | number' is required
+functions:18: Value of type 'number' cannot be used where 'string' is required

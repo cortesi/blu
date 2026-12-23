@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+3:21-3:34 { field: number }
+3:30-3:33 number
+5:15-5:20 { n: A }
+5:18-5:19 A

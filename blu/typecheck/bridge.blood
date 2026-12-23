@@ -1,0 +1,320 @@
+/// Types on their way to a type function and back.
+namespace blu.typecheck
+
+fn Checker.answer(mut c: Checker, mut runner: Runner, q: Question, args: [blu.vm.Value]) -> Vec<blu.vm.Value> fails { blu.vm.Raise } {
+    let build = Build {}
+    match q {
+        .Describe => if type_of_number(args[0]) is .Some(id) { c.describe(mut runner.vm, id)? } else { c.describe_pack(mut runner.vm, pack_of_number(args[0]))? }
+        .Fits => {
+            let sub = c.build(mut build, runner.vm.heap, args[0])?
+            let sup = c.build(mut build, runner.vm.heap, args[1])?
+            [.Bool(c.would_fit(sub, sup))]
+        }
+        .Show => {
+            let ty = c.build(mut build, runner.vm.heap, args[0])?
+            [text_value(mut runner.vm, c.s.show(ty))?]
+        }
+        .Find => c.find_global(mut runner, args)?
+        .Apply => {
+            let .Number(n) = args[0] else { fail .Message("there's no such alias") }
+            let .Table(list) = args[1] else { fail .Message("there are no arguments") }
+            let types: Vec<TypeId> = []
+            for i in 1..runner.vm.heap.length(list) + 1 { types.push(c.build(mut build, runner.vm.heap, runner.vm.heap.get(list, .Number(i.to_f64())))?) }
+            [number_of(c.apply_alias(AliasId.of(n.to_u64()), types)?)]
+        }
+    }
+}
+
+priv fn type_of_number(v: blu.vm.Value) -> Option<TypeId> { if v is .Number(n) && n >= 0.0 { .Some(TypeId.of(n.to_u64())) } else { .None } }
+priv fn pack_of_number(v: blu.vm.Value) -> PackId { if v is .Number(n) && n < 0.0 { PackId.of((-1.0 - n).to_u64()) } else { ERROR_PACK } }
+
+/// Looks up a name that a type function uses as a global.
+priv fn Checker.find_global(mut c: Checker, mut runner: Runner, args: [blu.vm.Value]) -> Vec<blu.vm.Value> fails { blu.vm.Raise } {
+    let .Table(globals) = args[0] else { return [] }
+    let .Some(scope) = runner.scopes.get_cloned(globals) else { return [] }
+    let .String(text) = args[1] else { return [] }
+    let name = c.s.names.intern(std.text.from_utf8_lossy(runner.vm.heap.bytes(text)))
+    let outer = c.scope
+    c.scope = scope
+    let found = c.find_type(name)
+    c.scope = outer
+    match found {
+        .Some(.Function(id)) => {
+            let chunk = c.load_function(mut runner, id)?
+            [text_value(mut runner.vm, "function")?, chunk]
+        }
+        .Some(.Alias(id)) => {
+            let (ty, is_plain, state) = { let a = c.aliases.at_view(id); (c.s.follow(a.ty), a.generics.len() + a.generic_packs.len() == 0, a.state) }
+            if state != .Done { fail .Message("the alias '${c.text(name)}' isn't known yet") }
+            if is_plain { [text_value(mut runner.vm, "type")?, number_of(ty)] } else { [text_value(mut runner.vm, "alias")?, .Number(id.index().to_f64())] }
+        }
+        _ => []
+    }
+}
+
+/// What an alias with parameters stands for. Types that are left over fill its first pack.
+priv fn Checker.apply_alias(mut c: Checker, id: AliasId, types: [TypeId]) -> TypeId fails { blu.vm.Raise } {
+    let (generics, packs) = { let a = c.aliases.at_view(id); (a.generics.len(), a.generic_packs.len()) }
+    if types.len() < generics || types.len() > generics && packs == 0 {
+        fail .Message("the alias '${c.text(c.aliases.at_view(id).name)}' needs $generics types, not ${types.len()}")
+    }
+    let pack_args: Vec<PackId> = []
+    for i in 0..packs { pack_args.push(if i == 0 { c.s.new_pack(types[generics..], .None) } else { EMPTY_PACK }) }
+    c.instance(id, types[..generics].to_vec(), pack_args)
+}
+
+// From the checker to the script
+
+priv fn text_value(mut vm: blu.vm.Vm, text: str) -> blu.vm.Value fails { blu.vm.Raise } { .String(vm.heap.text(std.bytes.of_str(text))?) }
+
+priv fn list_value(mut vm: blu.vm.Vm, items: [blu.vm.Value]) -> blu.vm.Value fails { blu.vm.Raise } {
+    let t = vm.heap.new_table(items.len(), 0)?
+    for i in 0..items.len() { vm.heap.set(t, .Number((i + 1).to_f64()), items[i])? }
+    .Table(t)
+}
+
+/// The kind of a type and its parts, in the order that `types.luau` reads them.
+priv fn Checker.describe(mut c: Checker, mut vm: blu.vm.Vm, id: TypeId) -> Vec<blu.vm.Value> fails { blu.vm.Raise } {
+    // Nothing keeps the values that are made here, but there's no collection before the script gets them.
+    match c.s.get(id) {
+        .Primitive(p) => [text_value(mut vm, p.text().to_owned())?]
+        .Text(name) => [text_value(mut vm, "singleton")?, text_value(mut vm, c.text(name))?]
+        .Bool(b) => [text_value(mut vm, "singleton")?, .Bool(b)]
+        .Unknown => [text_value(mut vm, "unknown")?]
+        .Never => [text_value(mut vm, "never")?]
+        .Any | .Error | .Blocked | .Bound(_) | .Reduction { .. } => [text_value(mut vm, "any")?]
+        .Negation(t) => [text_value(mut vm, "negation")?, number_of(c.s.follow(t))]
+        .Union(types) => [text_value(mut vm, "union")?, c.type_list(mut vm, c.s.items(types))?]
+        .Intersection(types) => [text_value(mut vm, "intersection")?, c.type_list(mut vm, c.s.items(types))?]
+        .Generic(name) => [text_value(mut vm, "generic")?, text_value(mut vm, c.text(name))?, .Bool(false)]
+        // A type of a function without annotations. Each needs a name of its own.
+        .Free(f) => [text_value(mut vm, "generic")?, text_value(mut vm, "T${f.index()}")?, .Bool(false)]
+        .AnyFunction => c.describe_function(mut vm, FunctionType { args: ANY_PACK, returns: ANY_PACK })?
+        .Function(f) => c.describe_function(mut vm, c.s.functions.at(f))?
+        .Table(t) => {
+            let table = c.s.tables.at(t)
+            c.describe_fields(mut vm, "table", table.props, table.indexer, .None, .None)?
+        }
+        .Metatable { table, metatable, .. } => {
+            let .Table(t) = c.s.get(table) else { return [text_value(mut vm, "any")?] }
+            let inner = c.s.tables.at(t)
+            c.describe_fields(mut vm, "table", inner.props, inner.indexer, .Some(metatable), .None)?
+        }
+        .Class(k) => {
+            let class = c.s.classes.at(k)
+            c.describe_fields(mut vm, "extern", class.props, class.indexer, .None, class.parent)?
+        }
+    }
+}
+
+priv fn Checker.type_list(c: Checker, mut vm: blu.vm.Vm, types: [TypeId]) -> blu.vm.Value fails { blu.vm.Raise } {
+    let numbers: Vec<blu.vm.Value> = []
+    for t in types { numbers.push(number_of(c.s.follow(t))) }
+    list_value(mut vm, numbers)?
+}
+
+priv fn Checker.maybe_number(c: Checker, t: Option<TypeId>) -> blu.vm.Value { if t is .Some(id) { number_of(c.s.follow(id)) } else { .Bool(false) } }
+
+priv fn Checker.describe_fields(
+    mut c: Checker, mut vm: blu.vm.Vm, tag: str, props: std.BTreeMap<blu.syntax.Name, Property>, indexer: Option<Indexer>
+    metatable: Option<TypeId>, parent: Option<TypeId>
+) -> Vec<blu.vm.Value> fails { blu.vm.Raise } {
+    let names: Vec<blu.vm.Value> = []
+    let reads: Vec<blu.vm.Value> = []
+    let writes: Vec<blu.vm.Value> = []
+    for (name, p) in props.entries_cloned() {
+        names.push(text_value(mut vm, c.text(name))?)
+        reads.push(c.maybe_number(p.read))
+        writes.push(c.maybe_number(p.write))
+    }
+    let item: blu.vm.Value = if indexer is .Some(i) {
+        list_value(mut vm, [c.maybe_number(.Some(i.key)), c.maybe_number(.Some(i.value)), c.maybe_number(if i.read_only { .None } else { .Some(i.value) })])?
+    } else { .Bool(false) }
+    [
+        text_value(mut vm, tag)?, list_value(mut vm, names)?, list_value(mut vm, reads)?, list_value(mut vm, writes)?
+        item, c.maybe_number(metatable), c.maybe_number(parent)
+    ]
+}
+
+priv fn Checker.describe_function(mut c: Checker, mut vm: blu.vm.Vm, f: FunctionType) -> Vec<blu.vm.Value> fails { blu.vm.Raise } {
+    let out: Vec<blu.vm.Value> = [text_value(mut vm, "function")?]
+    for pack in [f.args, f.returns] {
+        let flat = c.s.flatten(pack)
+        out.push(c.type_list(mut vm, flat.types)?)
+        out.push(if flat.tail is .Some(t) { c.tail_number(t) } else { .Bool(false) })
+    }
+    let generics: Vec<blu.vm.Value> = [number_of(c.s.follow(g)) for g in f.generics]
+    for g in f.open { if c.s.get(g) is .Free(_) { generics.push(number_of(c.s.follow(g))) } }
+    for g in f.generic_packs { generics.push(number_of_pack(c.s.follow_pack(g))) }
+    out.push(list_value(mut vm, generics)?)
+    out
+}
+
+/// The end of a list: the type that repeats, or a pack that's a parameter.
+priv fn Checker.tail_number(c: Checker, tail: PackId) -> blu.vm.Value {
+    match c.s.pack(tail) {
+        .Generic(_) => number_of_pack(c.s.follow_pack(tail))
+        .Variadic(t) => number_of(c.s.follow(t))
+        _ => number_of(ANY)
+    }
+}
+
+priv fn Checker.describe_pack(c: Checker, mut vm: blu.vm.Vm, id: PackId) -> Vec<blu.vm.Value> fails { blu.vm.Raise } {
+    let .Generic(name) = c.s.pack(id) else { fail .Message("there's no such type") }
+    [text_value(mut vm, "generic")?, text_value(mut vm, c.text(name))?, .Bool(true)]
+}
+
+// From the script to the checker
+
+/// What's made so far of the script's nodes.
+priv struct Build {
+    /// By the node, and the innermost function with parameters around it: the same node can mean two things.
+    done: std.BTreeMap<(blu.vm.TableId, u64), TypeId> = std.BTreeMap.new()
+    /// The type parameters in reach, the innermost last.
+    types: Vec<(str, TypeId)> = []
+    packs: Vec<(str, PackId)> = []
+    scope: u64 = 0
+    scopes: u64 = 0
+    depth: u32 = 0
+}
+
+/// Far more than a person writes. The nodes of a script can be nested as deep as its memory allows.
+priv const DEEPEST_BUILD: u32 = 500
+
+fn Checker.build(mut c: Checker, mut b: Build, heap: blu.vm.Heap, v: blu.vm.Value) -> TypeId fails { blu.vm.Raise } {
+    if type_of_number(v) is .Some(id) { return id }
+    let .Table(t) = v else { fail .Message("a type parameter that stands for a pack is used as a type") }
+    if field_of(heap, t, "id") is .Number(_) { return c.build(mut b, heap, field_of(heap, t, "id"))? }
+    if b.done.get_cloned((t, b.scope)) is .Some(ty) { return ty }
+    if b.depth >= DEEPEST_BUILD { fail .Message("the type is nested too deep") }
+    b.depth += 1
+    let ty = c.build_node(mut b, heap, t)?
+    b.depth -= 1
+    // Many nodes can share this one, and each may be shared too.
+    b.done.insert((t, b.scope), ty)
+    ty
+}
+
+priv fn field_of(heap: blu.vm.Heap, t: blu.vm.TableId, name: str) -> blu.vm.Value {
+    if heap.find_text(std.bytes.of_str(name)) is .Some(id) { heap.field(t, id) } else { .Nil }
+}
+
+priv fn text_of(heap: blu.vm.Heap, v: blu.vm.Value) -> str { if v is .String(id) { std.text.from_utf8_lossy(heap.bytes(id)) } else { "" } }
+
+priv fn Checker.build_node(mut c: Checker, mut b: Build, heap: blu.vm.Heap, t: blu.vm.TableId) -> TypeId fails { blu.vm.Raise } {
+    match text_of(heap, field_of(heap, t, "tag")) {
+        "singleton" => c.s.text(text_of(heap, field_of(heap, t, "value")))
+        "generic" => {
+            let name = text_of(heap, field_of(heap, t, "name"))
+            if field_of(heap, t, "pack") is .Bool(true) { fail .Message("the type parameter '$name' stands for a pack, and is used as a type") }
+            let i = b.types.len()
+            while i > 0 { i -= 1; if b.types[i].0 == name { return b.types[i].1 } }
+            fail .Message("no function declares the type parameter '$name'")
+        }
+        "negation" => {
+            let inner = c.build(mut b, heap, field_of(heap, t, "inner"))?
+            if c.s.get(inner) is .Negation(back) { back } else { c.s.add(.Negation(inner)) }
+        }
+        "union" => c.union_of(c.build_list(mut b, heap, field_of(heap, t, "parts"))?)
+        "intersection" => c.intersection_of(c.build_list(mut b, heap, field_of(heap, t, "parts"))?)
+        "function" => c.build_function(mut b, heap, t)?
+        "table" => c.build_table(mut b, heap, t)?
+        tag => fail .Message("a type of the kind '$tag' can't be made")
+    }
+}
+
+priv fn Checker.build_list(mut c: Checker, mut b: Build, heap: blu.vm.Heap, list: blu.vm.Value) -> Vec<TypeId> fails { blu.vm.Raise } {
+    let out: Vec<TypeId> = []
+    let .Table(t) = list else { return out }
+    for i in 1..heap.length(t) + 1 { out.push(c.build(mut b, heap, heap.get(t, .Number(i.to_f64())))?) }
+    out
+}
+
+priv fn Checker.build_table(mut c: Checker, mut b: Build, heap: blu.vm.Heap, node: blu.vm.TableId) -> TypeId fails { blu.vm.Raise } {
+    let made = c.s.add(.Blocked)
+    b.done.insert((node, b.scope), made)
+    let table = TableType {}
+    if field_of(heap, node, "props") is .Table(props) {
+        for (key, value) in heap.pairs(props) {
+            let .Table(p) = value else { continue }
+            let read = c.build_maybe(mut b, heap, field_of(heap, p, "read"))?
+            let write = c.build_maybe(mut b, heap, field_of(heap, p, "write"))?
+            table.props.insert(c.s.names.intern(text_of(heap, key)), Property { read, write })
+        }
+    }
+    if field_of(heap, node, "indexer") is .Table(i) {
+        let key = c.build(mut b, heap, field_of(heap, i, "key"))?
+        let value = c.build(mut b, heap, field_of(heap, i, "read"))?
+        table.indexer = .Some(Indexer { key, value, read_only: field_of(heap, i, "write") is .Nil })
+    }
+    let metatable = c.build_maybe(mut b, heap, field_of(heap, node, "metatable"))?
+    if metatable is .Some(meta) {
+        let inner = c.s.new_table(table)
+        c.s.set(made, .Metatable { table: inner, metatable: meta, name: .None })
+    } else { c.s.fill_table(made, table) }
+    made
+}
+
+priv fn Checker.build_maybe(mut c: Checker, mut b: Build, heap: blu.vm.Heap, v: blu.vm.Value) -> Option<TypeId> fails { blu.vm.Raise } {
+    if v is .Nil | .Bool(_) { .None } else { .Some(c.build(mut b, heap, v)?) }
+}
+
+priv fn Checker.build_function(mut c: Checker, mut b: Build, heap: blu.vm.Heap, node: blu.vm.TableId) -> TypeId fails { blu.vm.Raise } {
+    let made = c.s.add(.Blocked)
+    b.done.insert((node, b.scope), made)
+    let outer = b.scope
+    let types_in_reach = b.types.len()
+    let packs_in_reach = b.packs.len()
+    let f = FunctionType { args: EMPTY_PACK, returns: EMPTY_PACK }
+    if field_of(heap, node, "generics") is .Table(list) {
+        b.scopes += 1
+        b.scope = b.scopes
+        c.build_generics(mut b, heap, list, mut f)?
+    }
+    f.args = c.build_pack(mut b, heap, field_of(heap, node, "args"))?
+    f.returns = c.build_pack(mut b, heap, field_of(heap, node, "returns"))?
+    b.scope = outer
+    b.types.truncate(types_in_reach)
+    b.packs.truncate(packs_in_reach)
+    c.s.fill_function(made, f)
+    made
+}
+
+/// Declares the type parameters of a function: types first, then packs, and no name twice.
+priv fn Checker.build_generics(mut c: Checker, mut b: Build, heap: blu.vm.Heap, list: blu.vm.TableId, mut f: FunctionType) -> () fails { blu.vm.Raise } {
+    let used: Vec<str> = []
+    for i in 1..heap.length(list) + 1 {
+        let .Table(g) = heap.get(list, .Number(i.to_f64())) else { continue }
+        let name = text_of(heap, field_of(heap, g, "name"))
+        if text_of(heap, field_of(heap, g, "tag")) != "generic" { fail .Message("the type parameters of a function must come from types.generic") }
+        if used.contains(name) { fail .Message("the function declares the type parameter '$name' twice") }
+        used.push(name.clone())
+        let id = field_of(heap, g, "id")
+        if field_of(heap, g, "pack") is .Bool(true) {
+            let pack = if id is .Number(_) { pack_of_number(id) } else { c.s.add_pack(.Generic(c.s.names.intern(name))) }
+            b.packs.push((name, pack))
+            f.generic_packs.push(pack)
+        } else {
+            if f.generic_packs.len() > 0 { fail .Message("the type parameter '$name' must come before those that stand for packs") }
+            let ty = type_of_number(id) ?? c.s.add(.Generic(c.s.names.intern(name)))
+            b.types.push((name, ty))
+            if c.s.get(ty) is .Free(_) { f.open.push(ty) } else { f.generics.push(ty) }
+        }
+    }
+}
+
+priv fn Checker.build_pack(mut c: Checker, mut b: Build, heap: blu.vm.Heap, v: blu.vm.Value) -> PackId fails { blu.vm.Raise } {
+    let .Table(list) = v else { return EMPTY_PACK }
+    let types = c.build_list(mut b, heap, field_of(heap, list, "head"))?
+    let tail = field_of(heap, list, "tail")
+    if tail is .Nil | .Bool(false) { return c.s.new_pack(types, .None) }
+    if tail is .Table(t) && field_of(heap, t, "pack") is .Bool(true) {
+        let name = text_of(heap, field_of(heap, t, "name"))
+        let i = b.packs.len()
+        while i > 0 { i -= 1; if b.packs[i].0 == name { return c.s.new_pack(types, .Some(b.packs[i].1)) } }
+        fail .Message("no function declares the type parameter '$name'")
+    }
+    let repeated = c.build(mut b, heap, tail)?
+    let variadic = c.s.add_pack(.Variadic(repeated))
+    c.s.new_pack(types, .Some(variadic))
+}

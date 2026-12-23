@@ -1,0 +1,9 @@
+mode strict
+definitions cyclic
+errors
+types
+1:8-3:11 (BadCyclicUnion) -> number
+1:17-1:18 (BadCyclicUnion) -> number
+2:19-2:23 number
+2:19-2:20 BadCyclicUnion
+2:21-2:22 number

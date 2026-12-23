@@ -1,0 +1,18 @@
+P0 "f" line 5, params 0, upvalues 0, stack 1
+  @0 5: LoadN { dst: R0, value: 2 }
+  @1 5: Return { from: R0, count: 1 }
+P1 "" line 1, params 0 and ..., upvalues 0, stack 2
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: GetImport { dst: R0, path: K1 }
+  @2 2: LoadK { dst: R1, value: K2 }
+  @3 2: Call { func: R0, args: 1, results: 0 }
+  @4 3: GetImport { dst: R0, path: K1 }
+  @5 3: LoadK { dst: R1, value: K3 }
+  @6 3: Call { func: R0, args: 1, results: 0 }
+  @7 5: DupClosure { dst: R0, closure: K4 }
+  @8 6: Return { from: R0, count: 0 }
+  K0 "print"
+  K1 import K0
+  K2 "release"
+  K3 "on"
+  K4 closure P0

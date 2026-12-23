@@ -1,0 +1,27 @@
+mode strict
+errors
+7:21-7:24 type-mismatch Type 'X & Y' is missing property 'z'
+8:12-8:52 type-mismatch Value of type '(string, number) -> number' cannot be used where '(string) -> string' is required
+8:42-8:48 type-mismatch Value of type 'number' cannot be used where 'string' is required
+9:21-9:24 type-mismatch Type 'X & Y' is missing property 'w'
+types
+6:8-10:11 (X & Y) -> ()
+6:17-6:18 (X & Y) -> ()
+7:12-7:52 (number) -> number
+7:21-7:24 (number) -> number
+7:21-7:22 X & Y
+7:42-7:48 number
+7:42-7:43 number
+7:46-7:48 number
+8:12-8:52 (string, number) -> number
+8:21-8:24 (string) -> string
+8:21-8:22 X & Y
+8:42-8:48 number
+8:42-8:43 number
+8:46-8:48 number
+9:12-9:52 (free@0, number) -> number
+9:21-9:24 (free@0, number) -> number
+9:21-9:22 X & Y
+9:42-9:48 number
+9:42-9:43 number
+9:46-9:48 number

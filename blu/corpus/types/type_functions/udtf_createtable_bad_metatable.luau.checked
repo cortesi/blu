@@ -1,0 +1,5 @@
+mode strict
+errors
+4:32-4:44 generic Type function failed: the metatable must be a table type, not number
+types
+4:8-4:51 (*error-type*) -> ()

@@ -1,0 +1,13 @@
+mode nonstrict
+definitions checked
+errors
+2:10-2:11 call Function 'contrived' requires '~number' as argument 1, so the 'number' value causes a runtime error
+3:10-3:11 call Function 'contrived' requires '~number' as argument 1, so the 'number' value causes a runtime error
+types
+1:10-1:11 number
+2:0-2:12 number
+2:0-2:9 @checked (~number) -> number
+2:10-2:11 number
+3:0-3:12 number
+3:0-3:9 @checked (~number) -> number
+3:10-3:11 number

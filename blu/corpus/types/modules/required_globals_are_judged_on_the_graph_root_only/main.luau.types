@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:12-1:26 number
+1:12-1:19 any
+1:20-1:25 "dep"
+2:0-4:3 (number) -> number
+2:9-2:15 (number) -> number
+3:8-3:15 number
+3:8-3:9 number
+3:12-3:15 number

@@ -1,0 +1,5 @@
+mode strict
+errors
+1:24-1:27 type-mismatch Type '"a"' is missing property 'x'
+2:27-2:30 type-mismatch Property 'len' has incompatible read and write types
+types

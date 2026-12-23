@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+2:0-4:3 ({ [any]: number }) -> { [any]: number }
+2:9-2:10 ({ [any]: number }) -> { [any]: number }
+3:10-3:11 { [any]: number }
+6:12-6:25 Foo
+6:19-6:24 "$$$"
+8:0-8:18 { [any]: number }
+8:0-8:1 ({ [any]: number }) -> { [any]: number }
+8:2-8:17 { [any]: number }
+8:4-8:11 string
+8:4-8:7 Foo
+8:15-8:16 number

@@ -1,0 +1,60 @@
+mode strict
+errors
+types
+1:23-1:25 animal
+2:8-2:22 animal
+2:8-2:14 animal
+2:25-2:31 animal
+3:8-3:49 (free@0) -> boolean
+3:17-3:31 (free@0) -> boolean
+3:17-3:23 animal
+3:41-3:45 true
+4:8-4:45 (free@0) -> number
+4:17-4:29 (free@0) -> number
+4:17-4:23 animal
+4:39-4:41 number
+6:24-6:26 pelican
+7:8-7:37 { @metatable animal, pelican }
+7:8-7:20 any
+7:21-7:28 pelican
+7:30-7:36 animal
+8:8-8:23 { @metatable animal, pelican }
+8:8-8:15 { @metatable animal, pelican }
+8:26-8:33 { @metatable animal, pelican }
+9:8-9:52 (free@0) -> string
+9:17-9:33 (free@0) -> string
+9:17-9:24 { @metatable animal, pelican }
+9:43-9:48 "fly"
+10:8-10:46 (free@0) -> number
+10:17-10:30 (free@0) -> number
+10:17-10:24 { @metatable animal, pelican }
+10:40-10:42 number
+12:8-17:11 ("scoops") -> { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+12:17-12:28 ("scoops") -> { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+12:17-12:24 { @metatable animal, pelican }
+13:22-13:24 { name: "scoops" }
+14:12-14:36 { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+14:12-14:24 any
+14:25-14:26 { name: "scoops" }
+14:28-14:35 { @metatable animal, pelican }
+15:12-15:18 "scoops"
+15:12-15:13 { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+15:21-15:25 "scoops"
+16:19-16:20 { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+19:23-19:44 { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+19:23-19:34 ("scoops") -> { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+19:23-19:30 { @metatable animal, pelican }
+19:35-19:43 "scoops"
+21:22-21:38 boolean
+21:22-21:36 (free@0) -> boolean
+21:22-21:28 { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+22:19-22:33 (free@0) -> boolean
+22:19-22:25 { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+23:25-23:42 string
+23:25-23:40 (free@0) -> string
+23:25-23:31 { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+24:21-24:32 "scoops"
+24:21-24:27 { @metatable { @metatable animal, pelican }, { name: "scoops" } }
+25:22-25:36 number
+25:22-25:34 (free@0) -> number
+25:22-25:28 { @metatable { @metatable animal, pelican }, { name: "scoops" } }

@@ -1,0 +1,10 @@
+mode strict
+errors
+5:20-5:26 operator Operator '==' could not be applied to operands of types ~((() -> ()) | number) and number
+types
+4:18-6:11 (~((() -> ()) | number)) -> boolean
+5:19-5:27 boolean
+5:20-5:26 boolean
+5:20-5:21 ~((() -> ()) | number)
+5:25-5:26 number
+7:15-7:16 (~((() -> ()) | number)) -> boolean

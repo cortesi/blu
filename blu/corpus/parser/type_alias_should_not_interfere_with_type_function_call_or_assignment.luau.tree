@@ -1,0 +1,4 @@
+options 
+ {0:0-3:4 end
+  (expr 1:8-1:17 (call 1:8-1:17 1:13-1:17 (global 1:8-1:12 'type') [ (string 1:13-1:16 "a")]))
+  (assign 2:8-2:18 [ (global 2:8-2:12 'type')] [ (nil 2:15-2:18)])}

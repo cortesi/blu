@@ -1,0 +1,5 @@
+mode strict
+errors
+1:24-1:29 type-mismatch Value of type 'false' cannot be used where 'true' is required
+types
+1:24-1:29 false

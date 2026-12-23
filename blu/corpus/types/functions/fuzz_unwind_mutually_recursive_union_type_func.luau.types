@@ -1,0 +1,19 @@
+mode strict
+errors
+5:8-5:58 type-mismatch Value of type '() -> ()' cannot be used where '{ [(...any) -> ()]: number }' is required
+5:10-5:57 type-mismatch Value of type '() -> ()' cannot be used where '{ [(...any) -> ()]: *error-type* }' is required
+5:41-5:45 unknown-symbol Unknown symbol 'l100'
+types
+2:8-4:11 () -> ()
+2:17-2:18 nil
+3:16-3:17 () -> ()
+5:8-5:58 *error-type*
+5:8-5:9 () -> ()
+5:10-5:57 (...any) -> ()
+5:37-5:47 nil
+5:37-5:38 () -> ()
+5:39-5:46 *error-type*
+5:39-5:40 () -> ()
+5:41-5:45 *error-type*
+5:52-5:53 () -> ()
+5:62-5:63 () -> ()

@@ -1,0 +1,7 @@
+mode strict
+errors
+4:13-4:15 type-mismatch Property has incompatible read and write types (expected '{number}', got '{ [string]: string }'). Annotate the table literal or local with the expected type
+types
+1:41-1:43 { [string]: string }
+2:41-2:43 {number}
+4:13-4:15 { [string]: string }

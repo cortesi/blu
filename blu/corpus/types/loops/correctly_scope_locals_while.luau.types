@@ -1,0 +1,9 @@
+mode strict
+errors
+5:14-5:15 unknown-symbol Unknown symbol 'a'
+types
+1:14-1:18 true
+2:22-2:23 number
+5:8-5:16 free@0
+5:8-5:13 <T...>(T...) -> ()
+5:14-5:15 *error-type*

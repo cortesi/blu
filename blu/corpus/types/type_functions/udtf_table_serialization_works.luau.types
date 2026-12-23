@@ -1,0 +1,6 @@
+mode strict
+errors
+6:83-6:86 type-mismatch Value of type 'type_being_serialized' cannot be used where 'nil' is required
+types
+6:8-6:90 (type_being_serialized) -> nil
+6:83-6:86 type_being_serialized

@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+4:29-4:63 { f: number, g: U<number> }
+4:35-4:37 number
+4:43-4:61 { h: number, i: T<number> | nil }
+4:49-4:50 number
+4:56-4:59 nil
+5:8-5:13 T<number>
+5:8-5:11 U<number>
+5:8-5:9 T<number>
+5:16-5:17 T<number>
+6:29-6:68 { f: string, g: U<string> }
+6:35-6:39 "hi"
+6:45-6:66 { h: string, i: T<string> | nil }
+6:51-6:55 "lo"
+6:61-6:64 nil
+7:8-7:13 T<string>
+7:8-7:11 U<string>
+7:8-7:9 T<string>
+7:16-7:17 T<string>

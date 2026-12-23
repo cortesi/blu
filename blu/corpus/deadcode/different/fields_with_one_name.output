@@ -1,0 +1,2 @@
+main:3: local `unused` is unreachable from live code [dead_local, 3]
+main:7: field `Large.b` is written but never read [dead_field, 1]

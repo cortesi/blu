@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+1:8-7:11 (number) -> number
+1:17-1:22 (number) -> number
+2:15-2:21 boolean
+2:15-2:16 number
+2:20-2:21 number
+3:23-3:24 number
+5:23-5:35 free@0
+5:23-5:28 (number) -> number
+5:29-5:34 number
+5:29-5:30 number
+5:33-5:34 number

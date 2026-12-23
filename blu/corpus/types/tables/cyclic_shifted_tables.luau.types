@@ -1,0 +1,62 @@
+mode strict
+errors
+types
+1:8-3:11 <a>(a) -> a
+2:17-2:18 a
+6:20-6:26 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+6:20-6:22 <a>(a) -> a
+6:23-6:25 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+7:8-7:15 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+7:8-7:11 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+7:18-7:24 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+7:18-7:20 <a>(a) -> a
+7:21-7:23 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+8:8-8:19 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+8:8-8:15 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+8:8-8:11 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+8:22-8:28 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+8:22-8:24 <a>(a) -> a
+8:25-8:27 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+9:8-9:23 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+9:8-9:19 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+9:8-9:15 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+9:8-9:11 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+9:26-9:32 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+9:26-9:28 <a>(a) -> a
+9:29-9:31 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+10:8-10:27 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+10:8-10:23 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+10:8-10:19 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+10:8-10:15 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+10:8-10:11 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+10:30-10:33 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+12:26-12:32 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+12:26-12:28 <a>(a) -> a
+12:29-12:31 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+13:8-13:21 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+13:8-13:17 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+13:24-13:30 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+13:24-13:26 <a>(a) -> a
+13:27-13:29 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+14:8-14:25 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+14:8-14:21 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+14:8-14:17 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+14:28-14:34 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+14:28-14:30 <a>(a) -> a
+14:31-14:33 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+15:8-15:29 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+15:8-15:25 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+15:8-15:21 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+15:8-15:17 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+15:32-15:38 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+15:32-15:34 <a>(a) -> a
+15:35-15:37 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+16:8-16:33 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+16:8-16:29 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+16:8-16:25 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+16:8-16:21 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+16:8-16:17 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+16:36-16:45 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+18:20-18:37 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+18:20-18:33 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }
+18:20-18:29 t1 where t1 = { foo: { foo: { foo: { foo: t1 } } } }

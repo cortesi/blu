@@ -1,0 +1,6 @@
+options declare classes
+ {0:0-8:4 end
+  (if 1:8-3:11 then (binary 1:11-1:30 CompareGt (call 1:11-1:24 1:23-1:24 (indexname 1:11-1:22 . 'random'@1:16-1:22 (global 1:11-1:15 'math')) []) (number 1:27-1:30 #3fe0000000000000)) {1:35-3:8 end
+   (expr 2:12-2:38 (call 2:12-2:38 2:18-2:38 (global 2:12-2:17 'print') [ (string 2:18-2:37 "I am a test case!")]))})
+  (class 5:14-7:8 local ['Player'#0 5:20-5:26 0 const]
+   (property 6:19-6:33 'health'@6:19-6:25 (ref 6:27-6:33 'number'@6:27-6:33)))}

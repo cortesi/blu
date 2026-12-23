@@ -1,0 +1,131 @@
+/// Scripts that parse but have no meaning.
+namespace blu.bytecode
+
+/// The first reason to refuse a script before compiling it.
+priv fn refusal(ast: blu.syntax.Ast) -> Option<CompileError> {
+    for i in 0..ast.stat_count() {
+        let id = blu.syntax.StatId.of(i)
+        if ast.stat(id).kind is .Repeat { condition, body } && skipped_local(ast, condition, body) is .Some(message) {
+            return .Some(.Refused { location: ast.expr(condition).location, message })
+        }
+    }
+    export_refusal(ast)
+}
+
+/// Looks for a local that the condition of a `repeat` reads, but that a `continue` jumps over.
+priv fn skipped_local(ast: blu.syntax.Ast, condition: blu.syntax.ExprId, body: blu.syntax.BlockId) -> Option<str> {
+    let line: Option<u32> = .None
+    let skipped: Vec<blu.syntax.LocalId> = []
+    for id in ast.block(body).body {
+        if line is .None { line = continue_line(ast, id) }
+        if line is .None { continue }
+        match ast.stat(id).kind {
+            .Local { vars, .. } => skipped.append_copy(vars)
+            .LocalFunction { name, .. } => skipped.push(name)
+            _ => {}
+        }
+    }
+    let .Some(n) = line else { return .None }
+    if skipped.len() == 0 { return .None }
+    let wanted: std.BTreeSet<blu.syntax.LocalId> = std.BTreeSet.new()
+    for local in skipped { wanted.insert(local) }
+    let read: std.BTreeSet<blu.syntax.LocalId> = std.BTreeSet.new()
+    find_reads(ast, condition, wanted, mut read)
+    for local in skipped {
+        if !read.contains(local) { continue }
+        let name = ast.names.text(ast.local(local).name)
+        return .Some("Local $name used in the repeat..until condition is undefined because continue statement on line $n jumps over it")
+    }
+    .None
+}
+
+/// The line of a `continue` in this statement that belongs to the loop around it.
+priv fn continue_line(ast: blu.syntax.Ast, id: blu.syntax.StatId) -> Option<u32> {
+    let stat = ast.stat(id)
+    match stat.kind {
+        .Continue => .Some(stat.location.begin.line + 1)
+        .Block(body) => continue_line_in(ast, body)
+        .If { then_body, else_body, .. } => {
+            if continue_line_in(ast, then_body) is .Some(line) { return .Some(line) }
+            match else_body {
+                .Some(.Block(body)) => continue_line_in(ast, body)
+                .Some(.If(next)) => continue_line(ast, next)
+                .None => .None
+            }
+        }
+        // A loop in here has its own.
+        .While { .. } | .Repeat { .. } | .For { .. } | .ForIn { .. } => .None
+        .Return(_) | .Expr(_) | .Local { .. } | .Assign { .. } | .CompoundAssign { .. } | .Break | .Function { .. } | .LocalFunction { .. } => .None
+        .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Class(_) | .Error { .. } => .None
+    }
+}
+
+priv fn continue_line_in(ast: blu.syntax.Ast, body: blu.syntax.BlockId) -> Option<u32> {
+    for id in ast.block(body).body {
+        if continue_line(ast, id) is .Some(line) { return .Some(line) }
+    }
+    .None
+}
+
+priv fn is_export(ast: blu.syntax.Ast, id: blu.syntax.StatId) -> bool {
+    match ast.stat(id).kind {
+        .Local { exported, .. } => exported
+        .LocalFunction { exported, .. } => exported
+        _ => false
+    }
+}
+
+/// Exports have to be at the top level, and a module that has them can't return anything else.
+priv fn export_refusal(ast: blu.syntax.Ast) -> Option<CompileError> {
+    let top = ast.block(ast.root).body
+    let allowed: std.BTreeSet<blu.syntax.StatId> = std.BTreeSet.new()
+    for id in top { if is_export(ast, id) { allowed.insert(id) } }
+    for i in 0..ast.stat_count() {
+        let id = blu.syntax.StatId.of(i)
+        if is_export(ast, id) && !allowed.contains(id) {
+            return .Some(.Refused { location: ast.stat(id).location, message: "'export' may only be applied to top-level statements" })
+        }
+    }
+    let has_export = false
+    let has_return = false
+    for id in top {
+        let returned = return_in(ast, id)
+        if is_export(ast, id) { has_export = true }
+        if returned is .Some(_) { has_return = true }
+        if has_export && has_return {
+            let location = returned ?? ast.stat(id).location
+            return .Some(.Refused { location, message: "Exporting values is not compatible with top-level return (export/return conflict)" })
+        }
+    }
+    .None
+}
+
+/// Where the first `return` in a statement is, outside the functions in it.
+priv fn return_in(ast: blu.syntax.Ast, id: blu.syntax.StatId) -> Option<blu.syntax.Location> {
+    let stat = ast.stat(id)
+    match stat.kind {
+        .Return(_) => .Some(stat.location)
+        .Block(body) => return_in_block(ast, body)
+        .While { body, .. } => return_in_block(ast, body)
+        .Repeat { body, .. } => return_in_block(ast, body)
+        .For { body, .. } => return_in_block(ast, body)
+        .ForIn { body, .. } => return_in_block(ast, body)
+        .If { then_body, else_body, .. } => {
+            if return_in_block(ast, then_body) is .Some(at) { return .Some(at) }
+            match else_body {
+                .Some(.Block(body)) => return_in_block(ast, body)
+                .Some(.If(next)) => return_in(ast, next)
+                .None => .None
+            }
+        }
+        .Expr(_) | .Local { .. } | .Assign { .. } | .CompoundAssign { .. } | .Break | .Continue | .Function { .. } | .LocalFunction { .. } => .None
+        .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Class(_) | .Error { .. } => .None
+    }
+}
+
+priv fn return_in_block(ast: blu.syntax.Ast, body: blu.syntax.BlockId) -> Option<blu.syntax.Location> {
+    for id in ast.block(body).body {
+        if return_in(ast, id) is .Some(at) { return .Some(at) }
+    }
+    .None
+}

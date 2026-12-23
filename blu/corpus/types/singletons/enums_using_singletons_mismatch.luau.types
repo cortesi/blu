@@ -1,0 +1,5 @@
+mode strict
+errors
+2:27-2:33 type-mismatch Value of type '"bang"' cannot be used where '"baz"' is required
+types
+2:27-2:33 "bang"

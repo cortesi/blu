@@ -1,0 +1,7 @@
+mode strict
+definitions classes
+errors
+types
+1:18-1:42 number
+1:18-1:40 () -> number
+1:18-1:27 typeof(BaseClass)

@@ -1,0 +1,18 @@
+options declare export classes
+ {0:0-13:0 end
+  (declareclass 0:14-12:3 'A' (prop 3:7-3:16 'x'@3:7-3:8 read (ref 3:10-3:16 'number'@3:10-3:16)) (prop 4:8-4:17 'y'@4:8-4:9 write (ref 4:11-4:17 'string'@4:11-4:17)) (prop 5:8-5:18 'z'@5:8-5:9 (ref 5:11-5:18 'boolean'@5:11-5:18)) (method 6:2-6:60 'f'@6:11-6:12 (functype 6:2-6:60 [ (ref 6:22-6:28 'number'@6:22-6:28) ... (variadic 6:35-6:41 (ref 6:35-6:41 'string'@6:35-6:41))] 'a'@6:19-6:20 -> (pack 6:44-6:60 [ (ref 6:45-6:51 'number'@6:45-6:51) (ref 6:53-6:59 'string'@6:53-6:59)]))) (method 0:0-0:0 'g'@7:11-7:12 (errortype 7:2-7:23 2)) (method 8:2-8:21 'h'@8:11-8:12 (functype 8:2-8:21 [ (errortype 8:2-8:21 3)] 'a'@8:19-8:20 -> (pack 9:2-9:10 []))) (method 9:2-9:23 'i'@9:11-9:12 (functype 9:2-9:23 [] -> (pack 10:2-10:10 []))) (method 10:2-10:31 'j'@10:11-10:12 (functype 10:2-10:31 (generic 10:13-10:14 'T') (genericpack 10:16-10:17 'U') [] -> (pack 10:31-10:32 []))) (prop 10:32-10:35 '...'@10:32-10:35 (errortype 10:32-10:35 8)) (prop 11:2-11:2 '5'@11:2-11:3 (errortype 11:1-11:2 13)) (indexer 1:2-1:18 (ref 1:3-1:9 'number'@1:3-1:9) (ref 1:12-1:18 'string'@1:12-1:18)))}
+! MalformedSyntax 2:2-2:18 cannot have more than one indexer on an extern type
+! ExpectedToken 5:2-5:7 Expected blank or 'read' or 'write' attribute, got 'other'
+! MalformedSyntax 7:2-7:23 'self' must be present as the unannotated first parameter
+! MalformedSyntax 8:2-8:21 All declaration parameters aside from 'self' must be annotated
+! MalformedSyntax 9:2-9:10 All declaration parameters aside from 'self' must be annotated
+! ExpectedToken 10:31-10:32 expected ')'
+! MalformedSyntax 10:2-10:10 All declaration parameters aside from 'self' must be annotated
+! ExpectedToken 10:31-10:32 Expected blank or 'read' or 'write' attribute, got 'U'
+! ExpectedToken 10:32-10:35 Expected identifier when parsing property name, got '...'
+! UnsupportedSyntax 10:35-10:36 unsupported class declaration member
+! UnsupportedSyntax 10:36-10:37 unsupported class declaration member
+! ExpectedToken 10:38-10:39 Expected blank or 'read' or 'write' attribute, got 'T'
+! ExpectedToken 11:2-11:3 Expected identifier when parsing property name, got '5'
+! ExpectedToken 11:1-11:3 Expected type, got '5'
+! UnsupportedSyntax 11:2-11:3 unsupported class declaration member

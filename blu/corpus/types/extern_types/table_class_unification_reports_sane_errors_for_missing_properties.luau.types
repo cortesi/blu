@@ -1,0 +1,19 @@
+mode strict
+definitions classes
+errors
+8:12-8:13 type-mismatch Type 'Vector2' is missing property 'w'; its properties are 'X', 'Y', '__add', '__mul'
+types
+1:8-5:11 ({ Y: number, w: number, x: number }) -> ()
+1:17-1:20 ({ Y: number, w: number, x: number }) -> ()
+2:12-2:17 number
+2:12-2:15 { Y: number, w: number, x: number }
+2:20-2:21 number
+3:12-3:17 number
+3:12-3:15 { Y: number, w: number, x: number }
+3:20-3:21 number
+4:12-4:17 number
+4:12-4:15 { Y: number, w: number, x: number }
+4:20-4:21 number
+8:8-8:14 nil
+8:8-8:11 ({ Y: number, w: number, x: number }) -> ()
+8:12-8:13 Vector2

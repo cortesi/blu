@@ -1,0 +1,192 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/\s\s\s
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/\ssub
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/sub\s
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require \spkg/sub
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require \s
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+global \salpha
+availability materializable
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+global alpha\s
+availability materializable
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+global \s\s\s
+availability materializable
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+global 
+availability materializable
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source \sid
+description pkg API.
+require pkg/sub
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source id\s
+description pkg API.
+require pkg/sub
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source \s\s\s
+description pkg API.
+require pkg/sub
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source 
+description pkg API.
+require pkg/sub
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description \s\s
+require pkg/sub
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/sub
+declaration ok.luau
+example blank.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/sub
+availability ready
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/sub
+availability blocked
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/sub
+availability materializable
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/sub
+declaration ok.luau
+source pkg/sub
+description pkg API.
+require other
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+reset
+guide \s
+source pkg/sub
+description pkg API.
+require pkg/sub
+declaration ok.luau
+reset
+guide Hello.
+task \s: x
+source pkg/sub
+description pkg API.
+require pkg/sub
+declaration ok.luau
+reset
+guide Hello.
+task x: \s
+source pkg/sub
+description pkg API.
+require pkg/sub
+declaration ok.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/sub
+declaration bad.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source pkg/sub
+description pkg API.
+require pkg/sub
+declaration nul.luau
+reset
+guide  \sTrimmed.\n\nTwo lines. \s
+source pkg/sub
+description pkg API.
+require pkg/sub
+declaration ok.luau
+example example.luau
+query
+query sub

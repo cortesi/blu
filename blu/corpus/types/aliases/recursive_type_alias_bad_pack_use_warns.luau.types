@@ -1,0 +1,8 @@
+mode strict
+errors
+1:14-1:23 generic Generic alias 'Foo' expected 1 type argument and 0 type-pack arguments, got 0 and 1
+1:14-1:23 generic Recursive alias 'Foo' was used with different parameters
+1:14-1:23 generic Recursive type alias 'Foo' cannot be resolved
+1:18-1:22 generic Generic alias 'Foo' received a type pack where a type was expected
+1:18-1:22 generic Generic type parameter 'T' was used where a type pack was expected
+types

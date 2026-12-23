@@ -1,0 +1,7 @@
+mode strict
+errors
+2:8-2:16 call Available overloads: (number) -> number; (number) -> string; (number, number) -> number
+2:8-2:16 call No overload matched the call after checking 0 candidates
+types
+2:8-2:18 free@0
+2:8-2:16 ((number) -> number) & ((number) -> string) & ((number, number) -> number)

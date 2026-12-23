@@ -1,0 +1,48 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source first/globals
+description first/globals API.
+global alpha shared
+availability materializable
+source second/globals
+description second/globals API.
+global beta shared
+availability materializable
+query shared
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source declaring/globals
+description Declaring globals.
+global primary
+declaration symbol.luau
+source materialized/globals
+description materialized/globals API.
+global alpha symbol
+availability materializable
+query symbol
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source one.shared
+description First source.
+global first
+availability materializable
+source two.shared
+description Second source.
+global second
+availability materializable
+query shared
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+limits 4096 4096 4096 1
+source one.shared
+description First source.
+global first
+availability materializable
+source two.shared
+description Second source.
+global second
+availability materializable
+query shared

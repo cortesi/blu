@@ -1,0 +1,13 @@
+mode nonstrict
+definitions checked
+errors
+1:11-1:12 call Parameter 'x' of function 'f' causes a runtime error for every value
+types
+1:0-4:3 (never) -> ()
+1:9-1:10 (never) -> ()
+2:4-2:10 number
+2:4-2:7 @checked (number) -> number
+2:8-2:9 never
+3:4-3:12 string
+3:4-3:9 @checked (string) -> string
+3:10-3:11 never

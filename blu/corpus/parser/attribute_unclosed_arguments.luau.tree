@@ -1,0 +1,4 @@
+options declare export classes
+ {0:0-3:0 end
+  (errorstat 3:0-3:0 [])}
+! ExpectedToken 3:0-3:0 Expected ']' (to close '@[' at line 1), got <eof>

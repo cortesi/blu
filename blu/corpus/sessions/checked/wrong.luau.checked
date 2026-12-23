@@ -1,0 +1,2 @@
+app/wrong:3: Expected 2 values, got 1
+app/wrong:4: Type 'Shape' is missing property 'corners'

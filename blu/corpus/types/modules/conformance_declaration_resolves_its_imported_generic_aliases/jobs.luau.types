@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+2:14-2:35 { handler: <T>((T) -> ()) -> QueueHandler<T> }
+2:14-2:21 any
+2:22-2:34 "core/queue"
+8:7-10:4 QueueHandler<Job>
+8:7-8:20 <T>((T) -> ()) -> QueueHandler<T>
+8:7-8:12 { handler: <T>((T) -> ()) -> QueueHandler<T> }
+8:21-10:3 (Job) -> ()
+9:22-9:30 string
+9:22-9:25 Job

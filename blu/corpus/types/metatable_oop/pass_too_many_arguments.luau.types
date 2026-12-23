@@ -1,0 +1,18 @@
+mode strict
+errors
+14:8-14:16 call No overload matched the call after checking 0 candidates
+types
+5:8-11:11 () -> T
+5:17-5:22 () -> T
+6:19-10:13 { method: (T, number) -> number }
+7:23-9:19 (T, number) -> number
+8:27-8:37 number
+8:27-8:33 number
+8:36-8:37 number
+13:18-13:25 T
+13:18-13:23 () -> T
+14:8-14:22 number
+14:8-14:16 (T, number) -> number
+14:8-14:9 T
+14:17-14:18 number
+14:20-14:21 number

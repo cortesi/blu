@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:8-5:11 (Player | nil) -> ()
+2:15-2:42 nil | unknown
+2:15-2:21 Player | nil
+2:26-2:42 unknown
+2:26-2:32 Player
+3:16-3:39 nil
+3:16-3:21 <T...>(T...) -> ()
+3:22-3:38 ~(false?)
+3:22-3:28 Player & { read Character: ~(false?) }

@@ -1,0 +1,69 @@
+P0 "abs" line 11, params 1, upvalues 0, stack 2
+  @0 11: Mul { dst: R1, lhs: R0, rhs: R0 }
+  @1 11: Return { from: R1, count: 1 }
+P1 "__index" line 10, params 0, upvalues 0, stack 3
+  @0 11: GetImport { dst: R0, path: K1 }
+  @1 11: Call { func: R0, args: 0, results: 1 }
+  @2 11: DupTable { dst: R1, template: K3 }
+  @3 11: DupClosure { dst: R2, closure: K4 }
+  @4 11: SetTableKs { src: R2, table: R1, key: K2 }
+  @5 11: SetTableKs { src: R1, table: R0, key: K5 }
+  @6 11: LoadNil { dst: R0 }
+  @7 11: LoadNil { dst: R1 }
+  @8 12: LoadN { dst: R0, value: 2 }
+  @9 12: Return { from: R0, count: 1 }
+  K0 "getfenv"
+  K1 import K0
+  K2 "abs"
+  K3 template K2
+  K4 closure P0
+  K5 "math"
+P2 "envChangeInMetamethod" line 4, params 0, upvalues 0, stack 7
+  @0 6: LoadNil { dst: R0 }
+  @1 7: LoadN { dst: R0, value: 10 }
+  @2 9: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @3 9: DupTable { dst: R3, template: K1 }
+  @4 10: DupClosure { dst: R4, closure: K2 }
+  @5 10: SetTableKs { src: R4, table: R3, key: K0 }
+  @6 10: FastCall2 { builtin: SetMetatable, arg: R2, arg2: R3, skip: 1 }
+  @7 9: GetImport { dst: R1, path: K4 }
+  @8 9: Call { func: R1, args: 2, results: 1 }
+  @9 16: GetTableKs { dst: R2, table: R1, key: K5 }
+  @10 18: FastCall1 { builtin: MathAbs, arg: R0, skip: 2 }
+  @11 18: Move { dst: R6, src: R0 }
+  @12 18: GetImport { dst: R5, path: K8 }
+  @13 18: Call { func: R5, args: 1, results: 1 }
+  @14 18: JumpIfEqN { lhs: R5, negate: false, value: K9, target: @16 }
+  @15 18: LoadB { dst: R4, value: false, skip: true }
+  @16 18: LoadB { dst: R4, value: true, skip: false }
+  @17 18: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @18 18: GetImport { dst: R3, path: K11 }
+  @19 18: Call { func: R3, args: 1, results: 0 }
+  @20 19: Return { from: R0, count: 0 }
+  K0 "__index"
+  K1 template K0
+  K2 closure P1
+  K3 "setmetatable"
+  K4 import K3
+  K5 "x"
+  K6 "math"
+  K7 "abs"
+  K8 import K6 K7
+  K9 100
+  K10 "assert"
+  K11 import K10
+P3 "" line 1, params 0 and ..., upvalues 0, stack 2
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: GetImport { dst: R0, path: K1 }
+  @2 2: LoadK { dst: R1, value: K2 }
+  @3 2: Call { func: R0, args: 1, results: 0 }
+  @4 4: DupClosure { dst: R0, closure: K3 }
+  @5 21: Move { dst: R1, src: R0 }
+  @6 21: Call { func: R1, args: 0, results: 0 }
+  @7 23: LoadK { dst: R1, value: K4 }
+  @8 23: Return { from: R1, count: 1 }
+  K0 "print"
+  K1 import K0
+  K2 "safeenv reset"
+  K3 closure P2
+  K4 "OK"

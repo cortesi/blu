@@ -1,0 +1,140 @@
+/// Values that are known before a script runs, and the arithmetic that works them out. A folded result
+/// must be exactly what the running script would have got, so the VM shares this file's rules.
+namespace blu.bytecode
+
+/// A string that a script or the compiler uses, stored once for each chunk.
+@derive(Copy, Eq, Ord, Hash, std.arena.Ordinal)
+pub struct TextId { priv raw: u32 }
+
+pub impl std.Show for TextId { fn show(id: TextId, mut out: str) { out.push("text ${id.raw}") } }
+
+@derive(Copy)
+priv enum Value {
+    Nil
+    Bool(bool)
+    Number(f64)
+    Text(TextId)
+}
+
+/// The longest string that folding makes. Longer ones are built when the script runs.
+priv const MAX_FOLDED_TEXT: u64 = 4096
+
+/// The most bytes that folding makes for one chunk. A short source can ask for many long strings, so past this the
+/// script builds them when it runs.
+priv const MAX_FOLDED_TEXTS: u64 = 8 << 20
+
+/// Every string of a chunk. The map is ordered, not hashed, so a script can't pick strings that make it
+/// slow.
+priv struct Texts {
+    bytes: std.arena.Arena<TextId, Vec<u8>> = std.arena.Arena.new()
+    ids: std.BTreeMap<Vec<u8>, TextId> = std.BTreeMap.new()
+    /// How many bytes folding has made.
+    folded: u64 = 0
+}
+
+/// Starts with every name of the tree, so that a name and its text have the same number.
+priv fn texts_of(names: blu.syntax.Names) -> Texts {
+    let texts = Texts {}
+    for i in 0..names.len() { add_text(mut texts, std.bytes.of_str(names.text(blu.syntax.Name.of(i)))) }
+    texts
+}
+
+priv fn name_text(name: blu.syntax.Name) -> TextId { TextId.of(name.index()) }
+
+priv fn add_text(mut texts: Texts, move bytes: Vec<u8>) -> TextId {
+    if texts.ids.get_cloned(bytes) is .Some(id) { return id }
+    let id = texts.bytes.alloc(bytes.clone())
+    texts.ids.insert(bytes, id)
+    id
+}
+
+// Folding
+
+priv fn truthy(v: Value) -> bool { !(v is .Nil | .Bool(false)) }
+
+priv fn same_value(a: Value, b: Value) -> bool {
+    match (a, b) {
+        (.Nil, .Nil) => true
+        (.Bool(x), .Bool(y)) => x == y
+        (.Number(x), .Number(y)) => x == y
+        (.Text(x), .Text(y)) => x == y
+        _ => false
+    }
+}
+
+priv fn arithmetic(op: blu.syntax.BinaryOp, a: f64, b: f64) -> Option<f64> {
+    match op {
+        .Add => .Some(a + b)
+        .Sub => .Some(a - b)
+        .Mul => .Some(a * b)
+        .Div => .Some(a / b)
+        .FloorDiv => .Some((a / b).floor())
+        .Mod => .Some(a - (a / b).floor() * b)
+        .Pow => .Some(a.pow(b))
+        .Concat | .And | .Or | .CompareEq | .CompareNe | .CompareLt | .CompareLe | .CompareGt | .CompareGe => .None
+    }
+}
+
+priv fn compare(op: blu.syntax.BinaryOp, a: Value, b: Value) -> Option<bool> {
+    match op {
+        .CompareEq => return .Some(same_value(a, b))
+        .CompareNe => return .Some(!same_value(a, b))
+        _ => {}
+    }
+    match (a, b) {
+        (.Number(x), .Number(y)) => match op {
+            .CompareLt => .Some(x < y)
+            .CompareLe => .Some(x <= y)
+            .CompareGt => .Some(x > y)
+            .CompareGe => .Some(x >= y)
+            _ => .None
+        }
+        _ => .None
+    }
+}
+
+/// What `a op b` always is, given what is known of `a` and `b`.
+priv fn fold_binary(op: blu.syntax.BinaryOp, left: Option<Value>, right: Option<Value>, mut texts: Texts) -> Option<Value> {
+    if op == .Concat && left is .Some(.Text(x)) && right is .Some(.Text(y)) { return join(mut texts, [x, y]) }
+    fold_operator(op, left, right)
+}
+
+/// `fold_binary` without making new strings.
+priv fn fold_operator(op: blu.syntax.BinaryOp, left: Option<Value>, right: Option<Value>) -> Option<Value> {
+    let .Some(a) = left else { return .None }
+    match op {
+        .And => return if truthy(a) { right } else { left }
+        .Or => return if truthy(a) { left } else { right }
+        _ => {}
+    }
+    let .Some(b) = right else { return .None }
+    if compare(op, a, b) is .Some(result) { return .Some(.Bool(result)) }
+    match (a, b) {
+        (.Number(x), .Number(y)) => if arithmetic(op, x, y) is .Some(result) { .Some(.Number(result)) } else { .None }
+        _ => .None
+    }
+}
+
+priv fn fold_unary(op: blu.syntax.UnaryOp, value: Option<Value>, texts: Texts) -> Option<Value> {
+    let .Some(v) = value else { return .None }
+    match (op, v) {
+        (.Not, _) => .Some(.Bool(!truthy(v)))
+        (.Minus, .Number(n)) => .Some(.Number(-n))
+        (.Len, .Text(id)) => .Some(.Number(texts.bytes.at_view(id).len().to_f64()))
+        _ => .None
+    }
+}
+
+/// The strings one after another, unless that's too long. Asking again gives the same answer: a string that didn't fit
+/// never will.
+priv fn join(mut texts: Texts, parts: [TextId]) -> Option<Value> {
+    let joined: Vec<u8> = []
+    for part in parts {
+        joined.append_copy(texts.bytes.at_view(part))
+        if joined.len() > MAX_FOLDED_TEXT { return .None }
+    }
+    if texts.ids.get_cloned(joined) is .Some(id) { return .Some(.Text(id)) }
+    if texts.folded + joined.len() > MAX_FOLDED_TEXTS { return .None }
+    texts.folded += joined.len()
+    .Some(.Text(add_text(mut texts, joined)))
+}

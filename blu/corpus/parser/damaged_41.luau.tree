@@ -1,0 +1,25 @@
+options declare export classes comments noinline nolimit
+ {0:0-21:34 end
+  (expr 1:0-1:36 (call 1:0-1:36 1:6-1:36 (global 1:0-1:5 'print') [ (string 1:6-1:35 "testing native atomic calls")]))
+  (localfunc 4:0-15:3 ['readAll'#0 4:15-4:22 0] (function 4:0-15:3 1 'readAll' ['v'#1 4:23-4:24 1 (ref 4:26-4:30 'vec2'@4:26-4:30)] {4:31-15:0 end
+   (expr 5:1-5:62 (call 5:1-5:62 5:8-5:62 (global 5:1-5:7 'assert') [ (call 5:8-5:32 5:31-5:32 (global 5:8-5:30 'is_native_if_supported') []) (string 5:34-5:61 "readAll must run natively")]))
+   (expr 6:1-6:50 (call 6:1-6:50 6:8-6:50 (global 6:1-6:7 'assert') [ (binary 6:8-6:25 CompareEq (indexname 6:8-6:17 . 'NoGcNum'@6:10-6:17 (local 6:8-6:9 'v'#1)) (number 6:21-6:25 1003)) (string 6:27-6:49 "CALL_ATOMIC_NOGC_NUM")]))
+   (expr 7:1-7:50 (call 7:1-7:50 7:8-7:50 (global 7:1-7:7 'assert') [ (binary 7:8-7:25 CompareEq (indexname 7:8-7:17 . 'NoGcInt'@7:10-7:17 (local 7:8-7:9 'v'#1)) (true 7:21-7:25)) (string 7:27-7:49 "CALL_ATOMIC_NOGC_INT")]))
+   (let 8:1-8:21 ['lv'#2 8:7-8:9 1] [ (indexname 8:12-8:21 . 'NoGcVec'@8:14-8:21 (local 8:12-8:13 'v'#1))])
+   (expr 9:1-9:70 (call 9:1-9:70 9:8-9:70 (global 9:1-9:7 'assert') [ (binary 9:8-9:45 And (binary 9:8-9:31 And (binary 9:8-9:17 CompareEq (indexname 9:8-9:12 . 'X'@9:11-9:12 (local 9:8-9:10 'lv'#2)) (number 9:16-9:17 3)) (binary 9:22-9:31 CompareEq (indexname 9:22-9:26 . 'Y'@9:25-9:26 (local 9:22-9:24 'lv'#2)) (number 9:30-9:31 4))) (binary 9:36-9:45 CompareEq (indexname 9:36-9:40 . 'Z'@9:39-9:40 (local 9:36-9:38 'lv'#2)) (number 9:44-9:45 7))) (string 9:47-9:69 "CALL_ATOMIC_NOGC_VEC")]))
+   (let 10:1-10:22 ['b'#3 10:7-10:8 1] [ (indexname 10:11-10:22 . 'NoGcBoxed'@10:13-10:22 (local 10:11-10:12 'v'#1))])
+   (expr 11:1-11:56 (call 11:1-11:56 11:8-11:56 (global 11:1-11:7 'assert') [ (binary 11:8-11:29 And (binary 11:8-11:16 CompareEq (indexname 11:8-11:11 . 'X'@11:10-11:11 (local 11:8-11:9 'b'#3)) (number 11:15-11:16 6)) (binary 11:21-11:29 CompareEq (indexname 11:21-11:24 . 'Y'@11:23-11:24 (local 11:21-11:22 'b'#3)) (number 11:28-11:29 8))) (string 11:31-11:55 "CALL_ATOMIC_NOGC_BOXED")]))
+   (expr 12:1-12:45 (call 12:1-12:45 12:8-12:45 (global 12:1-12:7 'assert') [ (binary 12:8-12:26 CompareEq (indexname 12:8-12:15 . 'GcStr'@12:10-12:15 (local 12:8-12:9 'v'#1)) (string 12:19-12:26 "vec2!")) (string 12:28-12:44 "CALL_ATOMIC_GC")]))
+   (expr 13:1-13:57 (call 13:1-13:57 13:8-13:57 (global 13:1-13:7 'assert') [ (binary 13:8-13:22 CompareEq (indexname 13:8-13:17 . 'GcGated'@13:10-13:17 (local 13:8-13:9 'v'#1)) (number 13:21-13:22 3)) (string 13:24-13:56 "CALL_ATOMIC_GC_GATED permitted")]))}))
+  (expr 17:0-17:19 (call 17:0-17:19 17:8-17:19 (local 17:0-17:7 'readAll'#0) [ (call 17:8-17:18 17:13-17:18 (global 17:8-17:12 'vec2') [ (number 17:13-17:14 3) (number 17:16-17:17 4)])]))
+  (let 20:0-20:29 ['deniedRanNative'#4 20:6-20:21 0] [ (false 20:24-20:29)])
+  (localfunc 21:0-21:34 ['readDenied'#5 21:15-21:25 0] (function 21:0-21:34 1 'readDenied' ['v'#6 21:26-21:27 1 (ref 21:29-21:33 'vec2'@21:29-21:33)] {21:34-21:34}))}
+! ExpectedToken 21:34-21:34 Expected 'end' (to close 'function' at line 22), got <eof>
+-- Line 0:0-0:116  This file is part of the Luau programming language and is licensed under MIT License; see LICENSE.txt for details
+-- Line 3:0-3:41  Each read lowers to one atomic call op
+-- Line 6:65-6:90  x(3) + bound ctx(1000)
+-- Line 7:62-7:73  x(3) > 0
+-- Line 9:71-9:87  (x, y, x + y)
+-- Line 11:63-11:80  (x * 2, y * 2)
+-- Line 14:0-14:22  permitted gate -> x
+-- Line 19:0-19:80  A declined gate exits to the VM, which raises because vec2 has no such member

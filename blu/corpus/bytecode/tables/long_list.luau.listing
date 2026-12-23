@@ -1,0 +1,31 @@
+P0 "" line 1, params 0 and ..., upvalues 0, stack 19
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: GetVarargs { dst: R0, count: 1 }
+  @2 2: NewTable { dst: R1, hash_size: 1, array_size: 20 }
+  @3 2: LoadN { dst: R2, value: 1 }
+  @4 2: LoadN { dst: R3, value: 2 }
+  @5 2: LoadN { dst: R4, value: 3 }
+  @6 2: LoadN { dst: R5, value: 4 }
+  @7 2: LoadN { dst: R6, value: 5 }
+  @8 2: LoadN { dst: R7, value: 6 }
+  @9 2: LoadN { dst: R8, value: 7 }
+  @10 2: LoadN { dst: R9, value: 8 }
+  @11 2: LoadN { dst: R10, value: 9 }
+  @12 2: LoadN { dst: R11, value: 10 }
+  @13 2: LoadN { dst: R12, value: 11 }
+  @14 2: LoadN { dst: R13, value: 12 }
+  @15 2: LoadN { dst: R14, value: 13 }
+  @16 2: LoadN { dst: R15, value: 14 }
+  @17 2: LoadN { dst: R16, value: 15 }
+  @18 2: LoadN { dst: R17, value: 16 }
+  @19 2: SetList { table: R1, from: R2, count: 16, index: 1 }
+  @20 2: LoadN { dst: R2, value: 17 }
+  @21 2: Move { dst: R3, src: R0 }
+  @22 2: SetList { table: R1, from: R2, count: 2, index: 17 }
+  @23 2: LoadN { dst: R18, value: 1 }
+  @24 2: SetTableKs { src: R18, table: R1, key: K0 }
+  @25 2: LoadN { dst: R2, value: 18 }
+  @26 2: LoadN { dst: R3, value: 19 }
+  @27 2: SetList { table: R1, from: R2, count: 2, index: 19 }
+  @28 2: Return { from: R1, count: 1 }
+  K0 "x"

@@ -1,0 +1,361 @@
+/// What each module defines and gives to others.
+namespace blu.deadcode
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+priv struct ModuleId { priv raw: u32 }
+
+/// All modules that are looked at.
+struct Loaded {
+    modules: std.arena.Arena<ModuleId, Module> = std.arena.Arena.new()
+    by_key: std.BTreeMap<str, ModuleId> = std.BTreeMap.new()
+}
+
+@derive(Copy, Eq)
+priv enum Source {
+    Own
+    /// It's the host's, or it doesn't parse, or it isn't there.
+    Closed
+}
+
+struct Module {
+    id: ModuleId
+    key: str
+    kind: Source
+    /// That the module runs.
+    runs: NodeId
+    /// That something could use any of its exports.
+    escaped: NodeId
+    all_types: NodeId
+    exports: Vec<Export> = []
+    /// Its exports can't be told.
+    is_open: bool = false
+    /// The variable that holds the table that the module returns.
+    table: Option<blu.syntax.LocalId> = .None
+    /// The table has no metatable, as far as the module itself goes.
+    is_plain: bool = true
+    /// To run it does something, or may fail.
+    is_loud: bool = false
+    /// The module that each call of `require` gives, if that's known.
+    requirements: std.BTreeMap<blu.syntax.ExprId, Option<ModuleId>> = std.BTreeMap.new()
+    /// The variables that stand for a module.
+    imports: std.BTreeMap<blu.syntax.LocalId, ModuleId> = std.BTreeMap.new()
+    /// Those of a module that isn't the program's own.
+    closed_imports: std.BTreeSet<blu.syntax.LocalId> = std.BTreeSet.new()
+    closed_requires: std.BTreeSet<blu.syntax.ExprId> = std.BTreeSet.new()
+    /// The first value of each variable that never gets another.
+    first_values: std.BTreeMap<blu.syntax.LocalId, blu.syntax.ExprId> = std.BTreeMap.new()
+    /// The variables that get another value later.
+    changing: std.BTreeSet<blu.syntax.LocalId> = std.BTreeSet.new()
+    /// The globals that the script itself writes.
+    new_globals: std.BTreeSet<blu.syntax.Name> = std.BTreeSet.new()
+    /// The variables at the top, and the types.
+    items: Vec<Item> = []
+    items_by_local: std.BTreeMap<blu.syntax.LocalId, u64> = std.BTreeMap.new()
+    items_by_type: std.BTreeMap<blu.syntax.Name, u64> = std.BTreeMap.new()
+    /// Expressions that only say what a statement defines.
+    targets: std.BTreeSet<blu.syntax.ExprId> = std.BTreeSet.new()
+    /// Fields that only get a value there.
+    field_targets: std.BTreeSet<blu.syntax.ExprId> = std.BTreeSet.new()
+    type_functions: std.BTreeSet<blu.syntax.Name> = std.BTreeSet.new()
+    parts: Parts = Parts {}
+}
+
+/// Something that a module gives to others.
+priv struct Export {
+    name: str
+    node: NodeId
+    /// That someone calls it as a method, so that its first parameter is the whole module.
+    receives: NodeId
+    definitions: Vec<Definition> = []
+    /// Its definitions can't be taken out.
+    is_fixed: bool = false
+}
+
+/// A variable at the top of a module, or a type.
+priv struct Item {
+    name: str
+    node: NodeId
+    kind: FindingKind
+    definitions: Vec<Definition> = []
+    is_fixed: bool = false
+}
+
+/// A place where something gets a value.
+priv struct Definition {
+    place: blu.syntax.Location
+    value: Option<blu.syntax.ExprId> = .None
+    /// What's used here is only needed if the thing that's defined is.
+    owns: Vec<blu.syntax.Location>
+}
+
+fn Module.export_index(m: Module, name: str) -> Option<u64> {
+    for i in 0..m.exports.len() { if m.exports[i].name == name { return .Some(i) } }
+    .None
+}
+
+/// The module that an expression stands for.
+fn Module.module_of(m: Module, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Option<ModuleId> {
+    let at = plain_value(ast, id)
+    match ast.expr(at).kind {
+        .Local(l) => m.imports.get_cloned(l)
+        .Call { .. } => m.requirements.get_cloned(at) ?? .None
+        _ => .None
+    }
+}
+
+/// The library function that an expression names, unless the script has its own.
+fn Module.library_name(m: Module, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> str {
+    match ast.expr(plain_value(ast, id)).kind {
+        .Global(name) => if m.new_globals.contains(name) { "" } else { ast.names.text(name).to_owned() }
+        .IndexName { expr, index, .. } => {
+            let .Global(library) = ast.expr(plain_value(ast, expr)).kind else { return "" }
+            if m.new_globals.contains(library) { "" } else { "${ast.names.text(library)}.${ast.names.text(index)}" }
+        }
+        _ => ""
+    }
+}
+
+/// An expression without the parentheses and types around it.
+priv fn plain_value(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> blu.syntax.ExprId {
+    let at = id
+    loop {
+        match ast.expr(at).kind {
+            .Group(e) | .TypeAssertion { expr: e, .. } => at = e
+            _ => return at
+        }
+    }
+}
+
+/// The table and the name in `t.name` and `t["name"]`.
+priv fn named_index(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Option<(blu.syntax.ExprId, str)> {
+    match ast.expr(id).kind {
+        .IndexName { expr, index, .. } => .Some((expr, ast.names.text(index).to_owned()))
+        .IndexExpr { expr, index } => if ast.expr(plain_value(ast, index)).kind is .String(text) { .Some((expr, std.text.from_utf8_lossy(text))) } else { .None }
+        _ => .None
+    }
+}
+
+// First, what's written where
+
+/// Finds the variables that never change, the globals that the script writes, and those that stand for modules.
+fn Module.read_bindings(mut m: Module, ast: blu.syntax.Ast) {
+    let written: Vec<blu.syntax.ExprId> = []
+    for i in 0..ast.stat_count() {
+        match ast.stat(blu.syntax.StatId.of(i)).kind {
+            .Local { vars, values, .. } => for n in 0..std.num.min(vars.len(), values.len()) { m.first_values.insert(vars[n], values[n]) }
+            .Assign { vars, .. } => for v in vars { written.push(plain_value(ast, v)) }
+            .CompoundAssign { var, .. } => written.push(plain_value(ast, var))
+            .Function { name, .. } => written.push(name)
+            _ => {}
+        }
+    }
+    for w in written {
+        let at = w
+        // Writing `math.huge` changes `math`.
+        while named_index(ast, at) is .Some((table, _)) { at = plain_value(ast, table) }
+        if ast.expr(at).kind is .Global(name) { let _ = m.new_globals.insert(name) }
+        if ast.expr(w).kind is .Local(l) {
+            let _ = m.first_values.remove(l)
+            let _ = m.changing.insert(l)
+        }
+    }
+    for (l, value) in m.first_values.entries_cloned() {
+        if m.module_of(ast, value) is .Some(target) { m.imports.insert(l, target) }
+    }
+}
+
+// Then what it gives to others
+
+/// Finds the exports of a module. Their nodes come from `g`.
+fn Module.read_exports(mut m: Module, mut g: Graph, ast: blu.syntax.Ast) {
+    let root = ast.block(ast.root).body.clone()
+    for id in root {
+        match ast.stat(id).kind {
+            .Local { vars, exported: true, .. } => for l in vars { m.add_exported_local(mut g, ast, l) }
+            .LocalFunction { name, exported: true, .. } => m.add_exported_local(mut g, ast, name)
+            .Class(b) => {
+                let class = b.view()
+                if class.exported && class.class_local is .Some(l) { m.add_exported_local(mut g, ast, l) }
+            }
+            _ => {}
+        }
+    }
+    let .Some(value) = m.returned_value(ast) else { return }
+    if m.exports.len() > 0 { m.is_open = true; return }
+    let at = without_freeze(m, ast, value)
+    if ast.expr(at).kind is .Local(l) {
+        let .Some(first) = m.first_values.get_cloned(l) else { m.is_open = true; return }
+        let is_at_top = root.any({ s => ast.stat(s).kind is .Local { vars, .. } && vars.len() == 1 && vars[0] == l })
+        let first_at = without_freeze(m, ast, first)
+        if !is_at_top || !(ast.expr(first_at).kind is .Table(_)) { m.is_open = true; return }
+        m.table = .Some(l)
+        let _ = m.targets.insert(at)
+        m.add_table_exports(mut g, ast, first_at)
+        for s in root { m.add_written_export(mut g, ast, l, ast.stat(s)) }
+        m.is_plain = !uses_whole(ast, l, at)
+        return
+    }
+    if ast.expr(at).kind is .Table(_) { m.add_table_exports(mut g, ast, at) } else { m.is_open = true }
+}
+
+/// What the module returns, if it's one value. When it can return in several places, its exports can't be told.
+priv fn Module.returned_value(mut m: Module, ast: blu.syntax.Ast) -> Option<blu.syntax.ExprId> {
+    let body = ast.block(ast.root).body.clone()
+    let last: Option<blu.syntax.StatId> = if body.len() > 0 { .Some(body[body.len() - 1]) } else { .None }
+    let functions = Parts {}
+    for i in 0..ast.function_count() { functions.add(ast.function(blu.syntax.FunctionId.of(i)).location, m.runs) }
+    functions.sort()
+    for i in 0..ast.stat_count() {
+        let id = blu.syntax.StatId.of(i)
+        if !(ast.stat(id).kind is .Return(_)) || last == .Some(id) { continue }
+        let place = ast.stat(id).location
+        if functions.owner_at(place.begin) is .None { m.is_open = true; return .None }
+    }
+    let .Some(id) = last else { return .None }
+    let .Return(values) = ast.stat(id).kind else { return .None }
+    if values.len() != 1 { m.is_open = true; return .None }
+    .Some(values[0])
+}
+
+/// A table without the `table.freeze` around it.
+priv fn without_freeze(m: Module, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> blu.syntax.ExprId {
+    let at = plain_value(ast, id)
+    while ast.expr(at).kind is .Call { func, args, .. } && args.len() == 1 && m.library_name(ast, func) == "table.freeze" { at = plain_value(ast, args[0]) }
+    at
+}
+
+/// Whether the variable is used without naming a field, other than at `except`.
+priv fn uses_whole(ast: blu.syntax.Ast, l: blu.syntax.LocalId, except: blu.syntax.ExprId) -> bool {
+    let uses: std.BTreeSet<blu.syntax.ExprId> = std.BTreeSet.new()
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        if ast.expr(id).kind is .Local(x) && x == l && id != except { let _ = uses.insert(id) }
+        if named_index(ast, id) is .Some((table, _)) { let _ = uses.remove(plain_value(ast, table)) }
+    }
+    uses.len() > 0
+}
+
+priv fn Module.add_exported_local(mut m: Module, mut g: Graph, ast: blu.syntax.Ast, l: blu.syntax.LocalId) {
+    let node = g.add()
+    let receives = g.add()
+    m.exports.push(Export { name: ast.names.text(ast.local(l).name).to_owned(), node, receives })
+}
+
+/// The export of this name. It's made if it isn't there.
+priv fn Module.export_at(mut m: Module, mut g: Graph, name: str) -> u64 {
+    if m.export_index(name) is .Some(i) { return i }
+    let node = g.add()
+    let receives = g.add()
+    // Operators use such a field without naming it.
+    if name.starts_with("__") { g.link(m.runs, node) }
+    m.exports.push(Export { name: name.clone(), node, receives })
+    m.exports.len() - 1
+}
+
+priv fn Module.add_table_exports(mut m: Module, mut g: Graph, ast: blu.syntax.Ast, table: blu.syntax.ExprId) {
+    let .Table(items) = ast.expr(table).kind else { return }
+    for item in items {
+        let found: Option<(str, blu.syntax.Location, blu.syntax.ExprId)> = match item {
+            .Item(_) => .None
+            .Record { key, key_location, value } => .Some((ast.names.text(key).to_owned(), key_location, value))
+            .General { key, value } => if ast.expr(plain_value(ast, key)).kind is .String(text) {
+                .Some((std.text.from_utf8_lossy(text), ast.expr(key).location, value))
+            } else { .None }
+        }
+        let .Some((name, place, value)) = found else { m.is_open = true; continue }
+        place.extend(ast.expr(value).location)
+        let at = m.export_at(mut g, name)
+        m.exports[at].definitions.push(Definition { place, value: .Some(value), owns: [place] })
+    }
+}
+
+/// Adds the export that a statement at the top gives to the table, as in `function M.f()` or `M.x = 1`.
+priv fn Module.add_written_export(mut m: Module, mut g: Graph, ast: blu.syntax.Ast, table: blu.syntax.LocalId, stat: blu.syntax.StatNode) {
+    let .Some((target, value)) = single_write(stat) else { return }
+    let .Some((object, name)) = named_index(ast, target) else { return }
+    let base = plain_value(ast, object)
+    if !(ast.expr(base).kind is .Local(l) && l == table) { return }
+    let at = m.export_at(mut g, name)
+    m.exports[at].definitions.push(Definition { place: stat.location, value, owns: [stat.location] })
+    let _ = m.targets.insert(base)
+    let _ = m.targets.insert(target)
+}
+
+/// What a statement writes, if that's one thing, and the value, unless it's a function with that name.
+priv fn single_write(stat: blu.syntax.StatNode) -> Option<(blu.syntax.ExprId, Option<blu.syntax.ExprId>)> {
+    match stat.kind {
+        .Assign { vars, values } => if vars.len() == 1 && values.len() == 1 { .Some((vars[0], .Some(values[0]))) } else { .None }
+        .Function { name, .. } => .Some((name, .None))
+        _ => .None
+    }
+}
+
+// Then what it keeps to itself
+
+/// Finds the variables and types at the top of a module.
+fn Module.read_items(mut m: Module, mut g: Graph, ast: blu.syntax.Ast) {
+    for id in ast.block(ast.root).body {
+        let place = ast.stat(id).location
+        match ast.stat(id).kind {
+            .Local { vars, values, exported } => {
+                if m.table is .Some(t) && vars.contains(t) { continue }
+                for n in 0..vars.len() {
+                    let local = ast.local(vars[n])
+                    let definition = Definition { place, owns: [place] }
+                    if values.len() > 0 { definition.value = .Some(values[std.num.min(n, values.len() - 1)]) }
+                    if vars.len() > 1 {
+                        definition.place = local.location
+                        definition.owns = [ast.expr(values[i]).location for i in n..values.len() if i == n]
+                        if local.annotation is .Some(t) { definition.owns.push(ast.type_node(t).location) }
+                    }
+                    m.add_variable(mut g, ast, vars[n], definition, if exported { .UnusedExport } else { .DeadLocal })
+                    // Values without a variable are worked out all the same.
+                    if values.len() > vars.len() { m.items[m.items.len() - 1].is_fixed = true }
+                }
+            }
+            .LocalFunction { name, exported, .. } =>
+                m.add_variable(mut g, ast, name, Definition { place, owns: [place] }, if exported { .UnusedExport } else { .DeadLocal })
+            .TypeAlias { name, exported, .. } => m.add_type(mut g, ast, name, place, if exported { .UnusedExportType } else { .UnusedType })
+            .TypeFunction(f) => {
+                let _ = m.type_functions.insert(f.name)
+                m.add_type(mut g, ast, f.name, place, if f.exported { .UnusedExportType } else { .UnusedType })
+            }
+            _ => m.add_to_item(ast, ast.stat(id))
+        }
+    }
+}
+
+priv fn Module.add_variable(mut m: Module, mut g: Graph, ast: blu.syntax.Ast, l: blu.syntax.LocalId, move definition: Definition, kind: FindingKind) {
+    let name = ast.names.text(ast.local(l).name).to_owned()
+    // `_` says that nobody uses it.
+    let is_fixed = name.starts_with("_")
+    let node = g.add()
+    if kind == .UnusedExport && m.export_index(name) is .Some(at) { node = m.exports[at].node }
+    m.items_by_local.insert(l, m.items.len())
+    m.items.push(Item { name, node, kind, definitions: [definition], is_fixed })
+}
+
+priv fn Module.add_type(mut m: Module, mut g: Graph, ast: blu.syntax.Ast, name: blu.syntax.Name, place: blu.syntax.Location, kind: FindingKind) {
+    // A second type of the same name is an error.
+    if m.items_by_type.contains(name) { return }
+    m.items_by_type.insert(name, m.items.len())
+    m.items.push(Item { name: ast.names.text(name).to_owned(), node: g.add(), kind, definitions: [Definition { place, owns: [place] }] })
+}
+
+/// A statement such as `f = function() … end` or `t.x = 1` belongs to the variable, if that isn't used otherwise. For a field, the
+/// variable must hold a plain table.
+priv fn Module.add_to_item(mut m: Module, ast: blu.syntax.Ast, stat: blu.syntax.StatNode) {
+    let .Some((target, value)) = single_write(stat) else { return }
+    let base = plain_value(ast, target)
+    if named_index(ast, base) is .Some((table, _)) {
+        base = plain_value(ast, table)
+        let .Local(l) = ast.expr(base).kind else { return }
+        let .Some(first) = m.first_values.get_cloned(l) else { return }
+        if !(ast.expr(plain_value(ast, first)).kind is .Table(_)) { return }
+    }
+    let .Local(l) = ast.expr(base).kind else { return }
+    let .Some(at) = m.items_by_local.get_cloned(l) else { return }
+    m.items[at].definitions.push(Definition { place: stat.location, value, owns: [stat.location] })
+    let _ = m.targets.insert(base)
+    let _ = m.targets.insert(target)
+}

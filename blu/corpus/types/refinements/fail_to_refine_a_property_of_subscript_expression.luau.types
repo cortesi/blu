@@ -1,0 +1,13 @@
+mode strict
+definitions instances
+errors
+types
+2:8-6:11 ({Foo}) -> ()
+3:15-3:23 nil | number
+3:15-3:19 Foo
+3:15-3:16 {Foo}
+3:17-3:18 number
+4:28-4:36 nil | number
+4:28-4:32 Foo
+4:28-4:29 {Foo}
+4:30-4:31 number

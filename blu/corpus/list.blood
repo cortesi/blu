@@ -1,0 +1,227 @@
+/// Prints what blu compiles each script to:
+///
+///     ~/.blood/bin/blood build blu.corpus.main -o .blood/list
+///     .blood/list blu/corpus/scripts/sort.luau
+///
+/// or with `--run` first, what each prints, or with `--check` whether it returns "OK".
+/// `--basic` before them compiles as Ruau does at its level 1, and `--full` lists the faster code.
+/// `--collect` before them collects garbage often. With `--types` it says how the type checker does on saved cases, and
+/// with `--differences` also what differs from Ruau:
+///
+///     .blood/list --types blu/corpus/types/tables/*.luau.types
+///
+/// `--random SEED` prints the script that `levels_tests.blood` makes from a seed, and what it prints at each level.
+/// `--random SEED COUNT` tries that many, and names those where the levels differ.
+///
+/// With `--checked` it prints what blu says of them, each after a line `== PATH`. `blu/corpus/pending.py` saves that.
+///
+/// A folder of modules is one case. Its name must end in a slash, as in `blu/corpus/types/modules/NAME/`.
+///
+/// `--unused` prints what `blu.deadcode` finds in a program, such as `blu/corpus/deadcode/ruau/exports/`, as its `.output` file has it.
+/// `--unused-random SEED COUNT` tries that many of the programs that `unused.blood` makes, and prints the first that goes wrong.
+/// Without a count it shows that one.
+///
+/// `--cost` prints what it takes to parse and compile each script, `--check-cost` to check it, and `--run-cost` to run it.
+///
+/// `--spans` prints a script's highlights, as the files in `blu/corpus/highlight` have them.
+namespace blu.corpus
+
+pub fn main() fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        if std.sys.Env.arg(0) == .Some("--random") {
+            random_command()?
+            return
+        }
+        if std.sys.Env.arg(0) == .Some("--unused-random") {
+            unused_random_command()?
+            return
+        }
+        let options = Options {}
+        for arg in std.os.args() {
+            if !options.take_flag(arg) { handle_path(arg, options)? }
+        }
+    }
+}
+
+priv fn random_command() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let first = std.num.parse_u64(std.sys.Env.arg(1) ?? "") ?? 0
+    std.sys.Stdio.write_out(if std.os.args().len() > 2 { search_random(first, std.num.parse_u64(std.os.args()[2]) ?? 1) } else { show_random(first) })?
+}
+
+priv fn unused_random_command() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let first = std.num.parse_u64(std.sys.Env.arg(1) ?? "") ?? 0
+    let .Some(count) = std.sys.Env.arg(2) else { std.sys.Stdio.write_out(show_unused(first))?; return }
+    for seed in first..first + (std.num.parse_u64(count) ?? 1) {
+        let problem = problem_with_unused(seed)
+        if problem != "" { std.sys.Stdio.write_out("seed $seed\n$problem")?; return }
+    }
+}
+
+/// What the flags so far ask for. A flag holds for the paths after it.
+@derive(Copy)
+priv struct Options {
+    running: bool = false
+    checking: bool = false
+    highlighting: bool = false
+    finding_unused: bool = false
+    stops: Stops = .None
+    typing: Typing = .No
+    costing: Costing = .No
+    level: blu.bytecode.OptimizationLevel = .Full
+    shows_full: bool = false
+}
+
+/// Whether `arg` is a flag, which is then taken.
+priv fn Options.take_flag(mut o: Options, arg: str) -> bool {
+    match arg {
+        "--run" => o.running = true
+        "--check" => o.checking = true
+        "--spans" => o.highlighting = true
+        "--unused" => o.finding_unused = true
+        "--collect" => o.stops = .Collecting
+        "--basic" => o.level = .Basic
+        "--full" => o.shows_full = true
+        "--cost" => o.costing = .Compiling
+        "--check-cost" => o.costing = .Checking
+        "--run-cost" => o.costing = .Running
+        "--types" => o.typing = .Result
+        "--differences" => o.typing = .Differences
+        "--checked" => o.typing = .Answer
+        _ => return false
+    }
+    true
+}
+
+/// Prints what the flags ask for about a script, a saved case or a folder.
+priv fn handle_path(path: str, options: Options) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    if options.finding_unused && path.ends_with("/") {
+        let files: Vec<(str, Vec<u8>)> = []
+        read_sources(path, "", mut files)?
+        std.sys.Stdio.write_out("== $path\n${unused_text(files, std.sys.Fs.read_text("${path}roots.txt")?)}")?
+    }
+    if options.costing != .No && path.ends_with(".luau") {
+        print_cost(path, options.costing)?
+        return
+    }
+    if options.typing != .No && (path.ends_with(".luau.types") || path.ends_with(".luau.checked")) {
+        std.sys.Stdio.write_out(type_result(path, options.typing)?)?
+    }
+    if options.typing != .No && path.ends_with("/") { print_module_types(path, options.typing)? }
+    if options.highlighting && path.ends_with(".luau") {
+        std.sys.Stdio.write_out(spans_of(std.sys.Fs.read_text(path)?, .Luau))?
+        return
+    }
+    if path.ends_with(".luau") { print_script(path, options)? }
+}
+
+priv fn print_cost(path: str, costing: Costing) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let source = std.sys.Fs.read(path)?
+    let line = match costing {
+        .Checking => checking_cost_of(script_name(path), source)
+        .Running => running_cost_of(script_name(path), source)
+        _ => cost_of(script_name(path), source)
+    }
+    std.sys.Stdio.write_out("$line\n")?
+}
+
+/// How the type checker does on the folder of modules at `path`, or what it says of them.
+priv fn print_module_types(path: str, typing: Typing) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let stem = path[0..path.len() - 1]
+    let modules: Vec<SavedModule> = []
+    read_modules(stem, "", mut modules)?
+    modules.sort_by(|a, b| a.name.cmp(b.name))
+    if typing == .Answer {
+        let answers = own_module_answers(modules)
+        for i in 0..modules.len() { std.sys.Stdio.write_out("== $stem/${modules[i].name}.luau.checked\n${answers[i]}")? }
+    } else {
+        std.sys.Stdio.write_out(report_text(stem, compare_type_modules(modules), typing))?
+    }
+}
+
+/// Runs the script, checks what it returns or lists what it compiles to.
+priv fn print_script(path: str, options: Options) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let source = std.sys.Fs.read(path)?
+    let level = options.level
+    let run = script_run(source, options.stops)
+    run.level = level
+    if options.checking {
+        let harness = std.sys.Fs.read("blu/corpus/harness.luau")?
+        std.sys.Stdio.write_out("${script_name(path)}: ${script_result("${script_name(path)}.luau", source, harness, run)}\n")?
+        return
+    }
+    std.sys.Stdio.write_out(if options.running { output_of(script_name(path), source, Run { level }) } else { listing_of(source, if options.shows_full { .Full } else { .Basic }) })?
+}
+
+@derive(Copy, Eq)
+priv enum Costing { No, Compiling, Checking, Running }
+
+@derive(Copy, Eq)
+priv enum Typing { No, Result, Differences, Answer }
+
+/// `ok`, `types` or `errors` for the case with the saved answer `path`, and what differs. Or what blu says of it.
+priv fn type_result(path: str, typing: Typing) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let saved = std.sys.Fs.read_text(path)?
+    let stem = path[0..path.find(".luau.") ?? path.len()]
+    let definitions: Vec<str> = []
+    for name in definitions_of(saved) { definitions.push(std.sys.Fs.read_text("blu/corpus/types/shared/$name.d.luau")?) }
+    if std.sys.Fs.exists("$stem.d.luau")? { definitions.push(std.sys.Fs.read_text("$stem.d.luau")?) }
+    let source = std.sys.Fs.read("$stem.luau")?
+    if typing == .Answer { return "== $stem.luau.checked\n${own_answer(source, definitions, saved)}" }
+    report_text(stem, compare_types(source, definitions, saved), typing)
+}
+
+/// Adds each module below a folder, named by its path from the first folder.
+priv fn read_modules(folder: str, inside: str, mut modules: Vec<SavedModule>) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    for e in std.sys.Fs.list("$folder/$inside")? {
+        if e.name.ends_with(".luau") {
+            let path = "$folder/$inside${e.name}"
+            let name = "$inside${e.name[0..e.name.len() - 5]}"
+            let answer = if std.sys.Fs.exists("$path.types")? { "$path.types" } else { "$path.checked" }
+            modules.push(SavedModule { name, source: std.sys.Fs.read(path)?, saved: std.sys.Fs.read_text(answer)? })
+        } else if !e.name.contains(".") { read_modules(folder, "$inside${e.name}/", mut modules)? }
+    }
+}
+
+/// The scripts below a folder, each with its path from there.
+priv fn read_sources(folder: str, inside: str, mut files: Vec<(str, Vec<u8>)>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for e in std.sys.Fs.list("$folder$inside")? {
+        if e.name.ends_with(".luau") {
+            files.push(("$inside${e.name[0..e.name.len() - 5]}", std.sys.Fs.read("$folder$inside${e.name}")?))
+        } else if !e.name.contains(".") { read_sources(folder, "$inside${e.name}/", mut files)? }
+    }
+}
+
+priv fn report_text(stem: str, report: TypeReport, typing: Typing) -> str {
+    let word = match report.pending() { .Nothing => "ok", .Types => "types", .Errors => "errors" }
+    let out = "$word $stem\n"
+    if typing == .Differences {
+        for line in report.errors { out.push("$line\n") }
+        for line in report.types { out.push("$line\n") }
+    }
+    out
+}
+
+/// The file's name without its folder and ending.
+priv fn script_name(path: str) -> str {
+    let bytes = std.bytes.of_str(path)
+    let from = bytes.len()
+    while from > 0 && bytes[from - 1] != '/' { from -= 1 }
+    std.text.from_utf8_lossy(bytes[from..bytes.len() - 5])
+}
+
+priv fn show_random(seed: u64) -> str {
+    let source = small_calls(seed)
+    let o = outputs_of(std.bytes.of_str(source), seed)
+    "$source\n-- full\n${o.full}\n-- basic\n${o.basic}\n-- collecting\n${o.collecting}"
+}
+
+priv fn search_random(first: u64, count: u64) -> str {
+    let (out, unknown) = ("", 0u64)
+    for seed in first..first + count {
+        let o = outputs_of(std.bytes.of_str(small_calls(seed)), seed)
+        if o.basic == "" { unknown += 1 }
+        if !all_agree(o) { out.push("$seed differs\n") }
+    }
+    out.push("tried $count, of which $unknown took too long\n")
+    out
+}

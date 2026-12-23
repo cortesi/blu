@@ -1,0 +1,23 @@
+mode strict
+definitions instances
+errors
+7:19-7:30 type-mismatch Value of type 'boolean | free@0 | nil' cannot be used where 'boolean' is required; guard the optional value before use
+types
+1:8-8:11 ({- read FindFirstChild: free@0, read FindFirstChildOfClass: free@0, read IsA: free@0 -}) -> boolean
+2:31-2:55 free@0
+2:31-2:43 free@0
+2:31-2:39 {- read FindFirstChild: free@0, read FindFirstChildOfClass: free@0, read IsA: free@0 -}
+2:44-2:54 "BasePart"
+3:32-3:37 false
+4:15-4:29 boolean
+4:19-4:29 free@0
+5:30-5:120 free@0 | nil
+5:30-5:72 free@0
+5:30-5:60 free@0
+5:30-5:38 {- read FindFirstChild: free@0, read FindFirstChildOfClass: free@0, read IsA: free@0 -}
+5:61-5:71 "Humanoid"
+5:77-5:120 free@0
+5:77-5:100 free@0
+5:77-5:85 {- read FindFirstChild: free@0, read FindFirstChildOfClass: free@0, read IsA: free@0 -}
+5:101-5:119 "HumanoidRootPart"
+7:19-7:30 boolean | free@0 | nil

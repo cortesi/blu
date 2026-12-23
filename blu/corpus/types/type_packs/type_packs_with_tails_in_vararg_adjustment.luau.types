@@ -1,0 +1,18 @@
+mode strict
+errors
+types
+1:8-9:11 <TArg, TResult>((any, ...TArg) -> (...TResult)) -> (any, ...TArg) -> (...TResult)
+2:19-8:15 (any, ...any) -> (...TResult)
+3:34-3:41 {any}
+3:36-3:39 any
+4:35-6:20 boolean
+4:35-4:40 <A..., R...>((A...) -> (R...), A...) -> (boolean, R...)
+4:41-6:19 () -> (...TResult)
+5:27-5:60 TResult
+5:27-5:29 (any, ...TArg) -> (...TResult)
+5:30-5:34 any
+5:36-5:59 free@0
+5:36-5:48 <V>({V}, nil | number, nil | number) -> (...V)
+5:36-5:41 typeof(table)
+5:49-5:58 {any}
+7:23-7:29 nil

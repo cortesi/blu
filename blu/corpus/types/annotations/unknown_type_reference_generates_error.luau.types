@@ -1,0 +1,4 @@
+mode strict
+errors
+1:17-1:28 unknown-symbol Unknown type 'IDoNotExist'
+types

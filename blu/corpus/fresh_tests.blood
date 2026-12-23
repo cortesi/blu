@@ -1,0 +1,37 @@
+/// Says so when the tests in `generated` are older than their files. Without this, a `blood test` after a pull
+/// fails for what looks like a fault in blu.
+namespace blu.corpus
+
+/// The first of `path`, or of what's in it, that changed after `since`, in nanoseconds.
+priv fn changed_since(path: str, since: i64) -> Option<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let found = std.sys.Fs.lstat(path)?
+    // A folder changes when a file in it is added, renamed or removed.
+    if found.modified.ns > since { return .Some(path.clone()) }
+    if found.kind is .Dir {
+        for entry in std.sys.Fs.list(path)? {
+            if changed_since("$path/${entry.name}", since)? is .Some(newer) { return .Some(newer) }
+        }
+    }
+    .None
+}
+
+/// What `embed.py` reads: each folder of this one, and a few files. The Blood code beside them isn't among those.
+priv fn embedded() -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let out: Vec<str> = ["blu/corpus/embed.py", "blu/corpus/harness.luau"]
+    for entry in std.sys.Fs.list("blu/corpus")? {
+        if entry.kind is .Dir && entry.name != "generated" && !entry.name.starts_with("_") { out.push("blu/corpus/${entry.name}") }
+    }
+    out
+}
+
+test "the generated tests are as new as their files" {
+    provide { std.sys.Host } {
+        let written = std.sys.Fs.lstat("blu/corpus/generated/stamp")?.modified.ns
+        for path in embedded()? {
+            if changed_since(path, written)? is .Some(newer) {
+                std.test.fail_msg("$newer changed since blu/corpus/embed.py last ran, so other tests may fail for old cases. Run blu/corpus/embed.py, or ./check.sh.")
+                return
+            }
+        }
+    }
+}

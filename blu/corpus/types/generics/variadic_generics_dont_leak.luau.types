@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+1:8-5:11 <A..., R...>((A...) -> (R...)) -> (A...) -> (R...)
+2:19-4:15 (A...) -> (R...)
+3:16-3:22 free@0
+3:16-3:17 (A...) -> (R...)
+3:18-3:21 any
+6:8-6:73 (number, number) -> number
+6:64-6:69 number
+6:64-6:65 number
+6:68-6:69 number
+7:18-7:34 (number, number) -> number
+7:18-7:29 <A..., R...>((A...) -> (R...)) -> (A...) -> (R...)
+7:30-7:33 (number, number) -> number

@@ -1,0 +1,24 @@
+mode strict
+errors
+types
+1:8-10:11 <a, b>(a, b) -> ()
+2:28-2:30 t1 where t1 = { new: <a>(a) -> { @metatable t1, (a & ~(false?)) | {  } } }
+3:12-7:15 t1 where t1 = <a>(a) -> { @metatable { new: t1 }, (a & ~(false?)) | {  } }
+3:21-3:32 t1 where t1 = <a>(a) -> { @metatable { new: t1 }, (a & ~(false?)) | {  } }
+3:21-3:28 t1 where t1 = { new: <a>(a) -> { @metatable t1, (a & ~(false?)) | {  } } }
+4:29-4:42 (free & ~(false?)) | {  }
+4:29-4:36 free
+4:40-4:42 {  }
+5:16-5:43 t1 where t1 = { @metatable { new: <a>(a) -> t1 }, (a & ~(false?)) | {  } }
+5:16-5:28 any
+5:29-5:33 (free & ~(false?)) | {  }
+5:35-5:42 t1 where t1 = { new: <a>(a) -> { @metatable t1, (a & ~(false?)) | {  } } }
+6:23-6:27 t1 where t1 = { @metatable { new: <a>(a) -> t1 }, (a & ~(false?)) | {  } }
+8:25-8:41 { @metatable t1, (nil & ~(false?)) | {  } } where t1 = { new: <a>(a) -> { @metatable t1, (a & ~(false?)) | {  } } }
+8:25-8:36 t1 where t1 = <a>(a) -> { @metatable { new: t1 }, (a & ~(false?)) | {  } }
+8:25-8:32 t1 where t1 = { new: <a>(a) -> { @metatable t1, (a & ~(false?)) | {  } } }
+8:37-8:40 nil
+9:12-9:21 free
+9:12-9:16 { @metatable t1, (nil & ~(false?)) | {  } } where t1 = { new: <a>(a) -> { @metatable t1, (a & ~(false?)) | {  } } }
+9:17-9:20 free
+9:24-9:29 free

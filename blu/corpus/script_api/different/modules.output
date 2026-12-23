@@ -1,0 +1,67 @@
+> list
+list
+  entry doors (globals) [ready] global doors
+  entry Door (globals) [ready] global doors
+  entry Door.knock (globals) [ready] global doors
+  entry Order (globals) [ready] global doors
+  entry Order.id (globals) [ready] global doors
+  entry doors.open (globals) [ready] global doors
+  entry plain (host/plain) [ready] require host/plain
+  entry shop (host/shop) [ready] require host/shop
+  entry shop.Item (host/shop) [ready] require host/shop
+  entry shop.Item.sku (host/shop) [ready] require host/shop
+  entry shop.find (host/shop) [ready] require host/shop
+  entry shop.lock (host/shop) [ready] require host/shop
+  entry shop.odd name (host/shop) [ready] require host/shop
+| doors:
+| - Door
+| - Door.knock
+| - Order
+| - Order.id
+| - doors.open
+| plain:
+| shop:
+| - shop.Item
+| - shop.Item.sku
+| - shop.find
+| - shop.lock
+| - shop.odd name
+> query shop.find
+detail shop.find
+  entry shop.find (host/shop) [ready] require host/shop
+  entry shop.Item (host/shop) [ready] require host/shop
+| -- shop.Item (host/shop)
+| export type Item = { sku: string }
+| 
+| -- shop.find (host/shop)
+| read find: (id: number) -> Item?
+> query shop.lock
+detail shop.lock
+  entry shop.lock (host/shop) [ready] require host/shop
+  entry Door (globals) [ready] global doors
+  entry Order (globals) [ready] global doors
+| -- Order (globals)
+| export type Order = { id: number }
+| 
+| -- Door (globals)
+| declare extern type Door with
+|     read knock: (self: Door) -> string
+| end
+| 
+| -- shop.lock (host/shop)
+| read lock: (door: Door) -> Order
+> query odd name
+detail odd name
+  entry shop.odd name (host/shop) [ready] require host/shop
+| -- shop.odd name (host/shop)
+| read ["odd name"]: () -> ()
+> query plain
+detail plain
+  entry plain (host/plain) [ready] require host/plain
+| -- Source: host/plain
+| -- Purpose: No types.
+| -- Load: require("host/plain")
+| 
+| local module: any = nil :: any
+| return module
+| 

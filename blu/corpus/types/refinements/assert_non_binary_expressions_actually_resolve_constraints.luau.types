@@ -1,0 +1,9 @@
+mode strict
+definitions instances
+errors
+types
+1:29-1:36 "hello"
+2:8-2:19 string
+2:8-2:14 any
+2:15-2:18 nil | string
+3:28-3:31 string

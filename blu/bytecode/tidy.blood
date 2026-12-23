@@ -1,0 +1,132 @@
+/// Takes out clears that make no difference.
+///
+/// A register that's cleared or overwritten sooner or later makes no difference to a script, with one exception: what it
+/// holds stays alive. So a clear is only taken out if no call comes before the next write, as a call may collect garbage.
+namespace blu.bytecode
+
+/// What an instruction does to one register.
+@derive(Copy, Eq)
+priv enum Effect {
+    Neither
+    /// Writes it without reading it first.
+    Writes
+    /// Ends the function without reading it.
+    Ends
+    /// Reads it, calls something, or isn't worth a closer look.
+    Other
+}
+
+/// How many instructions to look at before giving up.
+priv const PATIENCE: u64 = 16
+
+priv fn effect_on(instr: Instr, reg: Reg) -> Effect {
+    match instr {
+        .LoadNil { dst } | .LoadN { dst, .. } | .LoadB { dst, .. } | .LoadK { dst, .. } | .GetUpval { dst, .. } | .GetImport { dst, .. }
+        | .NewTable { dst, .. } | .DupTable { dst, .. } => written(dst, reg)
+        .Move { dst, src } | .Not { dst, src } | .Minus { dst, src } | .Length { dst, src } => computed(dst, src, src, reg)
+        .GetTable { dst, table, key } => computed(dst, table, key, reg)
+        .GetTableKs { dst, table, .. } | .GetTableN { dst, table, .. } => computed(dst, table, table, reg)
+        .Add { dst, lhs, rhs } | .Sub { dst, lhs, rhs } | .Mul { dst, lhs, rhs } | .Div { dst, lhs, rhs } | .IDiv { dst, lhs, rhs } | .Mod { dst, lhs, rhs }
+        | .Pow { dst, lhs, rhs } | .And { dst, lhs, rhs } | .Or { dst, lhs, rhs } => computed(dst, lhs, rhs, reg)
+        .AddK { dst, lhs, .. } | .SubK { dst, lhs, .. } | .MulK { dst, lhs, .. } | .DivK { dst, lhs, .. } | .IDivK { dst, lhs, .. } | .ModK { dst, lhs, .. }
+        | .PowK { dst, lhs, .. } | .AndK { dst, lhs, .. } | .OrK { dst, lhs, .. } => computed(dst, lhs, lhs, reg)
+        .AddRk { dst, rhs, .. } | .MulRk { dst, rhs, .. } | .SubRk { dst, rhs, .. } | .DivRk { dst, rhs, .. } => computed(dst, rhs, rhs, reg)
+        .SetTable { src, table, key } => if reg == src || reg == table || reg == key { .Other } else { .Neither }
+        .SetTableKs { src, table, .. } | .SetTableN { src, table, .. } => if reg == src || reg == table { .Other } else { .Neither }
+        .SetUpval { src, .. } => if reg == src { .Other } else { .Neither }
+        .JumpIf { cond, .. } | .JumpIfNot { cond, .. } => if reg == cond { .Other } else { .Neither }
+        .JumpIfEq { lhs, rhs, .. } | .JumpIfLe { lhs, rhs, .. } | .JumpIfLt { lhs, rhs, .. } | .JumpIfNotEq { lhs, rhs, .. }
+        | .JumpIfNotLe { lhs, rhs, .. } | .JumpIfNotLt { lhs, rhs, .. } => if reg == lhs || reg == rhs { .Other } else { .Neither }
+        .JumpIfEqNil { lhs, .. } | .JumpIfEqB { lhs, .. } | .JumpIfEqN { lhs, .. } | .JumpIfEqS { lhs, .. }
+        | .JumpIfLtK { lhs, .. } | .JumpIfLeK { lhs, .. } | .JumpIfGtK { lhs, .. } | .JumpIfGeK { lhs, .. } => if reg == lhs { .Other } else { .Neither }
+        .Jump { .. } | .JumpBack { .. } | .JumpIfPlainEnv { .. } => .Neither
+        .ForNPrep { base, .. } | .ForNLoop { base, .. } => if reg >= base && reg.raw <= base.raw + 2 { .Other } else { .Neither }
+        .Return { from, count: .Exactly(n) } => if reg >= from && reg.raw.to_u32() < from.raw.to_u32() + n.to_u32() { .Other } else { .Ends }
+        _ => .Other
+    }
+}
+
+priv fn written(dst: Reg, reg: Reg) -> Effect { if dst == reg { .Writes } else { .Neither } }
+
+priv fn computed(dst: Reg, a: Reg, b: Reg, reg: Reg) -> Effect { if reg == a || reg == b { .Other } else { written(dst, reg) } }
+
+/// Whether everything that can run from `start` on writes the register, or returns, before it reads it or calls something.
+priv fn is_unread(code: [Instr], start: u64, reg: Reg) -> bool {
+    let pending: Vec<u64> = [start]
+    let seen: u64 = 0
+    while pending.len() > 0 {
+        let at = pending[pending.len() - 1]
+        pending.truncate(pending.len() - 1)
+        loop {
+            if at >= code.len() || seen == PATIENCE { return false }
+            seen += 1
+            let instr = code[at]
+            match effect_on(instr, reg) {
+                .Other => return false
+                .Writes | .Ends => break
+                .Neither => {}
+            }
+            let target = instr.target()
+            if instr is .LoadB { skip: true, .. } { at += 2; continue }
+            if target is .Some(to) {
+                if instr is .Jump { .. } | .JumpBack { .. } { at = to.index(); continue }
+                pending.push(to.index())
+            }
+            at += 1
+        }
+    }
+    true
+}
+
+/// The clears that nothing needs, in order. The targets of all jumps must be known.
+priv fn unneeded(code: [Instr]) -> Vec<u64> {
+    let found: Vec<u64> = []
+    // A fast call counts the instructions that it skips.
+    let skipped: u64 = 0
+    for i in 0..code.len() {
+        match code[i] {
+            .FastCall { skip, .. } | .FastCall1 { skip, .. } | .FastCall2 { skip, .. } | .FastCall2K { skip, .. } | .FastCall3 { skip, .. }
+            | .FastPcall { skip, .. } => skipped = i + 1 + skip.to_u64()
+            .LoadNil { dst } => if i >= skipped && is_unread(code, i + 1, dst) { found.push(i) }
+            _ => {}
+        }
+    }
+    if found.len() == 0 { return found }
+    // A closure can read a register that it captured.
+    let captured: std.BTreeSet<Reg> = std.BTreeSet.new()
+    for instr in code { if instr is .CaptureRef { src } { captured.insert(src) } }
+    if !captured.is_empty() { found.retain(|i| !(code[i] is .LoadNil { dst } && captured.contains(dst))) }
+    found
+}
+
+/// Takes the clears that nothing needs out of finished code.
+priv fn tidy(mut code: Code) {
+    let gone = unneeded(code.instrs)
+    if gone.len() == 0 { return }
+    let kept: u64 = 0
+    let next: u64 = 0
+    for i in 0..code.instrs.len() {
+        if next < gone.len() && gone[next] == i { next += 1; continue }
+        let instr = code.instrs[i]
+        code.instrs[kept] = if instr.target() is .Some(target) { with_target(instr, moved(gone, target)) } else { instr }
+        code.lines[kept] = code.lines[i]
+        kept += 1
+    }
+    code.instrs.truncate(kept)
+    code.lines.truncate(kept)
+    let inlined = std.mem.take(mut code.inlined)
+    for call in inlined {
+        let (from, to) = (moved(gone, call.from), moved(gone, call.to))
+        if from < to { code.inlined.push(Inlined { from, to, ..call }) }
+    }
+}
+
+/// Where `pc` is once the instructions `gone` are.
+priv fn moved(gone: Vec<u64>, pc: Pc) -> Pc {
+    let (low, high) = (0u64, gone.len())
+    while low < high {
+        let middle = (low + high) / 2
+        if gone[middle] < pc.index() { low = middle + 1 } else { high = middle }
+    }
+    Pc.of(pc.index() - low)
+}

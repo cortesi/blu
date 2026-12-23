@@ -1,0 +1,344 @@
+/// Types as text. Two types with the same text can still differ, such as two tables with fields of the same types.
+namespace blu.typecheck
+
+pub fn Store.show(s: Store, id: TypeId) -> str {
+    let w = Shown {}
+    let text = show_type(mut w, s, id)
+    with_cycles(w, text)
+}
+
+/// The two types of a message, each in quotes. Different types never look the same: two that would are written out without
+/// their names, and if that doesn't tell them apart either, the second is said to be another one.
+fn Store.show_apart(s: Store, first: TypeId, second: TypeId) -> (str, str) {
+    let (a, b) = (s.show(first), s.show(second))
+    if a != b || s.follow(first) == s.follow(second) { return ("'$a'", "'$b'") }
+    let (inside, other) = (s.show_unnamed(first), s.show_unnamed(second))
+    if inside != other { return ("'$a' (which is '$inside')", "'$b' (which is '$other')") }
+    ("'$a'", "a different type that's also written '$b'")
+}
+
+/// Whether two types hold different things, whatever they're called.
+fn Store.differ_inside(s: Store, a: TypeId, b: TypeId) -> bool { s.show_unnamed(a) != s.show_unnamed(b) }
+
+priv fn Store.show_unnamed(s: Store, id: TypeId) -> str {
+    let w = Shown { names_hidden: true }
+    let text = show_type(mut w, s, id)
+    with_cycles(w, text)
+}
+
+pub fn Store.show_pack(s: Store, id: PackId) -> str {
+    let w = Shown {}
+    let text = pack_text(mut w, s, id)
+    with_cycles(w, text)
+}
+
+/// A type that contains itself is shown by a name, such as `t1`, and what the name stands for comes last.
+priv struct Shown {
+    /// The types that are being shown, from the outside in.
+    open: Vec<TypeId> = []
+    open_packs: Vec<PackId> = []
+    cycles: Vec<Cycle> = []
+    /// What the functions around leave open, and what each such type is called once it has been shown.
+    own: std.BTreeSet<TypeId> = std.BTreeSet.new()
+    own_packs: std.BTreeSet<PackId> = std.BTreeSet.new()
+    names: Vec<(TypeId, str)> = []
+    pack_names: Vec<(PackId, str)> = []
+    /// Names of type parameters that the script chose.
+    taken: Vec<str> = []
+    /// How much text there is. Past the limit, the rest is left out.
+    len: u64 = 0
+    /// Whether to write out what a named type holds.
+    names_hidden: bool = false
+}
+
+priv struct Cycle {
+    of: TypeId
+    text: Option<str> = .None
+}
+
+/// More text than anyone reads. It also stops types that would be shown as millions of copies of a part.
+priv const LONGEST: u64 = 20_000
+/// Deeper than anyone looks. Each level takes a lot of stack.
+priv const DEEPEST_SHOWN: u64 = 200
+
+priv fn with_cycles(w: Shown, move text: str) -> str {
+    let shown: Vec<str> = []
+    for i in 0..w.cycles.len() {
+        if w.cycles[i].text is .Some(t) { shown.push("t${i + 1} = $t") }
+    }
+    if shown.len() == 0 { text } else { "$text where ${std.text.join(shown, " ; ")}" }
+}
+
+priv fn cycle_name(mut w: Shown, id: TypeId) -> str {
+    for i in 0..w.cycles.len() {
+        if w.cycles[i].of == id { return "t${i + 1}" }
+    }
+    w.cycles.push(Cycle { of: id })
+    "t${w.cycles.len()}"
+}
+
+priv fn has_cycle(w: Shown, id: TypeId) -> bool { w.cycles.any(|c| c.of == id) }
+
+priv fn show_type(mut w: Shown, s: Store, any_id: TypeId) -> str {
+    let id = s.follow(any_id)
+    if w.len > LONGEST || w.open.len() > DEEPEST_SHOWN { return "..." }
+    if w.open.any(|t| t == id || same_metatable(s, t, id)) {
+        if !w.names_hidden && s.get(id) is .Table(t) && s.table(t).name is .Some(name) { return s.names.text(name).to_owned() }
+        return cycle_name(mut w, w.open.find(|t| t == id || same_metatable(s, t, id)) ?? id)
+    }
+    w.open.push(id)
+    let text = type_text(mut w, s, id)
+    w.open.truncate(w.open.len() - 1)
+    w.len += text.len()
+    for i in 0..w.cycles.len() {
+        if w.cycles[i].of == id {
+            if w.cycles[i].text is .None { w.cycles[i].text = .Some(text) }
+            return "t${i + 1}"
+        }
+    }
+    text
+}
+
+priv fn same_metatable(s: Store, a: TypeId, b: TypeId) -> bool {
+    s.get(a) is .Metatable { table, metatable, name: .None } && s.get(b) is .Metatable { table: other, metatable: meta, name: .None }
+        && s.follow(table) == s.follow(other) && s.follow(metatable) == s.follow(meta)
+}
+
+pub fn Primitive.text(p: Primitive) -> view str {
+    match p {
+        .Nil => "nil"
+        .Boolean => "boolean"
+        .Number => "number"
+        .String => "string"
+        .Thread => "thread"
+        .Buffer => "buffer"
+        .Vector => "vector"
+        .Integer => "integer"
+    }
+}
+
+priv fn type_text(mut w: Shown, s: Store, id: TypeId) -> str {
+    match s.get(id) {
+        .Primitive(p) => p.text().to_owned()
+        .Text(name) => quoted(s.names.text(name))
+        .Bool(b) => "$b"
+        .Function(f) => function_text(mut w, s, f)
+        .AnyFunction => "function"
+        .Table(t) => table_text(mut w, s, t)
+        .Class(c) => s.names.text(s.class(c).name).to_owned()
+        .Metatable { name: .Some(name), .. } if !w.names_hidden => s.names.text(name).to_owned()
+        .Metatable { table, metatable, .. } => {
+            let meta = show_type(mut w, s, metatable)
+            "{ @metatable $meta, ${show_type(mut w, s, table)} }"
+        }
+        .Union(types) => union_text(mut w, s, id, types)
+        .Intersection(types) => {
+            let parts: Vec<str> = []
+            for t in s.items(types) { parts.push(member_text(mut w, s, t, .Intersection)) }
+            parts.sort()
+            std.text.join(parts, " & ")
+        }
+        .Negation(t) => {
+            if s.follow(t) == FALSY || is_falsy_union(s, t) { return "~(false?)" }
+            let inner = show_type(mut w, s, t)
+            if s.get(t) is .Union(_) | .Intersection(_) { "~($inner)" } else { "~$inner" }
+        }
+        .Reduction { name, args, .. } => {
+            let parts: Vec<str> = []
+            for t in s.items(args) { parts.push(show_type(mut w, s, t)) }
+            "${s.names.text(name)}<${std.text.join(parts, ", ")}>"
+        }
+        .Free(f) => free_text(mut w, s, id, s.free(f))
+        .Generic(name) => s.names.text(name).to_owned()
+        .Bound(_) | .Blocked => "*blocked*"
+        .Error => "*error-type*"
+        .Unknown => "unknown"
+        .Never => "never"
+        .Any => "any"
+    }
+}
+
+priv fn is_falsy_union(s: Store, id: TypeId) -> bool {
+    let .Union(types) = s.get(id) else { return false }
+    types.len() == 2 && s.items(types).all(|t| s.get(t) is .Primitive(.Nil) | .Bool(false))
+}
+
+priv fn free_text(mut w: Shown, s: Store, id: TypeId, f: FreeType) -> str {
+    if f.lower is .Some(t) { return show_type(mut w, s, t) }
+    if f.upper is .Some(t) { return show_type(mut w, s, t) }
+    if !w.own.contains(id) { return "free" }
+    if w.names.find(|n| n.0 == id) is .Some(known) { return known.1.clone() }
+    let name = new_name(w, "abcdefghijklmnopqrstuvwxyz", w.names.len())
+    w.names.push((id, name.clone()))
+    name
+}
+
+priv fn free_pack_text(mut w: Shown, id: PackId) -> str {
+    if !w.own_packs.contains(id) { return "free..." }
+    if w.pack_names.find(|n| n.0 == id) is .Some(known) { return known.1.clone() }
+    let name = "${new_name(w, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", w.pack_names.len())}..."
+    w.pack_names.push((id, name.clone()))
+    name
+}
+
+/// A name for a type that has none, which isn't one of the script's.
+priv fn new_name(w: Shown, letters: str, count: u64) -> str {
+    let at = count
+    loop {
+        let letter = letters[at % 26..at % 26 + 1]
+        let name = if at < 26 { "$letter" } else { "$letter${at / 26}" }
+        if !w.taken.contains(name) && !w.names.any(|n| n.1 == name) && !w.pack_names.any(|n| n.1 == "$name...") { return name }
+        at += 1
+    }
+}
+
+@derive(Copy, Eq)
+priv enum Composite { Union, Intersection }
+
+/// A member of a union or an intersection, in parentheses if it needs them.
+priv fn member_text(mut w: Shown, s: Store, id: TypeId, of: Composite) -> str {
+    let text = show_type(mut w, s, id)
+    if has_cycle(w, s.follow(id)) { return text }
+    let wrap = match s.get(id) {
+        .Function(_) => true
+        .Union(_) => of == .Intersection
+        .Intersection(_) => of == .Union
+        _ => false
+    }
+    if wrap { "($text)" } else { text }
+}
+
+priv fn union_text(mut w: Shown, s: Store, id: TypeId, types: Types) -> str {
+    if types.len() == 2 {
+        for i in 0..2 {
+            if s.follow(s.member(types, i)) == NIL && s.follow(s.member(types, 1 - i)) != NIL {
+                let value = s.follow(s.member(types, 1 - i))
+                if value == id { return "${cycle_name(mut w, id)}?" }
+                if s.get(value) is .Function(_) | .AnyFunction | .Union(_) | .Intersection(_) {
+                    let text = show_type(mut w, s, value)
+                    return if s.get(value) is .AnyFunction || has_cycle(w, value) { "$text?" } else { "($text)?" }
+                }
+            }
+        }
+    }
+    let parts: Vec<str> = []
+    let seen: Vec<TypeId> = []
+    for any_member in s.items(types) {
+        let t = s.follow(any_member)
+        if t == id { let _ = cycle_name(mut w, id); continue }
+        if seen.contains(t) { continue }
+        seen.push(t)
+        let text = member_text(mut w, s, t, .Union)
+        if !parts.contains(text) { parts.push(text) }
+    }
+    parts.sort()
+    std.text.join(parts, " | ")
+}
+
+priv fn function_text(mut w: Shown, s: Store, id: FunctionId) -> str {
+    let f = s.function(id)
+    let names: Vec<str> = []
+    for g in f.generics { names.push(show_type(mut w, s, g)) }
+    let packs: Vec<str> = []
+    for g in f.generic_packs { packs.push(pack_text(mut w, s, g)) }
+    for n in names { w.taken.push(n.clone()) }
+    for g in f.open { let _ = w.own.insert(s.follow(g)) }
+    for g in f.open_packs { let _ = w.own_packs.insert(s.follow_pack(g)) }
+    let (first, first_pack) = (w.names.len(), w.pack_names.len())
+    let args = pack_text(mut w, s, f.args)
+    let returns = pack_text(mut w, s, f.returns)
+    for i in first..w.names.len() { if f.open.any(|g| s.follow(g) == w.names[i].0) { names.push(w.names[i].1.clone()) } }
+    for i in first_pack..w.pack_names.len() { if f.open_packs.any(|g| s.follow_pack(g) == w.pack_names[i].0) { packs.push(w.pack_names[i].1.clone()) } }
+    for p in packs { names.push(p.clone()) }
+    let prefix = if names.len() > 0 { "<${std.text.join(names, ", ")}>" } else { "" }
+    if f.is_checked { prefix.push("@checked ") }
+    let flat = s.flatten(f.returns)
+    if flat.types.len() == 1 && flat.tail is .None { "$prefix($args) -> $returns" } else { "$prefix($args) -> ($returns)" }
+}
+
+priv fn pack_text(mut w: Shown, s: Store, any_id: PackId) -> str {
+    let id = s.follow_pack(any_id)
+    if w.open_packs.contains(id) { return "...cycle" }
+    w.open_packs.push(id)
+    let text = match s.pack(id) {
+        .List { types, tail } => {
+            let parts: Vec<str> = []
+            for t in s.items(types) { parts.push(show_type(mut w, s, t)) }
+            if tail is .Some(t) {
+                let rest = pack_text(mut w, s, t)
+                if rest != "" { parts.push(rest) }
+            }
+            std.text.join(parts, ", ")
+        }
+        .Variadic(t) => "...${show_type(mut w, s, t)}"
+        .Generic(name) => "${s.names.text(name)}..."
+        .Free => free_pack_text(mut w, id)
+        .Error => "...*error-type*"
+        .Bound(_) => ""
+    }
+    w.open_packs.truncate(w.open_packs.len() - 1)
+    text
+}
+
+priv fn table_text(mut w: Shown, s: Store, id: TableId) -> str {
+    let t = s.table(id)
+    if !w.names_hidden && t.name is .Some(name) {
+        let params: Vec<str> = []
+        for a in t.type_args { params.push(show_type(mut w, s, a)) }
+        for p in t.pack_args {
+            let text = pack_text(mut w, s, p)
+            if t.pack_args.len() > 1 && !(s.pack(p) is .Variadic(_)) { params.push("($text)") } else if text != "" { params.push(text) }
+        }
+        let called = s.names.text(name)
+        return if params.len() == 0 { called.to_owned() } else { "$called<${std.text.join(params, ", ")}>" }
+    }
+    let parts: Vec<str> = []
+    if t.indexer is .Some(i) {
+        let read = if i.read_only { "read " } else { "" }
+        if s.get(i.key) is .Primitive(.Number) {
+            let value = show_type(mut w, s, i.value)
+            if t.props.len() == 0 { return "{$read$value}" }
+            parts.push("$read[number]: $value")
+        }
+    }
+    for name in s.sorted_names(t.props) {
+        let p = t.props.get_cloned(name) ?? Property.of(ANY)
+        let how = if p.write is .None { "read " } else if p.read is .None { "write " } else { "" }
+        parts.push("$how${s.names.text(name)}: ${show_type(mut w, s, p.ty())}")
+    }
+    if t.indexer is .Some(i) && !(s.get(i.key) is .Primitive(.Number)) {
+        let read = if i.read_only { "read " } else { "" }
+        let key = show_type(mut w, s, i.key)
+        parts.push("$read[$key]: ${show_type(mut w, s, i.value)}")
+    }
+    let inside = std.text.join(parts, ", ")
+    match t.state {
+        .Sealed | .Unsealed => "{ $inside }"
+        .Free => "{- $inside -}"
+    }
+}
+
+/// The names of some properties, in the order of their texts.
+pub fn Store.sorted_names(s: Store, props: std.BTreeMap<blu.syntax.Name, Property>) -> Vec<blu.syntax.Name> {
+    let names = props.keys_cloned()
+    names.sort_by(|a, b| s.names.text(a).cmp(s.names.text(b)))
+    names
+}
+
+/// A string as Luau source would write it.
+priv fn quoted(text: view str) -> str {
+    let out = "\""
+    for c in text.chars() {
+        match c {
+            '"' => out.push("\\\"")
+            '\\' => out.push("\\\\")
+            '\n' => out.push("\\n")
+            '\r' => out.push("\\r")
+            '\t' => out.push("\\t")
+            '\0' => out.push("\\0")
+            _ => out.push_char(c)
+        }
+    }
+    out.push("\"")
+    out
+}

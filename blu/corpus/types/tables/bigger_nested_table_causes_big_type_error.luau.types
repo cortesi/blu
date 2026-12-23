@@ -1,0 +1,12 @@
+mode strict
+errors
+21:20-24:21 type-mismatch Type '{ path: string, type: "file" }' is missing property 'name'; its properties are 'path', 'type'
+types
+16:43-27:9 {Dir | File}
+17:12-26:13 { children: nil | {Dir | File}, name: string, type: "dir" }
+18:23-18:28 "dir"
+19:23-19:28 "src"
+20:27-25:17 {Dir | File}
+21:20-24:21 { path: string, type: "file" }
+22:31-22:37 "file"
+23:31-23:42 "main.luau"

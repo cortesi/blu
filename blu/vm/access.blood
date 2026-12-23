@@ -1,0 +1,139 @@
+/// Reading and writing fields, with whatever a metatable has to say about it.
+namespace blu.vm
+
+@derive(Copy)
+priv enum Found {
+    Value(Value)
+    /// A function knows: call it with the object and the key.
+    Ask { handler: Value, object: Value }
+}
+
+/// `object[key]`.
+priv fn find_field(heap: Heap, object: Value, key: Value) -> Found fails { Raise } {
+    if object is .Vector { x, y, z } && key is .String(name) {
+        let bytes = heap.bytes(name)
+        if bytes.len() == 1 {
+            match bytes[0] | 0x20 {
+                'x' => return .Value(.Number(x.to_f64()))
+                'y' => return .Value(.Number(y.to_f64()))
+                'z' => return .Value(.Number(z.to_f64()))
+                _ => {}
+            }
+        }
+    }
+    let current = object
+    for _ in 0..heap.limits.max_meta_chain {
+        if current is .Table(id) {
+            let v = heap.get(id, key)
+            if !v.is_nil() { return .Value(v) }
+        }
+        if current is .Object(id) { return find_member(heap, id, key) }
+        let handler = heap.handler(current, .Index)
+        match handler {
+            .Nil => { if current is .Table(_) { return .Value(.Nil) } else { fail index_error(heap, current, key) } }
+            .Function(_) => return .Ask { handler, object: current }
+            _ => current = handler
+        }
+    }
+    fail .Message("'__index' chain is too long (metatable loop)")
+}
+
+priv fn index_error(heap: Heap, object: Value, key: Value) -> Raise {
+    if key is .String(name) && heap.bytes(name).len() <= 64 {
+        return .Message("attempt to index ${object.type_name()} with '${std.text.from_utf8_lossy(heap.bytes(name))}'")
+    }
+    .Message("attempt to index ${object.type_name()} with ${key.type_name()}")
+}
+
+/// Puts `object[key]` in a register.
+@inline(never)
+priv fn get_field(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, object: Value, key: Value, then: Then,
+) -> After fails { Raise } {
+    match find_field(heap, object, key)? {
+        .Value(v) => {
+            if then is .Method(dst) {
+                if v.is_nil() { fail missing_method(codes, regs, f, heap) }
+                regs[dst.to_u64()] = v
+            } else if then is .Store(dst) { regs[dst.to_u64()] = v }
+            .Next
+        }
+        .Ask { handler, object: asked } => call_handler(codes, mut regs, mut f, mut heap, handler, [asked, key], then)?
+    }
+}
+
+/// The running instruction is a `NameCall`, which has already copied the object above the method.
+priv fn missing_method(codes: [Code], regs: [Value], f: Flow, heap: Heap) -> Raise {
+    let code = codes[f.frame.function.index()]
+    if code.instrs[f.frame.pc.to_u64() - 1] is .NameCall { dst, key, .. } && code.constants[key.index()] is .String(name) {
+        let object: Value = regs[f.frame.base.to_u64() + dst.index() + 1]
+        return .Message("attempt to call missing method '${std.text.from_utf8_lossy(heap.bytes(name))}' of ${object.type_name()}")
+    }
+    .Message("attempt to call a nil value")
+}
+
+/// `object[key] = value`.
+@inline(never)
+priv fn set_field(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, object: Value, key: Value, value: Value,
+) -> After fails { Raise } {
+    let current = object
+    for _ in 0..heap.limits.max_meta_chain {
+        if current is .Table(id) && (heap.table(id).metatable is .None || !heap.get(id, key).is_nil()) {
+            heap.set(id, key, value)?
+            return .Next
+        }
+        let handler = heap.handler(current, .NewIndex)
+        match handler {
+            .Nil => {
+                if current is .Table(id) { heap.set(id, key, value)?; return .Next }
+                fail index_error(heap, current, key)
+            }
+            .Function(_) => return call_handler(codes, mut regs, mut f, mut heap, handler, [current, key, value], .Discard)?
+            _ => current = handler
+        }
+    }
+    fail .Message("'__newindex' chain is too long (metatable loop)")
+}
+
+/// Looks up an import such as `math.floor`. The answer is kept if it came from plain tables, until something
+/// writes to one of them under a name that some import uses.
+@inline(never)
+priv fn get_import(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, dst: u32, import: u32,
+) -> After fails { Raise } {
+    let env = heap.closure(f.frame.closure).env
+    let current: Value = .Table(env)
+    let steps = heap.imports[import.to_u64()].path.len()
+    for i in 0..steps {
+        let name: StringId = heap.imports[import.to_u64()].path[i]
+        let next: Value = if current is .Table(id) { heap.field(id, name) } else { .Nil }
+        if next.is_nil() { return follow_import(codes, mut regs, mut f, mut heap, dst, import, 0, .Table(env))? }
+        if current is .Table(id) { heap.watch(id) }
+        current = next
+    }
+    regs[dst.to_u64()] = current
+    let epoch = heap.imports_epoch
+    heap.imports[import.to_u64()].env = env
+    heap.imports[import.to_u64()].epoch = epoch
+    heap.imports[import.to_u64()].value = current
+    .Next
+}
+
+/// Follows an import from its `step`th name, through metatables if need be.
+priv fn follow_import(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, dst: u32, import: u32, step: u32, value: Value,
+) -> After fails { Raise } {
+    let current = value
+    for i in step.to_u64()..heap.imports[import.to_u64()].path.len() {
+        let key: Value = .String(heap.imports[import.to_u64()].path[i])
+        match find_field(heap, current, key)? {
+            .Value(v) => current = v
+            .Ask { handler, object } => {
+                return call_handler(codes, mut regs, mut f, mut heap, handler, [object, key], .Import { dst, import, step: i.to_u32() + 1 })?
+            }
+        }
+    }
+    regs[dst.to_u64()] = current
+    .Moved
+}

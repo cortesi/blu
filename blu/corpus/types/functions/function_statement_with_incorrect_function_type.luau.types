@@ -1,0 +1,12 @@
+mode strict
+errors
+3:8-5:11 type-mismatch Value of type '(string) -> boolean' cannot be used where '(number) -> number' is required
+types
+1:55-1:64 any
+1:55-1:57 {  }
+3:8-5:11 (string) -> boolean
+3:17-3:30 (number) -> number
+3:17-3:24 { isnan: (number) -> number }
+4:19-4:29 boolean
+4:19-4:20 string
+4:24-4:29 "NaN"

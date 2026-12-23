@@ -1,0 +1,14 @@
+mode strict
+errors
+6:29-6:30 type-mismatch Value of type 'number' cannot be used where 'nil' is required
+types
+1:8-3:11 <P>(P) -> (P) -> P
+1:17-1:21 <P>(P) -> (P) -> P
+2:19-2:52 (P) -> P
+2:44-2:48 P
+5:25-5:34 (nil) -> nil
+5:25-5:29 <P>(P) -> (P) -> P
+5:30-5:33 nil
+6:20-6:31 nil
+6:20-6:28 (nil) -> nil
+6:29-6:30 number

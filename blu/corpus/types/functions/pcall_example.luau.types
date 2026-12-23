@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-3:11 (number) -> string
+2:19-2:30 string
+2:19-2:27 <T>(T) -> string
+2:28-2:29 number
+6:27-6:45 boolean
+6:27-6:32 <A..., R...>((A...) -> (R...), A...) -> (boolean, R...)
+6:33-6:40 (number) -> string
+6:42-6:44 number

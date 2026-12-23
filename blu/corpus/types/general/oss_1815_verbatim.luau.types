@@ -1,0 +1,15 @@
+mode strict
+errors
+2:28-2:33 type-mismatch Value of type '"bar"' cannot be used where '"foo"' is required
+5:42-5:48 type-mismatch Value of type '"doge"' cannot be used where '"foo"' is required
+5:54-5:61 type-mismatch Value of type '"doge2"' cannot be used where '"foo"' is required
+types
+2:28-2:33 "bar"
+3:15-3:44 "foo"
+3:18-3:22 true
+3:28-3:33 "foo"
+3:39-3:44 "foo"
+5:29-5:61 "doge" | "doge2"
+5:32-5:36 true
+5:42-5:48 "doge"
+5:54-5:61 "doge2"

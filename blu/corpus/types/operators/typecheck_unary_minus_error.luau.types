@@ -1,0 +1,17 @@
+mode strict
+errors
+12:18-12:22 type-function Type function instance unm<foo> is uninhabited
+12:18-12:22 type-mismatch No overload matched the call after checking 1 candidate
+types
+2:19-2:21 mt
+4:8-4:16 (boolean) -> string
+4:8-4:10 mt
+4:19-6:11 (boolean) -> string
+5:19-5:25 "test"
+8:20-10:14 foo
+8:20-8:32 any
+8:33-10:9 { value: number }
+9:20-9:22 number
+10:11-10:13 mt
+12:18-12:22 unm<foo>
+12:19-12:22 foo

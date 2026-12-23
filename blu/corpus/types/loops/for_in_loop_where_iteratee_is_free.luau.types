@@ -1,0 +1,12 @@
+mode nonstrict
+errors
+types
+2:8-3:11 (free@0, ...any) -> ()
+2:17-2:20 any
+2:17-2:18 *error-type*
+6:15-6:16 *error-type*
+8:16-8:17 any
+8:20-8:23 any
+10:14-10:15 any
+12:17-12:20 any
+12:17-12:18 any

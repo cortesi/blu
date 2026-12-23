@@ -1,0 +1,12 @@
+mode strict
+errors
+1:8-3:11 generic Add explicit function annotation for return type string
+1:8-3:11 operator Operator '..' could not be applied to operands of types string and unknown; there is no corresponding overload for __concat
+2:19-2:25 operator Operator '..' could not be applied to operands of types string and unknown; there is no corresponding overload for __concat
+types
+1:8-3:11 (string, unknown) -> string
+2:19-2:25 string
+2:19-2:20 string
+2:24-2:25 unknown
+5:15-5:28 { get: (string, unknown) -> string }
+5:23-5:26 (string, unknown) -> string

@@ -1,0 +1,146 @@
+/// What's known about each place, as a map that's never changed. A new one shares most of its parts with the one that it
+/// came from. The checker takes a copy at each test and puts two together after it, and both cost next to nothing for
+/// the places that the branch didn't touch.
+namespace blu.typecheck
+
+/// A map from places to types: a tree whose levels each take three bits of the place's number. Copying it copies its root.
+@derive(Copy, Eq)
+struct Known {
+    /// A node of `Maps.nodes`. `NOTHING` is an empty map.
+    priv root: u32 = NOTHING
+    /// How many levels there are above the leaves.
+    priv height: u32 = 0
+}
+
+priv const NOTHING: u32 = 4_294_967_295
+
+fn Known.is_empty(map: Known) -> bool { map.root == NOTHING }
+
+/// Eight children, which are nodes. In a leaf, they are types.
+@derive(Copy)
+priv struct MapNode { items: [u32; 8] }
+
+/// The nodes of every map of a check.
+struct Maps { priv nodes: Vec<MapNode> = [] }
+
+priv fn digit(place: u32, level: u32) -> u64 { (place >> (3 * level) & 7).to_u64() }
+
+fn Maps.get(m: Maps, map: Known, place: PlaceId) -> Option<TypeId> {
+    let key = place.index().to_u32()
+    if map.root == NOTHING || key >> 3 * (map.height + 1) != 0 { return .None }
+    let at = map.root
+    let level = map.height
+    while level > 0 {
+        at = m.nodes[at.to_u64()].items[digit(key, level)]
+        if at == NOTHING { return .None }
+        level -= 1
+    }
+    let found = m.nodes[at.to_u64()].items[digit(key, 0)]
+    if found == NOTHING { .None } else { .Some(TypeId.of(found.to_u64())) }
+}
+
+fn Maps.insert(mut m: Maps, mut map: Known, place: PlaceId, ty: TypeId) { m.put(mut map, place, ty.index().to_u32()) }
+
+fn Maps.remove(mut m: Maps, mut map: Known, place: PlaceId) { if m.get(map, place) is .Some(_) { m.put(mut map, place, NOTHING) } }
+
+priv fn Maps.add(mut m: Maps, items: [u32; 8]) -> u32 {
+    m.nodes.push(MapNode { items })
+    (m.nodes.len() - 1).to_u32()
+}
+
+/// The work of making a node. It's more than the time that it takes, because nodes stay until the check is over.
+priv const MAP_NODE_WORK: u64 = 4
+
+/// The work of changing one place, which makes a node at each level.
+fn Known.change_work(map: Known) -> u64 { (map.height.to_u64() + 1) * MAP_NODE_WORK }
+
+/// Copies the nodes on the way to a place, and changes the copy.
+priv fn Maps.put(mut m: Maps, mut map: Known, place: PlaceId, value: u32) {
+    let key = place.index().to_u32()
+    m.raise(mut map, height_for(key))
+    map.root = m.with(map.root, map.height, key, value)
+}
+
+priv fn height_for(key: u32) -> u32 {
+    let height: u32 = 0
+    while key >> 3 * (height + 1) != 0 { height += 1 }
+    height
+}
+
+/// Puts levels on top, so that the map has room for larger places.
+priv fn Maps.raise(mut m: Maps, mut map: Known, height: u32) {
+    if map.root == NOTHING { map.height = std.num.max(map.height, height) }
+    while map.height < height {
+        let items: [u32; 8] = [NOTHING; 8]
+        items[0] = map.root
+        map.root = m.add(items)
+        map.height += 1
+    }
+}
+
+priv fn Maps.with(mut m: Maps, node: u32, level: u32, key: u32, value: u32) -> u32 {
+    let items: [u32; 8] = if node == NOTHING { [NOTHING; 8] } else { m.nodes[node.to_u64()].items }
+    let at = digit(key, level)
+    items[at] = if level == 0 { value } else { m.with(items[at], level - 1, key, value) }
+    m.add(items)
+}
+
+@derive(Copy, Eq)
+priv enum Meeting {
+    /// Either type may be what the place holds.
+    Types
+    /// Either type may be what the script needed.
+    Demands
+}
+
+/// The places that both maps know, with what both say about each.
+fn Checker.join_maps(mut c: Checker, a: Known, b: Known, meeting: Meeting) -> Known {
+    let height = std.num.max(a.height, b.height)
+    let x = a
+    let y = b
+    c.maps.raise(mut x, height)
+    c.maps.raise(mut y, height)
+    Known { root: c.join_nodes(x.root, y.root, height, meeting), height }
+}
+
+priv fn Checker.join_nodes(mut c: Checker, a: u32, b: u32, level: u32, meeting: Meeting) -> u32 {
+    // What only one of them knows isn't known any more.
+    if a == NOTHING || b == NOTHING { return NOTHING }
+    if a == b { return a }
+    c.s.spend(1)
+    let x = c.maps.nodes[a.to_u64()].items
+    let y = c.maps.nodes[b.to_u64()].items
+    let out: [u32; 8] = [NOTHING; 8]
+    for i in 0..8 { out[i] = if level == 0 { c.join_types(x[i], y[i], meeting) } else { c.join_nodes(x[i], y[i], level - 1, meeting) } }
+    if out == x { return a }
+    if out == y { return b }
+    c.s.spend(MAP_NODE_WORK)
+    c.maps.add(out)
+}
+
+priv fn Checker.join_types(mut c: Checker, a: u32, b: u32, meeting: Meeting) -> u32 {
+    if a == NOTHING || b == NOTHING { return NOTHING }
+    let x = TypeId.of(a.to_u64())
+    let y = TypeId.of(b.to_u64())
+    let joined = match meeting {
+        .Types => if c.s.follow(x) == c.s.follow(y) { x } else { c.rejoin(x, y) }
+        .Demands => c.union_of([x, y])
+    }
+    joined.index().to_u32()
+}
+
+test "a map keeps what it had when a copy changes" {
+    let m = Maps {}
+    let first = Known {}
+    for i in 0..100 { m.insert(mut first, PlaceId.of(i), TypeId.of(i + 1)) }
+    let second = first
+    m.insert(mut second, PlaceId.of(5), TypeId.of(1_000))
+    m.insert(mut second, PlaceId.of(5_000), TypeId.of(2_000))
+    m.remove(mut second, PlaceId.of(6))
+    for i in 0..100 { assert m.get(first, PlaceId.of(i)) == .Some(TypeId.of(i + 1)) }
+    assert m.get(first, PlaceId.of(5_000)) == .None
+    assert m.get(second, PlaceId.of(5)) == .Some(TypeId.of(1_000))
+    assert m.get(second, PlaceId.of(6)) == .None
+    assert m.get(second, PlaceId.of(7)) == .Some(TypeId.of(8))
+    assert m.get(second, PlaceId.of(5_000)) == .Some(TypeId.of(2_000))
+}

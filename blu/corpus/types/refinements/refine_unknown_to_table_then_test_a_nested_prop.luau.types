@@ -1,0 +1,21 @@
+mode strict
+definitions instances
+errors
+types
+1:8-10:11 (unknown) -> nil | string
+2:15-2:35 boolean
+2:15-2:24 string
+2:15-2:21 <T>(T) -> string
+2:22-2:23 unknown
+2:28-2:35 "table"
+4:19-4:48 boolean
+4:19-4:36 string
+4:19-4:25 <T>(T) -> string
+4:26-4:35 free@0
+4:26-4:31 *error-type*
+4:26-4:27 table
+4:40-4:48 "string"
+5:27-5:36 (free@0 <: nil | string)
+5:27-5:32 *error-type*
+5:27-5:28 table
+9:19-9:22 nil

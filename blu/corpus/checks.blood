@@ -1,0 +1,129 @@
+/// What must hold for any source that the type checker gets, and sources to try it on.
+namespace blu.corpus
+
+priv const TOO_COMPLEX: str = "The code is too complex to check"
+
+/// Says what's wrong with a check, if anything is, whatever the script says.
+priv fn check_problem(library: blu.typecheck.Environment, source: str, config: blu.typecheck.Config) -> Option<str> {
+    let first = library.check_source(std.bytes.of_str(source), config)
+    if first.audit() is .Some(problem) { return .Some(problem) }
+    if first.store.find_wrongly_closed() is .Some(ty) { return .Some("this isn't closed: ${first.store.show(ty)}") }
+    let starts = blu.syntax.source_line_starts(source)
+    for e in first.errors {
+        if e.location.byte_range(source, starts) is .None { return .Some("an error is outside the source: ${first.message(e)}") }
+    }
+    let again = library.check_source(std.bytes.of_str(source), config)
+    if everything(first) != everything(again) { return .Some("a second check says something else") }
+    .None
+}
+
+/// Says what's wrong with a check that may only do so much, if anything is. `whole` is the check without a limit.
+priv fn limit_problem(library: blu.typecheck.Environment, source: str, whole: blu.typecheck.Checked, config: blu.typecheck.Config, max_work: u64) -> Option<str> {
+    let budget = blu.syntax.Budget.new(max_work)
+    let checked = library.check_source_within(std.bytes.of_str(source), config, mut budget)
+    let told: u64 = 0
+    for e in checked.errors { if checked.message(e) == TOO_COMPLEX { told += 1 } }
+    if told != (if budget.is_spent() { 1 } else { 0 }) { return .Some("with $max_work of work, it says $told times that it stopped") }
+    if told == 0 && everything(checked) != everything(whole) { return .Some("a limit that's enough changes the answer") }
+    // Whatever a check makes, it has paid for. The library's types were there before.
+    if checked.store.len() > library.check_source([], config).store.len() + budget.used() { return .Some("its types took too little work") }
+    let again = blu.syntax.Budget.new(max_work)
+    let second = library.check_source_within(std.bytes.of_str(source), config, mut again)
+    if everything(second) != everything(checked) || again.used() != budget.used() { return .Some("with $max_work of work, a second check differs") }
+    .None
+}
+
+/// The errors of a check, and the type of each expression.
+priv fn everything(checked: blu.typecheck.Checked) -> str {
+    let out = ""
+    for e in checked.errors { out.push("${place_of(e.location)} ${checked.message(e)}\n") }
+    for i in 0..checked.expr_count() {
+        if checked.expr_type(blu.syntax.ExprId.of(i)) is .Some(ty) { out.push("$i ${checked.store.show(ty)}\n") }
+    }
+    out
+}
+
+/// The source's tokens, each with the space before it.
+priv fn pieces_of(source: str) -> Vec<str> {
+    let starts = blu.syntax.source_line_starts(source)
+    let lx = blu.syntax.Lexer.new(source)
+    let out: Vec<str> = []
+    let from: u64 = 0
+    loop {
+        let token = lx.next_token()
+        let to = if token.kind is .Eof { source.len() } else { token.location.end.byte_offset(source, starts) ?? source.len() }
+        if to > from { out.push(source[from..to].clone()) }
+        if token.kind is .Eof { return out }
+        from = to
+    }
+}
+
+/// Mixes scripts: some of their lines or all of them, with tokens left out, repeated, or taken from elsewhere. Most of
+/// it is still Luau, and names mean something else than they did.
+priv fn spliced(scripts: [str], mut t: std.Tape) -> str {
+    let source = ""
+    // Asking before each piece, not choosing a length first, is what lets a failing source get shorter.
+    while source.len() < 4_000 && t.pick(3) > 0 {
+        let lines = scripts[t.pick(scripts.len())].split("\n")
+        let from = if t.pick(2) == 0 { 0 } else { t.pick(lines.len()) }
+        let to = if t.pick(2) == 0 { lines.len() } else { from + t.pick(lines.len() - from) + 1 }
+        source.push("${std.text.join(lines[from..to].to_vec(), "\n")}\n")
+    }
+    let pieces = pieces_of(source)
+    while pieces.len() > 0 && t.pick(5) > 0 {
+        let at = t.pick(pieces.len())
+        let other = pieces[t.pick(pieces.len())].clone()
+        match t.pick(4) {
+            0 => pieces[at] = other
+            1 => pieces[at] = ""
+            2 => pieces[at] = "$other ${pieces[at]}"
+            _ => {
+                let end = std.num.min(at + t.pick(8), pieces.len())
+                pieces[at] = "${std.text.join(pieces[at..end].to_vec(), "")} ${pieces[at]}"
+            }
+        }
+    }
+    std.text.join(pieces, "")
+}
+
+/// Leaves out as much of a failing source as it can, for a test that Blood runs natively and so can't shorten.
+priv fn shortest(source: str, fails: |str| -> bool) -> str {
+    let pieces = pieces_of(source)
+    let before = pieces.len() + 1
+    while pieces.len() < before {
+        before = pieces.len()
+        let size = pieces.len()
+        while size > 0 {
+            let at: u64 = 0
+            while at < pieces.len() {
+                let rest = without(pieces, at, size)
+                if fails(std.text.join(rest, "")) { pieces = rest } else { at += size }
+            }
+            size /= 2
+        }
+        // Leaving out a block's start and its end, but not what's inside, takes two holes.
+        let at: u64 = 0
+        while at < pieces.len() && pieces.len() < 300 {
+            if without_block(pieces, at, fails) is .Some(rest) { pieces = rest } else { at += 1 }
+        }
+    }
+    std.text.join(pieces, "")
+}
+
+priv fn without(pieces: [str], at: u64, size: u64) -> Vec<str> {
+    let rest = pieces[..at].to_vec()
+    for p in pieces[std.num.min(at + size, pieces.len())..] { rest.push(p.clone()) }
+    rest
+}
+
+priv fn without_block(pieces: [str], at: u64, fails: |str| -> bool) -> Option<Vec<str>> {
+    if !["do", "then", "function", "(", "if", "for", "while"].any(|w| pieces[at].trim() == w) { return .None }
+    for end in at + 1..pieces.len() {
+        if !["end", ")"].any(|w| pieces[end].trim() == w) { continue }
+        for size in 1..std.num.min(end - at, 9) {
+            let rest = without(without(pieces, end, 1), at, size)
+            if fails(std.text.join(rest, "")) { return .Some(rest) }
+        }
+    }
+    .None
+}

@@ -1,0 +1,8 @@
+item TypeAlias public Options
+  refs Default Extra Result
+  | export type Options<T = Default, U = T, P... = (U, Extra)> = { value: U, callback: (P...) -> Result }
+item Field public Options.value
+  | value: U
+item Method public Options.callback
+  refs Result
+  | callback: (P...) -> Result

@@ -1,0 +1,4 @@
+mode strict
+errors
+2:8-2:13 parse Expected identifier when parsing expression, got 'local'
+types

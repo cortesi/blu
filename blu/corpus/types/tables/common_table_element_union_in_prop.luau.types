@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+2:35-8:1 { a: {Foo}, b: number }
+3:8-6:5 {Foo}
+4:8-4:21 { x: number | string }
+4:13-4:20 number
+5:8-5:21 { x: number | string }
+5:13-5:20 "hello"
+7:8-7:9 number

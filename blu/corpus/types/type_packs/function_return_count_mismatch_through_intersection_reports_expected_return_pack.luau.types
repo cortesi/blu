@@ -1,0 +1,5 @@
+mode strict
+errors
+2:78-2:79 type-mismatch Value of type '((number) -> number) & ((number) -> string)' cannot be used where '((number) -> (boolean, boolean)) & ((number) -> (boolean, string))' is required
+types
+2:78-2:79 ((number) -> number) & ((number) -> string)

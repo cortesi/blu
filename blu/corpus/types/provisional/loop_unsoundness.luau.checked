@@ -1,0 +1,9 @@
+mode strict
+errors
+3:16-3:17 call Value of type 'number' is not callable
+types
+1:18-1:43 () -> number
+1:37-1:39 number
+2:14-2:18 true
+3:16-3:19 *error-type* | number
+3:16-3:17 (() -> number) | number

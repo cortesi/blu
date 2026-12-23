@@ -1,0 +1,19 @@
+mode strict
+definitions instances
+errors
+types
+5:8-8:11 () -> MyType
+6:24-6:37 { data: {  } }
+6:33-6:35 {  }
+7:19-7:22 { data: {  } }
+10:8-18:11 () -> ()
+11:30-11:44 MyType
+11:30-11:42 () -> MyType
+12:30-12:44 MyType
+12:30-12:42 () -> MyType
+14:15-14:21 boolean
+14:15-14:16 MyType
+14:20-14:21 MyType
+15:34-15:35 MyType
+16:30-16:36 any
+16:30-16:31 MyType

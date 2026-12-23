@@ -1,0 +1,6 @@
+options 
+ {0:0-8:4 end
+  (typefunction 1:8-3:11 'foo'@1:22-1:25 (function 1:13-3:11 1 'foo' {1:27-3:8 end
+   (return 2:12-2:31 [ (indexname 2:19-2:31 . 'number'@2:25-2:31 (global 2:19-2:24 'types'))])}))
+  (typefunction 5:8-7:11 export 'bar'@5:29-5:32 (function 5:20-7:11 1 'bar' {5:34-7:8 end
+   (return 6:12-6:31 [ (indexname 6:19-6:31 . 'string'@6:25-6:31 (global 6:19-6:24 'types'))])}))}

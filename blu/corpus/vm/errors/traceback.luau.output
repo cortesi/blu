@@ -1,0 +1,26 @@
+here
+traceback:1 function inner
+traceback:2 function outer
+traceback:3
+
+false	traceback:4: oops
+traceback:4
+traceback:4
+
+traceback	5	named
+traceback	6	
+0	false
+[C]	print
+traceback	1	inner
+
+false	invalid argument #2 to 'info' (invalid option)
+false	invalid argument #2 to 'info' (duplicate option)
+false	invalid argument #1 to 'info' (level can't be negative)
+false	invalid argument #1 to 'info' (function or level expected)
+traceback:8
+
+msg
+traceback:8
+
+traceback:10
+

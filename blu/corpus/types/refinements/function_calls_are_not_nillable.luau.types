@@ -1,0 +1,22 @@
+mode strict
+definitions instances
+errors
+types
+1:37-1:49 "^(.*)[\\\\/]"
+2:8-8:11 (string) -> nil | string
+2:17-2:30 (string) -> nil | string
+3:29-3:72 string
+3:29-3:40 (string, string, ((string) -> string) | string | { [string]: string }, nil | number) -> (string, number)
+3:29-3:35 typeof(string)
+3:41-3:45 string
+3:47-3:67 "^(.*)[\\\\/]"
+3:69-3:71 ""
+4:15-4:48 string
+4:15-4:27 @checked (string, string, nil | number) -> (...string)
+4:15-4:21 typeof(string)
+4:28-4:36 string
+4:38-4:47 "^init%."
+5:23-5:42 string
+5:23-5:30 "path="
+5:34-5:42 string
+7:19-7:22 nil

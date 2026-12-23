@@ -1,0 +1,14 @@
+mode strict
+errors
+5:28-5:48 type-mismatch Value of type 'vec2 | { x: number }' cannot be used where 'number' is required
+types
+1:8-3:11 <a>(a, a | nil) -> a
+2:19-2:20 a
+4:21-4:37 vec2
+4:27-4:28 number
+4:34-4:35 number
+5:28-5:48 vec2 | { x: number }
+5:28-5:31 <a>(a, a | nil) -> a
+5:32-5:36 vec2
+5:38-5:47 { x: number }
+5:44-5:45 number

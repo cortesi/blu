@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:8-4:11 ({ p: never, q: nil | string } & { p: nil | number, q: never }) -> ()
+1:17-1:18 ({ p: never, q: nil | string } & { p: nil | number, q: never }) -> ()
+2:49-2:50 { p: never, q: nil | string } & { p: nil | number, q: never }
+3:30-3:31 { p: never, q: nil | string } & { p: nil | number, q: never }

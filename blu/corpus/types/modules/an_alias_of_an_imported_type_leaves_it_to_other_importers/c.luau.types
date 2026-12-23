@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:10-1:22 { meta: { @metatable mt, { x: number } }, obj: { x: number } }
+1:10-1:17 any
+1:18-1:21 "a"
+3:0-7:3 () -> { x: number }
+5:13-5:19 { @metatable mt, { x: number } }
+5:13-5:14 { meta: { @metatable mt, { x: number } }, obj: { x: number } }
+6:7-6:12 { x: number }
+6:7-6:8 { meta: { @metatable mt, { x: number } }, obj: { x: number } }
+8:7-8:10 () -> { x: number }

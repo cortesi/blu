@@ -1,0 +1,24 @@
+mode strict
+errors
+1:8-4:11 generic Function exits without returning the annotated values
+1:45-1:47 unknown-symbol Unknown type 't0'
+types
+1:8-4:11 (((*error-type*) -> ()) | (<A..., R...>((A...) -> (R...), A...) -> (boolean, R...)) | any | number, ...any) -> (any | number, number, any)
+1:17-1:18 (((*error-type*) -> ()) | (<A..., R...>((A...) -> (R...), A...) -> (boolean, R...)) | any | number, ...any) -> (any | number, number, any)
+1:31-1:38 <A..., R...>((A...) -> (R...), A...) -> (boolean, R...)
+1:32-1:37 <A..., R...>((A...) -> (R...), A...) -> (boolean, R...)
+1:62-1:71 number
+1:63-1:71 number
+1:104-1:105 number
+1:128-1:137 number
+1:129-1:137 number
+2:12-2:25 free@0
+2:12-2:18 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+2:19-2:20 (((*error-type*) -> ()) | (<A..., R...>((A...) -> (R...), A...) -> (boolean, R...)) | any | number, ...any) -> (any | number, number, any)
+2:21-2:22 (((*error-type*) -> ()) | (<A..., R...>((A...) -> (R...), A...) -> (boolean, R...)) | any | number, ...any) -> (any | number, number, any)
+2:23-2:24 (((*error-type*) -> ()) | (<A..., R...>((A...) -> (R...), A...) -> (boolean, R...)) | any | number, ...any) -> (any | number, number, any)
+3:12-3:20 free@0
+3:12-3:13 (((*error-type*) -> ()) | (<A..., R...>((A...) -> (R...), A...) -> (boolean, R...)) | any | number, ...any) -> (any | number, number, any)
+3:14-3:15 (((*error-type*) -> ()) | (<A..., R...>((A...) -> (R...), A...) -> (boolean, R...)) | any | number, ...any) -> (any | number, number, any)
+3:16-3:17 (((*error-type*) -> ()) | (<A..., R...>((A...) -> (R...), A...) -> (boolean, R...)) | any | number, ...any) -> (any | number, number, any)
+3:18-3:19 (((*error-type*) -> ()) | (<A..., R...>((A...) -> (R...), A...) -> (boolean, R...)) | any | number, ...any) -> (any | number, number, any)

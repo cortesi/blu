@@ -1,0 +1,2 @@
+main:3: local `dead` is unreachable from live code [dead_local, 3]
+main:1: local `used_by_dead` is unreachable from live code [dead_local, 1]

@@ -1,0 +1,12 @@
+mode strict
+errors
+3:61-3:74 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+1:48-1:58 any
+1:48-1:51 nil
+2:59-2:72 string
+2:59-2:70 () -> (string, T...)
+2:59-2:60 <A, T...>() -> (A, T...)
+3:61-3:74 string
+3:61-3:72 () -> (string, T...)
+3:61-3:62 <A, T...>() -> (A, T...)

@@ -1,0 +1,98 @@
+namespace sandbox.analysis
+
+/// An error at the position already has a diagnostic.
+priv fn summary(c: blu.typecheck.Checked, ty: Option<blu.typecheck.TypeId>) -> str {
+    let .Some(t) = ty else { return "" }
+    if c.store.get(t) is .Error { return "" }
+    c.store.show(t)
+}
+
+priv fn named(name: str, ty: str) -> str {
+    if ty == "" { "" } else { "$name: $ty" }
+}
+
+/// Resolve parameters from the function's type. A later use can show a
+/// narrower type, for example after a nil check.
+priv fn parameter(ast: blu.syntax.Ast, c: blu.typecheck.Checked, id: blu.syntax.LocalId) -> Option<blu.typecheck.TypeId> {
+    for i in 0..ast.function_count() {
+        let fn_id = blu.syntax.FunctionId.of(i)
+        let func = ast.function(fn_id)
+        for j in 0..func.args.len() {
+            if func.args[j] != id { continue }
+            let .Some(ty) = c.function_type(fn_id) else { return .None }
+            let .Function(at) = c.store.get(ty) else { return .None }
+            let index = if func.self_arg.is_some() { j + 1 } else { j }
+            return .Some(c.store.pack_item(c.store.function(at).args, index))
+        }
+    }
+    .None
+}
+
+priv fn declaration(ast: blu.syntax.Ast, c: blu.typecheck.Checked, id: blu.syntax.LocalId, source: str, starts: [u64]) -> str {
+    if parameter(ast, c, id) is .Some(ty) { return summary(c, .Some(ty)) }
+    if ast.local(id).annotation is .Some(note) && ast.type_node(note).location.byte_range(source, starts) is .Some(span) {
+        if source.is_char_boundary(span.begin) && source.is_char_boundary(span.end) { return span.text(source).to_owned() }
+    }
+    for i in 0..ast.stat_count() {
+        match ast.stat(blu.syntax.StatId.of(i)).kind {
+            .LocalFunction { name, func, .. } if name == id => return summary(c, c.function_type(func))
+            .For { var, .. } if var == id => return "number"
+            .Local { vars, values, .. } => {
+                for j in 0..std.num.min(vars.len(), values.len()) {
+                    if vars[j] == id && c.expr_type(values[j]) is .Some(t) { return summary(c, .Some(t)) }
+                }
+            }
+            _ => {}
+        }
+    }
+    // For an iterator binding or a later result of a call, prefer a use
+    // of this exact local over any other binding with the same spelling.
+    for i in 0..ast.expr_count() {
+        let at = blu.syntax.ExprId.of(i)
+        if ast.expr(at).kind is .Local(other) && other == id && c.expr_type(at) is .Some(t) { return summary(c, .Some(t)) }
+    }
+    ""
+}
+
+priv fn on_token(source: str, pos: blu.syntax.Position) -> bool {
+    let lexer = blu.syntax.Lexer.with_options(source, blu.syntax.LexerOptions { skip_comments: true })
+    lexer.skip_shebang()
+    loop {
+        let token = lexer.next_token()
+        if token.kind is .Eof || token.location.begin > pos { return false }
+        if token.location.contains(pos) { return true }
+    }
+}
+
+priv fn type_at(ast: blu.syntax.Ast, c: blu.typecheck.Checked, source: str, offset: u64) -> str {
+    let starts = blu.syntax.source_line_starts(source)
+    let line = starts.view_of().partition_point(|n| n <= offset) - 1
+    let pos = blu.syntax.Position.new(line.to_u32(), (offset - starts[line]).to_u32())
+    if !on_token(source, pos) { return "" }
+    for i in 0..ast.local_count() {
+        let id = blu.syntax.LocalId.of(i)
+        let local = ast.local(id)
+        if local.location.contains(pos) { return named(ast.names.text(local.name), declaration(ast, c, id, source, starts)) }
+    }
+    // Children precede parents in the arena. The first expression containing
+    // the cursor is the most specific one, even when its type is unknown.
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        let node = ast.expr(id)
+        if !node.location.contains(pos) { continue }
+        let ty = c.expr_type(id)
+        match node.kind {
+            .Local(k) => return named(ast.names.text(ast.local(k).name), summary(c, ty))
+            .Global(name) => return named(ast.names.text(name), summary(c, ty))
+            .Table(items) => {
+                for item in items {
+                    if item is .Record { key_location, value, .. } && key_location.contains(pos) { return summary(c, c.expr_type(value)) }
+                }
+            }
+            .Function(_) if node.location.begin.line != pos.line => return ""
+            _ => {}
+        }
+        return summary(c, ty)
+    }
+    ""
+}

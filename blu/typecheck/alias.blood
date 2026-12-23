@@ -1,0 +1,494 @@
+/// Aliases, their parameters, and what an alias stands for when the parameters are filled in.
+namespace blu.typecheck
+
+@derive(Copy, Eq)
+priv enum AliasState { Waiting, Open, Done }
+
+priv struct Alias {
+    name: blu.syntax.Name
+    scope: ScopeId
+    stat: blu.syntax.StatId
+    state: AliasState = .Waiting
+    generics: Vec<TypeId> = []
+    generic_packs: Vec<PackId> = []
+    defaults: Vec<Option<TypeId>> = []
+    pack_defaults: Vec<Option<PackId>> = []
+    ty: TypeId
+}
+
+/// What was filled in for an alias's parameters.
+@derive(Eq, Ord)
+priv struct Instance {
+    alias: AliasId
+    types: Vec<TypeId>
+    packs: Vec<PackId>
+}
+
+/// The uses of aliases with parameters. While an alias is being read, what it stands for isn't known, so a use inside it gets
+/// a placeholder that's filled in at the end.
+priv struct Instances {
+    known: std.BTreeMap<Instance, TypeId> = std.BTreeMap.new()
+    of: std.BTreeMap<TypeId, Instance> = std.BTreeMap.new()
+    waiting: Vec<TypeId> = []
+    /// The newest placeholder. If undoing a trial takes it away, there may be others to forget.
+    last: Option<TypeId> = .None
+    done: u64 = 0
+    /// How many aliases are being read.
+    open: u32 = 0
+    filling: bool = false
+    /// Aliases that `find_growing` has looked at, and those that would never end.
+    seen: std.BTreeSet<AliasId> = std.BTreeSet.new()
+    growing: std.BTreeSet<AliasId> = std.BTreeSet.new()
+}
+
+/// An alias that uses itself with ever larger types would never end.
+priv const MOST_INSTANCES: u64 = 5_000
+
+/// Makes the aliases, classes and type functions of a block known, so that each can use the others.
+fn Checker.declare_types(mut c: Checker, ast: blu.syntax.Ast, body: [blu.syntax.StatId]) {
+    let aliases: Vec<AliasId> = []
+    for id in body {
+        match ast.stat(id).kind {
+            .TypeAlias { name, .. } => {
+                let called = c.name(name)
+                if !c.may_define(called, ast.stat(id).location) { continue }
+                let ty = c.s.add(.Blocked)
+                let alias = c.aliases.alloc(Alias { name: called, scope: c.scope, stat: id, ty })
+                c.define_type(called, .Alias(alias))
+                aliases.push(alias)
+            }
+            .Local { vars, values, .. } => c.bind_modules(ast, vars, values)
+            .TypeFunction(f) => {
+                let called = c.name(f.name)
+                if !c.may_define(called, ast.stat(id).location) { continue }
+                let function = c.new_script_function(ast, id, f)
+                c.define_type(called, .Function(function))
+            }
+            .Class(b) => {
+                // A script class names a type throughout its block. Its value is a separate local,
+                // and another local class may shadow it even in the same block.
+                let .Some(local) = b.view().class_local else { continue }
+                let name = c.name(ast.local(local).name)
+                let ty = c.s.new_class(ClassType { name })
+                c.define_type(name, .Known(ty))
+            }
+            .DeclareClass(b) => {
+                let d = b.view()
+                let called = c.name(d.name)
+                if !c.may_define(called, ast.stat(id).location) { continue }
+                let ty = c.s.new_class(ClassType { name: called })
+                c.define_type(called, .Known(ty))
+            }
+            _ => {}
+        }
+    }
+    for id in aliases { c.refuse_endless(ast, id) }
+}
+
+/// Whether a type may have this name here. It can hide one from outside, but not one of the same block or a built-in.
+priv fn Checker.may_define(mut c: Checker, name: blu.syntax.Name, location: blu.syntax.Location) -> bool {
+    let text = c.text(name)
+    if text == blu.syntax.MISSING_NAME { return false }
+    if text == "typeof" || primitive_named(text) is .Some(_) {
+        c.report(location, if text == "typeof" { .Resolver("Type identifier '$text' is reserved") } else { .Resolver("Redefinition of type '$text'") })
+        return false
+    }
+    // A host can declare a type again. The last one counts.
+    if c.quiet == 0 && c.scopes.at_view(c.scope).types.contains(name) {
+        c.report(location, .Resolver("Redefinition of type '$text'"))
+        return false
+    }
+    true
+}
+
+/// An alias such as `type T = T | number` says nothing. It becomes an error, and those that use it stay.
+priv fn Checker.refuse_endless(mut c: Checker, ast: blu.syntax.Ast, id: AliasId) {
+    let .TypeAlias { generics, value, name, .. } = ast.stat(c.aliases.at_view(id).stat).kind else { return }
+    let seen: Vec<AliasId> = []
+    if !c.starts_with_alias(ast, value, id, generics, mut seen) { return }
+    c.report(ast.type_node(value).location, .Generics("Recursive type alias '${ast.names.text(name)}' cannot be resolved"))
+    let ty = c.aliases.at_view(id).ty
+    c.s.set(ty, .Error)
+    // Those that use it still have to give it what it takes.
+    let outer_types = std.mem.take(mut c.type_params)
+    let outer_packs = std.mem.take(mut c.pack_params)
+    let (types, packs) = c.declare_generics(generics)
+    c.aliases.update_at(id, |a| { a.generics = types.clone(); a.generic_packs = packs.clone(); a.state = .Done })
+    c.read_defaults(ast, id, generics)
+    c.type_params = outer_types
+    c.pack_params = outer_packs
+}
+
+/// Whether reading the type needs the alias before anything else, not just inside a table or a function.
+/// `params` are those of the alias that the type is part of. A name of one of them isn't an alias.
+priv fn Checker.starts_with_alias(
+    mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.TypeId, target: AliasId, params: blu.syntax.Generics, mut seen: Vec<AliasId>
+) -> bool {
+    c.s.spend(2 + seen.len() / 64)
+    if c.s.is_spent() { return false }
+    match ast.type_node(id).kind {
+        .Group(inner) => c.starts_with_alias(ast, inner, target, params, mut seen)
+        .Union(types) | .Intersection(types) => {
+            for t in types { if c.starts_with_alias(ast, t, target, params, mut seen) { return true } }
+            false
+        }
+        .Reference { prefix: .None, name, parameters, .. } => {
+            if params.types.any(|p| c.name(p.name) == c.name(name)) { return false }
+            let .Some(.Alias(alias)) = c.find_type(c.name(name)) else { return false }
+            if alias == target { return true }
+            let a = c.aliases.at_view(alias)
+            if a.state != .Waiting { return false }
+            let .TypeAlias { generics, value, .. } = ast.stat(a.stat).kind else { return false }
+            // In `id<A>`, with `type id<T> = T`, it's `A` that comes first.
+            let count = if parameters.len() == generics.types.len() { parameters.len() } else { 0 }
+            for i in 0..count {
+                let .Type(argument) = parameters[i] else { break }
+                let inside: Vec<AliasId> = []
+                if c.starts_with_parameter(ast, value, c.name(generics.types[i].name), generics, mut inside) && c.starts_with_alias(ast, argument, target, params, mut seen) { return true }
+            }
+            if seen.contains(alias) { return false }
+            seen.push(alias)
+            c.starts_with_alias(ast, value, target, generics, mut seen)
+        }
+        _ => false
+    }
+}
+
+/// Whether an alias with these parameters is, or can be, just what's filled in for the one called `wanted`.
+priv fn Checker.starts_with_parameter(
+    mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.TypeId, wanted: blu.syntax.Name, params: blu.syntax.Generics, mut seen: Vec<AliasId>
+) -> bool {
+    c.s.spend(2 + seen.len() / 64)
+    if c.s.is_spent() { return false }
+    match ast.type_node(id).kind {
+        .Group(inner) => c.starts_with_parameter(ast, inner, wanted, params, mut seen)
+        .Union(types) | .Intersection(types) => {
+            for t in types { if c.starts_with_parameter(ast, t, wanted, params, mut seen) { return true } }
+            false
+        }
+        .Reference { prefix: .None, name, parameters, .. } => {
+            if params.types.any(|p| c.name(p.name) == c.name(name)) { return c.name(name) == wanted }
+            let .Some(.Alias(alias)) = c.find_type(c.name(name)) else { return false }
+            let a = c.aliases.at_view(alias)
+            if a.state != .Waiting || seen.contains(alias) { return false }
+            seen.push(alias)
+            let .TypeAlias { generics, value, .. } = ast.stat(a.stat).kind else { return false }
+            for i in 0..std.num.min(parameters.len(), generics.types.len()) {
+                let .Type(argument) = parameters[i] else { break }
+                let inside = seen.clone()
+                if c.starts_with_parameter(ast, value, c.name(generics.types[i].name), generics, mut inside) && c.starts_with_parameter(ast, argument, wanted, params, mut seen) { return true }
+            }
+            false
+        }
+        _ => false
+    }
+}
+
+/// Reads what an alias stands for, unless that's done or going on.
+fn Checker.read_alias(mut c: Checker, ast: blu.syntax.Ast, id: AliasId) {
+    let (stat, scope, state) = {
+        let a = c.aliases.at_view(id)
+        (a.stat, a.scope, a.state)
+    }
+    if state != .Waiting { return }
+    let .TypeAlias { generics, value, .. } = ast.stat(stat).kind else { return }
+    c.aliases.update_at(id, |a| { a.state = .Open })
+    c.instances.open += 1
+    c.reading_aliases.push(id)
+    let outer_quiet = c.quiet
+    if !c.declaring { c.quiet = 0 }
+    let outer_errors = std.mem.take(mut c.errors)
+    // An alias sees its own parameters, not those of the place that uses it.
+    let outer_types = std.mem.take(mut c.type_params)
+    let outer_packs = std.mem.take(mut c.pack_params)
+    let outer_scope = c.scope
+    c.scope = scope
+    let (types, packs) = c.declare_generics(generics)
+    c.aliases.update_at(id, |a| { a.generics = types.clone(); a.generic_packs = packs.clone() })
+    c.read_defaults(ast, id, generics)
+    c.read_body(ast, id, value)
+    c.scope = outer_scope
+    c.type_params = outer_types
+    c.pack_params = outer_packs
+    c.quiet = outer_quiet
+    for e in std.mem.replace(mut c.errors, outer_errors) { c.alias_errors.push(e.clone()) }
+    c.instances.open -= 1
+    c.reading_aliases.truncate(c.reading_aliases.len() - 1)
+    c.fill_instances()
+}
+
+/// Reads the defaults of an alias's parameters, which must be in reach.
+fn Checker.read_defaults(mut c: Checker, ast: blu.syntax.Ast, id: AliasId, generics: blu.syntax.Generics) {
+    let defaults: Vec<Option<TypeId>> = []
+    for g in generics.types { defaults.push(if g.default_type is .Some(t) { .Some(c.lower(ast, t)) } else { .None }) }
+    let pack_defaults: Vec<Option<PackId>> = []
+    for g in generics.packs { pack_defaults.push(if g.default_type is .Some(p) { .Some(c.lower_pack(ast, p)) } else { .None }) }
+    c.aliases.update_at(id, |a| { a.defaults = defaults.clone(); a.pack_defaults = pack_defaults.clone() })
+}
+
+fn Checker.read_body(mut c: Checker, ast: blu.syntax.Ast, id: AliasId, value: blu.syntax.TypeId) {
+    let body = c.lower(ast, value)
+    let (name, ty, types, packs) = { let a = c.aliases.at_view(id); (a.name, a.ty, a.generics.clone(), a.generic_packs.clone()) }
+    c.name_result(body, name, types, packs)
+    if c.s.follow(body) == ty { c.s.set(ty, .Error) } else { c.s.bind(ty, body) }
+    c.aliases.update_at(id, |a| { a.state = .Done })
+}
+
+/// A table or an object is shown by the name of its alias.
+priv fn Checker.name_result(mut c: Checker, body: TypeId, name: blu.syntax.Name, types: [TypeId], packs: [PackId]) {
+    let id = c.s.follow(body)
+    if c.imported.contains(id) { return }
+    match c.s.get(id) {
+        .Table(t) => if c.s.table(t).state == .Sealed { c.s.name_table(t, name, types, packs) }
+        .Metatable { table, metatable, name: .None } => c.s.set(id, .Metatable { table, metatable, name: .Some(name) })
+        _ => {}
+    }
+}
+
+/// Makes types for the parameters of a declaration, and brings them into reach.
+fn Checker.declare_generics(mut c: Checker, g: blu.syntax.Generics) -> (Vec<TypeId>, Vec<PackId>) { c.declare_parameters_of(g, false) }
+
+/// The same for a function with a body, which can use the parameters of the functions around it too.
+fn Checker.declare_own_generics(mut c: Checker, g: blu.syntax.Generics) -> (Vec<TypeId>, Vec<PackId>) { c.declare_parameters_of(g, true) }
+
+priv fn Checker.declare_parameters_of(mut c: Checker, g: blu.syntax.Generics, has_body: bool) -> (Vec<TypeId>, Vec<PackId>) {
+    let outer = c.type_params.len()
+    let types: Vec<TypeId> = []
+    let packs: Vec<PackId> = []
+    let used: Vec<blu.syntax.Name> = []
+    for p in g.types {
+        let name = c.name(p.name)
+        c.refuse_twice(mut used, name, p.location)
+        let ty = c.s.add(.Generic(if has_body { name_apart(mut c, name, outer) } else { name }))
+        c.type_params.push((name, ty))
+        types.push(ty)
+    }
+    for p in g.packs {
+        let name = c.name(p.name)
+        c.refuse_twice(mut used, name, p.location)
+        let pack = c.s.add_pack(.Generic(name))
+        c.pack_params.push((name, pack))
+        packs.push(pack)
+    }
+    (types, packs)
+}
+
+/// The name of a type parameter, or `T'` inside a function that has another `T`: types with one name are the same.
+/// Those in reach outside are the first `outer`.
+priv fn name_apart(mut c: Checker, name: blu.syntax.Name, outer: u64) -> blu.syntax.Name {
+    let own = name
+    while c.type_params[..outer].any(|p| c.s.get(p.1) is .Generic(n) && n == own) { own = c.s.names.intern("${c.text(own)}'") }
+    own
+}
+
+priv fn Checker.refuse_twice(mut c: Checker, mut used: Vec<blu.syntax.Name>, name: blu.syntax.Name, location: blu.syntax.Location) {
+    if used.contains(name) { c.report(location, .Generics("Generic parameter '${c.text(name)}' is declared more than once")) }
+    used.push(name)
+}
+
+/// What an alias stands for with these types filled in.
+fn Checker.instance(mut c: Checker, alias: AliasId, move types: Vec<TypeId>, move packs: Vec<PackId>) -> TypeId {
+    let a = c.aliases.at_view(alias)
+    if a.generics == types && a.generic_packs == packs { return a.ty }
+    let key = Instance { alias, types, packs }
+    if c.instances.known.get_cloned(key) is .Some(ty) { return ty }
+    if c.instances.growing.contains(alias) { return ERROR }
+    if c.instances.done + c.instances.waiting.len() > MOST_INSTANCES { c.s.give_up() }
+    if c.s.is_spent() { return ERROR }
+    let ty = c.s.add(.Blocked)
+    c.instances.last = .Some(ty)
+    c.instances.of.insert(ty, key.clone())
+    c.instances.known.insert(key, ty)
+    c.instances.waiting.push(ty)
+    c.fill_instances()
+    ty
+}
+
+/// Fills in the placeholders, once every alias has been read.
+fn Checker.fill_instances(mut c: Checker) {
+    if c.instances.open > 0 || c.instances.filling { return }
+    c.instances.filling = true
+    c.find_growing()
+    while c.instances.waiting.len() > 0 {
+        let ty = c.instances.waiting[c.instances.waiting.len() - 1]
+        c.instances.waiting.truncate(c.instances.waiting.len() - 1)
+        c.instances.done += 1
+        let .Some(key) = c.instances.of.get_cloned(ty) else { continue }
+        if c.instances.growing.contains(key.alias) { c.s.set(ty, .Error); continue }
+        let (generics, generic_packs, body) = {
+            let a = c.aliases.at_view(key.alias)
+            (a.generics.clone(), a.generic_packs.clone(), a.ty)
+        }
+        let subst = Substitution {}
+        for i in 0..std.num.min(generics.len(), key.types.len()) { subst.types.insert(generics[i], key.types[i]) }
+        for i in 0..std.num.min(generic_packs.len(), key.packs.len()) { subst.packs.insert(generic_packs[i], key.packs[i]) }
+        let made = c.substitute(mut subst, body)
+        if c.s.follow(made) == ty { c.s.set(ty, .Error) } else { c.s.bind(ty, made) }
+    }
+    c.instances.filling = false
+    c.reduce_waiting()
+}
+
+// Filling in types
+
+/// What to put for some types and packs. It also remembers what it made, so that types that contain themselves still do.
+priv struct Substitution {
+    types: std.BTreeMap<TypeId, TypeId> = std.BTreeMap.new()
+    packs: std.BTreeMap<PackId, PackId> = std.BTreeMap.new()
+    /// The function whose own parameters these are. Elsewhere, a function that has them stays as it is, for the next call.
+    whole: Option<TypeId> = .None
+}
+
+/// Whether some of what's to be filled in are parameters of this function.
+priv fn Checker.owns_parameter(c: Checker, subst: Substitution, id: FunctionId) -> bool {
+    let f = c.s.function(id)
+    f.generics.any(|g| subst.types.contains(c.s.follow(g))) || f.open.any(|g| subst.types.contains(c.s.follow(g)))
+}
+
+fn Checker.substitute(mut c: Checker, mut subst: Substitution, any_id: TypeId) -> TypeId {
+    let id = c.s.follow(any_id)
+    if subst.types.get_cloned(id) is .Some(done) { return done }
+    if c.too_much() || !c.mentions(subst, id) { return id }
+    let level = c.enter()
+    let made = c.substitute_parts(mut subst, id)
+    c.leave(level)
+    made
+}
+
+priv fn Checker.substitute_parts(mut c: Checker, mut subst: Substitution, id: TypeId) -> TypeId {
+    match c.s.get(id) {
+        .Function(f) => if subst.whole != .Some(id) && c.owns_parameter(subst, f) { id } else { c.substitute_function(mut subst, id, f) }
+        .Table(t) => c.substitute_table(mut subst, id, t)
+        .Metatable { table, metatable, name } => {
+            let made = c.s.add(.Blocked)
+            subst.types.insert(id, made)
+            let new_table = c.substitute(mut subst, table)
+            let new_meta = c.substitute(mut subst, metatable)
+            c.s.set(made, .Metatable { table: new_table, metatable: new_meta, name })
+            made
+        }
+        .Union(types) => {
+            let made = c.s.add(.Blocked)
+            subst.types.insert(id, made)
+            let parts = c.substitute_all(mut subst, c.s.items(types))
+            let list = c.s.list(parts)
+            c.s.set(made, .Union(list))
+            made
+        }
+        .Intersection(types) => {
+            let made = c.s.add(.Blocked)
+            subst.types.insert(id, made)
+            let parts = c.substitute_all(mut subst, c.s.items(types))
+            let list = c.s.list(parts)
+            c.s.set(made, .Intersection(list))
+            made
+        }
+        .Negation(t) => {
+            let inner = c.substitute(mut subst, t)
+            c.s.add(.Negation(inner))
+        }
+        .Reduction { name, function, args } => {
+            let parts = c.substitute_all(mut subst, c.s.items(args))
+            c.reduce(name, function, parts)
+        }
+        .Blocked => {
+            // A use of an alias that isn't filled in yet: fill in its arguments instead.
+            let .Some(key) = c.instances.of.get_cloned(id) else { return id }
+            let types = c.substitute_all(mut subst, key.types)
+            let packs: Vec<PackId> = []
+            for p in key.packs { packs.push(c.substitute_pack(mut subst, p)) }
+            c.instance(key.alias, types, packs)
+        }
+        _ => id
+    }
+}
+
+priv fn Checker.substitute_all(mut c: Checker, mut subst: Substitution, types: [TypeId]) -> Vec<TypeId> {
+    let out: Vec<TypeId> = []
+    for t in types { out.push(c.substitute(mut subst, t)) }
+    out
+}
+
+priv fn Checker.substitute_function(mut c: Checker, mut subst: Substitution, id: TypeId, function: FunctionId) -> TypeId {
+    let f = c.s.functions.at(function)
+    let made = c.s.add(.Blocked)
+    subst.types.insert(id, made)
+    f.args = c.substitute_pack(mut subst, f.args)
+    f.returns = c.substitute_pack(mut subst, f.returns)
+    // Parameters that were filled in are no longer parameters.
+    f.generics.retain(|g| !subst.types.contains(g))
+    f.generic_packs.retain(|g| !subst.packs.contains(g))
+    f.open.retain(|g| !subst.types.contains(g))
+    f.open_packs.retain(|g| !subst.packs.contains(g))
+    f.demands.retain(|d| !subst.types.contains(c.s.follow(d.0)) && !(d.1 is .OrderWith(other) && subst.types.contains(c.s.follow(other))))
+    c.s.fill_function(made, f)
+    made
+}
+
+fn Checker.substitute_table(mut c: Checker, mut subst: Substitution, id: TypeId, table: TableId) -> TypeId {
+    let old = c.s.tables.at(table)
+    let made = c.s.add(.Blocked)
+    subst.types.insert(id, made)
+    let new = TableType { state: old.state, name: old.name, level: std.num.min(old.level, c.frames.len().to_u32()) }
+    for (name, p) in old.props.entries_cloned() {
+        let read: Option<TypeId> = if p.read is .Some(t) { Option.Some(c.substitute(mut subst, t)) } else { .None }
+        let write: Option<TypeId> = if p.write is .Some(t) { Option.Some(c.substitute(mut subst, t)) } else { .None }
+        new.props.insert(name, Property { read, write })
+    }
+    if old.indexer is .Some(i) {
+        let key = c.substitute(mut subst, i.key)
+        let value = c.substitute(mut subst, i.value)
+        new.indexer = .Some(Indexer { key, value, read_only: i.read_only })
+    }
+    new.type_args = c.substitute_all(mut subst, old.type_args)
+    for p in old.pack_args { new.pack_args.push(c.substitute_pack(mut subst, p)) }
+    c.s.fill_table(made, new)
+    made
+}
+
+fn Checker.substitute_pack(mut c: Checker, mut subst: Substitution, any_id: PackId) -> PackId {
+    let types: Vec<TypeId> = []
+    let id = c.s.follow_pack(any_id)
+    // One list can end in another, any number of times.
+    while !subst.packs.contains(id) && c.s.pack(id) is .List { types: some, tail } {
+        types.append_move(c.substitute_all(mut subst, c.s.items(some)))
+        let .Some(next) = tail else { return c.s.new_pack(types, .None) }
+        id = c.s.follow_pack(next)
+    }
+    let end = if subst.packs.get_cloned(id) is .Some(done) { done } else if c.s.pack(id) is .Variadic(t) {
+        let inner = c.substitute(mut subst, t)
+        c.s.add_pack(.Variadic(inner))
+    } else { id }
+    c.s.new_pack(types, .Some(end))
+}
+
+/// Whether a type contains something to fill in. If not, it can stay as it is.
+priv fn Checker.mentions(mut c: Checker, subst: Substitution, id: TypeId) -> bool {
+    let walk = Walk {}
+    let found = c.finds_any(mut walk, subst, id)
+    c.s.spend(walk.work())
+    found
+}
+
+priv fn Checker.finds_any(c: Checker, mut walk: Walk, subst: Substitution, id: TypeId) -> bool {
+    walk.add(c.s, id)
+    while walk.next() is .Some(step) {
+        match step {
+            .Type(t) => {
+                if subst.types.contains(t) { return true }
+                // The parameters of a function inside are its own, even when it's the same function.
+                if t != id && c.s.get(t) is .Function(f) && c.owns_parameter(subst, f) { continue }
+                if c.instances.of.get_view(t) is .Some(key) && c.s.get(t) is .Blocked {
+                    for a in key.types { walk.add(c.s, a) }
+                    for p in key.packs { walk.add_pack(c.s, p) }
+                }
+                walk.add_parts(c.s, t)
+            }
+            .Pack(p) => {
+                if subst.packs.contains(p) { return true }
+                walk.add_pack_parts(c.s, p)
+            }
+        }
+    }
+    false
+}

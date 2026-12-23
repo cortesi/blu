@@ -1,0 +1,219 @@
+/// Expressions whose value is known.
+namespace blu.bytecode
+
+
+/// The fields of tables that never change.
+priv struct Fields {
+    known: std.BTreeMap<(blu.syntax.ExprId, TextId), Value> = std.BTreeMap.new()
+}
+
+/// The value of each expression, where it's always the same.
+priv fn constant_values(
+    ast: blu.syntax.Ast, locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>, mut texts: Texts,
+) -> std.arena.Arena<blu.syntax.ExprId, Option<Value>> {
+    let values: std.arena.Arena<blu.syntax.ExprId, Option<Value>> = std.arena.Arena.filled(ast.expr_count(), .None)
+    let fixed = fixed_tables(ast, locals)
+    let fields = Fields {}
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        let value: Option<Value> = match ast.expr(id).kind {
+            .Nil => .Some(.Nil)
+            .Bool(b) => .Some(.Bool(b))
+            .Number(n) => .Some(.Number(n))
+            .String(bytes) => .Some(.Text(add_text(mut texts, bytes.clone())))
+            .Local(local) => initial_value(locals.at(local), values)
+            .Group(inner) => values.at(inner)
+            .TypeAssertion { expr, .. } => values.at(expr)
+            .Instantiate { expr, .. } => values.at(expr)
+            .Unary { op, expr } => fold_unary(op, values.at(expr), texts)
+            .Binary { op, left, right } => fold_binary(op, values.at(left), values.at(right), mut texts)
+            .IfElse { condition, true_expr, false_expr, .. } => match values.at(condition) {
+                .Some(v) => values.at(if truthy(v) { true_expr } else { false_expr })
+                .None => .None
+            }
+            .IndexName { expr, index, .. } => field_value(ast, locals, fields, expr, name_text(index))
+            .IndexExpr { expr, index } => match values.at(index) {
+                .Some(.Text(key)) => field_value(ast, locals, fields, expr, key)
+                _ => .None
+            }
+            .InterpString { strings, expressions } => fold_interpolation(strings, expressions, values, mut texts)
+            .Table(items) => {
+                if fixed.contains(id) { record_fields(id, items, values, texts, mut fields) }
+                .None
+            }
+            .Varargs | .Global(_) | .Call { .. } | .Function(_) | .Error { .. } => .None
+        }
+        values.set_at(id, value)
+    }
+    values
+}
+
+priv fn initial_value(local: LocalFacts, values: std.arena.Arena<blu.syntax.ExprId, Option<Value>>) -> Option<Value> {
+    if local.written { return .None }
+    match local.initial {
+        .Nil => .Some(.Nil)
+        .Expr(e) => values.at(e)
+        .Function(_) | .Unknown => .None
+    }
+}
+
+priv fn fold_interpolation(
+    strings: Vec<Vec<u8>>, expressions: Vec<blu.syntax.ExprId>,
+    values: std.arena.Arena<blu.syntax.ExprId, Option<Value>>, mut texts: Texts,
+) -> Option<Value> {
+    let parts: Vec<TextId> = []
+    for i in 0..strings.len() {
+        parts.push(add_text(mut texts, strings[i].clone()))
+        if i < expressions.len() {
+            match values.at(expressions[i]) {
+                .Some(.Text(text)) => parts.push(text)
+                _ => return .None
+            }
+        }
+    }
+    join(mut texts, parts)
+}
+
+// Fields
+
+priv fn field_value(
+    ast: blu.syntax.Ast, locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>, fields: Fields,
+    object: blu.syntax.ExprId, key: TextId,
+) -> Option<Value> {
+    let .Some(local) = bare_local(ast, object) else { return .None }
+    match locals.at(local).initial {
+        .Expr(table) => fields.known.get_cloned((bare(ast, table), key))
+        .Nil | .Function(_) | .Unknown => .None
+    }
+}
+
+/// Keeps the fields of a table whose keys are all different strings and whose values are all known.
+priv fn record_fields(
+    table: blu.syntax.ExprId, items: Vec<blu.syntax.TableItem>,
+    values: std.arena.Arena<blu.syntax.ExprId, Option<Value>>, texts: Texts, mut fields: Fields,
+) {
+    let found: Vec<(TextId, Value)> = []
+    for item in items {
+        let (key, value) = match item {
+            .Item(_) => return
+            .Record { key, value, .. } => (name_text(key), values.at(value))
+            .General { key, value } => match values.at(key) {
+                .Some(.Text(text)) => (text, values.at(value))
+                _ => return
+            }
+        }
+        let .Some(known) = value else { return }
+        if texts.bytes.at_view(key).len() == 0 { return }
+        found.push((key, known))
+    }
+    let seen: std.BTreeSet<TextId> = std.BTreeSet.new()
+    for (key, _) in found {
+        if !seen.insert(key) { return }
+    }
+    for (key, value) in found { fields.known.insert((table, key), value) }
+}
+
+/// What the code around an expression can do to the table that it gives.
+@derive(Copy, Eq)
+priv enum Exposure {
+    /// Nothing.
+    Safe
+    /// Something else can hold on to it.
+    Held
+    /// Something is assigned through it or called through it.
+    Changed
+}
+
+/// Finds the table expressions that a local starts with and that nothing can change afterwards.
+priv fn fixed_tables(ast: blu.syntax.Ast, locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>) -> std.BTreeSet<blu.syntax.ExprId> {
+    let fixed: std.BTreeSet<blu.syntax.ExprId> = std.BTreeSet.new()
+    for local in locals.values_view() {
+        if !local.written && local.initial is .Expr(value) && ast.expr(bare(ast, value)).kind is .Table(_) { fixed.insert(bare(ast, value)) }
+    }
+    if fixed.is_empty() { return fixed }
+
+    let exposed: std.arena.Arena<blu.syntax.ExprId, Exposure> = std.arena.Arena.filled(ast.expr_count(), .Safe)
+    for i in 0..ast.stat_count() { expose_in_stat(ast, blu.syntax.StatId.of(i), mut exposed) }
+    // Parents come after their children, so this goes backwards.
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(ast.expr_count() - 1 - i)
+        let exposure = exposed.at(id)
+        if ast.expr(id).kind is .Local(local) {
+            if exposure != .Safe && locals.at(local).initial is .Expr(value) { fixed.remove(bare(ast, value)) }
+        } else {
+            expose_in_expr(ast, id, exposure, mut exposed)
+        }
+    }
+    fixed
+}
+
+priv fn expose_all(list: Vec<blu.syntax.ExprId>, exposure: Exposure, mut exposed: std.arena.Arena<blu.syntax.ExprId, Exposure>) {
+    for e in list { exposed.set_at(e, exposure) }
+}
+
+priv fn expose_in_stat(ast: blu.syntax.Ast, id: blu.syntax.StatId, mut exposed: std.arena.Arena<blu.syntax.ExprId, Exposure>) {
+    match ast.stat(id).kind {
+        .Return(list) => expose_all(list, .Held, mut exposed)
+        .Local { values, .. } => expose_all(values, .Held, mut exposed)
+        .Assign { vars, values } => {
+            expose_all(vars, .Changed, mut exposed)
+            expose_all(values, .Held, mut exposed)
+        }
+        .CompoundAssign { var, value, .. } => {
+            exposed.set_at(var, .Changed)
+            exposed.set_at(value, .Held)
+        }
+        .ForIn { values, .. } => expose_all(values, .Changed, mut exposed)
+        .Function { name, .. } => exposed.set_at(name, .Changed)
+        // The rest have no expressions, or ones that give a number or a truth.
+        .Block(_) | .Expr(_) | .If { .. } | .Break | .Continue | .While { .. } | .Repeat { .. } | .For { .. } | .LocalFunction { .. } => {}
+        .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Class(_) | .Error { .. } => {}
+    }
+}
+
+/// Passes on to the parts of `id` what can happen to them. `exposure` is what can happen to `id`.
+priv fn expose_in_expr(
+    ast: blu.syntax.Ast, id: blu.syntax.ExprId, exposure: Exposure,
+    mut exposed: std.arena.Arena<blu.syntax.ExprId, Exposure>,
+) {
+    match ast.expr(id).kind {
+        .Group(expr) => exposed.set_at(expr, exposure)
+        .TypeAssertion { expr, .. } => exposed.set_at(expr, exposure)
+        .Instantiate { expr, .. } => exposed.set_at(expr, exposure)
+        .IfElse { true_expr, false_expr, .. } => {
+            exposed.set_at(true_expr, exposure)
+            exposed.set_at(false_expr, exposure)
+        }
+        .Binary { op, left, right } => {
+            let operand: Exposure = match op {
+                .And | .Or => exposure
+                .CompareLt | .CompareLe | .CompareGt | .CompareGe | .CompareEq | .CompareNe => .Safe
+                // A metamethod can hold on to both.
+                .Add | .Sub | .Mul | .Div | .FloorDiv | .Mod | .Pow | .Concat => .Held
+            }
+            exposed.set_at(left, operand)
+            exposed.set_at(right, operand)
+        }
+        // Holding on to a field isn't holding on to its table.
+        .IndexName { expr, .. } => exposed.set_at(expr, if exposure == .Changed { .Changed } else { .Safe })
+        .IndexExpr { expr, index } => {
+            exposed.set_at(expr, if exposure == .Changed { .Changed } else { .Safe })
+            exposed.set_at(index, .Held)
+        }
+        .Call { func, args, .. } => {
+            exposed.set_at(func, .Changed)
+            expose_all(args, .Held, mut exposed)
+        }
+        .Table(items) => for item in items {
+            match item {
+                .Item(value) => exposed.set_at(value, .Held)
+                .Record { value, .. } => exposed.set_at(value, .Held)
+                .General { key, value } => {
+                    exposed.set_at(key, .Held)
+                    exposed.set_at(value, .Held)
+                }
+            }
+        }
+        .Nil | .Bool(_) | .Number(_) | .String(_) | .Varargs | .Global(_) | .Local(_) | .Unary { .. } | .InterpString { .. } | .Function(_) | .Error { .. } => {}
+    }
+}

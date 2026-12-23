@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+4:21-4:31 Instance
+4:21-4:23 {  }
+6:41-6:52 Instance | nil
+6:41-6:45 Instance
+7:14-7:34 boolean
+7:14-7:27 Instance | nil
+7:31-7:34 nil
+8:28-8:48 Instance | nil
+8:28-8:41 Instance

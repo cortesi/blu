@@ -1,0 +1,85 @@
+mode strict
+errors
+2:61-2:67 type-mismatch Value of type 'number | string' cannot be used where 'number' is required
+3:50-3:56 type-mismatch Type 'Point' is missing property 'z'
+4:55-4:56 type-mismatch Value of type 'number' cannot be used where 'string' is required
+5:47-5:53 type-mismatch Cannot write to property 'fixed' because it is read-only
+17:15-17:20 type-mismatch Value of type 'nil | string' cannot be used where 'string' is required; guard the optional value before use
+21:59-21:65 type-mismatch Value of type 'Point | nil' is not always a table; guard the optional value before use
+22:49-22:52 type-mismatch Type 'Point' has no indexer, so it takes no key of type 'string'
+27:17-27:20 type-mismatch Value of type '"b"' cannot be used where '"a"' is required
+32:52-32:55 type-mismatch Type 'Point' has no indexer, so it takes no key of type '"w" | "z"'
+types
+2:0-2:71 (Point, "name" | "x") -> number
+2:61-2:67 number | string
+2:61-2:62 Point
+2:63-2:66 "name" | "x"
+3:0-3:60 (Point, "x" | "z") -> any | number
+3:50-3:56 any | number
+3:50-3:51 Point
+3:52-3:55 "x" | "z"
+4:0-4:60 (Point, "name" | "x") -> ()
+4:46-4:52 number
+4:46-4:47 Point
+4:48-4:51 "name" | "x"
+4:55-4:56 number
+5:0-5:61 (Point, "fixed" | "x") -> ()
+5:47-5:53 number
+5:47-5:48 Point
+5:49-5:52 "fixed" | "x"
+5:56-5:57 number
+6:0-12:3 (Point, "name" | "tag") -> string
+7:7-7:12 nil | string
+7:7-7:8 Point
+8:8-8:14 "new"
+8:8-8:9 { read fixed: number, name: string, tag: string, x: number, y: number }
+8:10-8:13 "name" | "tag"
+8:17-8:22 "new"
+9:15-9:20 string
+9:15-9:16 Point
+11:11-11:13 ""
+14:0-20:3 (Tag, "other" | "tag") -> string
+15:7-15:12 nil | string
+15:7-15:8 Tag
+16:8-16:14 nil
+16:8-16:9 { other: nil | string, tag: string }
+16:10-16:13 "other" | "tag"
+16:17-16:20 nil
+17:15-17:20 nil | string
+17:15-17:16 Tag
+19:11-19:13 ""
+21:0-21:69 (Point | nil, "x" | "y") -> number
+21:59-21:65 number
+21:59-21:60 Point | nil
+21:61-21:64 "x" | "y"
+22:0-22:57 (Point, string) -> *error-type*
+22:47-22:53 *error-type*
+22:47-22:48 Point
+22:49-22:52 string
+25:0-31:3 ({ kind: "a", other: "a" | "b", x: number } | { kind: "b", other: "a" | "b", y: string }, "kind" | "other") -> number
+26:7-26:20 boolean
+26:7-26:13 "a" | "b"
+26:7-26:8 { kind: "a", other: "a" | "b", x: number } | { kind: "b", other: "a" | "b", y: string }
+26:17-26:20 "a"
+27:8-27:14 "b"
+27:8-27:9 { kind: "a", other: "a" | "b", x: number }
+27:10-27:13 "kind" | "other"
+27:17-27:20 "b"
+28:15-28:18 number
+28:15-28:16 { kind: "a", other: "a" | "b", x: number }
+30:11-30:12 number
+32:0-32:60 (Point, "w" | "z") -> *error-type*
+32:50-32:56 *error-type*
+32:50-32:51 Point
+32:52-32:55 "w" | "z"
+33:7-33:39 {((Point | nil, "x" | "y") -> number) | ((Point, "fixed" | "x") -> ()) | ((Point, "name" | "tag") -> string) | ((Point, "name" | "x") -> ()) | ((Point, "name" | "x") -> number) | ((Point, "w" | "z") -> *error-type*) | ((Point, "x" | "z") -> any | number) | ((Point, string) -> *error-type*) | ((Tag, "other" | "tag") -> string) | (({ kind: "a", other: "a" | "b", x: number } | { kind: "b", other: "a" | "b", y: string }, "kind" | "other") -> number)}
+33:9-33:10 (Point, "name" | "x") -> number
+33:12-33:13 (Point, "x" | "z") -> any | number
+33:15-33:16 (Point, "name" | "x") -> ()
+33:18-33:19 (Point, "fixed" | "x") -> ()
+33:21-33:22 (Point, "name" | "tag") -> string
+33:24-33:25 (Tag, "other" | "tag") -> string
+33:27-33:28 (Point | nil, "x" | "y") -> number
+33:30-33:31 (Point, string) -> *error-type*
+33:33-33:34 ({ kind: "a", other: "a" | "b", x: number } | { kind: "b", other: "a" | "b", y: string }, "kind" | "other") -> number
+33:36-33:37 (Point, "w" | "z") -> *error-type*

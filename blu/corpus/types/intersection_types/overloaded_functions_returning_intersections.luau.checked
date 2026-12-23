@@ -1,0 +1,8 @@
+mode strict
+errors
+3:75-3:76 type-mismatch Value of type '((nil | number) -> { p: number } & { q: number }) & ((nil | string) -> { p: number } & { r: number })' cannot be used where '(nil | number) -> { p: number, q: number, r: number }' is required
+types
+1:8-4:11 (((nil | number) -> { p: number } & { q: number }) & ((nil | string) -> { p: number } & { r: number })) -> ()
+1:17-1:18 (((nil | number) -> { p: number } & { q: number }) & ((nil | string) -> { p: number } & { r: number })) -> ()
+2:71-2:72 ((nil | number) -> { p: number } & { q: number }) & ((nil | string) -> { p: number } & { r: number })
+3:75-3:76 ((nil | number) -> { p: number } & { q: number }) & ((nil | string) -> { p: number } & { r: number })

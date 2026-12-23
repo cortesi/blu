@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:8-3:11 (any | string) -> ()
+2:24-2:43 any
+2:24-2:29 any | string

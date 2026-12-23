@@ -1,0 +1,18 @@
+add(1,2)	sub(1,1)	mul(2,1)	div(1,2)	mod(1,2)	pow(1,2)	idiv(1,2)	add(5,1)
+concat(1,2)	concat(1,x)	concat(x,1)	concat(1,1)	pconcat(q,1)	concat(1,pq)
+unm 1	1	1	1
+false	true	true	true	true	false	false	false
+<1>	<1>	<2>
+less
+differ
+false	false
+false	operators:10: attempt to compare table < number
+false
+false	operators:11: '__len' must return a number
+false	'__tostring' must return a string
+5
+false	false
+false	attempt to call a table value
+true	1	1	2
+1
+1	1

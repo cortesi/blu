@@ -1,0 +1,22 @@
+-- Each mistake fails when it runs, and the checker finds it before.
+local order = assert(find(7))
+local function fails(f: () -> ()) print(select(2, pcall(f))) end
+
+fails(function() save({id = 1, status = "Open", lines = {}}) end)
+fails(function() save({id = "1", status = "Open", lines = {}, isGift = true}) end)
+fails(function() save({id = 1, status = "Lost", lines = {}, isGift = true}) end)
+fails(function() save({id = 1, status = "Open", lines = {{sku = "tea"}}, isGift = true}) end)
+fails(function() save({id = 1, status = "Open", lines = {}, isGift = true, note = 5}) end)
+fails(function() order.isGift = "yes" save(order) end)
+fails(function() order.isGift = true order.status = 1 save(order) end)
+fails(function() order.status = "Open" order.lines[1].sku = 1 save(order) end)
+fails(function() find(nil) end)
+fails(function() sum({first = 1, second = "2"}) end)
+fails(function() count({name = "root", children = {{name = "leaf"}}}) end)
+fails(function() stockOf({tea = "dear"}) end)
+fails(function() print(find(8).id) end)
+fails(function() doors.door(1):fits(doors.door(2)) end)
+fails(function() doors.door(1):knock("x") end)
+fails(function() doors.door(1):slam() end)
+fails(function() doors.close() end)
+fails(function() require("host/shop").find("7") end)

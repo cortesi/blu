@@ -1,0 +1,7 @@
+options declare
+ {0:0-1:31 end
+  (typealias 1:8-1:24 'A' (typeof 1:15-1:24 (error 1:23-1:24 1)))
+  (errorstat 1:25-1:31 [ (global 1:25-1:31 'typeof')])}
+! ExpectedToken 1:15-1:21 Expected '=' when parsing type alias, got 'typeof'
+! ExpectedToken 1:23-1:24 expected '('
+! ExpectedToken 1:25-1:31 expected ')'

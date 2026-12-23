@@ -1,0 +1,40 @@
+mode nonstrict
+definitions checked
+errors
+2:12-2:15 call Function 'onlyNums' requires 'number' as argument 2, so the '"a"' value causes a runtime error
+5:10-5:11 call Function 'mixedArgs' requires 'string' as argument 1, so the 'number' value causes a runtime error
+6:15-6:19 call Function 'mixedArgs' requires 'number' as argument 2, so the 'true' value causes a runtime error
+10:12-10:13 call Function 'optionalArg' requires 'nil | string' as argument 1, so the 'number' value causes a runtime error
+types
+1:0-1:15 number
+1:0-1:8 @checked (...number) -> number
+1:9-1:10 number
+1:11-1:12 number
+1:13-1:14 number
+2:0-2:16 number
+2:0-2:8 @checked (...number) -> number
+2:9-2:10 number
+2:12-2:15 "a"
+4:0-4:20 number
+4:0-4:9 @checked (string, ...number) -> number
+4:10-4:13 "a"
+4:15-4:16 number
+4:18-4:19 number
+5:0-5:18 number
+5:0-5:9 @checked (string, ...number) -> number
+5:10-5:11 number
+5:13-5:14 number
+5:16-5:17 number
+6:0-6:20 number
+6:0-6:9 @checked (string, ...number) -> number
+6:10-6:13 "a"
+6:15-6:19 true
+8:0-8:16 number
+8:0-8:11 @checked (nil | string) -> number
+8:12-8:15 nil
+9:0-9:16 number
+9:0-9:11 @checked (nil | string) -> number
+9:12-9:15 "a"
+10:0-10:14 number
+10:0-10:11 @checked (nil | string) -> number
+10:12-10:13 number

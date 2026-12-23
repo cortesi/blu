@@ -1,0 +1,14 @@
+mode strict
+errors
+7:18-7:21 type-mismatch Type 'Point' is missing property 'z'; its properties are 'x', 'y'
+types
+1:8-1:37 (number) -> ()
+1:17-1:22 (number) -> ()
+4:49-4:51 {  }
+6:8-6:18 (Point) -> ()
+6:8-6:9 { callback: ((Point) -> ())? }
+6:21-8:11 (Point) -> ()
+7:12-7:22 nil
+7:12-7:17 (number) -> ()
+7:18-7:21 number
+7:18-7:19 Point

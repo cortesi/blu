@@ -1,0 +1,144 @@
+/// What a host describes, and what a query answers. The names are Ruau's.
+namespace blu.script_api
+
+/// One query. With neither part, it asks for the overview.
+@derive(Eq, Show)
+pub struct ScriptApiQuery {
+    /// Asks for every public path.
+    pub list: bool = false
+    /// Asks for one source or symbol.
+    pub filter: Option<str> = .None
+}
+
+pub fn ScriptApiQuery.list() -> ScriptApiQuery { ScriptApiQuery { list: true } }
+
+/// The catalog validates the filter.
+pub fn ScriptApiQuery.detail(filter: str) -> ScriptApiQuery { ScriptApiQuery { filter: .Some(filter.clone()) } }
+
+@derive(Copy, Eq, Show)
+pub enum ScriptApiMode {
+    /// The host's guide and its sources.
+    Overview
+    /// Every public path.
+    List
+    /// One source, or one symbol with the types that it names.
+    Detail
+}
+
+/// How a source gets into a script.
+@derive(Eq, Show)
+pub enum ScriptApiLoad {
+    /// It declares these globals.
+    Global { roots: Vec<str> }
+    /// Scripts call `require(path)`.
+    Require { path: str }
+}
+
+@derive(Copy, Eq, Show)
+pub enum ScriptApiAvailability {
+    /// The declaration is here.
+    Ready
+    /// The host can produce it when asked.
+    Materializable
+    /// The host doesn't give it out now.
+    Blocked
+}
+
+/// One hint for a task.
+@derive(Eq, Show)
+pub struct ScriptApiTask {
+    pub name: str
+    pub instruction: str
+}
+
+/// What the overview says before it lists the sources.
+@derive(Eq, Show)
+pub struct ScriptApiGuide {
+    pub introduction: str
+    pub tasks: Vec<ScriptApiTask> = []
+}
+
+/// The declarations of some globals, or of one module.
+@derive(Eq, Show)
+pub struct ScriptApiSource {
+    /// Stays the same, and is unlike that of any other source.
+    pub id: str
+    pub description: str
+    pub load: ScriptApiLoad
+    pub availability: ScriptApiAvailability = ScriptApiAvailability.Ready
+    /// Luau declarations. A ready source has them, and no other may.
+    pub declaration: Option<str> = .None
+    /// A script that shows how the source is used.
+    pub example: Option<str> = .None
+}
+
+/// A source or a symbol that a response is about.
+@derive(Eq, Show)
+pub struct ScriptApiEntry {
+    /// What to ask for.
+    pub path: str
+    /// The id of the source that it's from.
+    pub source: str
+    pub load: Option<ScriptApiLoad>
+    pub availability: ScriptApiAvailability
+}
+
+@derive(Eq, Show)
+pub struct ScriptApiResponse {
+    pub mode: ScriptApiMode
+    /// The filter of a detail query, without the space around it.
+    pub query: Option<str> = .None
+    /// Always true: what doesn't fit in the limit is an error, not cut short.
+    pub complete: bool = true
+    /// Text to read.
+    pub content: str
+    pub entries: Vec<ScriptApiEntry> = []
+    pub candidates: Vec<str> = []
+}
+
+@derive(Copy, Eq, Show)
+pub enum ScriptApiErrorKind {
+    /// The query or what the catalog was built from is wrong.
+    InvalidInput
+    NotFound
+    /// More than one source or symbol fits the query.
+    Ambiguous
+    /// The host doesn't give out the declaration.
+    Unavailable
+    /// The whole answer is longer than a limit.
+    Limit
+}
+
+/// A name for the kind that doesn't change.
+pub fn ScriptApiErrorKind.code(kind: ScriptApiErrorKind) -> str {
+    match kind {
+        .InvalidInput => "invalid_input"
+        .NotFound => "not_found"
+        .Ambiguous => "ambiguous"
+        .Unavailable => "unavailable"
+        .Limit => "limit"
+    }
+}
+
+@derive(Eq, Show)
+pub struct ScriptApiError {
+    pub kind: ScriptApiErrorKind
+    pub message: str
+    pub candidates: Vec<str> = []
+    /// What to do about it.
+    pub remediation: Option<str> = .None
+    /// How long the whole answer is, for `Limit`.
+    pub actual_bytes: Option<u64> = .None
+    pub limit_bytes: Option<u64> = .None
+}
+
+/// How long responses may be.
+@derive(Copy, Eq, Show)
+pub struct ScriptApiLimits {
+    pub overview_bytes: u64 = 8192
+    pub list_bytes: u64 = 65_536
+    pub detail_bytes: u64 = 32_768
+    pub candidates: u64 = 16
+}
+
+fn invalid(message: str) -> ScriptApiError { ScriptApiError { kind: .InvalidInput, message: message.clone() } }

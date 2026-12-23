@@ -1,0 +1,8 @@
+mode strict
+errors
+6:26-6:30 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+2:8-4:11 <T>(...T) -> (...T)
+6:26-6:30 number
+6:26-6:27 <T>(...T) -> (...T)
+6:28-6:29 number

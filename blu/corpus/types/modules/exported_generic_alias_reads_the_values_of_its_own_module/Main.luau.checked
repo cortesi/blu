@@ -1,0 +1,92 @@
+mode strict
+errors
+32:42-32:43 type-mismatch Value of type 'number' cannot be used where 'template' is required
+35:42-35:43 type-mismatch Value of type 'number' cannot be used where 'string' is required
+38:43-38:44 type-mismatch Value of type 'number' cannot be used where '(number) -> string' is required
+41:50-41:51 type-mismatch Value of type 'number' cannot be used where 'template' is required
+44:29-44:30 type-mismatch Value of type 'number' cannot be used where 'template' is required
+47:41-47:50 type-mismatch Type 'template' is missing property 'other'
+51:7-51:10 type-mismatch Value of type '"a"' cannot be used where 'number' is required
+55:18-55:28 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:14-1:15 number
+2:15-2:18 "s"
+3:14-3:18 true
+4:12-4:26 { new: () -> Stack }
+4:12-4:19 any
+4:20-4:25 "Dep"
+6:29-6:59 { t: template, v: number }
+6:35-6:36 number
+6:42-6:57 { name: string }
+6:51-6:55 "ok"
+9:29-9:48 { t: string, v: number }
+9:35-9:36 number
+9:42-9:46 "ok"
+12:30-12:86 { t: (number) -> string, v: number }
+12:36-12:37 number
+12:43-12:84 (number) -> string
+12:78-12:80 ""
+15:31-15:69 { p: Private<number> }
+15:37-15:67 { t: template, v: number }
+15:43-15:44 number
+15:50-15:65 { name: string }
+15:59-15:63 "ok"
+18:23-18:46 { v: template }
+18:29-18:44 { name: string }
+18:38-18:42 "ok"
+21:0-24:4 (Inner<number>) -> (string, number)
+22:13-22:19 template
+22:13-22:16 (number) -> (template, number)
+22:13-22:14 Inner<number>
+22:17-22:18 number
+23:8-23:14 string
+23:8-23:9 template
+23:16-23:17 number
+27:29-27:38 Stack
+27:29-27:36 () -> Stack
+27:29-27:32 { new: () -> Stack }
+28:0-28:9 nil
+28:0-28:6 <T>(Stack, T) -> ()
+28:0-28:1 Stack
+28:7-28:8 number
+29:18-29:28 number
+29:18-29:25 {number}
+29:18-29:19 Stack
+29:26-29:27 number
+32:29-32:45 { t: template, v: number }
+32:35-32:36 number
+32:42-32:43 number
+35:29-35:45 { t: string, v: number }
+35:35-35:36 number
+35:42-35:43 number
+38:30-38:46 { t: (number) -> string, v: number }
+38:36-38:37 number
+38:43-38:44 number
+41:31-41:55 { p: Private<number> }
+41:37-41:53 { t: template, v: number }
+41:43-41:44 number
+41:50-41:51 number
+44:23-44:32 { v: template }
+44:29-44:30 number
+47:0-47:58 (Table<number>) -> ()
+47:41-47:50 number
+47:41-47:44 template
+47:41-47:42 Table<number>
+47:53-47:54 number
+50:29-50:38 Stack
+50:29-50:36 () -> Stack
+50:29-50:32 { new: () -> Stack }
+51:0-51:11 nil
+51:0-51:6 <T>(Stack, T) -> ()
+51:0-51:1 Stack
+51:7-51:10 "a"
+54:29-54:38 Stack
+54:29-54:36 () -> Stack
+54:29-54:32 { new: () -> Stack }
+55:18-55:28 number
+55:18-55:25 {number}
+55:18-55:19 Stack
+55:26-55:27 number
+57:7-57:12 number
+57:14-57:20 "s"
+57:22-57:27 true

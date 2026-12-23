@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-1:64 ({ a: string, [string]: number }) -> ()
+2:8-2:23 nil
+2:8-2:11 ({ a: string, [string]: number }) -> ()
+2:12-2:22 { a: string, [string]: number }
+2:18-2:20 ""

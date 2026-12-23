@@ -1,0 +1,6 @@
+options 
+ {0:0-5:4 end
+  (typealias 1:8-1:35 'F' (functype 1:17-1:35 [ (ref 1:18-1:24 'string'@1:18-1:24)] -> (pack 1:29-1:35 [ (ref 1:29-1:35 'string'@1:29-1:35)])))
+  (typealias 2:8-2:42 'G' (union 2:17-2:42 (ref 2:17-2:23 'string'@2:17-2:23) (ref 2:26-2:32 'number'@2:26-2:32) (ref 2:35-2:42 'boolean'@2:35-2:42)))
+  (typealias 3:8-3:42 'H' (intersection 3:17-3:42 (ref 3:17-3:23 'string'@3:17-3:23) (ref 3:26-3:32 'number'@3:26-3:32) (ref 3:35-3:42 'boolean'@3:35-3:42)))
+  (expr 4:8-4:22 (call 4:8-4:22 4:14-4:22 (global 4:8-4:13 'print') [ (string 4:14-4:21 "hello")]))}

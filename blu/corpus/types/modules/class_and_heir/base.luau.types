@@ -1,0 +1,25 @@
+mode strict
+errors
+types
+0:13-0:15 Base
+1:0-1:12 Base
+1:0-1:4 Base
+1:15-1:19 Base
+3:0-5:3 (string) -> Base
+3:9-3:17 (string) -> Base
+3:9-3:13 Base
+4:11-4:46 { @metatable Base, { name: string } }
+4:11-4:23 any
+4:24-4:39 { name: string }
+4:33-4:37 string
+4:41-4:45 Base
+6:0-8:3 (Base, number) -> string
+6:9-6:19 (Base, number) -> string
+6:9-6:13 Base
+7:11-7:39 string
+7:11-7:21 @checked (string, number) -> string
+7:11-7:17 typeof(string)
+7:22-7:31 string
+7:22-7:26 Base
+7:33-7:38 number
+9:7-9:11 Base

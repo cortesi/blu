@@ -1,0 +1,11 @@
+mode strict
+errors
+1:41-1:43 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+1:47-1:49 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+1:85-1:87 generic Generic alias 't0' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+types
+1:8-4:11 (nil, nil) -> (() -> (() -> (() -> () -> {  }, any), any)) & (any | boolean)
+1:17-1:18 (nil, nil) -> (() -> (() -> (() -> () -> {  }, any), any)) & (any | boolean)
+2:19-3:15 () -> any
+6:8-6:11 (() -> (() -> (() -> () -> {  }, any), any)) & (any | boolean)
+6:8-6:9 (nil, nil) -> (() -> (() -> (() -> () -> {  }, any), any)) & (any | boolean)

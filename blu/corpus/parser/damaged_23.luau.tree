@@ -1,0 +1,6 @@
+options declare
+ {0:0-4:15 end
+  (errorstat 1:0-1:31 [ (group 1:0-1:31 (string 1:1-1:30 "testing native atomic calls"))])
+  (localfunc 4:0-4:15 [''#0 4:15-4:15 0] (function 4:0-4:15 1 '' {4:15-4:15}))}
+! ExpectedToken 1:0-1:31 Incomplete statement: expected assignment or a function call
+! ExpectedToken 4:15-4:15 expected local function name

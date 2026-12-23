@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+2:18-5:9 t
+3:12-3:26 { entry: number }
+3:22-3:24 number
+4:12-4:25 { entry: nil | number }
+4:22-4:23 nil | number

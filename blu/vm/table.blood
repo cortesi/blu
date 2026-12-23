@@ -1,0 +1,310 @@
+/// Tables. An array holds the values of 1, 2, 3 and so on, and a list holds the other entries in the order
+/// they were added.
+namespace blu.vm
+
+pub struct Table {
+    /// The value of key `i + 1`. It may hold nils.
+    priv array: Vec<Value> = []
+    /// A cleared entry keeps its place, with nil as its value, so a script can clear fields while it goes
+    /// through the table. It's dropped when the list next needs room.
+    priv entries: Vec<Entry> = []
+    /// Finds an entry by its key: 0, or the entry's place and one. It's empty while the list is short
+    /// enough to search.
+    priv index: Vec<u32> = []
+    /// How many the array and the list may hold before they must ask for memory.
+    priv array_room: u32 = 0
+    priv entry_room: u32 = 0
+    priv cleared: u32 = 0
+    /// Where `next` last stopped, so that it needn't search for its key.
+    priv cursor: u32 = 0
+    priv metatable: Option<TableId> = .None
+    /// Writing raises an error.
+    priv readonly: bool = false
+    /// Code has looked up an import here.
+    priv watched: bool = false
+    /// The library made it, or it's the table of globals.
+    priv library: bool = false
+    /// `readonly` or `watched`: something to check before a write.
+    priv guarded: bool = false
+}
+
+@derive(Copy)
+priv struct Entry { key: Key, value: Value }
+
+/// Up to this many entries, looking at each is quicker than an index.
+priv const SEARCHED: u64 = 8
+
+priv const ENTRY_BYTES: u64 = 24
+priv const VALUE_BYTES: u64 = 16
+priv const TABLE_BYTES: u64 = 128
+
+/// What a write did.
+@derive(Copy, Eq)
+priv enum Stored {
+    /// Stored, and with more room the array could take over some entries.
+    WantsArray
+    Yes
+    /// Nothing yet: the array must grow first.
+    NeedsArray
+    /// Nothing yet: the list must grow first.
+    NeedsEntries
+}
+
+@inline(always)
+priv fn slot_of(k: Key, seed: u64, mask: u64) -> u64 {
+    std.hash.wymix(k.bits ^ seed, 0x9e37_79b9_7f4a_7c15) & mask
+}
+
+// Reading
+
+/// Where the entry of `k` is.
+@inline(always)
+fn Table.find(t: Table, k: Key, seed: u64) -> Option<u64> {
+    if t.index.len() == 0 {
+        for i in 0..t.entries.len() { if t.entries[i].key.bits == k.bits { return .Some(i) } }
+        return .None
+    }
+    t.find_indexed(k, seed)
+}
+
+fn Table.find_indexed(t: Table, k: Key, seed: u64) -> Option<u64> {
+    let mask = t.index.len() - 1
+    let slot = slot_of(k, seed, mask)
+    loop {
+        let at = t.index[slot]
+        if at == 0 { return .None }
+        if t.entries[at.to_u64() - 1].key.bits == k.bits { return .Some(at.to_u64() - 1) }
+        slot = (slot + 1) & mask
+    }
+}
+
+/// The value of an entry that isn't in the array.
+@inline(always)
+fn Table.entry_value(t: Table, k: Key, seed: u64) -> Value {
+    if t.find(k, seed) is .Some(at) { t.entries[at].value } else { .Nil }
+}
+
+@inline(always)
+fn Table.number_value(t: Table, n: f64, seed: u64) -> Value {
+    let slot = array_slot(n)
+    if slot < t.array.len() { return t.array[slot] }
+    if t.entries.len() == 0 || n != n { return .Nil }
+    t.entry_value(number_key(n), seed)
+}
+
+/// `#t`: a number `n` where `t[n]` isn't nil and `t[n + 1]` is.
+fn Table.length(t: Table, seed: u64) -> u64 {
+    let n = t.array.len()
+    if n > 0 && t.array[n - 1].is_nil() { return array_border(t.array) }
+    if t.entries.len() == t.cleared.to_u64() || !t.has(n + 1, seed) { return n }
+    let low = n + 1
+    let high = low * 2
+    while high < 1 << 53 && t.has(high, seed) {
+        low = high
+        high *= 2
+    }
+    t.border_between(low, high, seed)
+}
+
+fn Table.has(t: Table, i: u64, seed: u64) -> bool { !t.number_value(i.to_f64(), seed).is_nil() }
+
+/// A border inside an array that ends in nil. Which one it finds, when there are several, is Ruau's choice.
+priv fn array_border(array: [Value]) -> u64 {
+    let low: u64 = 0
+    let high = array.len()
+    while low < high {
+        let middle = low + (high - low) / 2
+        if array[middle].is_nil() { high = middle } else { low = middle + 1 }
+    }
+    low
+}
+
+/// A border, between a key that's `present` and one that's `absent`.
+fn Table.border_between(t: Table, present: u64, absent: u64, seed: u64) -> u64 {
+    let low = present
+    let high = absent
+    while high - low > 1 {
+        let middle = low + (high - low) / 2
+        if t.has(middle, seed) { low = middle } else { high = middle }
+    }
+    low
+}
+
+/// How many slots a walk over the whole table looks at.
+pub fn Table.slots(t: Table) -> u64 { t.array.len() + t.entries.len() }
+
+// Going through a table
+
+@derive(Copy)
+priv enum Next {
+    Pair { key: Key, value: Value }
+    End
+    /// The key given isn't in the table.
+    Unknown
+}
+
+/// The entry after the one of `k`, or the first one.
+fn Table.next(mut t: Table, k: Option<Key>, seed: u64) -> Next {
+    let .Some(key) = k else { return t.next_from(0) }
+    if key.bits < TAG_OBJECT {
+        let slot = array_slot(std.f64.from_bits(key.bits))
+        if slot < t.array.len() { return t.next_from(slot + 1) }
+    }
+    let at = t.cursor.to_u64()
+    if at >= t.entries.len() || t.entries[at].key.bits != key.bits {
+        let .Some(found) = t.find(key, seed) else { return .Unknown }
+        at = found
+    }
+    t.next_entry(at + 1)
+}
+
+@inline
+fn Table.next_from(mut t: Table, slot: u64) -> Next {
+    for i in slot..t.array.len() {
+        let value: Value = t.array[i]
+        if !value.is_nil() { return .Pair { key: number_key((i + 1).to_f64()), value } }
+    }
+    t.next_entry(0)
+}
+
+@inline
+fn Table.next_entry(mut t: Table, from: u64) -> Next {
+    for i in from..t.entries.len() {
+        let e: Entry = t.entries[i]
+        if !e.value.is_nil() {
+            t.cursor = i.to_u32()
+            return .Pair { key: e.key, value: e.value }
+        }
+    }
+    .End
+}
+
+// Writing
+
+/// Stores a value, if there's room.
+fn Table.store(mut t: Table, k: Key, v: Value, seed: u64) -> Stored {
+    if k.bits < TAG_OBJECT {
+        let slot = array_slot(std.f64.from_bits(k.bits))
+        if slot < t.array.len() { t.array[slot] = v; return .Yes }
+        if slot == t.array.len() && !v.is_nil() { return t.append(k, v, seed) }
+    }
+    if t.find(k, seed) is .Some(at) {
+        t.replace_entry(at, v)
+        return .Yes
+    }
+    if v.is_nil() { return .Yes }
+    if t.entries.len() == t.entry_room.to_u64() { return .NeedsEntries }
+    t.add_entry(k, v, seed)
+    .Yes
+}
+
+fn Table.replace_entry(mut t: Table, at: u64, v: Value) {
+    let had = !t.entries[at].value.is_nil()
+    if had && v.is_nil() { t.cleared += 1 }
+    if !had && !v.is_nil() { t.cleared -= 1 }
+    t.entries[at].value = v
+}
+
+fn Table.append(mut t: Table, k: Key, v: Value, seed: u64) -> Stored {
+    if t.array.len() == t.array_room.to_u64() { return .NeedsArray }
+    if t.entries.len() > 0 {
+        if t.find(k, seed) is .Some(at) { t.replace_entry(at, .Nil) }
+    }
+    t.array.push(v)
+    if t.absorb(seed) { .WantsArray } else { .Yes }
+}
+
+/// Moves entries that come next in the array there. Says whether more could go if there were room.
+fn Table.absorb(mut t: Table, seed: u64) -> bool {
+    while t.entries.len() > t.cleared.to_u64() {
+        let .Some(at) = t.find(number_key((t.array.len() + 1).to_f64()), seed) else { return false }
+        let v: Value = t.entries[at].value
+        if v.is_nil() { return false }
+        if t.array.len() == t.array_room.to_u64() { return true }
+        t.replace_entry(at, .Nil)
+        t.array.push(v)
+    }
+    false
+}
+
+fn Table.add_entry(mut t: Table, k: Key, v: Value, seed: u64) {
+    t.entries.push(Entry { key: k, value: v })
+    let n = t.entries.len()
+    if t.index.len() > 0 { t.index_entry(k, n, seed) } else if n > SEARCHED { t.reindex(seed) }
+}
+
+@inline(always)
+fn Table.index_entry(mut t: Table, k: Key, number: u64, seed: u64) {
+    let mask = t.index.len() - 1
+    let slot = slot_of(k, seed, mask)
+    while t.index[slot] != 0 { slot = (slot + 1) & mask }
+    t.index[slot] = number.to_u32()
+}
+
+/// The slots in an index for this many entries. At most half are used.
+priv fn index_slots(entries: u64) -> u64 {
+    if entries <= SEARCHED { return 0 }
+    let slots: u64 = 32
+    while slots < entries * 2 { slots *= 2 }
+    slots
+}
+
+fn Table.reindex(mut t: Table, seed: u64) {
+    let room = t.entry_room.to_u64()
+    t.index = Vec.filled(index_slots(if room > t.entries.len() { room } else { t.entries.len() }), 0)
+    if t.index.len() == 0 { return }
+    for i in 0..t.entries.len() {
+        let k: Key = t.entries[i].key
+        t.index_entry(k, i + 1, seed)
+    }
+}
+
+// Room
+
+/// The array room that a write past the end asks for.
+fn Table.more_array(t: Table) -> u64 { more_room(t.array_room.to_u64()) }
+
+/// The room that a new entry asks for. When at least half the list is cleared, dropping that is enough.
+fn Table.more_entries(t: Table) -> u64 {
+    if t.entries.len() > 0 && t.cleared.to_u64() * 2 >= t.entries.len() { t.entry_room.to_u64() } else { more_room(t.entry_room.to_u64()) }
+}
+
+priv fn more_room(room: u64) -> u64 { if room < 2 { 4 } else { room * 2 } }
+
+priv fn entries_bytes(room: u64) -> u64 { room * ENTRY_BYTES + index_slots(room) * 4 }
+
+/// The memory that the table counts for.
+fn Table.bytes(t: Table) -> u64 {
+    TABLE_BYTES + t.array_room.to_u64() * VALUE_BYTES + entries_bytes(t.entry_room.to_u64())
+}
+
+fn Table.set_array_room(mut t: Table, room: u64) {
+    t.array.reserve(room - t.array.len())
+    t.array_room = room.to_u32()
+}
+
+/// Drops cleared entries first when they are at least half. This only happens as a new key arrives, and
+/// adding keys while going through a table isn't allowed, so no loop can notice that entries moved.
+fn Table.set_entry_room(mut t: Table, room: u64, seed: u64) {
+    if t.entries.len() > 0 && t.cleared.to_u64() * 2 >= t.entries.len() {
+        let kept = 0
+        for i in 0..t.entries.len() {
+            let e: Entry = t.entries[i]
+            if !e.value.is_nil() { t.entries[kept] = e; kept += 1 }
+        }
+        t.entries.truncate(kept)
+        t.cleared = 0
+    }
+    t.entries.reserve(room - t.entries.len())
+    t.entry_room = room.to_u32()
+    t.index = []
+    if room > SEARCHED { t.reindex(seed) }
+}
+
+/// `table.clear`: keeps the room.
+fn Table.clear(mut t: Table) {
+    for v in mut t.array { v = .Nil }
+    t.entries.truncate(0)
+    t.cleared = 0
+    for at in mut t.index { at = 0 }
+}

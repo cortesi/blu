@@ -1,0 +1,19 @@
+mode strict
+definitions instances
+errors
+types
+4:54-4:64 any
+4:54-4:57 nil
+7:11-7:33 boolean
+7:11-7:28 number
+7:12-7:28 {LightingChanger}
+7:32-7:33 number
+8:29-8:48 LightingChanger
+8:29-8:45 {LightingChanger}
+8:46-8:47 number
+10:11-10:32 boolean
+10:11-10:25 LightingChanger | nil
+10:29-10:32 nil
+14:20-14:34 LightingChanger
+17:18-17:42 LightingChanger
+17:18-17:32 LightingChanger

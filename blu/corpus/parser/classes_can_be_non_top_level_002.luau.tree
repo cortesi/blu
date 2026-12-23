@@ -1,0 +1,6 @@
+options declare classes
+ {0:0-6:4 end
+  (if 1:8-5:11 then (binary 1:11-1:30 CompareGt (call 1:11-1:24 1:23-1:24 (indexname 1:11-1:22 . 'random'@1:16-1:22 (global 1:11-1:15 'math')) []) (number 1:27-1:30 #3fe0000000000000)) {1:35-5:8 end
+   (class 2:12-4:12 ['DynamicPlayer'#0 2:18-2:31 0 const]
+    (property 3:23-3:36 'level'@3:23-3:28 (ref 3:30-3:36 'number'@3:30-3:36)))})}
+! MalformedSyntax 2:18-2:31 Cannot declare class 'DynamicPlayer' inside another statement or expression

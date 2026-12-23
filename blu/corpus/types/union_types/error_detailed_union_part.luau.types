@@ -1,0 +1,7 @@
+mode strict
+errors
+8:29-8:30 type-mismatch Type 'X' is missing property 'w'; its properties are 'x'
+types
+7:0-9:3 (X | Y | Z) -> ()
+7:9-7:10 (X | Y | Z) -> ()
+8:29-8:30 X | Y | Z

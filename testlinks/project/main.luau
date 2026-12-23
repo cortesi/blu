@@ -1,0 +1,6 @@
+local a: number = require("./inside")
+local b = require("./out")
+local c = require("./outdir/secret")
+local d = require("./loop")
+local e = require("./..\0/outside/secret")
+local f = require("../outside/secret")

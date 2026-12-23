@@ -1,0 +1,6 @@
+mode strict
+errors
+19:56-19:59 type-mismatch Value of type '{ @metatable { [number]: boolean, string: number }, {  } }' cannot be used where 'never' is required
+types
+19:8-19:63 ({ @metatable { [number]: boolean, string: number }, {  } }) -> never
+19:56-19:59 { @metatable { [number]: boolean, string: number }, {  } }

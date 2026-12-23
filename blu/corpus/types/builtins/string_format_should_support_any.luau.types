@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:23-1:30 "world"
+2:8-2:45 nil
+2:8-2:13 <T...>(T...) -> ()
+2:14-2:44 string
+2:14-2:27 @checked (string, ...unknown) -> string
+2:14-2:20 typeof(string)
+2:28-2:40 "Hello, %s!"
+2:42-2:43 any

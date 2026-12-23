@@ -1,0 +1,15 @@
+mode strict
+errors
+1:15-1:18 unknown-symbol Unknown symbol 'foo'
+2:17-2:20 unknown-symbol Unknown symbol 'foo'
+types
+1:10-1:28 boolean
+1:10-1:19 string
+1:10-1:14 <T>(T) -> string
+1:15-1:18 *error-type*
+1:23-1:28 "nil"
+2:10-2:30 boolean
+2:10-2:21 string
+2:10-2:16 <T>(T) -> string
+2:17-2:20 *error-type*
+2:25-2:30 "nil"

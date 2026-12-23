@@ -1,0 +1,13 @@
+mode strict
+errors
+7:52-7:63 type-mismatch Property 'a' has incompatible read and write types (expected 'number', got 'string'). Annotate the table literal or local with the expected type
+types
+2:8-4:11 <T, U>() -> { a: T, b: U }
+3:19-3:29 any
+3:19-3:22 nil
+6:50-6:63 { a: number, b: string }
+6:50-6:61 () -> { a: number, b: 'U }
+6:50-6:51 <T, U>() -> { a: T, b: U }
+7:52-7:65 { a: number, b: string }
+7:52-7:63 () -> { a: string, b: 'U }
+7:52-7:53 <T, U>() -> { a: T, b: U }

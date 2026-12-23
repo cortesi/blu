@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+6:20-6:43 { p: Super }
+6:26-6:42 { x: number, y: number }
+6:32-6:33 number
+6:39-6:40 number
+7:0-7:3 { x: number }
+7:0-7:1 HasSuper
+7:6-7:15 { x: number }
+7:12-7:13 number

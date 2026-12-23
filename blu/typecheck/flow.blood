@@ -1,0 +1,525 @@
+/// What's known about variables and fields at one point of the script. Tests and assignments change it.
+namespace blu.typecheck
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+priv struct PlaceId { priv raw: u32 }
+
+/// Something that holds a value and that a test can say something about, such as `x` or `x.y`.
+@derive(Copy, Eq, Ord)
+priv enum Place {
+    Local(blu.syntax.LocalId)
+    Global(blu.syntax.Name)
+    Field(PlaceId, blu.syntax.Name)
+}
+
+struct Places {
+    list: std.arena.Arena<PlaceId, Place> = std.arena.Arena.new()
+    /// The places of variables and of globals, by their number.
+    priv locals: Vec<Option<PlaceId>> = []
+    priv globals: Vec<Option<PlaceId>> = []
+    priv fields: std.BTreeMap<(PlaceId, blu.syntax.Name), PlaceId> = std.BTreeMap.new()
+    /// The fields of each place that the script mentions: the last one, and before each the one that came before.
+    priv last_field: std.arena.Arena<PlaceId, Option<PlaceId>> = std.arena.Arena.new()
+    priv earlier: std.arena.Arena<PlaceId, Option<PlaceId>> = std.arena.Arena.new()
+}
+
+/// The place's number, if anything has asked for it yet.
+fn Places.find(p: Places, place: Place) -> Option<PlaceId> {
+    match place {
+        .Local(l) => if l.index() < p.locals.len() { p.locals[l.index()] } else { .None }
+        .Global(n) => if n.index() < p.globals.len() { p.globals[n.index()] } else { .None }
+        .Field(base, name) => p.fields.get_cloned((base, name))
+    }
+}
+
+fn Places.id(mut p: Places, place: Place) -> PlaceId {
+    if p.find(place) is .Some(id) { return id }
+    let id = p.list.alloc(place)
+    let _ = p.last_field.alloc(.None)
+    let before: Option<PlaceId> = .None
+    match place {
+        .Local(l) => remember(mut p.locals, l.index(), id)
+        .Global(n) => remember(mut p.globals, n.index(), id)
+        .Field(base, name) => {
+            p.fields.insert((base, name), id)
+            before = p.last_field.at(base)
+            p.last_field.set_at(base, .Some(id))
+        }
+    }
+    let _ = p.earlier.alloc(before)
+    id
+}
+
+priv fn remember(mut ids: Vec<Option<PlaceId>>, at: u64, id: PlaceId) {
+    if at >= ids.len() { ids.append_move([.None for _ in ids.len()..at + 1]) }
+    ids[at] = .Some(id)
+}
+
+@derive(Copy, Default)
+priv struct Flow {
+    types: Known = Known {}
+    /// What parameters had to be for the script to get here, as far as calls say.
+    demands: Known = Known {}
+    /// The places whose table can't change any more. What it maps them to says nothing.
+    frozen: Known = Known {}
+    /// Whether the script can't get here.
+    dead: bool = false
+}
+
+fn Checker.place_of(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Option<PlaceId> {
+    c.s.spend(2)
+    match ast.expr(id).kind {
+        .Local(l) => .Some(c.places.id(.Local(l)))
+        .Global(name) => .Some(c.places.id(.Global(c.name(name))))
+        .Group(e) => c.place_of(ast, e)
+        .IndexName { expr, index, .. } => {
+            let base = c.place_of(ast, expr) ?? return .None
+            .Some(c.places.id(.Field(base, c.name(index))))
+        }
+        .IndexExpr { expr, index } => {
+            let .String(bytes) = ast.expr(index).kind else { return .None }
+            let base = c.place_of(ast, expr) ?? return .None
+            let name = c.s.names.intern(std.text.from_utf8_lossy(bytes))
+            .Some(c.places.id(.Field(base, name)))
+        }
+        _ => .None
+    }
+}
+
+/// What's known about a place here, beyond what its declaration says.
+fn Checker.known(c: Checker, place: PlaceId) -> Option<TypeId> { c.maps.get(c.flow.types, place) }
+
+fn Checker.learn(mut c: Checker, place: PlaceId, ty: TypeId) {
+    c.maps.insert(mut c.flow.types, place, ty)
+    c.s.spend(c.flow.types.change_work())
+}
+
+priv fn Checker.unlearn(mut c: Checker, place: PlaceId) {
+    c.thaw(place)
+    if c.known(place) is .None { return }
+    c.maps.remove(mut c.flow.types, place)
+    c.s.spend(c.flow.types.change_work())
+}
+
+/// Notes that the script has frozen the table in a place. Its type stays, as others may use it to say what they take.
+fn Checker.freeze(mut c: Checker, place: PlaceId) {
+    c.maps.insert(mut c.flow.frozen, place, NIL)
+    c.s.spend(c.flow.frozen.change_work())
+}
+
+priv fn Checker.thaw(mut c: Checker, place: PlaceId) {
+    if c.flow.frozen.is_empty() || c.maps.get(c.flow.frozen, place) is .None { return }
+    c.maps.remove(mut c.flow.frozen, place)
+    c.s.spend(c.flow.frozen.change_work())
+}
+
+/// Whether writing to the table that an expression names must fail, because it was frozen on every way here. With a `__newindex`,
+/// what the table lacks goes there.
+fn Checker.refuses_writes(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    c.is_frozen(ast, id) && c.metamethod(c.recorded(id), "__newindex") is .None
+}
+
+/// Whether the table that an expression names was frozen on every way here.
+fn Checker.is_frozen(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    if c.flow.frozen.is_empty() { return false }
+    c.place_of(ast, id) is .Some(place) && c.maps.get(c.flow.frozen, place) is .Some(_)
+}
+
+/// Something got a new value, so what was known about its fields is gone.
+fn Checker.forget_inside(mut c: Checker, id: PlaceId) {
+    let at = c.places.last_field.at(id)
+    while at is .Some(field) {
+        c.unlearn(field)
+        c.forget_inside(field)
+        at = c.places.earlier.at(field)
+    }
+}
+
+/// A function runs later, when the variables that it captures may hold something else.
+fn Checker.forget_captured(mut c: Checker) {
+    c.s.spend(c.changing.len() / 8)
+    for i in 0..c.changing.len() { c.forget_local(c.changing[i]) }
+}
+
+priv fn Checker.forget_local(mut c: Checker, id: blu.syntax.LocalId) {
+    let .Some(place) = c.places.find(.Local(id)) else { return }
+    c.unlearn(place)
+    c.forget_inside(place)
+}
+
+/// A call may have run a function that gives new values to variables outside it.
+fn Checker.forget_escaping(mut c: Checker) {
+    c.s.spend(c.escaping.len() / 8)
+    for i in 0..c.escaping.len() { c.forget_local(c.escaping[i]) }
+}
+
+fn Checker.set_place(mut c: Checker, id: PlaceId, ty: TypeId) {
+    c.forget_inside(id)
+    c.thaw(id)
+    c.learn(id, ty)
+}
+
+/// What's known where two ways through the script meet.
+fn Checker.join(mut c: Checker, a: Flow, b: Flow) -> Flow {
+    if a.dead { return b }
+    if b.dead { return a }
+    let frozen = if a.frozen.is_empty() || b.frozen.is_empty() { Known {} } else { c.join_maps(a.frozen, b.frozen, .Types) }
+    Flow { types: c.join_maps(a.types, b.types, .Types), demands: c.join_maps(a.demands, b.demands, .Demands), frozen }
+}
+
+/// The undecided type that `if a then` split into `yes` and `no`.
+priv fn Checker.tested(c: Checker, yes: TypeId, no: TypeId) -> Option<TypeId> {
+    let .Intersection(types) = c.s.get(yes) else { return .None }
+    let parts = c.s.items(types)
+    if c.s.follow(no) != NIL || parts.len() != 2 || !parts.any(|t| c.s.follow(t) == TRUTHY) { return .None }
+    for t in parts { if c.s.get(t) is .Free(_) { return .Some(c.s.follow(t)) } }
+    .None
+}
+
+/// The union of what a test left of a type on both sides, which is often the whole type again.
+fn Checker.rejoin(mut c: Checker, x: TypeId, y: TypeId) -> TypeId {
+    if c.tested(x, y) is .Some(whole) { return whole }
+    if c.tested(y, x) is .Some(whole) { return whole }
+    if c.s.get(x) is .Intersection(types) && c.s.items(types).any(|t| c.s.follow(t) == c.s.follow(y)) { return y }
+    if c.s.get(y) is .Intersection(types) && c.s.items(types).any(|t| c.s.follow(t) == c.s.follow(x)) { return x }
+    if c.s.get(x) is .Intersection(a) && c.s.get(y) is .Intersection(b) && a.len() == b.len() {
+        let p = c.s.items(a)
+        let q = c.s.items(b)
+        let same: Vec<TypeId> = []
+        for t in p { if c.is_one_of(t, q) { same.push(t) } }
+        if same.len() + 1 == p.len() {
+            let u = p.find(|t| !same.contains(t)) ?? x
+            let v = y
+            for t in q { if !c.is_one_of(t, p) { v = t; break } }
+            if c.s.get(u) is .Negation(n) && c.same(n, v) || c.s.get(v) is .Negation(n) && c.same(n, u) { return c.intersection_of(same) }
+        }
+    }
+    c.union_of([x, y])
+}
+
+fn Checker.set_flow(mut c: Checker, f: Flow) { c.flow = f }
+
+/// What's known when a test succeeds, and when it fails.
+@derive(Copy)
+priv struct Outcome {
+    yes: Flow
+    no: Flow
+}
+
+/// Checks a condition. The flow afterwards is up to the caller, who takes one of the two.
+fn Checker.test_expr(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Outcome {
+    match ast.expr(id).kind {
+        .Group(e) => {
+            let out = c.test_expr(ast, e)
+            c.record(id, c.recorded(e))
+            out
+        }
+        .Unary { op: .Not, expr } => {
+            let out = c.test_expr(ast, expr)
+            c.record(id, BOOLEAN)
+            let Outcome { yes, no } = move out
+            Outcome { yes: no, no: yes }
+        }
+        .Binary { op: .And, left, right } => {
+            let Outcome { yes, no } = c.test_expr(ast, left)
+            c.set_flow(yes)
+            let second = c.test_expr(ast, right)
+            c.record(id, c.and_type(c.recorded(left), c.recorded(right)))
+            let Outcome { yes: both, no: last } = move second
+            Outcome { yes: both, no: c.join(no, last) }
+        }
+        .Binary { op: .Or, left, right } => {
+            let Outcome { yes, no } = c.test_expr(ast, left)
+            c.set_flow(no)
+            let second = c.test_expr(ast, right)
+            c.record(id, c.or_type(c.recorded(left), c.recorded(right)))
+            let Outcome { yes: last, no: neither } = move second
+            Outcome { yes: c.join(yes, last), no: neither }
+        }
+        .Binary { op: .CompareEq, left, right } => c.test_equal(ast, id, left, right)
+        .Binary { op: .CompareNe, left, right } => {
+            let Outcome { yes, no } = c.test_equal(ast, id, left, right)
+            Outcome { yes: no, no: yes }
+        }
+        .Call { func, args, .. } => {
+            let _ = c.infer(ast, id, .None)
+            if c.is_a_call(ast, func, args) is .Some((place, class)) {
+                return c.split(place, .Is(class))
+            }
+            c.split_on(ast, id)
+        }
+        _ => {
+            let _ = c.infer(ast, id, .None)
+            c.split_on(ast, id)
+        }
+    }
+}
+
+/// `x:IsA("Name")`: what it tests, and the class that it asks for.
+priv fn Checker.is_a_call(mut c: Checker, ast: blu.syntax.Ast, func: blu.syntax.ExprId, args: [blu.syntax.ExprId]) -> Option<(PlaceId, TypeId)> {
+    let .IndexName { expr, index, op: .Colon, .. } = ast.expr(func).kind else { return .None }
+    if ast.names.text(index) != "IsA" || args.len() != 1 { return .None }
+    let .String(bytes) = ast.expr(args[0]).kind else { return .None }
+    let name = c.s.names.intern(std.text.from_utf8_lossy(bytes))
+    let .Some(.Known(class)) = c.find_type(name) else { return .None }
+    if !(c.s.get(class) is .Class(_)) { return .None }
+    .Some((c.place_of(ast, expr) ?? return .None, class))
+}
+
+priv fn Checker.split_on(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Outcome {
+    if c.place_of(ast, id) is .Some(place) { c.split(place, .Truthy) } else { Outcome { yes: c.flow, no: c.flow } }
+}
+
+priv fn Checker.test_equal(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, left: blu.syntax.ExprId, right: blu.syntax.ExprId) -> Outcome {
+    let _ = c.infer(ast, id, .None)
+    if c.type_test(ast, left, right) is .Some((place, what)) { return c.split(place, what) }
+    if c.type_test(ast, right, left) is .Some((place, what)) { return c.split(place, what) }
+    if c.place_of(ast, left) is .Some(place) && is_constant(ast, right) { return c.split(place, .Is(c.recorded(right))) }
+    if c.place_of(ast, right) is .Some(place) && is_constant(ast, left) { return c.split(place, .Is(c.recorded(left))) }
+    // Two variables that are equal have a type in common, when one can only be a few values.
+    let outcome = Outcome { yes: c.flow, no: c.flow }
+    if c.place_of(ast, left) is .Some(place) && is_tag(c.s, c.recorded(right)) {
+        outcome.yes = c.split(place, .Is(c.recorded(right))).yes
+    } else if c.place_of(ast, right) is .Some(place) && is_tag(c.s, c.recorded(left)) {
+        outcome.yes = c.split(place, .Is(c.recorded(left))).yes
+    }
+    outcome
+}
+
+priv fn is_constant(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    match ast.expr(id).kind {
+        .Nil | .Bool(_) | .String(_) => true
+        .Group(e) => is_constant(ast, e)
+        _ => false
+    }
+}
+
+/// `type(x) == "number"`: what it tests, and for what.
+priv fn Checker.type_test(mut c: Checker, ast: blu.syntax.Ast, call: blu.syntax.ExprId, name: blu.syntax.ExprId) -> Option<(PlaceId, Test)> {
+    let .Call { func, args, .. } = ast.expr(call).kind else { return .None }
+    let .Global(called) = ast.expr(func).kind else { return .None }
+    let .String(bytes) = ast.expr(name).kind else { return .None }
+    if args.len() != 1 { return .None }
+    let place = c.place_of(ast, args[0]) ?? return .None
+    let text = std.text.from_utf8_lossy(bytes)
+    let asks_class = ast.names.text(called) == "typeof"
+    if !asks_class && ast.names.text(called) != "type" { return .None }
+    let kind: Kind = match text {
+        "nil" => .Nil
+        "boolean" => .Boolean
+        "number" => .Number
+        "string" => .String
+        "thread" => .Thread
+        "buffer" => .Buffer
+        "vector" => .Vector
+        "function" => .Function
+        "table" => .Table
+        // `typeof` gives the name of the class.
+        "userdata" if !asks_class => .Class
+        _ => {
+            if !asks_class { return .Some((place, .Is(NEVER))) }
+            let class_name = c.s.names.intern(text)
+            let .Some(.Known(class)) = c.find_type(class_name) else { return .Some((place, .Is(NEVER))) }
+            // The root of a tree of classes stands for them all, and the host decides which names it uses.
+            return if c.s.get(class) is .Class(k) && c.s.class(k).parent is .None { .Some((place, .Is(class))) } else { .Some((place, .Is(NEVER))) }
+        }
+    }
+    .Some((place, .Kind(kind)))
+}
+
+@derive(Copy, Eq)
+priv enum Test {
+    Truthy
+    Is(TypeId)
+    /// What `type` returns.
+    Kind(Kind)
+}
+
+@derive(Copy, Eq)
+priv enum Sense { Yes, No }
+
+priv fn Checker.split(mut c: Checker, place: PlaceId, what: Test) -> Outcome {
+    let before = c.flow
+    c.narrow_place(place, what, .Yes)
+    let yes = std.mem.replace(mut c.flow, before)
+    c.narrow_place(place, what, .No)
+    let no = std.mem.replace(mut c.flow, before)
+    Outcome { yes, no }
+}
+
+/// The type of a place, as the flow or its container knows it.
+priv fn Checker.type_at(mut c: Checker, place: PlaceId) -> TypeId {
+    if c.known(place) is .Some(ty) { return ty }
+    match c.places.list.at(place) {
+        .Local(l) => c.locals[l.index()].whole
+        .Global(name) => c.globals.get_cloned(name) ?? ERROR
+        .Field(base, name) => {
+            let outer = c.type_at(base)
+            c.read_member(outer, name) ?? c.optional_member(outer, name)
+        }
+    }
+}
+
+/// A field that some options of a union don't have reads as `nil` there.
+priv fn Checker.optional_member(mut c: Checker, id: TypeId, name: blu.syntax.Name) -> TypeId {
+    let .Union(types) = c.s.get(id) else { return ERROR }
+    let found: Vec<TypeId> = []
+    for t in c.s.items(types) { found.push(c.read_member(t, name) ?? NIL) }
+    c.union_of(found)
+}
+
+fn Checker.narrow_place(mut c: Checker, place: PlaceId, what: Test, sense: Sense) {
+    let ty = c.type_at(place)
+    if c.s.get(ty) is .Error { return }
+    let narrowed = c.narrow(ty, what, sense)
+    c.learn(place, narrowed)
+    // What a field turned out to be also says which of a union's options its table is.
+    let at = place
+    while c.places.list.at(at) is .Field(base, name) {
+        let outer = c.type_at(base)
+        let next = c.narrow_owner(outer, name, what, sense, at == place)
+        if c.s.follow(next) == c.s.follow(outer) { break }
+        c.learn(base, next)
+        at = base
+    }
+}
+
+/// Leaves out the options whose field can't be what it turned out to be.
+priv fn Checker.narrow_owner(mut c: Checker, id: TypeId, name: blu.syntax.Name, what: Test, sense: Sense, direct: bool) -> TypeId {
+    match c.s.get(id) {
+        .Union(types) => {
+            let parts: Vec<TypeId> = []
+            for t in c.s.items(types) { parts.push(c.narrow_owner(t, name, what, sense, direct)) }
+            c.union_of(parts)
+        }
+        .Primitive(.Nil) => if direct && what is .Truthy && sense == .Yes { NEVER } else { id }
+        .Table(t) => {
+            if !direct || c.s.table(t).state != .Sealed { return id }
+            let .Some(p) = c.s.table(t).props.get_cloned(name) else { return id }
+            let .Some(old) = p.read else { return id }
+            let new = c.narrow(old, what, sense)
+            if c.s.get(new) is .Never { return NEVER }
+            if c.same(new, old) { return id }
+            let table = c.s.tables.at(t)
+            table.props.insert(name, Property { read: .Some(new), write: p.write })
+            table.name = .None
+            table.origin = .Some(table.origin ?? c.s.follow(id))
+            c.s.new_table(table)
+        }
+        _ => id
+    }
+}
+
+/// The part of a type for which a test succeeds or fails.
+fn Checker.narrow(mut c: Checker, any_id: TypeId, what: Test, sense: Sense) -> TypeId {
+    let id = c.s.follow(any_id)
+    if c.s.get(id) is .Union(types) {
+        let parts: Vec<TypeId> = []
+        for t in c.s.items(types) { parts.push(c.narrow(t, what, sense)) }
+        return c.union_of(parts)
+    }
+    match what {
+        .Truthy => c.narrow_truth(id, sense)
+        .Is(target) => c.narrow_to(id, target, sense)
+        .Kind(kind) => c.narrow_kind(id, kind, sense)
+    }
+}
+
+priv fn Checker.narrow_truth(mut c: Checker, id: TypeId, sense: Sense) -> TypeId {
+    match c.s.get(id) {
+        .Primitive(.Nil) | .Bool(false) => if sense == .Yes { NEVER } else { id }
+        .Primitive(.Boolean) => if sense == .Yes { TRUE } else { FALSE }
+        .Unknown => if sense == .Yes { TRUTHY } else { FALSY }
+        .Generic(_) => c.intersection_of([id, if sense == .Yes { TRUTHY } else { FALSY }])
+        .Any | .Error | .Reduction { .. } | .Blocked => id
+        .Free(_) => if sense == .Yes { c.intersection_of([id, TRUTHY]) } else { NIL }
+        .Negation(_) => c.intersection_of([id, if sense == .Yes { TRUTHY } else { FALSY }])
+        _ => if sense == .Yes { id } else { NEVER }
+    }
+}
+
+priv fn Checker.narrow_to(mut c: Checker, id: TypeId, target: TypeId, sense: Sense) -> TypeId {
+    if c.s.get(id) is .Error { return id }
+    if c.s.get(id) is .Any {
+        if c.s.get(target) is .Never || c.s.follow(target) == NIL && sense == .No { return id }
+        // It stays a value that nobody vouches for.
+        return c.union_of([ERROR, if sense == .Yes { target } else { c.s.add(.Negation(target)) }])
+    }
+    if sense == .Yes {
+        if c.s.get(id) is .Free(_) | .Generic(_) { return c.intersection_of([id, target]) }
+        if c.s.get(id) is .Unknown { return target }
+        if c.disjoint(id, target) { return NEVER }
+        if c.would_fit(id, target) { return id }
+        if c.would_fit(target, id) { return target }
+        return c.intersection_of([id, target])
+    }
+    if c.s.get(target) is .Never { return id }
+    if c.s.get(id) is .Free(_) | .Generic(_) | .Unknown | .Negation(_) {
+        let not = c.s.add(.Negation(target))
+        return c.intersection_of([id, not])
+    }
+    if c.would_fit(id, target) { return NEVER }
+    match (c.s.get(id), c.s.get(target)) {
+        (.Primitive(.Boolean), .Bool(b)) => if b { FALSE } else { TRUE }
+        (.Primitive(.String), .Text(_)) | (.Class(_), .Class(_)) => {
+            if c.disjoint(id, target) { return id }
+            let not = c.s.add(.Negation(target))
+            let list = c.s.list([id, not])
+            c.s.add(.Intersection(list))
+        }
+        _ => id
+    }
+}
+
+priv fn Checker.narrow_kind(mut c: Checker, id: TypeId, kind: Kind, sense: Sense) -> TypeId {
+    let all: TypeId = match kind {
+        .Nil => NIL
+        .Boolean => BOOLEAN
+        .Number => NUMBER
+        .String => STRING
+        .Thread => THREAD
+        .Buffer => BUFFER
+        .Vector => VECTOR
+        .Integer => INTEGER
+        .Function => ANY_FUNCTION
+        .Table => c.any_table()
+        // No type stands for the objects of every class.
+        .Class => if kind_of(c.s.get(id)) == .Other { return id } else { NEVER }
+        .Other => return id
+    }
+    match c.s.get(id) {
+        .Error => id
+        .Any => c.union_of([ERROR, if sense == .Yes { all } else { c.s.add(.Negation(all)) }])
+        .Unknown => if sense == .Yes { all } else { c.s.add(.Negation(all)) }
+        .Free(_) | .Generic(_) | .Negation(_) => c.with_kind(id, all, sense)
+        .Intersection(types) => {
+            let known = c.s.items(types).any(|t| kind_of(c.s.get(t)) == kind)
+            let other = c.s.items(types).any(|t| kind_of(c.s.get(t)) != kind && kind_of(c.s.get(t)) != .Other)
+            if known { return if sense == .Yes { id } else { NEVER } }
+            if other { return if sense == .Yes { NEVER } else { id } }
+            c.with_kind(id, all, sense)
+        }
+        t => {
+            let own = kind_of(t)
+            if own == .Other { return id }
+            if (own == kind) == (sense == .Yes) { id } else { NEVER }
+        }
+    }
+}
+
+/// What `all`, the values of one kind, and a type that doesn't say its kind have in common, or the rest of that type.
+priv fn Checker.with_kind(mut c: Checker, id: TypeId, all: TypeId, sense: Sense) -> TypeId {
+    if sense == .No { return c.intersection_of([id, c.s.add(.Negation(all))]) }
+    // Such as a table that isn't `nil`.
+    if !(c.s.get(id) is .Free(_)) && c.would_fit(all, id) { return all }
+    c.intersection_of([id, all])
+}
+
+/// Any table at all.
+fn Checker.any_table(mut c: Checker) -> TypeId {
+    if c.library.table is .Some(t) { return t }
+    let name = c.s.names.intern("table")
+    let t = c.s.new_table(TableType { name: .Some(name), indexer: .Some(Indexer { key: UNKNOWN, value: UNKNOWN, read_only: true }) })
+    c.library.table = .Some(t)
+    t
+}

@@ -1,0 +1,38 @@
+import dom dom
+  | local dom = require("dom")
+item TypeAlias public Options
+  refs Wrapper dom.T U
+  | export type Options<T> = {
+  |     nested: { value: T, wrapped: Wrapper<T> },
+  |     callback: <U>(T, U, dom.T) -> (U, T),
+  |     outside: U,
+  | }
+item Field public Options.nested
+  refs Wrapper
+  | nested: { value: T, wrapped: Wrapper<T> }
+item Field public Options.nested.value
+  | value: T
+item Field public Options.nested.wrapped
+  refs Wrapper
+  | wrapped: Wrapper<T>
+item Method public Options.callback
+  refs dom.T
+  | callback: <U>(T, U, dom.T) -> (U, T)
+item Field public Options.outside
+  refs U
+  | outside: U
+item Function public identity
+  refs Wrapper
+  | declare function identity<T>(value: T, wrapped: Wrapper<T>): T
+item Class public Factory
+  refs Wrapper T
+  | declare class Factory
+  |     create: <T>(T) -> Wrapper<T>
+  |     outside: T
+  | end
+item Method public Factory.create
+  refs Wrapper
+  | create: <T>(T) -> Wrapper<T>
+item Field public Factory.outside
+  refs T
+  | outside: T

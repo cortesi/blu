@@ -1,0 +1,63 @@
+item Class public Widget
+  refs string number
+  doc -- Class docs.
+  | declare class Widget
+  |     -- Read field docs.
+  |     read name: string
+  |     -- Write field docs.
+  |     write count: number
+  |     -- Method docs.
+  |     function compute(self): (number)?
+  | end
+item Field public Widget.name
+  refs string
+  doc -- Read field docs.
+  | read name: string
+item Field public Widget.count
+  refs number
+  doc -- Write field docs.
+  | write count: number
+item Method public Widget.compute
+  refs number
+  doc -- Method docs.
+  | function compute(self): (number)?
+item Class public Handle
+  refs number
+  doc -- Extern class docs.
+  | declare extern type Handle with
+  |     read id: number
+  | end
+item Field public Handle.id
+  refs number
+  | read id: number
+item TypeAlias public Surface
+  refs string
+  doc -- Table docs.
+  | export type Surface = {
+  |     -- Read table field docs.
+  |     read title: string,
+  |     -- Callback docs.
+  |     callback: () -> (string)?,
+  | }
+item Field public Surface.title
+  refs string
+  doc -- Read table field docs.
+  | read title: string
+item Method public Surface.callback
+  refs string
+  doc -- Callback docs.
+  | callback: () -> (string)?
+item Global public factory
+  refs Widget
+  doc -- Global docs.
+  | declare factory: () -> (Widget)?
+item Function public first
+  refs string number
+  doc -- Checked function docs.
+  | @checked declare function first(value: string): (number)?
+item Function public second
+  doc -- Bracketed attribute function docs.
+  | @[native] declare function second()
+item Function public third
+  doc -- Bare function docs.
+  | declare function third(): ()

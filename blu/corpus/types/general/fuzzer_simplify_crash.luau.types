@@ -1,0 +1,13 @@
+mode strict
+errors
+1:11-1:12 unknown-symbol Unknown symbol '_'
+2:12-2:13 unknown-symbol Unknown symbol '_'
+types
+1:11-1:12 *error-type*
+2:12-2:13 nil
+2:16-2:19 nil
+3:16-3:23 nil
+3:16-3:17 nil
+3:22-3:23 never
+4:12-4:13 nil
+4:16-4:19 nil

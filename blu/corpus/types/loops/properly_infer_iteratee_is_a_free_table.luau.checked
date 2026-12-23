@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:20-1:29 any
+1:20-1:25 any
+1:26-1:28 {  }
+2:12-2:22 true
+2:12-2:20 any
+2:12-2:18 any
+2:12-2:16 any
+2:25-2:29 true

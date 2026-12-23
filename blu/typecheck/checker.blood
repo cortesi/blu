@@ -1,0 +1,277 @@
+/// What a check knows while it goes through a script.
+namespace blu.typecheck
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+priv struct ScopeId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+priv struct AliasId { priv raw: u32 }
+
+/// Where names of types are looked up.
+priv struct Scope {
+    parent: Option<ScopeId>
+    types: std.BTreeMap<blu.syntax.Name, TypeName> = std.BTreeMap.new()
+    /// The modules that `M` stands for in `M.Thing`.
+    modules: std.BTreeMap<blu.syntax.Name, ImportId> = std.BTreeMap.new()
+}
+
+@derive(Copy, Eq)
+priv enum TypeName {
+    Known(TypeId)
+    Alias(AliasId)
+    /// A `type function`.
+    Function(ScriptFunctionId)
+}
+
+struct Checker {
+    s: Store
+    mode: Mode
+    errors: Vec<Diagnostic> = []
+    /// Above zero, errors aren't kept: the code will be checked again.
+    quiet: u32 = 0
+    /// Errors in aliases, which are read once, by whatever comes first.
+    alias_errors: Vec<Diagnostic> = []
+    /// While declarations are read. Nobody can do anything about errors in them.
+    declaring: bool = false
+    /// Uses of global functions that are defined further down.
+    early_uses: Vec<EarlyUse> = []
+    own_uses: Vec<OwnUse> = []
+    first_calls: Vec<FirstCall> = []
+    expr_types: Vec<Option<TypeId>> = []
+    function_types: Vec<Option<TypeId>> = []
+    /// The type that each table literal is meant to have.
+    wanted_tables: std.BTreeMap<blu.syntax.ExprId, TypeId> = std.BTreeMap.new()
+    /// The store's name for each name of the tree that's being read.
+    names: Vec<blu.syntax.Name> = []
+    scopes: std.arena.Arena<ScopeId, Scope> = std.arena.Arena.new()
+    scope: ScopeId = ScopeId { raw: 0 }
+    aliases: std.arena.Arena<AliasId, Alias> = std.arena.Arena.new()
+    /// The type parameters in reach, the innermost last.
+    type_params: Vec<(blu.syntax.Name, TypeId)> = []
+    pack_params: Vec<(blu.syntax.Name, PackId)> = []
+    instances: Instances = Instances {}
+    globals: std.BTreeMap<blu.syntax.Name, TypeId> = std.BTreeMap.new()
+    locals: Vec<Variable> = []
+    /// The variables that the script gives a new value somewhere.
+    changing: Vec<blu.syntax.LocalId> = []
+    places: Places = Places {}
+    /// The variables that got a value from a function inside their own.
+    escaping: Vec<blu.syntax.LocalId> = []
+    flow: Flow = Flow {}
+    maps: Maps = Maps {}
+    frames: Vec<Frame> = []
+    /// What's known at each `break` of the innermost loop, and at each `continue`.
+    breaks: Vec<Flow> = []
+    continues: Vec<Flow> = []
+    /// What's known when an `until` that was just read doesn't hold.
+    repeats: Option<Flow> = .None
+    /// Stands for the function that comes next, inside its body.
+    early: Option<TypeId> = .None
+    /// Pairs that a comparison takes to fit, because it's inside them.
+    assumed: Vec<(TypeId, TypeId)> = []
+    nesting: u32 = 0
+    /// Whether an object with operators was passed where the function only says that it calculates.
+    calculates: bool = false
+    /// Above zero, it's reading a `typeof`, which never runs.
+    looking: u32 = 0
+    /// Above zero, a field that's written counts as one that's only read.
+    reading: u32 = 0
+    /// Global functions that the script defines further down.
+    later: std.BTreeSet<blu.syntax.Name> = std.BTreeSet.new()
+    added: Vec<AddedGlobal> = []
+    /// Every name that the script gives to a field somewhere.
+    fields: std.BTreeSet<blu.syntax.Name> = std.BTreeSet.new()
+    /// Aliases that are being read, the innermost last.
+    reading_aliases: Vec<AliasId> = []
+    /// The type that's being read, or the function that's being called.
+    here: blu.syntax.Location
+    /// Type functions that wait for an alias.
+    waiting: Vec<TypeId> = []
+    source: Vec<u8> = []
+    /// Where each line of the source starts, if it has type functions.
+    line_starts: Vec<u64> = []
+    functions: std.arena.Arena<ScriptFunctionId, ScriptFunction> = std.arena.Arena.new()
+    function_bodies: std.BTreeMap<blu.syntax.StatId, TypeFunctionBody> = std.BTreeMap.new()
+    runner: Option<Runner> = .None
+    running: u32 = 0
+    /// What's left for type functions to use.
+    steps: u64 = MOST_STEPS
+    /// The first code that wasn't checked, because it's nested too deep or because the check has done all that it may.
+    stopped: Option<blu.syntax.Location> = .None
+    library: Library = Library {}
+    imports: std.arena.Arena<ImportId, Import> = std.arena.Arena.new()
+    /// The module that each `require` gives, by the call's first argument.
+    required: std.BTreeMap<blu.syntax.ExprId, ImportId> = std.BTreeMap.new()
+    /// Types that came from other modules. An alias doesn't rename them.
+    imported: std.BTreeSet<TypeId> = std.BTreeSet.new()
+    /// What each `return` of the module itself gives.
+    returned: Vec<PackId> = []
+    /// Aliases of several modules are being read together, without their values.
+    linking: bool = false
+}
+
+/// A variable of the script.
+@derive(Copy, Eq)
+priv struct Variable {
+    /// What the script says it is.
+    annotation: Option<TypeId> = .None
+    /// Everything that it's known to hold at some time. A function that captures the variable sees this.
+    whole: TypeId = NIL
+    /// How many functions it's inside.
+    depth: u64 = 0
+    reassigned: bool = false
+    /// Stands for the variable's type in a `typeof` that's read before the variable is there.
+    early: Option<TypeId> = .None
+    is_declared: bool = false
+    /// A parameter with no annotation.
+    open_param: bool = false
+}
+
+/// A function that's used before its definition. What the use needs of it is checked once it's known.
+@derive(Copy)
+priv struct EarlyUse {
+    name: blu.syntax.Name
+    needs: TypeId
+    location: blu.syntax.Location
+}
+
+/// Something that a function does with a type that nothing had decided yet.
+@derive(Copy)
+priv struct Demanded {
+    ty: TypeId
+    what: Demand
+    location: Option<blu.syntax.Location>
+}
+
+/// A function's call of itself. Each can have arguments of its own, which the function must take once it's known.
+@derive(Copy)
+priv struct OwnUse {
+    /// What stands for the function in its body.
+    early: TypeId
+    needs: TypeId
+    /// Where the function is named, and the whole call.
+    location: blu.syntax.Location
+    call: blu.syntax.Location
+}
+
+/// The first call of a function in its body, which says what the function has to be there.
+@derive(Copy)
+priv struct FirstCall {
+    early: TypeId
+    location: blu.syntax.Location
+    results: PackId
+}
+
+/// A function that's being checked.
+priv struct Frame {
+    /// What the function must return, if it says or if its use says.
+    returns: Option<PackId> = .None
+    /// What it returns, when it doesn't say.
+    inferred: Vec<PackId> = []
+    varargs: PackId = ANY_PACK
+    /// What stands for the function in its own body, if it has a name there.
+    early: Option<TypeId> = .None
+    uses: Vec<ParameterUse> = []
+    demands: Vec<Demanded> = []
+}
+
+/// An undeclared global that got its first value in a silent check, and what was known of it before.
+@derive(Copy)
+priv struct AddedGlobal { name: blu.syntax.Name, before: Option<TypeId>, was_later: bool }
+
+/// Types of the library that calls treat in a way of their own.
+priv struct Library {
+    string: Option<TypeId> = .None
+    format: Option<TypeId> = .None
+    gmatch: Option<TypeId> = .None
+    match_: Option<TypeId> = .None
+    find: Option<TypeId> = .None
+    /// Any table at all.
+    table: Option<TypeId> = .None
+    /// Globals that the script defines itself.
+    replaced: Vec<str> = []
+}
+
+/// One step into something nested. Whoever takes it must give it back.
+priv linear struct Level { priv unit: () = () }
+
+/// How deep code can be nested. The stack holds far more.
+priv const DEEPEST: u32 = 400
+/// The same, with the types that are being looked at inside that code.
+priv const DEEPEST_TYPE: u32 = 800
+
+fn Checker.enter(mut c: Checker) -> Level {
+    c.nesting += 1
+    Level {}
+}
+
+fn Checker.leave(mut c: Checker, move level: Level) {
+    let Level { unit: _ } = move level
+    c.nesting -= 1
+}
+
+/// Whether to leave out this code, because it's nested too deep or because the check has done all that it may.
+fn Checker.too_complex(mut c: Checker, location: blu.syntax.Location) -> bool {
+    c.s.spend(1)
+    if c.nesting < DEEPEST && !c.s.is_spent() { return false }
+    if c.stopped is .None { c.stopped = .Some(location) }
+    true
+}
+
+priv const TOO_COMPLEX: str = "The code is too complex to check"
+
+/// Whether anything was left out.
+fn Checker.gave_up(c: Checker) -> bool { c.stopped is .Some(_) || c.s.is_spent() }
+
+/// Whether to leave out what's inside a type. If that's because of its depth, the whole check is over: what's left out
+/// could matter anywhere.
+fn Checker.too_much(mut c: Checker) -> bool {
+    if c.nesting >= DEEPEST_TYPE { c.s.give_up() }
+    c.s.spend(1)
+    c.s.is_spent()
+}
+
+fn Checker.report(mut c: Checker, location: blu.syntax.Location, move problem: Problem) {
+    // Once the check is over, whatever seems wrong may only be unfinished.
+    if c.s.is_spent() { return }
+    if c.quiet == 0 && (c.mode != .Nonstrict || problem.is_certain()) { c.errors.push(Diagnostic { location, problem }) }
+}
+
+/// The store's name for a name of the tree.
+fn Checker.name(c: Checker, name: blu.syntax.Name) -> blu.syntax.Name { c.names[name.index()] }
+
+/// Call this before reading a tree: it takes in the tree's names.
+fn Checker.read_names(mut c: Checker, names: blu.syntax.Names) {
+    c.names = []
+    for i in 0..names.len() { c.names.push(c.s.names.intern(names.text(blu.syntax.Name.of(i)))) }
+}
+
+fn Checker.text(c: Checker, name: blu.syntax.Name) -> str { c.s.names.text(name).to_owned() }
+
+/// A scope has some 600 bytes.
+priv const SCOPE_WORK: u64 = 50
+
+fn Checker.open_scope(mut c: Checker) -> ScopeId {
+    c.s.spend(SCOPE_WORK)
+    let outer = c.scope
+    c.scope = c.scopes.alloc(Scope { parent: .Some(outer) })
+    outer
+}
+
+fn Checker.define_type(mut c: Checker, name: blu.syntax.Name, what: TypeName) {
+    c.scopes.update_at(c.scope, |s| { s.types.insert(name, what) })
+}
+
+fn Checker.find_type(c: Checker, name: blu.syntax.Name) -> Option<TypeName> {
+    find_type_from(c.scopes, c.scope, name)
+}
+
+priv fn find_type_from(scopes: std.arena.Arena<ScopeId, Scope>, from: ScopeId, name: blu.syntax.Name) -> Option<TypeName> {
+    let at: Option<ScopeId> = .Some(from)
+    while at is .Some(id) {
+        let scope = scopes.at_view(id)
+        if scope.types.get_cloned(name) is .Some(found) { return .Some(found) }
+        at = scope.parent
+    }
+    .None
+}

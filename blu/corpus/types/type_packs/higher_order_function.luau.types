@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-3:11 ((call-argument-returns...) -> (freepack@0...), (free@0) -> (call-argument-returns...), free@0) -> (freepack@0...)
+1:17-1:22 <a, A..., B...>((A...) -> (B...), (a) -> (A...), a) -> (B...)
+2:19-2:26 free@0
+2:19-2:20 (call-argument-returns...) -> (freepack@0...)
+2:21-2:25 free@0
+2:21-2:22 (free@0) -> (call-argument-returns...)
+2:23-2:24 free@0

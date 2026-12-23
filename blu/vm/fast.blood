@@ -1,0 +1,91 @@
+/// Library functions that need only their arguments. The loop runs these without a call.
+namespace blu.vm
+
+/// A number as 32 bits: whole numbers wrap around.
+@inline
+pub fn to_bits32(n: f64) -> u32 {
+    if n.abs() < 9223372036854775808.0 { (n.to_i64().cast_unsigned() & 0xffff_ffff).to_u32() } else { large_to_bits32(n) }
+}
+
+@cold
+priv fn large_to_bits32(n: f64) -> u32 { if n.is_finite() { std.f64.rem_euclid(n, 4294967296.0).to_u32() } else { 0 } }
+
+/// Away from zero when it's halfway.
+pub fn round(n: f64) -> f64 { n.round() }
+
+/// The result of a fast call, or none if the call must be made the ordinary way, perhaps to fail there. A function added
+/// here needs a place in `Builtin.has_shortcut`, or the compiler won't ask.
+@inline(never)
+priv fn fast_call(heap: Heap, builtin: blu.bytecode.Builtin, a: Value, b: Value, c: Value, count: u64) -> Option<Value> {
+    match a {
+        .Number(x) => {
+            if count == 1 { return fast_number(builtin, x) }
+            if b is .Number(y) {
+                if count == 2 { return fast_pair(builtin, x, y) }
+                if c is .Number(z) { return fast_triple(builtin, x, y, z) }
+            }
+            .None
+        }
+        .Table(id) => match builtin {
+            .RawGet => if count == 2 { .Some(heap.get(id, b)) } else { .None }
+            .RawLen => if count == 1 { .Some(.Number(heap.length(id).to_f64())) } else { .None }
+            .GetMetatable => if count == 1 && heap.metatable(a) is .None { .Some(.Nil) } else { .None }
+            _ => .None
+        }
+        .String(id) => match builtin {
+            .StringLen => .Some(.Number(heap.bytes(id).len().to_f64()))
+            .StringByte => {
+                let at = if count == 1 { 1.0 } else if b is .Number(y) { y } else { return .None }
+                let slot = array_slot(at)
+                if count <= 2 && slot < heap.bytes(id).len() { .Some(.Number(heap.bytes(id)[slot].to_f64())) } else { .None }
+            }
+            _ => .None
+        }
+        _ => .None
+    }
+}
+
+@inline
+priv fn bits(n: u32) -> Option<Value> { .Some(.Number(n.to_f64())) }
+
+priv fn fast_number(builtin: blu.bytecode.Builtin, x: f64) -> Option<Value> {
+    match builtin {
+        .MathFloor => .Some(.Number(x.floor()))
+        .MathCeil => .Some(.Number(x.ceil()))
+        .MathAbs => .Some(.Number(x.abs()))
+        .MathSqrt => .Some(.Number(x.sqrt()))
+        .MathRound => .Some(.Number(round(x)))
+        .Bit32Bnot => bits(to_bits32(x) ^ 0xffff_ffff)
+        .Bit32Band | .Bit32Bor | .Bit32Bxor => bits(to_bits32(x))
+        .MathMax | .MathMin => .Some(.Number(x))
+        _ => .None
+    }
+}
+
+@overflow(wrap)
+priv fn fast_pair(builtin: blu.bytecode.Builtin, x: f64, y: f64) -> Option<Value> {
+    match builtin {
+        .MathMax => .Some(.Number(if y > x { y } else { x }))
+        .MathMin => .Some(.Number(if y < x { y } else { x }))
+        .MathPow => .Some(.Number(x.pow(y)))
+        .Bit32Band => bits(to_bits32(x) & to_bits32(y))
+        .Bit32Bor => bits(to_bits32(x) | to_bits32(y))
+        .Bit32Bxor => bits(to_bits32(x) ^ to_bits32(y))
+        .Bit32Btest => .Some(.Bool(to_bits32(x) & to_bits32(y) != 0))
+        .Bit32Lshift => if y >= 0.0 && y < 32.0 { bits(to_bits32(x) << y.to_u32()) } else { .None }
+        .Bit32Rshift => if y >= 0.0 && y < 32.0 { bits(to_bits32(x) >> y.to_u32()) } else { .None }
+        _ => .None
+    }
+}
+
+priv fn fast_triple(builtin: blu.bytecode.Builtin, x: f64, y: f64, z: f64) -> Option<Value> {
+    match builtin {
+        .MathMax => { let m = if y > x { y } else { x }; .Some(.Number(if z > m { z } else { m })) }
+        .MathMin => { let m = if y < x { y } else { x }; .Some(.Number(if z < m { z } else { m })) }
+        .MathClamp => if y <= z { .Some(.Number(if x < y { y } else if x > z { z } else { x })) } else { .None }
+        .Bit32Band => bits(to_bits32(x) & to_bits32(y) & to_bits32(z))
+        .Bit32Bor => bits(to_bits32(x) | to_bits32(y) | to_bits32(z))
+        .Bit32Bxor => bits(to_bits32(x) ^ to_bits32(y) ^ to_bits32(z))
+        _ => .None
+    }
+}

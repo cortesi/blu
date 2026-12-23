@@ -1,0 +1,8 @@
+mode strict
+errors
+2:12-2:18 unknown-symbol Unknown symbol 'gcinfo'
+7:8-7:67 generic Type function failed during evaluation: unknown-global
+7:31-7:38 generic Type function failed during evaluation: unknown-global
+types
+7:8-7:67 (never) -> nil
+7:60-7:63 never

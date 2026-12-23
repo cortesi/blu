@@ -1,0 +1,58 @@
+mode strict
+errors
+1:8-1:9 unknown-symbol Unknown symbol '_'
+1:10-1:11 unknown-symbol Unknown symbol '_'
+2:8-2:9 unknown-symbol Unknown symbol '_'
+4:17-4:18 unknown-symbol Unknown symbol '_'
+4:22-4:23 unknown-symbol Unknown symbol '_'
+4:24-4:25 unknown-symbol Unknown symbol '_'
+4:39-4:40 unknown-symbol Unknown symbol '_'
+4:46-4:47 unknown-symbol Unknown symbol '_'
+10:21-10:22 unknown-symbol Unknown symbol '_'
+10:23-10:24 unknown-symbol Unknown symbol '_'
+11:21-11:22 unknown-symbol Unknown symbol '_'
+12:17-12:18 unknown-symbol Unknown symbol '_'
+13:13-13:14 unknown-symbol Unknown symbol '_'
+13:19-13:20 unknown-symbol Unknown symbol '_'
+13:22-13:23 unknown-symbol Unknown symbol '_'
+13:28-13:29 unknown-symbol Unknown symbol '_'
+14:12-14:13 unknown-symbol Unknown symbol '_'
+types
+1:8-1:12 *error-type*
+1:8-1:9 *error-type*
+1:10-1:11 *error-type*
+1:16-1:20 true
+2:8-2:9 { [*error-type* | number | { _G: *error-type*, [*error-type* | number | { _G: () -> () }]: (() -> ()) | *error-type* }]: *error-type* }
+2:12-15:9 { [*error-type* | number | { _G: *error-type*, [*error-type* | number | { _G: () -> () }]: (() -> ()) | *error-type* }]: *error-type* }
+3:13-12:13 { _G: *error-type*, [*error-type* | number | { _G: () -> () }]: (() -> ()) | *error-type* }
+4:17-4:18 *error-type*
+4:22-4:50 *error-type*
+4:22-4:48 *error-type*
+4:22-4:26 *error-type*
+4:22-4:23 *error-type*
+4:24-4:25 *error-type*
+4:27-4:47 *error-type*
+4:30-4:33 any
+4:39-4:40 *error-type*
+4:46-4:47 *error-type*
+5:17-5:28 number
+5:18-5:28 number
+5:32-6:19 () -> ()
+7:17-10:17 { _G: () -> () }
+8:25-9:23 () -> ()
+10:21-10:31 *error-type*
+10:21-10:22 *error-type*
+10:23-10:30 *error-type*
+10:23-10:24 *error-type*
+10:25-10:29 true
+11:21-11:22 *error-type*
+12:17-12:18 *error-type*
+13:13-13:24 *error-type*
+13:13-13:21 *error-type*
+13:13-13:14 *error-type*
+13:15-13:20 boolean
+13:19-13:20 *error-type*
+13:22-13:23 *error-type*
+13:28-13:31 *error-type*
+13:28-13:29 *error-type*
+14:12-14:13 *error-type*

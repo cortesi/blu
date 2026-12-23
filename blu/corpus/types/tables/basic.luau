@@ -1,0 +1,1 @@
+local t = {foo = "bar", baz = 9, quux = nil}

@@ -1,0 +1,2 @@
+priv:1: type `DeadLocalType` is never referenced [unused_type, 1]
+priv:4: exported type `DeadExported` is never referenced [unused_export_type, 1]

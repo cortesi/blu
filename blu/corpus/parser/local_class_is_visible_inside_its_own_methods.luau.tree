@@ -1,0 +1,5 @@
+options declare classes
+ {0:0-6:4 end
+  (class 1:14-5:8 local ['Foo'#0 1:20-1:23 0 const]
+   (typefunction 2:12-4:15 'make'@2:21-2:25 (function 2:12-4:15 1 'make' {2:27-4:12 end
+    (return 3:16-3:26 [ (local 3:23-3:26 'Foo'#0)])})))}

@@ -1,0 +1,15 @@
+step 1 checks main
+main 0:13-0:28 resolver
+step 2 checks part, main
+main 1:18-1:28 type-mismatch
+step 3 checks part, main
+main 0:13-0:28 resolver
+part 0:17-0:18 parse
+part 1:0-1:0 parse
+step 4 checks part, main
+step 5 checks main
+main 0:13-0:28 resolver
+step 6 checks main, part
+main 0:13-0:28 resolver
+part 0:13-0:28 resolver
+step 7 checks part, main

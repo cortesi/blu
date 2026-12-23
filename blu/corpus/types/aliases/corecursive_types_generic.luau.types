@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+4:8-6:11 (A<number>) -> A<number>
+4:17-4:18 (A<number>) -> A<number>
+5:19-5:20 A<number>

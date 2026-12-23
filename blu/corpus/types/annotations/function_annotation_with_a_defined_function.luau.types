@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:46-1:90 (number, number) -> string
+1:84-1:86 ""

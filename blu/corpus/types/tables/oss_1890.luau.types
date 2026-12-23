@@ -1,0 +1,19 @@
+mode strict
+errors
+types
+7:8-9:11 <T>(ListConfig<T>) -> any
+8:19-8:29 any
+8:19-8:22 nil
+11:18-17:9 any
+11:18-11:25 <T>(ListConfig<T>) -> any
+11:26-17:9 { a: nil | string, each: (string) -> any, items: string }
+12:20-12:23 "a"
+13:19-15:15 (string) -> string
+14:23-14:27 string
+16:16-16:19 "a"
+19:12-24:9 any
+19:12-19:19 <T>(ListConfig<T>) -> any
+19:20-24:9 { each: (string) -> any, items: string }
+20:20-20:23 "a"
+21:19-23:15 (string) -> string
+22:23-22:27 string

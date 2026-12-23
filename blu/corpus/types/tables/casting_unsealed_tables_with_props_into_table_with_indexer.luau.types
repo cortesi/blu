@@ -1,0 +1,7 @@
+mode strict
+errors
+2:50-2:51 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+2:38-2:53 { [string]: string }
+2:41-2:46 "foo"
+2:50-2:51 number

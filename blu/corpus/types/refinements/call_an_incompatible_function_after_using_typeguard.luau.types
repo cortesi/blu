@@ -1,0 +1,25 @@
+mode strict
+definitions instances
+errors
+7:18-7:19 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+1:8-3:11 (number) -> number
+2:19-2:20 number
+5:8-9:11 (unknown) -> ()
+6:15-6:34 boolean
+6:15-6:22 string
+6:15-6:19 <T>(T) -> string
+6:20-6:21 unknown
+6:26-6:34 "string"
+7:16-7:20 number
+7:16-7:17 (number) -> number
+7:18-7:19 string
+11:8-15:11 (any) -> ()
+12:15-12:34 boolean
+12:15-12:22 string
+12:15-12:19 <T>(T) -> string
+12:20-12:21 any
+12:26-12:34 "string"
+13:16-13:20 number
+13:16-13:17 (number) -> number
+13:18-13:19 *error-type* | string

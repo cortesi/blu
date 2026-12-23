@@ -1,0 +1,18 @@
+mode strict
+errors
+2:11-2:15 unknown-symbol Unknown symbol 'typo'
+4:26-4:31 unknown-symbol Unknown symbol 'count'
+4:33-4:38 unknown-symbol Unknown symbol 'count'
+types
+1:10-1:14 true
+2:6-2:7 true
+2:11-2:15 number
+2:18-2:19 number
+4:12-4:13 number
+4:15-4:16 number
+4:20-4:32 nil
+4:20-4:25 <T...>(T...) -> ()
+4:26-4:31 *error-type*
+4:33-4:38 number
+4:41-4:42 number
+5:6-5:7 true

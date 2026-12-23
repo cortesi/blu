@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+6:8-8:11 (Foo<number>) -> any
+7:19-7:20 Foo<number>

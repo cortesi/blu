@@ -1,0 +1,51 @@
+mode strict
+errors
+types
+1:8-3:11 (free@0, free@0) -> boolean
+2:19-2:23 true
+5:8-13:11 (free@0) -> number
+6:27-6:28 number
+7:26-7:45 any
+7:26-7:32 any
+7:33-7:36 free@0
+7:38-7:44 number
+8:18-8:30 boolean
+8:18-8:23 any
+8:27-8:30 nil
+9:16-9:22 number
+9:26-9:27 number
+10:24-10:43 any
+10:24-10:30 any
+10:31-10:34 free@0
+10:36-10:42 number
+12:19-12:29 number
+12:19-12:25 number
+12:28-12:29 number
+15:8-17:11 (free@0) -> (any, free@0, nil)
+16:19-16:23 any
+16:25-16:26 free@0
+16:28-16:31 nil
+19:8-30:11 (free@0) -> ({free@0}, number, number)
+20:25-20:27 {free@0}
+21:31-21:32 number
+22:32-22:51 number
+22:32-22:46 (free@0) -> number
+22:47-22:50 free@0
+23:26-23:39 free@0
+23:26-23:34 (free@0) -> (any, free@0, nil)
+23:35-23:38 free@0
+24:19-24:51 boolean
+24:23-24:51 boolean
+24:23-24:33 (free@0, free@0) -> boolean
+24:34-24:37 free@0
+24:39-24:50 number
+25:33-25:47 number
+25:33-25:43 number
+25:46-25:47 number
+26:20-26:36 free@0
+26:20-26:24 {free@0}
+26:25-26:35 number
+26:39-26:42 free@0
+29:19-29:23 {free@0}
+29:25-29:35 number
+29:37-29:48 number

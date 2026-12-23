@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+7:0-7:55 (<T, U>(T, { x: <T>(T) -> (), y: U }, U) -> ()) -> <T, U>(T, { x: <T>(T) -> (), y: U }, U) -> ()
+7:48-7:51 <T, U>(T, { x: <T>(T) -> (), y: U }, U) -> ()

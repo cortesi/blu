@@ -1,0 +1,15 @@
+mode strict
+definitions classes
+errors
+5:14-5:42 type-mismatch Value of type '(ChildClass) -> ()' cannot be used where '(BaseClass) -> ()' is required
+types
+1:8-3:11 ((BaseClass) -> ()) -> ()
+1:17-1:22 ((BaseClass) -> ()) -> ()
+2:12-2:31 nil
+2:12-2:13 (BaseClass) -> ()
+2:14-2:30 ChildClass
+2:14-2:28 () -> ChildClass
+2:14-2:24 typeof(ChildClass)
+5:8-5:43 nil
+5:8-5:13 ((BaseClass) -> ()) -> ()
+5:14-5:42 (ChildClass) -> ()

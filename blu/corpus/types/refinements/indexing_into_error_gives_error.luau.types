@@ -1,0 +1,32 @@
+mode strict
+definitions instances
+errors
+types
+1:8-9:11 (any, number) -> string
+2:15-2:58 boolean
+2:15-2:38 boolean
+2:15-2:27 string
+2:15-2:21 <T>(T) -> string
+2:22-2:26 any
+2:31-2:38 "table"
+2:43-2:58 boolean
+2:43-2:51 any
+2:43-2:47 *error-type* | table
+2:55-2:58 nil
+3:23-3:31 any
+3:23-3:27 *error-type* | table
+5:15-5:57 boolean
+5:15-5:38 boolean
+5:15-5:27 string
+5:15-5:21 <T>(T) -> string
+5:22-5:26 any
+5:31-5:38 "table"
+5:43-5:57 boolean
+5:43-5:50 any
+5:43-5:47 *error-type* | table
+5:54-5:57 nil
+6:23-6:30 any
+6:23-6:27 *error-type* | table
+8:19-8:34 string
+8:19-8:27 <T>(T) -> string
+8:28-8:33 number

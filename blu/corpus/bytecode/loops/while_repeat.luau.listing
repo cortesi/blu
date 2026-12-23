@@ -1,0 +1,38 @@
+P0 "f" line 1, params 1, upvalues 0, stack 3
+  @0 2: LoadN { dst: R1, value: 0 }
+  @1 2: JumpIfNotLt { lhs: R1, rhs: R0, target: @4 }
+  @2 2: SubK { dst: R0, lhs: R0, rhs: K0 }
+  @3 2: JumpBack { target: @0 }
+  @4 4: AddK { dst: R0, lhs: R0, rhs: K0 }
+  @5 5: JumpIfEqN { lhs: R0, negate: false, value: K1, target: @8 }
+  @6 6: LoadN { dst: R1, value: 10 }
+  @7 6: JumpIfLt { lhs: R1, rhs: R0, target: @9 }
+  @8 3: JumpBack { target: @4 }
+  @9 9: LoadN { dst: R2, value: 0 }
+  @10 9: JumpIfLt { lhs: R0, rhs: R2, target: @12 }
+  @11 9: LoadB { dst: R1, value: false, skip: true }
+  @12 9: LoadB { dst: R1, value: true, skip: false }
+  @13 10: SubK { dst: R0, lhs: R0, rhs: K0 }
+  @14 11: JumpIf { cond: R1, target: @16 }
+  @15 11: JumpBack { target: @9 }
+  @16 12: AddK { dst: R0, lhs: R0, rhs: K0 }
+  @17 12: JumpIfEqN { lhs: R0, negate: false, value: K2, target: @21 }
+  @18 12: JumpIfEqN { lhs: R0, negate: false, value: K3, target: @21 }
+  @19 12: JumpBack { target: @16 }
+  @20 13: Jump { target: @21 }
+  @21 14: GetImport { dst: R1, path: K5 }
+  @22 14: Move { dst: R2, src: R0 }
+  @23 14: Call { func: R1, args: 1, results: 0 }
+  @24 14: JumpBack { target: @21 }
+  @25 15: Return { from: R0, count: 0 }
+  K0 1
+  K1 5
+  K2 7
+  K3 9
+  K4 "print"
+  K5 import K4
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 16: Return { from: R0, count: 0 }
+  K0 closure P0

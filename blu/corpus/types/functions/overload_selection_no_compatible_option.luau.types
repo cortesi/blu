@@ -1,0 +1,9 @@
+mode strict
+errors
+2:18-2:19 call Available overloads: (number) -> "one"; (boolean) -> "two"
+2:18-2:19 call No overload matched the call after checking 2 candidates
+types
+2:18-2:34 *error-type*
+2:18-2:19 ((boolean) -> "two") & ((number) -> "one")
+2:20-2:33 string
+2:20-2:23 "s"

@@ -1,0 +1,198 @@
+/// `math`.
+namespace blu.lib
+
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Math {
+    Abs, Acos, Asin, Atan, Atan2, Ceil, Clamp, Cos, Cosh, Deg, Exp, Floor, Fmod, Frexp, IsFinite, IsInf, IsNan, Ldexp, Lerp, Log, Log10
+    Map, Max, Min, Modf, Noise, Pow, Rad, Random, RandomSeed, Round, Sign, Sin, Sinh, Sqrt, Tan, Tanh
+}
+
+priv const MATH: [str; 37] = [
+    "abs", "acos", "asin", "atan", "atan2", "ceil", "clamp", "cos", "cosh", "deg", "exp", "floor", "fmod", "frexp", "isfinite"
+    "isinf", "isnan", "ldexp", "lerp", "log", "log10", "map", "max", "min", "modf", "noise", "pow", "rad", "random", "randomseed"
+    "round", "sign", "sin", "sinh", "sqrt", "tan", "tanh"
+]
+
+priv const MATH_NUMBERS: [(str, f64); 7] = [
+    ("pi", 3.141592653589793f64), ("tau", 6.283185307179586f64), ("e", 2.718281828459045f64), ("phi", 1.618033988749895f64)
+    ("sqrt2", 1.4142135623730951f64), ("huge", std.f64.INFINITY), ("nan", std.f64.NAN)
+]
+
+priv fn math(f: Math, mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let name = MATH[f.index()]
+    // `math.random()` is the only one that needs no number.
+    let x = if f == .Random { 0.0 } else { number_arg(mut heap, args, 0, name)? }
+    let y = 0.0
+    if f is .Atan2 | .Clamp | .Fmod | .Ldexp | .Lerp | .Map | .Pow { y = number_arg(mut heap, args, 1, name)? }
+    let n: f64 = match f {
+        .Abs => x.abs()
+        .Acos => x.acos()
+        .Asin => x.asin()
+        .Atan => x.atan()
+        .Atan2 => std.f64.atan2(x, y)
+        .Ceil => x.ceil()
+        .Clamp => {
+            let z = number_arg(mut heap, args, 2, name)?
+            if !(y <= z) { fail wrong_value(2, name, "max must be greater than or equal to min") }
+            if x < y { y } else if x > z { z } else { x }
+        }
+        .Cos => x.cos()
+        .Cosh => x.cosh()
+        .Deg => x * (180.0 / std.f64.PI)
+        .Exp => if x == 1.0 { std.f64.E } else { x.exp() }
+        .Floor => x.floor()
+        .Fmod => x % y
+        .Frexp => {
+            let parts = split_number(x)
+            out.push(.Number(parts.0))
+            parts.1
+        }
+        .IsFinite => { out.push(.Bool(x.is_finite())); return }
+        .IsInf => { out.push(.Bool(x.is_infinite())); return }
+        .IsNan => { out.push(.Bool(x.is_nan())); return }
+        .Ldexp => blu.vm.scale(x, y.to_i32().to_i64())
+        .Lerp => {
+            let t = number_arg(mut heap, args, 2, name)?
+            if t == 1.0 { y } else { x + (y - x) * t }
+        }
+        .Log => log(mut heap, args, x)?
+        .Log10 => x.log10()
+        .Map => {
+            let in_max = number_arg(mut heap, args, 2, name)?
+            let out_min = number_arg(mut heap, args, 3, name)?
+            let out_max = number_arg(mut heap, args, 4, name)?
+            out_min + (x - y) * (out_max - out_min) / (in_max - y)
+        }
+        .Max | .Min => {
+            let best = x
+            for i in 1..args.len() {
+                let n = number_arg(mut heap, args, i, name)?
+                if if f == .Max { n > best } else { n < best } { best = n }
+            }
+            best
+        }
+        .Modf => {
+            out.push(.Number(x.trunc()))
+            if x.is_infinite() { std.f64.copysign(0.0, x) } else { x - x.trunc() }
+        }
+        .Noise => {
+            let b = optional_number(mut heap, args, 1, name, 0.0)?
+            let c = optional_number(mut heap, args, 2, name, 0.0)?
+            noise(x.to_f32(), b.to_f32(), c.to_f32()).to_f64()
+        }
+        .Pow => x.pow(y)
+        .Rad => x * (std.f64.PI / 180.0)
+        .Round => blu.vm.round(x)
+        .Sign => if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else { 0.0 }
+        .Sin => x.sin()
+        .Sinh => x.sinh()
+        .Sqrt => x.sqrt()
+        .Tan => x.tan()
+        .Tanh => x.tanh()
+        .Random => return random(mut heap, args, mut out)?
+        .RandomSeed => {
+            let seed = x.to_i64().cast_unsigned().to_u32().cast_signed()
+            heap.seed_random(seed.to_i64().cast_unsigned())
+            return
+        }
+    }
+    out.push(.Number(n))
+}
+
+priv fn log(mut heap: blu.vm.Heap, args: [blu.vm.Value], x: f64) -> f64 fails { blu.vm.Raise } {
+    if arg(args, 1).is_nil() { return x.ln() }
+    let base = number_arg(mut heap, args, 1, "log")?
+    if base == 2.0 { x.log2() } else if base == 10.0 { x.log10() } else { x.ln() / base.ln() }
+}
+
+/// A number from a half up to one, and the power of two to multiply it with.
+priv fn split_number(n: f64) -> (f64, f64) {
+    if n == 0.0 || !n.is_finite() { return (n, 0.0) }
+    let bits = n.to_bits()
+    let power = (bits >> 52) & 0x7ff
+    if power == 0 {
+        // Too small to have a leading bit: use a larger one.
+        let larger = split_number(n * TWO_TO_64)
+        return (larger.0, larger.1 - 64.0)
+    }
+    (std.f64.from_bits(bits & 0x800f_ffff_ffff_ffff | 1022 << 52), power.to_f64() - 1022.0)
+}
+
+@overflow(wrap)
+priv fn random(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    if args.len() == 0 {
+        let low = heap.next_random().to_u64()
+        let high = heap.next_random().to_u64()
+        out.push(.Number((low | high << 32).to_f64() / TWO_TO_64))
+        return
+    }
+    if args.len() > 2 { fail .Message("wrong number of arguments") }
+    let first = int32_arg(mut heap, args, 0, "random")?
+    let low: i64 = if args.len() == 1 { 1 } else { first }
+    let high = if args.len() == 1 { first } else { int32_arg(mut heap, args, 1, "random")? }
+    if low > high { fail wrong_value(args.len() - 1, "random", "interval is empty") }
+    let count = (high - low).to_u64() + 1
+    if count > 0xffff_ffff { fail wrong_value(1, "random", "interval is too large") }
+    out.push(.Number((low + ((count * heap.next_random().to_u64()) >> 32).to_i64()).to_f64()))
+}
+
+/// The low 32 bits of a whole number, with their sign.
+priv fn int32_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str) -> i64 fails { blu.vm.Raise } {
+    (int_arg(mut heap, args, at, name)?.cast_unsigned() & 0xffff_ffff).to_u32().cast_signed().to_i64()
+}
+
+// Perlin noise
+
+priv const HASH: [u8; 257] = [
+    151, 160, 137, 91, 90, 15, 131, 13, 201, 95, 96, 53, 194, 233, 7, 225, 140, 36, 103, 30, 69, 142, 8, 99, 37, 240
+    21, 10, 23, 190, 6, 148, 247, 120, 234, 75, 0, 26, 197, 62, 94, 252, 219, 203, 117, 35, 11, 32, 57, 177, 33, 88
+    237, 149, 56, 87, 174, 20, 125, 136, 171, 168, 68, 175, 74, 165, 71, 134, 139, 48, 27, 166, 77, 146, 158, 231, 83, 111
+    229, 122, 60, 211, 133, 230, 220, 105, 92, 41, 55, 46, 245, 40, 244, 102, 143, 54, 65, 25, 63, 161, 1, 216, 80, 73
+    209, 76, 132, 187, 208, 89, 18, 169, 200, 196, 135, 130, 116, 188, 159, 86, 164, 100, 109, 198, 173, 186, 3, 64, 52, 217
+    226, 250, 124, 123, 5, 202, 38, 147, 118, 126, 255, 82, 85, 212, 207, 206, 59, 227, 47, 16, 58, 17, 182, 189, 28, 42
+    223, 183, 170, 213, 119, 248, 152, 2, 44, 154, 163, 70, 221, 153, 101, 155, 167, 43, 172, 9, 129, 22, 39, 253, 19, 98
+    108, 110, 79, 113, 224, 232, 178, 185, 112, 104, 218, 246, 97, 228, 251, 34, 242, 193, 238, 210, 144, 12, 191, 179, 162, 241
+    81, 51, 145, 235, 249, 14, 239, 107, 49, 192, 214, 31, 181, 199, 106, 157, 184, 84, 204, 176, 115, 121, 50, 45, 127, 4
+    150, 254, 138, 236, 205, 93, 222, 114, 67, 29, 24, 72, 243, 141, 128, 195, 78, 66, 215, 61, 156, 180, 151
+]
+
+/// How much each axis counts, for each of 16 directions.
+priv const DIRECTIONS: [(f32, f32, f32); 16] = [
+    (1.0f32, 1.0f32, 0.0f32), (-1.0f32, 1.0f32, 0.0f32), (1.0f32, -1.0f32, 0.0f32), (-1.0f32, -1.0f32, 0.0f32)
+    (1.0f32, 0.0f32, 1.0f32), (-1.0f32, 0.0f32, 1.0f32), (1.0f32, 0.0f32, -1.0f32), (-1.0f32, 0.0f32, -1.0f32)
+    (0.0f32, 1.0f32, 1.0f32), (0.0f32, -1.0f32, 1.0f32), (0.0f32, 1.0f32, -1.0f32), (0.0f32, -1.0f32, -1.0f32)
+    (1.0f32, 1.0f32, 0.0f32), (0.0f32, -1.0f32, 1.0f32), (-1.0f32, 1.0f32, 0.0f32), (0.0f32, -1.0f32, -1.0f32)
+]
+
+priv fn hash(i: u64) -> u64 { HASH[i].to_u64() }
+
+priv fn fade(t: f32) -> f32 { t * t * t * (t * (t * 6.0f32 - 15.0f32) + 10.0f32) }
+
+priv fn between(t: f32, a: f32, b: f32) -> f32 { a + t * (b - a) }
+
+priv fn slope(at: u64, x: f32, y: f32, z: f32) -> f32 {
+    let d = DIRECTIONS[hash(at) & 15]
+    d.0 * x + d.1 * y + d.2 * z
+}
+
+priv fn cell(n: f32) -> u64 { (n.floor().to_i32().to_i64() & 255).to_u64() }
+
+priv fn noise(px: f32, py: f32, pz: f32) -> f32 {
+    let x = px - px.floor()
+    let y = py - py.floor()
+    let z = pz - pz.floor()
+    let a = (hash(cell(px)) + cell(py)) & 255
+    let b = (hash(cell(px) + 1) + cell(py)) & 255
+    let aa = (hash(a) + cell(pz)) & 255
+    let ab = (hash(a + 1) + cell(pz)) & 255
+    let ba = (hash(b) + cell(pz)) & 255
+    let bb = (hash(b + 1) + cell(pz)) & 255
+    let u = fade(x)
+    let near = between(fade(y)
+        between(u, slope(aa, x, y, z), slope(ba, x - 1.0f32, y, z))
+        between(u, slope(ab, x, y - 1.0f32, z), slope(bb, x - 1.0f32, y - 1.0f32, z)))
+    let far = between(fade(y)
+        between(u, slope(aa + 1, x, y, z - 1.0f32), slope(ba + 1, x - 1.0f32, y, z - 1.0f32))
+        between(u, slope(ab + 1, x, y - 1.0f32, z - 1.0f32), slope(bb + 1, x - 1.0f32, y - 1.0f32, z - 1.0f32)))
+    between(fade(z), near, far)
+}

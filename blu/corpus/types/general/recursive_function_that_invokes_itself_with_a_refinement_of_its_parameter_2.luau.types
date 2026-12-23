@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:8-5:11 (free@0) -> ()
+2:15-2:43 boolean
+2:15-2:31 string
+2:15-2:19 <T>(T) -> string
+2:20-2:30 free@0
+2:35-2:43 "number"
+3:16-3:37 free@0
+3:16-3:25 (free@0) -> ()
+3:26-3:36 free@0 & number

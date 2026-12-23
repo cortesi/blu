@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-1:46 { @metatable { @metatable {  }, {  } }, {  } }
+1:8-1:20 any
+1:21-1:23 {  }
+1:25-1:45 { @metatable {  }, {  } }
+1:25-1:37 any
+1:38-1:40 {  }
+1:42-1:44 {  }

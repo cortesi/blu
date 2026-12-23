@@ -1,0 +1,10 @@
+options declare export classes
+ {0:0-2:8 end
+  (errorstat 0:14-0:15 [])
+  (assign 0:14-0:19 [ (global 0:14-0:15 'x')] [ (number 0:18-0:19 1)])
+  (errorstat 1:8-1:14 [])
+  (return 1:8-2:7 [ (error 2:0-2:7 2)])}
+! ExpectedToken 0:14-0:15 Expected 'function' after local declaration with attribute, but got 'x' instead
+! ExpectedToken 1:8-1:14 Expected 'function', 'local function', 'const function', 'declare function' or a function type declaration after attribute, but got 'return' instead
+! ExpectedToken 2:0-2:7 Expected 'function' declaration after attribute, but got 'local' instead
+! ExpectedToken 2:8-2:13 Expected <eof>, got 'local'

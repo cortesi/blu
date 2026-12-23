@@ -1,0 +1,26 @@
+mode strict
+definitions classes
+errors
+types
+1:18-1:33 BaseClass
+1:18-1:31 () -> BaseClass
+1:18-1:27 typeof(BaseClass)
+3:8-3:38 () -> ()
+3:17-3:32 () -> ()
+5:8-8:11 ({- read BaseField: free@0, read BaseMethod: free@0 -}) -> ()
+5:17-5:24 ({- read BaseField: free@0, read BaseMethod: free@0 -}) -> ()
+6:12-6:48 nil
+6:12-6:27 () -> ()
+6:28-6:47 free@0
+6:28-6:44 free@0
+6:28-6:33 {- read BaseField: free@0, read BaseMethod: free@0 -}
+6:45-6:46 number
+7:12-7:34 nil
+7:12-7:17 <T...>(T...) -> ()
+7:18-7:33 free@0
+7:18-7:23 {- read BaseField: free@0, read BaseMethod: free@0 -}
+10:8-10:34 nil
+10:8-10:25 (Connection, (BaseClass) -> ()) -> ()
+10:8-10:17 Connection
+10:8-10:9 BaseClass
+10:26-10:33 ({- read BaseField: free@0, read BaseMethod: free@0 -}) -> ()

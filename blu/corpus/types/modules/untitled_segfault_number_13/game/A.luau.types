@@ -1,0 +1,35 @@
+mode strict
+errors
+types
+2:25-2:27 Response
+3:8-3:24 Response
+3:8-3:16 Response
+3:27-3:35 Response
+4:8-9:11 (free@0) -> { @metatable Response, { content_type: free@0 } }
+4:17-4:29 (free@0) -> { @metatable Response, { content_type: free@0 } }
+4:17-4:25 Response
+6:25-6:51 { @metatable Response, { content_type: free@0 } }
+6:25-6:37 any
+6:38-6:40 { content_type: free@0 }
+6:42-6:50 Response
+7:12-7:29 free@0
+7:12-7:16 { @metatable Response, { content_type: free@0 } }
+7:32-7:44 free@0
+8:19-8:23 { @metatable Response, { content_type: free@0 } }
+11:8-15:11 ({- read content_type: {- read find: free@0 -} -}, free@0) -> ()
+11:17-11:29 ({- read content_type: {- read find: free@0 -} -}, free@0) -> ()
+11:17-11:25 Response
+12:15-12:102 free@0
+12:15-12:68 free@0
+12:15-12:34 free@0
+12:38-12:68 free@0
+12:38-12:60 free@0
+12:38-12:55 {- read find: free@0 -}
+12:38-12:42 {- read content_type: {- read find: free@0 -} -}
+12:61-12:67 "+xml"
+12:72-12:102 free@0
+12:72-12:94 free@0
+12:72-12:89 {- read find: free@0 -}
+12:72-12:76 {- read content_type: {- read find: free@0 -} -}
+12:95-12:101 "/xml"
+19:15-19:23 Response

@@ -1,0 +1,161 @@
+/// What number and string literals stand for.
+namespace blu.syntax
+
+/// The value of a number token, or `.None` when it's malformed.
+priv fn number_value(text: view str) -> Option<f64> {
+    let digits = text.to_owned().replace("_", "")
+    let bytes: [u8] = digits
+    if bytes.len() >= 2 && bytes[0] == '0' {
+        if bytes[1] is 'x' | 'X' { return whole_number(bytes[2..], 16) }
+        if bytes[1] is 'b' | 'B' { return whole_number(bytes[2..], 2) }
+    }
+    (try std.num.parse_f64(digits)).ok()
+}
+
+/// Reads hexadecimal or binary digits. A number that needs more than 64 bits is the largest that fits.
+priv fn whole_number(digits: [u8], base: u64) -> Option<f64> {
+    if digits.len() == 0 { return .None }
+    let value: u64 = 0
+    let too_large = false
+    for d in digits {
+        let digit = hex_digit(d)?.to_u64()
+        if digit >= base { return .None }
+        if value > (std.u64.MAX - digit) / base { too_large = true } else { value = value * base + digit }
+    }
+    .Some(if too_large { std.u64.MAX.to_f64() } else { value.to_f64() })
+}
+
+priv fn hex_digit(b: u8) -> Option<u8> {
+    if b >= '0' && b <= '9' { return .Some(b - '0') }
+    let lower = b | 32
+    if lower >= 'a' && lower <= 'f' { .Some(lower - 'a' + 10) } else { .None }
+}
+
+/// The bytes that a string token stands for, or `.None` when it has a bad escape.
+priv fn string_value(p: Parser, token: Lexeme) -> Option<Vec<u8>> {
+    match token.payload {
+        .Quoted { text, .. } => unescape(p.bytes[text.begin..text.end])
+        .Text(text) => unescape(p.bytes[text.begin..text.end])
+        .Long { text, .. } => .Some(long_string_value(p.bytes[text.begin..text.end]))
+        .None | .Codepoint(_) => .None
+    }
+}
+
+/// A long string drops a line break at its start, and `\r\n` inside it counts as `\n`.
+priv fn long_string_value(data: [u8]) -> Vec<u8> {
+    let out: Vec<u8> = []
+    let at: u64 = 0
+    if data.starts_with("\r\n") { at = 2 } else if data.starts_with("\n") { at = 1 }
+    while at < data.len() {
+        if !(data[at] == '\r' && at + 1 < data.len() && data[at + 1] == '\n') { out.push(data[at]) }
+        at += 1
+    }
+    out
+}
+
+priv fn unescape(data: [u8]) -> Option<Vec<u8>> {
+    let out: Vec<u8> = []
+    let at: u64 = 0
+    while at < data.len() {
+        let b = data[at]
+        at += 1
+        if b != '\\' {
+            out.push(b)
+            continue
+        }
+        if at >= data.len() { return .None }
+        let escape = data[at]
+        at += 1
+        match escape {
+            0 => { return .None }
+            '\r' => {
+                out.push('\n')
+                if at < data.len() && data[at] == '\n' { at += 1 }
+            }
+            'x' => {
+                if at + 2 > data.len() { return .None }
+                out.push(hex_digit(data[at])? * 16 + hex_digit(data[at + 1])?)
+                at += 2
+            }
+            'z' => { while at < data.len() && is_space(data[at]) { at += 1 } }
+            'u' => { at = push_codepoint(data, at, mut out)? }
+            d if is_digit(d) => {
+                let code = (d - '0').to_u32()
+                for _ in 0..2 {
+                    if at >= data.len() || !is_digit(data[at]) { break }
+                    code = code * 10 + (data[at] - '0').to_u32()
+                    at += 1
+                }
+                if code > 255 { return .None }
+                out.push(code.to_u8())
+            }
+            _ => out.push(simple_escape(escape))
+        }
+    }
+    .Some(out)
+}
+
+priv fn simple_escape(b: u8) -> u8 {
+    match b {
+        'a' => 7
+        'b' => 8
+        't' => 9
+        'n' => 10
+        'v' => 11
+        'f' => 12
+        'r' => 13
+        _ => b
+    }
+}
+
+/// Reads the `{…}` of a `\u{…}` at `from`, and returns where it ends.
+priv fn push_codepoint(data: [u8], from: u64, mut out: Vec<u8>) -> Option<u64> {
+    if from >= data.len() || data[from] != '{' { return .None }
+    let at = from + 1
+    let code: u32 = 0
+    while at < data.len() && data[at] != '}' && at - from <= 16 {
+        let digit = hex_digit(data[at])?
+        if code > 0x10ffff { return .None }
+        code = code * 16 + digit.to_u32()
+        at += 1
+    }
+    if at >= data.len() || data[at] != '}' || at == from + 1 || code > 0x10ffff { return .None }
+    // Luau also accepts surrogates here, which aren't characters.
+    if code < 0x80 {
+        out.push(code.to_u8())
+        return .Some(at + 1)
+    }
+    if code < 0x800 {
+        out.push((0xc0 | (code >> 6)).to_u8())
+    } else {
+        if code < 0x10000 {
+            out.push((0xe0 | (code >> 12)).to_u8())
+        } else {
+            out.push((0xf0 | (code >> 18)).to_u8())
+            out.push((0x80 | ((code >> 12) & 0x3f)).to_u8())
+        }
+        out.push((0x80 | ((code >> 6) & 0x3f)).to_u8())
+    }
+    out.push((0x80 | (code & 0x3f)).to_u8())
+    .Some(at + 1)
+}
+
+/// Where a bad string type says its `\0` is.
+priv fn zero_escape_location(p: Parser, token: Lexeme) -> Option<Location> {
+    let .Some(text) = token.text(p.source) else { return .None }
+    let bytes: [u8] = text
+    let at: u64 = 0
+    while at + 1 < bytes.len() {
+        if bytes[at] != '\\' {
+            at += 1
+            continue
+        }
+        if bytes[at + 1] == '0' {
+            let begin = token.location.begin
+            begin.column += (at + 1).to_u32()
+            return .Some(Location.new(begin, Position.new(begin.line, begin.column + 1)))
+        }
+        at += 2
+    }
+    .None
+}

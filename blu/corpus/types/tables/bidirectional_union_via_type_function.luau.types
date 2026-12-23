@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+11:38-15:9 { host: string, port: number, verbose: boolean | nil }
+12:19-12:30 "localhost"
+13:19-13:23 number
+14:22-14:26 true

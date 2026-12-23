@@ -1,0 +1,9 @@
+2	1
+nil	true	nil	string	5	true
+true	nil
+50
+50
+true	0
+false	invalid option
+false	bad argument #1 to 'collectgarbage' (string expected)
+true

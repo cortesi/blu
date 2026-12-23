@@ -1,0 +1,189 @@
+/// The fields of a program's own record types, such as `size` of `type Shape = { size: number }`.
+///
+/// A field is alive when its name is read anywhere, whatever it's read from, or when something may go through all fields of
+/// such a record: a loop, an index that isn't known, or the host. `exposure.blood` finds the second kind.
+namespace blu.deadcode
+
+struct Fields {
+    /// The types, by their names. A name that two modules use isn't here.
+    types: std.BTreeMap<str, RecordType> = std.BTreeMap.new()
+    /// The fields that something defines, and where.
+    list: Vec<Field> = []
+    definitions: Vec<FieldDefinition> = []
+    priv by_name: std.BTreeMap<(str, str), u64> = std.BTreeMap.new()
+    /// That code reads a field of this name.
+    priv reads: std.BTreeMap<str, NodeId> = std.BTreeMap.new()
+    /// That something may read any field of anything.
+    every: NodeId
+}
+
+priv struct RecordType {
+    module: ModuleId
+    /// Where the type declares each field.
+    names: std.BTreeMap<str, blu.syntax.Location>
+    has_indexer: bool
+    /// That something goes through all fields of such a record.
+    is_listed: NodeId
+    /// That something may do anything with such a record, and with what's in it.
+    is_exposed: NodeId
+}
+
+priv struct Field {
+    owner: str
+    name: str
+    node: NodeId
+    /// That code reads a field of this name.
+    is_read: NodeId
+    is_method: bool
+}
+
+/// Where a field gets a value.
+@derive(Copy)
+priv struct FieldDefinition {
+    /// Its place in `Fields.list`.
+    field: u64
+    module: ModuleId
+    place: blu.syntax.Location
+    value: blu.syntax.ExprId
+    /// The code around it.
+    around: NodeId
+    /// The definition matters if its field does, and the code around it. What the value uses belongs to it.
+    node: NodeId
+}
+
+/// That code reads a field of this name.
+fn Fields.read(mut f: Fields, mut g: Graph, name: str) -> NodeId {
+    if f.reads.get_cloned(name) is .Some(n) { return n }
+    let n = g.add()
+    g.link(f.every, n)
+    f.reads.insert(name.clone(), n)
+    n
+}
+
+/// Finds the record types that the modules of a program declare.
+fn Fields.read_types(mut f: Fields, mut g: Graph, checks: blu.typecheck.Checks, p: Loaded) {
+    let twice: Vec<str> = []
+    for id in p.ids() {
+        let m = p.modules.at_view(id)
+        if m.kind != .Own { continue }
+        let .Some(parsed) = checks.parsed(m.key) else { continue }
+        for stat in parsed.ast.block(parsed.ast.root).body {
+            let .TypeAlias { name, value, .. } = parsed.ast.stat(stat).kind else { continue }
+            let text = parsed.ast.names.text(name).to_owned()
+            if f.types.contains(text) { twice.push(text); continue }
+            let .Table { props, indexer } = parsed.ast.type_node(value).kind else { twice.push(text); continue }
+            let names: std.BTreeMap<str, blu.syntax.Location> = std.BTreeMap.new()
+            for prop in props {
+                let place = prop.location
+                place.extend(parsed.ast.type_node(prop.prop_type).location)
+                names.insert(parsed.ast.names.text(prop.name).to_owned(), place)
+            }
+            let record = RecordType { module: id, names, has_indexer: indexer is .Some(_), is_listed: g.add(), is_exposed: g.add() }
+            g.link(record.is_exposed, record.is_listed)
+            g.link(f.every, record.is_exposed)
+            f.types.insert(text, record)
+        }
+    }
+    for t in twice { let _ = f.types.remove(t) }
+}
+
+/// The name of a record type that the program declares, if this is one.
+priv fn Fields.type_name(f: Fields, store: blu.typecheck.Store, id: blu.typecheck.TypeId) -> Option<str> {
+    let .Table(t) = store.get(id) else { return .None }
+    let .Some(name) = store.table(t).name else { return .None }
+    let text = store.names.text(name).to_owned()
+    if f.types.contains(text) { .Some(text) } else { .None }
+}
+
+/// Finds where a module gives fields their values. The code there gets nodes of its own.
+fn Fields.read_definitions(mut f: Fields, mut g: Graph, id: ModuleId, mut m: Module, ast: blu.syntax.Ast, checked: blu.typecheck.Checked, effects: [Effect]) {
+    for i in 0..ast.expr_count() {
+        let table = blu.syntax.ExprId.of(i)
+        let .Table(items) = ast.expr(table).kind else { continue }
+        let .Some(wanted) = checked.wanted_table(table) else { continue }
+        let .Some(owner) = f.type_name(checked.store, wanted) else { continue }
+        for item in items {
+            let (name, place, value) = match item {
+                .Item(_) => continue
+                .Record { key, key_location, value } => (ast.names.text(key).to_owned(), key_location, value)
+                .General { key, value } => if ast.expr(key).kind is .String(text) { (std.text.from_utf8_lossy(text), ast.expr(key).location, value) } else { continue }
+            }
+            place.extend(ast.expr(value).location)
+            f.define(mut g, id, mut m, checked, owner, name, place, value, effects)
+        }
+    }
+    for i in 0..ast.stat_count() {
+        let stat = ast.stat(blu.syntax.StatId.of(i))
+        let .Assign { vars, values } = stat.kind else { continue }
+        if vars.len() != 1 || values.len() != 1 { continue }
+        let .Some((object, name)) = named_index(ast, vars[0]) else { continue }
+        if !(ast.expr(plain_value(ast, object)).kind is .Local(_)) { continue }
+        let .Some(ty) = checked.expr_type(object) else { continue }
+        let .Some(owner) = f.type_name(checked.store, ty) else { continue }
+        if f.define(mut g, id, mut m, checked, owner, name, stat.location, values[0], effects) { let _ = m.field_targets.insert(vars[0]) }
+    }
+}
+
+/// Adds a definition, if the type declares the field.
+priv fn Fields.define(
+    mut f: Fields, mut g: Graph, id: ModuleId, mut m: Module, checked: blu.typecheck.Checked, owner: str, name: str, place: blu.syntax.Location
+    value: blu.syntax.ExprId, effects: [Effect]
+) -> bool {
+    let .Some(record) = f.types.get_view(owner) else { return false }
+    if !record.names.contains(name) { return false }
+    let is_listed = record.is_listed
+    let key = (owner.clone(), name.clone())
+    let field = f.by_name.get_cloned(key) ?? f.list.len()
+    if field == f.list.len() {
+        let node = g.add()
+        g.link(is_listed, node)
+        let is_read = f.read(mut g, name)
+        g.link(is_read, node)
+        let is_method = checked.expr_type(value) is .Some(t) && checked.store.get(t) is .Function(_) | .AnyFunction
+        f.list.push(Field { owner: owner.clone(), name: name.clone(), node, is_read, is_method })
+        f.by_name.insert(key, field)
+    }
+    // Operators use such a field without naming it. And what the value does would be missed.
+    if name.starts_with("__") || !effects[value.index()].is_quiet() { g.link(m.runs, f.read(mut g, name)) }
+    let node = g.add()
+    m.parts.add(place, node)
+    f.definitions.push(FieldDefinition { field, module: id, place, value, around: m.runs, node })
+    true
+}
+
+/// Says what each definition in a module belongs to, once its parts are in order.
+fn Fields.link_definitions(mut f: Fields, mut g: Graph, id: ModuleId, m: Module) {
+    let around = m.parts.owners_around()
+    for i in 0..f.definitions.len() {
+        let d = f.definitions[i]
+        if d.module != id { continue }
+        f.definitions[i].around = around.get_cloned(d.node) ?? m.runs
+        g.link_both(f.definitions[i].around, f.list[d.field].node, d.node)
+    }
+}
+
+/// Adds an edge for each field that a module reads by its name.
+fn Fields.link_reads(mut f: Fields, mut g: Graph, id: ModuleId, m: Module, ast: blu.syntax.Ast) {
+    for i in 0..ast.expr_count() {
+        let read = blu.syntax.ExprId.of(i)
+        let .Some((_, name)) = named_index(ast, read) else { continue }
+        if !m.field_targets.contains(read) { g.link(m.parts.owner_at(ast.expr(read).location.begin) ?? m.runs, f.read(mut g, name)) }
+    }
+    // Another type with a field of the same name needs it, or a record would no longer fit.
+    let own: std.BTreeSet<blu.syntax.Position> = std.BTreeSet.new()
+    for (name, record) in f.types.entries_cloned() {
+        if record.module != id { continue }
+        for (field, place) in record.names.entries_cloned() { if f.by_name.contains((name.clone(), field.clone())) { let _ = own.insert(place.begin) } }
+    }
+    for i in 0..ast.type_count() {
+        let node = ast.type_node(blu.syntax.TypeId.of(i))
+        let owner = m.parts.owner_at(node.location.begin) ?? m.runs
+        match node.kind {
+            .Table { props, .. } => for prop in props { if !own.contains(prop.location.begin) { g.link(owner, f.read(mut g, ast.names.text(prop.name).to_owned())) } }
+            .SingletonString(text) => g.link(owner, f.read(mut g, std.text.from_utf8_lossy(text)))
+            // A type function sees the whole type.
+            .Reference { prefix: .None, name, .. } => if (ast.names.text(name) is "keyof" | "rawkeyof" | "index" | "rawget") || m.type_functions.contains(name) { g.link(owner, f.every) }
+            _ => {}
+        }
+    }
+}

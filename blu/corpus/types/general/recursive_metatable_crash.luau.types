@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:0-5:3 () -> { @metatable nil, {  } }
+3:8-3:27 { @metatable nil, {  } }
+3:8-3:20 any
+3:21-3:23 {  }
+3:25-3:26 nil
+4:11-4:12 { @metatable nil, {  } }
+6:10-6:17 { @metatable nil, {  } }
+6:10-6:15 () -> { @metatable nil, {  } }
+7:10-7:17 { @metatable nil, {  } }
+7:10-7:15 () -> { @metatable nil, {  } }
+8:10-8:16 { @metatable nil, {  } }
+8:10-8:11 { @metatable nil, {  } }
+8:15-8:16 { @metatable nil, {  } }

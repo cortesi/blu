@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+4:8-6:11 (((number) -> string) & ((string) -> number)) -> (string, number)
+5:19-5:23 string
+5:19-5:20 ((number) -> string) & ((string) -> number)
+5:21-5:22 number
+5:25-5:34 number
+5:25-5:26 ((number) -> string) & ((string) -> number)
+5:27-5:33 "five"

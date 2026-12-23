@@ -1,0 +1,11 @@
+mode strict
+errors
+3:12-3:18 type-mismatch Value of type '"Test"' cannot be used where 'number' is required
+3:20-3:23 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:8-1:46 (number, string) -> ()
+1:17-1:20 (number, string) -> ()
+3:8-3:24 nil
+3:8-3:11 (number, string) -> ()
+3:12-3:18 "Test"
+3:20-3:23 number

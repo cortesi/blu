@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-3:11 (nil) -> (never, ...never)
+2:19-2:35 never
+2:19-2:25 any
+2:26-2:27 nil
+2:29-2:34 "hmm"

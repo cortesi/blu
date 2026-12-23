@@ -1,0 +1,5 @@
+options declare classes
+ {0:0-4:4 end
+  (class 1:8-3:8 ['Hello'#0 1:14-1:19 0 const]
+   (typefunction 2:12-2:56 '__tostring'@2:21-2:31 (function 2:12-2:56 1 '__tostring' ['self'#1 2:32-2:36 1] {2:37-2:53 end
+    (return 2:38-2:52 [ (string 2:45-2:52 "hello")])})))}

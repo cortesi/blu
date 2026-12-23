@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+2:0-10:3 ((...any) -> (...any)) -> { type: "failed" } | { type: "ok", value: any }
+3:42-3:48 any
+3:42-3:46 (...any) -> (...any)
+5:7-5:14 boolean
+6:15-6:46 { type: "ok", value: any }
+6:24-6:28 "ok"
+6:38-6:44 any
+8:15-8:34 { type: "failed" }
+8:24-8:32 "failed"
+12:7-12:12 ((...any) -> (...any)) -> { type: "failed" } | { type: "ok", value: any }

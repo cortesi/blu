@@ -1,0 +1,46 @@
+/// Packs: the lists of types that calls pass and functions return.
+namespace blu.typecheck
+
+/// A pack with its lists joined, however they were nested.
+pub struct FlatPack {
+    pub types: Vec<TypeId> = []
+    /// What follows the types: a pack of unknown length. It's never a list.
+    pub tail: Option<PackId> = .None
+}
+
+pub fn Store.flatten(s: Store, id: PackId) -> FlatPack {
+    let flat = FlatPack {}
+    let at = s.follow_pack(id)
+    loop {
+        match s.pack(at) {
+            .List { types, tail } => {
+                for i in 0..types.len() { flat.types.push(s.member(types, i)) }
+                let .Some(next) = tail else { return flat }
+                at = s.follow_pack(next)
+            }
+            _ => {
+                flat.tail = .Some(at)
+                return flat
+            }
+        }
+    }
+}
+
+/// The type at a place in the pack. Beyond the end it's `nil`, and in a pack of unknown length what the pack repeats.
+pub fn Store.pack_item(s: Store, id: PackId, at: u64) -> TypeId {
+    let flat = s.flatten(id)
+    if at < flat.types.len() { return flat.types[at] }
+    match flat.tail {
+        .None => NIL
+        .Some(tail) => s.repeated(tail)
+    }
+}
+
+/// What a tail gives for each place in it.
+pub fn Store.repeated(s: Store, tail: PackId) -> TypeId {
+    match s.pack(tail) {
+        .Variadic(t) => t
+        .Error => ERROR
+        .Generic(_) | .Free | .List { .. } | .Bound(_) => ANY
+    }
+}

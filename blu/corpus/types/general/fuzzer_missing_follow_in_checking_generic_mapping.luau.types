@@ -1,0 +1,8 @@
+mode strict
+errors
+1:42-1:43 parse expected function parameter
+2:42-2:43 parse expected 'else'
+2:44-2:45 parse Expected expression after ',' but got ')' instead
+3:12-3:13 parse Expected ')' (to close '(' at line 3), got '_'
+5:27-5:28 parse Expected expression after ',' but got ')' instead
+types

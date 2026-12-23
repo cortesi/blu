@@ -1,0 +1,18 @@
+options declare export classes comments noinline nolimit
+ {0:0-6:4 end
+  (expr 1:8-2:14 (call 1:8-2:14 1:15-2:14 (global 1:8-1:14 'export') [ (global 1:15-1:21 'export')]))
+  (localfunc 2:8-6:4 export [''#0 2:25-2:26 0 const] (function 2:8-6:4 1 '' {2:25-6:4
+   (assign 2:25-2:28 [ (error 2:25-2:26 1 (error 2:25-2:26 1))] [ (number 2:27-2:28 5)])
+   (assign 3:8-3:25 [ (global 3:8-3:14 'export') (global 3:16-3:22 'export')] [ (error 3:23-3:25 2)])
+   (errorstat 3:26-3:27 [ (error 3:26-3:27 3)])
+   (errorstat 4:8-4:9 [ (error 4:8-4:9 4)])
+   (typealias 4:10-4:25 'A' (ref 4:19-4:25 'number'@4:19-4:25))
+   (errorstat 5:9-5:14 [ (error 5:9-5:14 5)])
+   (typealias 5:15-5:30 'A' (ref 5:24-5:30 'number'@5:24-5:30))}))}
+! ExpectedToken 2:8-2:14 Expected ')' (to close '(' at line 2), got 'export'
+! ExpectedToken 2:25-2:26 expected exported function name
+! ExpectedToken 3:23-3:25 expected '='
+! ExpectedToken 3:26-3:27 Expected identifier when parsing expression, got ')'
+! ExpectedToken 4:8-4:9 Expected identifier when parsing expression, got '$'
+! ExpectedToken 5:9-5:14 Expected identifier when parsing expression, got '1e400'
+! ExpectedToken 6:4-6:4 Expected 'end' (to close 'function' at line 3), got <eof>

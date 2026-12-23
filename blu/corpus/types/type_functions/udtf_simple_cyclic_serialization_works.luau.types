@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+10:8-10:78 (basety) -> basety
+10:71-10:74 basety

@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:8-3:11 (string) -> ()
+2:33-2:34 string

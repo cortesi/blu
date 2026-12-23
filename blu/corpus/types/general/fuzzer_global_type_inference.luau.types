@@ -1,0 +1,11 @@
+mode strict
+errors
+1:8-1:9 unknown-symbol Unknown symbol 'A'
+1:12-1:13 unknown-symbol Unknown symbol 'A'
+types
+1:8-1:9 *error-type*
+1:12-1:13 *error-type*
+2:8-2:9 *error-type*
+2:12-2:13 *error-type*
+3:8-4:11 () -> ()
+3:17-3:18 () -> ()

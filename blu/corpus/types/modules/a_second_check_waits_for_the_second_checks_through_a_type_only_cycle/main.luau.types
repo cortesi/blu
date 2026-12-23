@@ -1,0 +1,10 @@
+mode strict
+types only
+errors
+types
+0:16-0:37 any
+0:16-0:23 any
+0:24-0:36 "app/report"
+1:27-1:41 { kind: "a" | "b" }
+1:36-1:39 "a"
+2:7-2:11 Plan

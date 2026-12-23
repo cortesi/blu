@@ -1,0 +1,11 @@
+mode strict
+errors
+8:29-8:30 type-mismatch Value of type 'nil' cannot be used where 'number' is required; guard the optional value before use
+types
+1:8-9:11 (nil | string) -> ()
+4:15-4:36 boolean
+4:15-4:24 string
+4:15-4:21 <T>(T) -> string
+4:22-4:23 nil | string
+4:28-4:36 "string"
+8:29-8:30 nil

@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+2:17-2:19 arrayops
+3:0-3:34 (Type) -> ()
+3:9-3:21 (Type) -> ()
+3:9-3:17 arrayops
+4:7-4:15 arrayops

@@ -1,0 +1,191 @@
+/// Objects that the host owns. A script holds a name for one: its type, and the number that the host gave it.
+namespace blu.vm
+
+/// What a script's object stands for. Each is in the heap once, so that the same one is always equal to itself.
+@derive(Copy, Eq, Hash)
+priv struct Object { kind: u32, number: u64 }
+
+priv const OBJECT_BYTES: u64 = 64
+
+/// A type of the host. `@derive(blu.vm.HostObject)` writes a function that gives it.
+@derive(Eq)
+pub struct ObjectType {
+    /// Its full path in Blood, which no other type has.
+    pub path: str
+    /// What scripts see.
+    pub name: str
+}
+
+/// What all objects of one type share.
+priv struct TypeEntry {
+    shown: ObjectType
+    metatable: TableId
+    methods: TableId
+    /// Functions that a script calls by reading a field.
+    getters: TableId
+    /// A service has given it methods.
+    installed: bool = false
+    /// The host wants to hear when a script has dropped one.
+    reported: bool = false
+}
+
+@inline(always)
+fn Heap.object(h: Heap, id: ObjectId) -> Object { h.objects.items[id.raw.to_u64()] }
+
+pub fn Heap.object_type(h: Heap, id: ObjectId) -> view ObjectType { h.object_types[h.object(id).kind.to_u64()].shown }
+
+fn Heap.find_type(h: Heap, path: str) -> Option<u64> {
+    for i in 0..h.object_types.len() { if h.object_types[i].shown.path == path { return .Some(i) } }
+    .None
+}
+
+/// The place of a type, which is new here if no script has seen it.
+fn Heap.type_at(mut h: Heap, shown: ObjectType) -> u64 fails { Raise } {
+    if h.find_type(shown.path) is .Some(at) { return at }
+    let methods = h.new_table(0, 0)?
+    let getters = h.new_table(0, 0)?
+    let metatable = h.new_table(0, 4)?
+    let name = h.text(std.bytes.of_str(shown.name))?
+    h.set(metatable, .String(h.name("__type")), .String(name))?
+    h.set(metatable, .String(h.name("__metatable")), .String(name))?
+    h.object_types.push(TypeEntry { shown: shown.clone(), metatable, methods, getters })
+    h.object_types.len() - 1
+}
+
+/// The script's name for an object of the host.
+pub fn Heap.new_object(mut h: Heap, shown: ObjectType, number: u64) -> Value fails { Raise } {
+    let what = Object { kind: h.type_at(shown)?.to_u32(), number }
+    if h.object_index.lookup(what) is .Some(id) { return .Object(id) }
+    h.charge(OBJECT_BYTES)?
+    let id = ObjectId.of(pool_put(mut h.objects, what))
+    h.object_index.insert(what, id)
+    .Object(id)
+}
+
+/// The host's number for an object, if it has this type.
+pub fn Heap.object_number(h: Heap, v: Value, shown: ObjectType) -> u64 fails { Raise } {
+    let .Object(id) = v else { fail mismatch(shown.name, v) }
+    let got = h.object_type(id)
+    if got.path != shown.path { fail .Message("expected ${shown.name}, got ${got.name}") }
+    h.object(id).number
+}
+
+/// `object[key]`: a method, or what a getter says. Anything else is nil.
+priv fn find_member(heap: Heap, id: ObjectId, key: Value) -> Found {
+    let entry = heap.object(id).kind.to_u64()
+    let method = heap.get(heap.object_types[entry].methods, key)
+    if !method.is_nil() { return .Value(method) }
+    let getter = heap.get(heap.object_types[entry].getters, key)
+    if getter.is_nil() { .Value(.Nil) } else { .Ask { handler: getter, object: .Object(id) } }
+}
+
+// Objects that scripts have dropped
+
+/// Lists the objects that this collection will free.
+fn Heap.note_dropped(mut h: Heap) {
+    for i in 0..h.objects.items.len() {
+        if h.objects.marks[i] != .White { continue }
+        let gone: Object = h.objects.items[i]
+        let _ = h.object_index.remove(gone)
+        if h.object_types[gone.kind.to_u64()].reported { h.dropped.push(gone) }
+    }
+}
+
+/// Has the VM list the objects of this type that no script holds any more, for `Vm.dropped`. The list counts as memory
+/// of the script, so the host must read it.
+pub fn Vm.report_dropped(mut vm: Vm, shown: ObjectType) -> () fails { Raise } {
+    let at = vm.heap.type_at(shown)?
+    vm.heap.object_types[at].reported = true
+}
+
+/// The numbers of the objects of this type that scripts have dropped since the last time, each once. A collection finds
+/// them, so it takes a while. An object that the host has since given to the script again isn't among them.
+pub fn Vm.dropped(mut vm: Vm, shown: ObjectType) -> Vec<u64> {
+    let .Some(kind) = vm.heap.find_type(shown.path) else { return [] }
+    let out: Vec<u64> = []
+    let others: Vec<Object> = []
+    for gone in vm.heap.dropped {
+        if gone.kind.to_u64() != kind { others.push(gone) } else if !vm.heap.object_index.contains(gone) { out.push(gone.number) }
+    }
+    vm.heap.dropped = others
+    out.sort()
+    out.dedup()
+    out
+}
+
+/// The numbers of all the objects of this type that the host hasn't heard were dropped. When the host drops the VM, these
+/// are what's left to close.
+pub fn Vm.held(vm: Vm, shown: ObjectType) -> Vec<u64> {
+    let .Some(kind) = vm.heap.find_type(shown.path) else { return [] }
+    let out: Vec<u64> = [o.number for o in vm.heap.object_index.keys_view() if o.kind.to_u64() == kind]
+    for gone in vm.heap.dropped { if gone.kind.to_u64() == kind { out.push(gone.number) } }
+    out.sort()
+    out.dedup()
+    out
+}
+
+/// `@derive(blu.vm.HostObject)` on a struct with one field, a `u32` or a `u64`, makes it an object that scripts can hold.
+/// The number says which one it is, and what it means is up to the host. It writes the conversions, and `object_type`.
+@deriver(blu.vm.derive_host_object, outputs: ["fn {T}.object_type", "impl blu.vm.IntoLua for {T}", "impl blu.vm.FromLua for {T}"], uses: [
+    blu.vm.IntoLua, blu.vm.FromLua, blu.vm.ObjectType, blu.vm.new_object_type, blu.vm.object_value, blu.vm.small_object_value, blu.vm.read_object, blu.vm.read_small_object, blu.vm.declared_object
+])
+pub trait HostObject {}
+
+pub fn new_object_type(path: str, name: str) -> ObjectType { ObjectType { path: path.clone(), name: name.clone() } }
+
+pub fn object_value(mut heap: Heap, path: str, name: str, number: u64) -> Value fails { Raise } { heap.new_object(new_object_type(path, name), number)? }
+
+pub fn small_object_value(mut heap: Heap, path: str, name: str, number: u32) -> Value fails { Raise } {
+    object_value(mut heap, path, name, number.to_u64())?
+}
+
+pub fn read_object(heap: Heap, v: Value, path: str, name: str) -> u64 fails { Raise } { heap.object_number(v, new_object_type(path, name))? }
+
+pub fn read_small_object(heap: Heap, v: Value, path: str, name: str) -> u32 fails { Raise } { read_object(heap, v, path, name)?.to_u32() }
+
+pub fn derive_host_object(s: std.meta.Schema) -> std.meta.DerivePlan {
+    try {
+        std.meta.check_target_non_linear(s)?
+        let info = std.meta.def_info(s, s.target)
+        let std.meta.DefShape.Struct { fields, .. } = info.shape else { fail std.meta.Refused { field: "", reason: "only a struct can be a host object" } }
+        if fields.len() != 1 { fail std.meta.Refused { field: "", reason: "a host object has one field, the number that the host knows it by" } }
+        let field = fields[0].name.clone()
+        let small = match std.meta.ty_node(s, fields[0].ty) {
+            .Scalar { kind: .U32 } => true
+            .Scalar { kind: .U64 } => false
+            _ => fail std.meta.Refused { field, reason: "the number of a host object is a `u32` or a `u64`" }
+        }
+        let b = std.meta.builder(s)
+        let path = info.path.clone()
+        let name = info.name.clone()
+        let target = s.target
+        let target_ty = std.meta.named_ty(mut b, target)
+        let type_ty = std.meta.named_ty(mut b, std.meta.declared_use(s, "blu.vm.ObjectType")?)
+        let new_object_type = std.meta.declared_use(s, "blu.vm.new_object_type")?
+        let object_value = std.meta.declared_use(s, if small { "blu.vm.small_object_value" } else { "blu.vm.object_value" })?
+        let read = std.meta.declared_use(s, if small { "blu.vm.read_small_object" } else { "blu.vm.read_object" })?
+        let declared = std.meta.declared_use(s, "blu.vm.declared_object")?
+        let first = std.meta.param(mut b, 0)
+        // For the functions that describe the type, this is the `Declarations`.
+        let heap = std.meta.param(mut b, 1)
+        let number = std.meta.field_expr(mut b, first, field)
+        let inits: Vec<std.meta.FieldInit> = [std.meta.FieldInit { name: field.clone(), value: quote { $(read)($heap, $first, $path, $name)? } }]
+        std.meta.items(b, [
+            .Fn {
+                name: "${info.name}.object_type", params: [], return_type: type_ty, needs: [], overflow: .Default, body: quote { $(new_object_type)($path, $name) }
+            }
+            .Impl {
+                trait_def: std.meta.declared_use(s, "blu.vm.IntoLua")?, self_type: target_ty
+                fns: [std.meta.ImplFn { name: "into_lua", overflow: .Default, body: quote { $(object_value)(mut $heap, $path, $name, $number)? } }
+                    std.meta.ImplFn { name: "given_type", overflow: .Default, body: quote { $(declared)(mut $heap, $path, $name) } }]
+            }
+            .Impl {
+                trait_def: std.meta.declared_use(s, "blu.vm.FromLua")?, self_type: target_ty
+                fns: [std.meta.ImplFn { name: "from_lua", overflow: .Default, body: quote { $target { ..$inits } } }
+                    std.meta.ImplFn { name: "taken_type", overflow: .Default, body: quote { $(declared)(mut $heap, $path, $name) } }]
+            }
+        ])
+    } catch {
+        std.meta.Refused { field, reason } => .Refuse { field, reason }
+    }
+}

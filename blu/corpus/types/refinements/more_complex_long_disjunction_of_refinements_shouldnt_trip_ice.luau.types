@@ -1,0 +1,6 @@
+mode strict
+definitions instances game
+errors
+34:7-34:8 parse Expected identifier when parsing expression, got ')'
+35:0-35:0 parse Expected 'end' (to close 'function' at line 2), got <eof>
+types

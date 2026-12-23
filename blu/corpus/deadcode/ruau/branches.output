@@ -1,0 +1,2 @@
+init:8: unreachable branch: else branch narrows to `never` [unreachable_branch, 4]
+init:15: unreachable branch: condition narrows to `never` [unreachable_branch, 4]

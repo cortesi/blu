@@ -1,0 +1,5 @@
+0..1 Punctuation [
+1..4 Number 1.5
+4..5 Punctuation ,
+6..7 Number 1
+7..8 Invalid .

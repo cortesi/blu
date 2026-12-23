@@ -1,0 +1,13 @@
+namespace blu.corpus
+
+test "a script that strict mode takes, and that has no any, fails with no type error" (seed: u64) {
+    let t = std.tape.fresh(seed)
+    let library = blu.typecheck.Environment.new([], [])
+    let p = new_program(typed_pieces())
+    let alive = t.pick(4) > 0
+    // What the checker refuses is left out piece by piece, so that each script says something.
+    write_statements(mut p, mut t, |s| is_sure(library, s, alive))
+    let problem = type_error(p.out) ?? ""
+    if problem != "" { std.test.fail_msg("$problem:\n${shortest(p.out, |s| is_misjudged(library, s, problem))}") }
+    assert problem == ""
+}

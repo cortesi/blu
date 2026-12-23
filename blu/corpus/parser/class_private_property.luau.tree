@@ -1,0 +1,6 @@
+options declare classes
+ {0:0-5:4 end
+  (class 1:8-4:8 ['Point'#0 1:14-1:19 0 const]
+   (property 2:20-2:30 '_x'@2:20-2:22 (ref 2:24-2:30 'number'@2:24-2:30))
+   (property 3:19-3:28 'y'@3:19-3:20 (ref 3:22-3:28 'number'@3:22-3:28)))}
+! MalformedSyntax 2:12-2:19 Only class properties and functions can be declared within a class

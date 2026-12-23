@@ -1,0 +1,23 @@
+mode strict
+errors
+6:57-6:60 type-mismatch Property 'y' has incompatible read and write types (expected 'string', got 'number'). Annotate the table literal or local with the expected type
+types
+1:8-1:39 ({ x: any }) -> ()
+1:17-1:20 ({ x: any }) -> ()
+2:8-2:51 ({ x: string }) -> ()
+2:17-2:20 ({ x: string }) -> ()
+2:39-2:47 nil
+2:39-2:42 ({ x: any }) -> ()
+2:43-2:46 { x: string }
+4:8-4:52 ({ x: any, y: string }) -> ()
+4:17-4:22 ({ x: any, y: string }) -> ()
+5:8-5:65 ({ x: string, y: string }) -> ()
+5:17-5:21 ({ x: string, y: string }) -> ()
+5:51-5:61 nil
+5:51-5:56 ({ x: any, y: string }) -> ()
+5:57-5:60 { x: string, y: string }
+6:8-6:65 ({ x: string, y: number }) -> ()
+6:17-6:21 ({ x: string, y: number }) -> ()
+6:51-6:61 nil
+6:51-6:56 ({ x: any, y: string }) -> ()
+6:57-6:60 { x: string, y: number }

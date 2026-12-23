@@ -1,0 +1,6 @@
+mode strict
+errors
+2:0-2:4 call Expected 1 value, got 0
+3:0-3:8 call Expected 1 value, got 0
+4:0-4:4 call Expected 1 value, got 0
+types

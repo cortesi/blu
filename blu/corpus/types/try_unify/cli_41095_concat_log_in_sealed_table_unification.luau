@@ -1,0 +1,4 @@
+
+        --!strict
+        table.insert()
+    

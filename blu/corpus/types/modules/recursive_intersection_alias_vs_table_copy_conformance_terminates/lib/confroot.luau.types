@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+0:20-0:43 { address: string, receive: (JobsQueue, ReceiveOptions | nil) -> t1? } where t1 = Message & { ack: (t1) -> (), release: (t1, ReleaseOptions | nil) -> () }
+0:20-0:27 any
+0:28-0:42 "lib/jobsdecl"
+1:56-1:79 TypedQueue<Job>
+1:56-1:63 any
+1:64-1:78 "lib/jobsimpl"
+2:7-2:21 __ConformanceModule

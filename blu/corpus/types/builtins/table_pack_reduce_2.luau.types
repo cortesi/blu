@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:18-1:43 { [number]: string, n: number }
+1:18-1:28 <V>(...V) -> { [number]: V, n: number }
+1:18-1:23 typeof(table)
+1:29-1:32 "a"
+1:34-1:37 "b"
+1:39-1:42 "c"

@@ -1,0 +1,23 @@
+mode strict
+errors
+1:18-1:19 unknown-symbol Unknown symbol '_'
+types
+1:18-1:19 *error-type*
+2:8-8:11 ({ [*error-type*]: (any) -> (free-callee-returns...) }) -> ()
+2:17-2:18 *error-type*
+3:17-3:21 *error-type*
+3:17-3:18 *error-type*
+3:19-3:20 *error-type*
+5:8-7:9 free@0
+5:8-5:13 (any) -> (free-callee-returns...)
+5:8-5:10 { [*error-type*]: (any) -> (free-callee-returns...) }
+5:11-5:12 *error-type*
+6:12-6:22 any
+6:12-6:18 *error-type*
+6:12-6:13 *error-type*
+6:14-6:17 *error-type*
+6:14-6:15 *error-type*
+6:21-6:22 *error-type*
+9:8-9:12 any
+9:8-9:9 (({ [*error-type*]: (any) -> (free-callee-returns...) }) -> ()) | *error-type* | nil
+9:10-9:11 (({ [*error-type*]: (any) -> (free-callee-returns...) }) -> ()) | *error-type* | nil

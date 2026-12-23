@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:8-3:11 ({ a: string, [string]: number }, string) -> number
+2:19-2:23 number
+2:19-2:20 { a: string, [string]: number }
+2:21-2:22 string
+4:27-4:49 number
+4:27-4:30 ({ a: string, [string]: number }, string) -> number
+4:31-4:43 { a: string, [string]: number }
+4:37-4:41 "hi"
+4:45-4:48 "a"

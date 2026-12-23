@@ -1,0 +1,25 @@
+mode strict
+errors
+7:4-7:13 type-mismatch Cannot read property 'value' because it is write-only
+8:9-8:18 type-mismatch Cannot read property 'value' because it is write-only
+9:9-9:18 type-mismatch Cannot read property 'value' because it is write-only
+types
+2:0-3:3 (boolean | buffer) -> ()
+5:0-10:3 (noread) -> ()
+6:4-6:13 number
+6:4-6:7 noread
+6:16-6:18 number
+7:4-7:13 free@0
+7:4-7:7 noread
+7:17-7:20 number
+7:18-7:20 number
+8:4-8:19 nil
+8:4-8:8 (boolean | buffer) -> ()
+8:9-8:18 free@0
+8:9-8:12 noread
+9:4-9:24 nil
+9:4-9:8 (boolean | buffer) -> ()
+9:9-9:23 boolean
+9:9-9:18 free@0
+9:9-9:12 noread
+9:21-9:23 number

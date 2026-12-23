@@ -1,0 +1,10 @@
+mode strict
+definitions instances
+errors
+2:13-2:14 unknown-symbol Unknown symbol 'p'
+types
+2:13-2:22 Pool
+2:13-2:14 *error-type*
+3:3-3:8 number
+3:4-3:8 Pool
+4:14-4:18 Pool

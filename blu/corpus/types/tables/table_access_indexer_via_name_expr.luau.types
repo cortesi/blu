@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+4:18-4:28 boolean
+4:18-4:23 { ["Val1" | "Val2" | "Val3"]: boolean }

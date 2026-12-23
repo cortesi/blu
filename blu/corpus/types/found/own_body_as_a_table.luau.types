@@ -1,0 +1,4 @@
+mode strict
+errors
+1:40-1:48 type-mismatch Value of type '() -> {  }' cannot be used where '{  }' is required
+types

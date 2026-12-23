@@ -1,0 +1,5 @@
+mode strict
+errors
+7:17-7:20 generic Type function failed: the metatable must be a table type, not number
+types
+7:25-7:28 nil

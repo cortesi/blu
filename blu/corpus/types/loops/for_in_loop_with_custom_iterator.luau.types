@@ -1,0 +1,10 @@
+mode strict
+errors
+5:15-5:16 type-mismatch Type 'number | string' does not match type 'number'
+types
+1:8-3:11 () -> ((number) -> (), number)
+1:17-1:23 () -> ((number) -> (), number)
+2:19-2:47 (number) -> ()
+2:50-2:51 number
+5:20-5:26 () -> ((number) -> (), number)
+6:16-6:18 ""

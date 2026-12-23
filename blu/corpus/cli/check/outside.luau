@@ -1,0 +1,5 @@
+local a = require("../secret")
+local b = require("/etc/passwd")
+local c = require("./lib/../../secret")
+local d = require("./dir/init")
+local e = require("./nothing")

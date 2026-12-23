@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:0-1:28 free@0
+1:0-1:12 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+1:0-1:5 typeof(table)
+1:13-1:19 any
+1:13-1:14 number
+1:21-1:27 any
+1:21-1:22 number

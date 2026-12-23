@@ -1,0 +1,10 @@
+mode strict
+errors
+4:18-4:19 call Value is not callable
+types
+2:11-2:12 nil
+3:16-3:17 free@0 & ~(false?)
+4:18-4:21 *error-type*
+4:18-4:19 free@0 & ~(false?)
+5:20-5:23 number
+5:22-5:23 free@0 & ~(false?)

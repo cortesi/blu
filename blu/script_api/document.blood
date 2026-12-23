@@ -1,0 +1,409 @@
+/// Reading declarations: which types, globals and members a piece of Luau declares, where each is, what comments document it
+/// and which types it names. This is the part of Ruau's `ruau-declaration` that a catalog reads.
+namespace blu.script_api
+
+@derive(Copy, Eq, Show)
+pub enum DeclarationItemKind { TypeAlias, Class, Global, Function, Field, Method }
+
+/// `local name = require("path")`, which gives names such as `name.Type` their meaning.
+@derive(Eq, Show)
+pub struct DeclarationImport {
+    pub name: str
+    pub require_path: str
+    pub declaration_range: blu.syntax.Span
+}
+
+@derive(Eq, Show)
+pub struct DeclarationItem {
+    /// The names from the top of the source down to this item.
+    pub local_path: Vec<str>
+    pub kind: DeclarationItemKind
+    /// Whether it's part of what the source shows others: not a type that isn't exported, or a member of one.
+    pub public: bool
+    pub declaration_range: blu.syntax.Span
+    /// The comments just above it.
+    pub documentation_ranges: Vec<blu.syntax.Span>
+    /// The types that it names, each once, in the order of first use. Its own type parameters aren't among them.
+    pub references: Vec<str>
+}
+
+/// One source of declarations, and what's in it. Its ranges are of `source`.
+pub struct DeclarationDocument {
+    pub source: str
+    /// In source order.
+    pub imports: Vec<DeclarationImport> = []
+    /// In source order.
+    pub items: Vec<DeclarationItem> = []
+}
+
+@derive(Eq, Show)
+pub struct DeclarationParseError {
+    pub message: str
+    pub location: Option<blu.syntax.Location> = .None
+}
+
+/// `line:column: message`, counting from one, or the message alone.
+pub fn DeclarationParseError.describe(e: DeclarationParseError) -> str {
+    let .Some(location) = e.location else { return e.message.clone() }
+    "${location.begin.line + 1}:${location.begin.column + 1}: ${e.message}"
+}
+
+pub fn DeclarationDocument.declaration_text(d: DeclarationDocument, item: DeclarationItem) -> view str { item.declaration_range.text(d.source) }
+
+/// The text of one of the comments in `documentation_ranges`.
+pub fn DeclarationDocument.documentation_text(d: DeclarationDocument, range: blu.syntax.Span) -> view str { range.text(d.source) }
+
+/// What collecting the items of one source needs.
+priv struct DocumentReader {
+    ast: blu.syntax.Ast
+    starts: Vec<u64>
+    comments: Vec<blu.syntax.Span> = []
+    document: DeclarationDocument
+}
+
+pub fn parse_declaration_document(source: str) -> DeclarationDocument fails { DeclarationParseError } {
+    reject_nul_byte(source)?
+    let parsed = blu.syntax.parse_with_config(source, blu.syntax.Config { allow_declaration_syntax: true, capture_comments: true })
+    if parsed.errors.len() > 0 {
+        fail DeclarationParseError { message: parsed.errors[0].message.clone(), location: .Some(parsed.errors[0].location) }
+    }
+    let blu.syntax.Parsed { ast, comments, .. } = move parsed
+    let reader = DocumentReader { ast, starts: blu.syntax.source_line_starts(source), document: DeclarationDocument { source: source.clone() } }
+    for comment in comments {
+        let range = reader.range(comment.location)?
+        reader.comments.push(range)
+    }
+    reader.comments.sort_by { a, b => a.begin.cmp(b.begin) }
+    let body = reader.ast.block(reader.ast.root).body.clone()
+    for stat in body { collect_stat(mut reader, stat)? }
+    if body.len() > 0 { collect_returned_local(mut reader, body[body.len() - 1])? }
+    let DocumentReader { document, .. } = move reader
+    document.items.sort_by { a, b => a.declaration_range.begin.cmp(b.declaration_range.begin) }
+    document
+}
+
+/// The parser reads past a NUL byte in places, so it's refused here.
+priv fn reject_nul_byte(source: str) -> () fails { DeclarationParseError } {
+    let line: u32 = 0
+    let column: u32 = 0
+    for b in std.bytes.of_str(source) {
+        if b == 0 {
+            let location = blu.syntax.Location.new(blu.syntax.Position.new(line, column), blu.syntax.Position.new(line, column + 1))
+            fail DeclarationParseError { message: "declaration source cannot contain NUL bytes", location: .Some(location) }
+        }
+        if b == '\n' { line += 1; column = 0 } else { column += 1 }
+    }
+}
+
+// Places
+
+priv fn DocumentReader.offset(r: DocumentReader, at: blu.syntax.Position) -> u64 fails { DeclarationParseError } {
+    let source = std.bytes.of_str(r.document.source)
+    if at.byte_offset(source, r.starts) is .Some(offset) && r.document.source.is_char_boundary(offset) { return offset }
+    fail DeclarationParseError { message: "declaration item has an invalid source location" }
+}
+
+priv fn DocumentReader.range(r: DocumentReader, at: blu.syntax.Location) -> blu.syntax.Span fails { DeclarationParseError } {
+    let begin = r.offset(at.begin)?
+    let end = r.offset(at.end)?
+    blu.syntax.Span { begin, end: std.num.max(begin, end) }
+}
+
+/// Where the text of a type ends. A node's location can stop before the last of what's in it.
+priv fn type_syntax_end(ast: blu.syntax.Ast, id: blu.syntax.TypeId) -> blu.syntax.Position {
+    let end = ast.type_node(id).location.end
+    match ast.type_node(id).kind {
+        .Group(inner) => end = std.num.max(end, type_syntax_end(ast, inner))
+        .Union(types) | .Intersection(types) | .Error { types, .. } => {
+            if types.len() > 0 { end = std.num.max(end, type_syntax_end(ast, types[types.len() - 1])) }
+        }
+        .Function(f) => end = std.num.max(end, pack_syntax_end(ast, f.view().return_types))
+        .Reference { .. } | .Table { .. } | .Typeof(_) | .Optional | .SingletonString(_) | .SingletonBool(_) => {}
+    }
+    end
+}
+
+priv fn pack_syntax_end(ast: blu.syntax.Ast, id: blu.syntax.PackId) -> blu.syntax.Position {
+    let end = ast.pack(id).location.end
+    match ast.pack(id).kind {
+        .Explicit(list) => {
+            if list.types.len() > 0 { end = std.num.max(end, type_syntax_end(ast, list.types[list.types.len() - 1])) }
+            if list.tail_type is .Some(tail) { end = std.num.max(end, pack_syntax_end(ast, tail)) }
+        }
+        .Variadic(ty) => end = std.num.max(end, type_syntax_end(ast, ty))
+        .Generic(_) => {}
+    }
+    end
+}
+
+/// How many comments end at or before `at`.
+priv fn comments_before(comments: [blu.syntax.Span], at: u64) -> u64 {
+    loop (low: u64 = 0, high: u64 = comments.len()) {
+        if low == high { break low }
+        let middle = (low + high) / 2
+        if comments[middle].end <= at { continue(middle + 1, high) } else { continue(low, middle) }
+    }
+}
+
+priv fn is_space(b: u8) -> bool { b == ' ' || b >= '\t' && b <= '\r' }
+
+/// Back over space and comments from `at`.
+priv fn DocumentReader.skip_trivia_backward(r: DocumentReader, at: u64) -> u64 {
+    let source = std.bytes.of_str(r.document.source)
+    let before = comments_before(r.comments, at)
+    let cursor = at
+    loop {
+        // Trailing spaces belong to the range of a line comment, so the scan stops at the end of one.
+        let stop = if before > 0 { r.comments[before - 1].end } else { 0 }
+        while cursor > stop && is_space(source[cursor - 1]) { cursor -= 1 }
+        if before == 0 || r.comments[before - 1].end != cursor { return cursor }
+        before -= 1
+        cursor = r.comments[before].begin
+    }
+}
+
+priv fn is_word_byte(b: u8) -> bool { b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' }
+
+/// The word before `at`, and the space in between: where it starts, and its text.
+priv fn DocumentReader.word_before(r: DocumentReader, at: u64) -> (u64, str) {
+    let source = std.bytes.of_str(r.document.source)
+    let end = r.skip_trivia_backward(at)
+    let begin = end
+    while begin > 0 && is_word_byte(source[begin - 1]) { begin -= 1 }
+    let word: str = r.document.source[begin..end].clone()
+    (begin, word)
+}
+
+/// A declared class starts at its name for the parser. This finds the `declare` in front.
+priv fn DocumentReader.class_start(r: DocumentReader, name_start: u64) -> u64 {
+    let cursor = name_start
+    loop {
+        let (begin, word) = r.word_before(cursor)
+        match word {
+            "declare" => return begin
+            "class" | "extern" | "type" => cursor = begin
+            _ => return name_start
+        }
+    }
+}
+
+/// Takes in the `read` or `write` in front of a property.
+priv fn DocumentReader.modifier_start(r: DocumentReader, start: u64) -> u64 {
+    let (begin, word) = r.word_before(start)
+    if word == "read" || word == "write" { begin } else { start }
+}
+
+/// Takes in the `@[` of an attribute in brackets.
+priv fn DocumentReader.attribute_start(r: DocumentReader, start: u64) -> u64 {
+    let source = std.bytes.of_str(r.document.source)
+    if start < source.len() && source[start] == '@' { return start }
+    let cursor = r.skip_trivia_backward(start)
+    if cursor >= 2 && source[cursor - 2] == '@' && source[cursor - 1] == '[' { cursor - 2 } else { start }
+}
+
+/// Whether there's only space in `gap`, with no empty line.
+priv fn joins(gap: [u8]) -> bool {
+    let lines: u64 = 0
+    for b in gap {
+        if !is_space(b) { return false }
+        if b == '\n' { lines += 1 }
+    }
+    lines < 2
+}
+
+priv fn starts_its_line(source: [u8], at: u64) -> bool {
+    let cursor = at
+    while cursor > 0 && source[cursor - 1] != '\n' {
+        if !is_space(source[cursor - 1]) { return false }
+        cursor -= 1
+    }
+    true
+}
+
+priv fn DocumentReader.leading_documentation(r: DocumentReader, start: u64) -> Vec<blu.syntax.Span> {
+    let source = std.bytes.of_str(r.document.source)
+    let cursor = start
+    let first = comments_before(r.comments, start)
+    let last = first
+    while first > 0 && joins(source[r.comments[first - 1].end..cursor]) {
+        first -= 1
+        cursor = r.comments[first].begin
+    }
+    // A comment after code belongs to what's before it.
+    while first < last && !starts_its_line(source, r.comments[first].begin) { first += 1 }
+    [r.comments[i] for i in first..last]
+}
+
+// Statements
+
+priv fn DocumentReader.push_item(mut r: DocumentReader, move local_path: Vec<str>, kind: DeclarationItemKind, public: bool, range: blu.syntax.Span, move references: Vec<str>) {
+    let documentation_ranges = r.leading_documentation(range.begin)
+    r.document.items.push(DeclarationItem { local_path, kind, public, declaration_range: range, documentation_ranges, references })
+}
+
+priv fn collect_stat(mut r: DocumentReader, id: blu.syntax.StatId) -> () fails { DeclarationParseError } {
+    let location = r.ast.stat(id).location
+    match r.ast.stat(id).kind {
+        .Local { vars, values, exported } => {
+            if !exported && vars.len() == 1 && values.len() == 1 && !r.ast.local(vars[0]).is_const && require_path(r.ast, values[0]) is .Some(path) {
+                let name = r.ast.names.text(r.ast.local(vars[0]).name).to_owned()
+                let declaration_range = r.range(location)?
+                r.document.imports.push(DeclarationImport { name, require_path: path, declaration_range })
+            }
+        }
+        .TypeAlias { name, value, exported, .. } => collect_alias(mut r, id, r.ast.names.text(name).to_owned(), value, exported)?
+        .DeclareClass(_) => collect_class(mut r, id)?
+        .DeclareGlobal { name, declared_type, .. } => {
+            let range = r.range(blu.syntax.Location.new(location.begin, std.num.max(location.end, type_syntax_end(r.ast, declared_type))))?
+            let path: Vec<str> = [r.ast.names.text(name).to_owned()]
+            let found = References {}
+            walk_type(r.ast, declared_type, mut found)
+            r.push_item(path.clone(), .Global, true, range, found.into_list())
+            collect_type_fields(mut r, path, declared_type, true, [])?
+        }
+        .DeclareFunction(_) => collect_function(mut r, id)?
+        // Nothing else declares anything.
+        _ => {}
+    }
+}
+
+priv fn require_path(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Option<str> {
+    let .Call { func, args, is_self, .. } = ast.expr(id).kind else { return .None }
+    let .Global(name) = ast.expr(func).kind else { return .None }
+    if is_self || ast.names.text(name) != "require" || args.len() != 1 { return .None }
+    match ast.expr(args[0]).kind {
+        .String(bytes) => .Some(std.text.from_utf8_lossy(bytes))
+        _ => .None
+    }
+}
+
+priv fn collect_alias(mut r: DocumentReader, id: blu.syntax.StatId, move name: str, value: blu.syntax.TypeId, exported: bool) -> () fails { DeclarationParseError } {
+    let location = r.ast.stat(id).location
+    let found = References {}
+    let generics: Vec<blu.syntax.Name> = []
+    // An alias's parameters aren't references, but their defaults can be.
+    if r.ast.stat(id).kind is .TypeAlias { generics: parameters, .. } {
+        for g in parameters.types { found.bound.push(g.name); generics.push(g.name) }
+        walk_defaults(r.ast, parameters, mut found)
+    }
+    walk_type(r.ast, value, mut found)
+    let range = r.range(blu.syntax.Location.new(location.begin, std.num.max(location.end, type_syntax_end(r.ast, value))))?
+    let path: Vec<str> = [name]
+    r.push_item(path.clone(), .TypeAlias, exported, range, found.into_list())
+    collect_type_fields(mut r, path, value, exported, generics)?
+}
+
+priv fn collect_function(mut r: DocumentReader, id: blu.syntax.StatId) -> () fails { DeclarationParseError } {
+    let location = r.ast.stat(id).location
+    let .DeclareFunction(boxed) = r.ast.stat(id).kind else { return }
+    let f = boxed.view()
+    let found = References {}
+    for g in f.generics.types { found.bound.push(g.name) }
+    walk_defaults(r.ast, f.generics, mut found)
+    walk_list(r.ast, f.params, mut found)
+    walk_pack(r.ast, f.ret_types, mut found)
+    let name = r.ast.names.text(f.name).to_owned()
+    let range = r.range(location)?
+    if f.attributes.len() > 0 {
+        let attribute = r.range(f.attributes[0].location)?
+        range.begin = r.attribute_start(attribute.begin)
+    }
+    range.end = function_end(r, f.ret_types)?
+    r.push_item([name], .Function, true, range, found.into_list())
+}
+
+/// The parser's location of a declared function takes in the next token, so its end comes from the results.
+priv fn function_end(r: DocumentReader, ret_types: blu.syntax.PackId) -> u64 fails { DeclarationParseError } {
+    let is_empty = match r.ast.pack(ret_types).kind {
+        .Explicit(list) => list.types.len() == 0 && list.tail_type is .None
+        _ => false
+    }
+    if !is_empty { return r.offset(pack_syntax_end(r.ast, ret_types))? }
+    let results = r.range(r.ast.pack(ret_types).location)?
+    let before = r.skip_trivia_backward(results.begin)
+    if before > 0 && std.bytes.of_str(r.document.source)[before - 1] == ':' { results.end } else { before }
+}
+
+priv fn collect_class(mut r: DocumentReader, id: blu.syntax.StatId) -> () fails { DeclarationParseError } {
+    let location = r.ast.stat(id).location
+    let .DeclareClass(boxed) = r.ast.stat(id).kind else { return }
+    let found = References {}
+    if boxed.view().super_name is .Some(name) { found.push(r.ast.names.text(name).to_owned()) }
+    let members: Vec<Member> = [Member { at: p.location.begin, ty: p.declared_type } for p in boxed.view().props]
+    walk_members(r.ast, members, boxed.view().indexer, mut found)
+    let range = r.range(location)?
+    range.begin = r.class_start(range.begin)
+    let path: Vec<str> = [r.ast.names.text(boxed.view().name).to_owned()]
+    r.push_item(path.clone(), .Class, true, range, found.into_list())
+    let props = boxed.view().props.clone()
+    for prop in props {
+        let property = Property {
+            name: r.ast.names.text(prop.name).to_owned(), location: prop.location, ty: prop.declared_type,
+            has_modifier: prop.access != .ReadWrite || prop.is_method, is_method: prop.is_method
+        }
+        collect_property(mut r, path, property, true, [])?
+    }
+}
+
+/// A module that the host made itself is written as `local m: { … } = …` and `return m`, and the members of that type are what
+/// `export type Module = { … }` would declare.
+priv fn collect_returned_local(mut r: DocumentReader, id: blu.syntax.StatId) -> () fails { DeclarationParseError } {
+    let .Return(values) = r.ast.stat(id).kind else { return }
+    if values.len() != 1 { return }
+    let .Local(local) = r.ast.expr(values[0]).kind else { return }
+    let .Some(annotation) = r.ast.local(local).annotation else { return }
+    collect_type_fields(mut r, ["Module"], annotation, true, [])?
+}
+
+priv struct Property {
+    name: str
+    location: blu.syntax.Location
+    ty: blu.syntax.TypeId
+    /// Whether to look for a `read` or `write` in front.
+    has_modifier: bool
+    is_method: bool
+}
+
+priv fn collect_property(mut r: DocumentReader, parent: [str], move property: Property, public: bool, generics: [blu.syntax.Name]) -> () fails { DeclarationParseError } {
+    let path: Vec<str> = [p.clone() for p in parent]
+    path.push(property.name.clone())
+    let location = property.location
+    location.extend(blu.syntax.Location.new(r.ast.type_node(property.ty).location.begin, type_syntax_end(r.ast, property.ty)))
+    let range = r.range(location)?
+    if property.has_modifier { range.begin = r.modifier_start(range.begin) }
+    let found = References {}
+    for g in generics { found.bound.push(g) }
+    walk_type(r.ast, property.ty, mut found)
+    let kind: DeclarationItemKind = if property.is_method || is_function_type(r.ast, property.ty) { .Method } else { .Field }
+    r.push_item(path.clone(), kind, public, range, found.into_list())
+    collect_type_fields(mut r, path, property.ty, public, generics)?
+}
+
+priv fn collect_type_fields(mut r: DocumentReader, parent: [str], id: blu.syntax.TypeId, public: bool, generics: [blu.syntax.Name]) -> () fails { DeclarationParseError } {
+    match r.ast.type_node(id).kind {
+        .Table { props, .. } => {
+            let props = props.clone()
+            for prop in props {
+                let property = Property {
+                    name: r.ast.names.text(prop.name).to_owned(), location: prop.location, ty: prop.prop_type,
+                    has_modifier: prop.access != .ReadWrite, is_method: false
+                }
+                collect_property(mut r, parent, property, public, generics)?
+            }
+        }
+        .Group(inner) => collect_type_fields(mut r, parent, inner, public, generics)?
+        .Union(types) | .Intersection(types) => {
+            let types = types.clone()
+            for member in types { collect_type_fields(mut r, parent, member, public, generics)? }
+        }
+        .Reference { .. } | .Typeof(_) | .Optional | .Function(_) | .SingletonString(_) | .SingletonBool(_) | .Error { .. } => {}
+    }
+}
+
+priv fn is_function_type(ast: blu.syntax.Ast, id: blu.syntax.TypeId) -> bool {
+    match ast.type_node(id).kind {
+        .Group(inner) => is_function_type(ast, inner)
+        .Function(_) => true
+        _ => false
+    }
+}

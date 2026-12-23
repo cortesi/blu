@@ -1,0 +1,15 @@
+mode strict
+types only
+errors
+3:24-3:37 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+1:15-1:32 any
+1:15-1:22 any
+1:23-1:31 "report"
+2:0-5:3 ({ value: string }) -> string
+3:24-3:37 string
+3:24-3:31 { value: string }
+4:7-4:20 string
+4:7-4:14 { value: string }
+6:7-6:26 { render: ({ value: string }) -> string }
+6:18-6:24 ({ value: string }) -> string

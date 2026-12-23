@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+2:20-2:30 free@0
+2:20-2:26 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+2:27-2:29 {unknown}
+2:40-2:41 number

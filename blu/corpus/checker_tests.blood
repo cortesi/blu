@@ -1,0 +1,73 @@
+/// Tests of the type checker as a whole. What it makes of each script is in `types`.
+namespace blu.corpus
+
+test "an environment gives the same answers each time, and the same as a check on its own" {
+    let config = blu.typecheck.Config { mode: .Strict, definitions: [TYPES_GAME] }
+    let library = blu.typecheck.Environment.new([], [])
+    let host = blu.typecheck.Environment.new([TYPES_GAME], [])
+    let scripts = small_scripts()
+    for i in 0..scripts.len() {
+        if i % 6 != 0 { continue }
+        let alone = everything(blu.typecheck.check_source(scripts[i], config))
+        assert alone == everything(host.check_source(scripts[i], blu.typecheck.Config {}))
+        assert alone == everything(library.check_source(scripts[i], config))
+    }
+}
+
+test "a type that a check takes to be closed has nothing open in it" {
+    let library = blu.typecheck.Environment.new([], [])
+    let scripts = small_scripts()
+    scripts.push(BENCH_TYPICAL.to_vec())
+    for s in scripts { assert library.check_source(s, blu.typecheck.Config {}).store.find_wrongly_closed() is .None }
+}
+
+/// A fiftieth of what a check may do by default, so that the tests are quick.
+priv const TEST_WORK: u64 = 2_000_000
+
+/// Checks a hard script. `want` has the messages of its errors, one in each line.
+priv fn check_limits(name: str, source: [u8], want: str) needs { std.test.Asserts } {
+    let library = blu.typecheck.Environment.new([], [])
+    let checked = library.check_source(source, blu.typecheck.Config { max_work: TEST_WORK })
+    let got = ""
+    for e in checked.errors { got.push("${checked.message(e)}\n") }
+    if got != want { std.test.fail_msg("$name: $got") }
+    // Showing a type must end too, and so must a check that may do less, wherever that stops it.
+    let _ = everything(checked)
+    let max_work: u64 = 1
+    while max_work < 400_000 {
+        let _ = library.check_source(source, blu.typecheck.Config { max_work })
+        max_work *= 7
+    }
+}
+
+/// The same for modules. Each line of `want` starts with the name of the module.
+priv fn check_module_limits(name: str, modules: [(str, [u8])], want: str) needs { std.test.Asserts } {
+    let checks = blu.typecheck.Checks.new(blu.typecheck.Config { type_only_requires: true, max_work: TEST_WORK })
+    for (module, source) in modules { checks.add(module, source) }
+    let _ = checks.check("main")
+    let got = ""
+    for (module, _) in modules {
+        let .Some(checked) = checks.checked(module) else { got.push("$module isn't checked\n"); continue }
+        for e in checked.errors { got.push("$module: ${checked.message(e)}\n") }
+    }
+    if got != want { std.test.fail_msg("$name: $got") }
+}
+
+test "a check that runs out of work says so once, and its other errors are true" {
+    let library = blu.typecheck.Environment.new([], [])
+    let whole: Vec<str> = []
+    let budget = blu.syntax.Budget.new(blu.syntax.MAX_WORK)
+    let checked = library.check_source_within(BENCH_BASIC, blu.typecheck.Config {}, mut budget)
+    for e in checked.errors { whole.push("${place_of(e.location)} ${checked.message(e)}") }
+    let full = budget.used()
+    for part in 0..20 {
+        let max_work = full * part / 20
+        let less = library.check_source(BENCH_BASIC, blu.typecheck.Config { max_work })
+        let told: u64 = 0
+        for e in less.errors {
+            let text = less.message(e)
+            if text == TOO_COMPLEX { told += 1 } else { assert whole.contains("${place_of(e.location)} $text") }
+        }
+        assert told == 1
+    }
+}

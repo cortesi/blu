@@ -1,0 +1,3 @@
+options 
+ {0:0-0:34 end
+  (let 0:0-0:34 ['foo'#0 0:6-0:9 0 (ref 0:11-0:17 'string'@0:11-0:17)] [ (string 0:20-0:34 "Hello Types!")])}

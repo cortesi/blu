@@ -1,0 +1,9 @@
+mode strict
+errors
+1:11-1:28 resolver Cyclic module dependency: game/B -> game/A
+types
+1:11-1:28 any
+1:11-1:18 any
+1:19-1:27 "game/B"
+2:7-2:26 { mod_a_prime: number }
+2:23-2:24 number

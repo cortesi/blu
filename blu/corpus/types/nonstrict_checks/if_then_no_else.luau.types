@@ -1,0 +1,10 @@
+mode nonstrict
+definitions checked
+errors
+3:8-3:9 call Function 'abs' requires 'number' as argument 1, so the 'string' value causes a runtime error
+types
+2:3-2:9 boolean
+2:3-2:7 () -> boolean
+3:4-3:10 number
+3:4-3:7 @checked (number) -> number
+3:8-3:9 string

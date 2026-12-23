@@ -1,0 +1,20 @@
+mode strict
+errors
+1:31-1:32 unknown-symbol Unknown symbol '_'
+1:51-1:52 unknown-symbol Unknown symbol '_'
+1:53-1:54 unknown-symbol Unknown symbol '_'
+1:73-1:74 unknown-symbol Unknown symbol '_'
+types
+1:15-1:75 { @metatable {string}, any | {string} }
+1:15-1:27 any
+1:28-1:65 any | {string}
+1:31-1:32 *error-type*
+1:38-1:55 any
+1:38-1:50 any
+1:51-1:52 *error-type*
+1:53-1:54 *error-type*
+1:61-1:65 {string}
+1:62-1:64 ""
+1:67-1:71 {string}
+1:68-1:70 ""
+1:73-1:74 *error-type*

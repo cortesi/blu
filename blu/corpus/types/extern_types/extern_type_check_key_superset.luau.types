@@ -1,0 +1,21 @@
+mode strict
+definitions classes
+errors
+types
+1:8-4:11 (Foobar) -> Foobar
+2:12-2:86 true
+2:12-2:18 any
+2:19-2:85 boolean
+2:19-2:50 boolean
+2:19-2:38 string
+2:19-2:23 <T>(T) -> string
+2:24-2:37 string
+2:24-2:27 Foobar
+2:42-2:50 "string"
+2:54-2:85 boolean
+2:54-2:73 string
+2:54-2:58 <T>(T) -> string
+2:59-2:72 never
+2:59-2:62 never
+2:77-2:85 "number"
+3:19-3:22 Foobar

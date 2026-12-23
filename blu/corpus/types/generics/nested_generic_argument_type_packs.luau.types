@@ -1,0 +1,36 @@
+mode strict
+errors
+18:0-18:7 type-pack Generic pack call argument count is incompatible
+19:0-19:7 type-pack Generic pack call argument count is incompatible
+20:20-20:23 type-mismatch Generic pack call argument type is incompatible
+types
+1:0-3:3 (number) -> number
+1:9-1:14 (number) -> number
+2:11-2:12 number
+5:0-7:3 <B...>((B...) -> number, B...) -> number
+5:9-5:12 <B...>((B...) -> number, B...) -> number
+6:11-6:17 number
+6:11-6:12 (B...) -> number
+6:13-6:16 any
+11:0-12:3 <A...>((A...) -> number, A...) -> ()
+11:9-11:16 <A...>((A...) -> number, A...) -> ()
+17:0-17:22 nil
+17:0-17:7 <A...>((A...) -> number, A...) -> ()
+17:8-17:11 <B...>((B...) -> number, B...) -> number
+17:13-17:18 (number) -> number
+17:20-17:21 number
+18:0-18:25 nil
+18:0-18:7 <A...>((A...) -> number, A...) -> ()
+18:8-18:11 <B...>((B...) -> number, B...) -> number
+18:13-18:18 (number) -> number
+18:20-18:21 number
+18:23-18:24 number
+19:0-19:19 nil
+19:0-19:7 <A...>((A...) -> number, A...) -> ()
+19:8-19:11 <B...>((B...) -> number, B...) -> number
+19:13-19:18 (number) -> number
+20:0-20:24 nil
+20:0-20:7 <A...>((A...) -> number, A...) -> ()
+20:8-20:11 <B...>((B...) -> number, B...) -> number
+20:13-20:18 (number) -> number
+20:20-20:23 "3"

@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+2:7-6:1 { encode: (string) -> string }
+3:13-5:7 (string) -> string
+4:15-4:20 string

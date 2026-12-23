@@ -1,0 +1,23 @@
+namespace blu.corpus
+
+test "stopping a script anywhere, and collecting there, changes nothing" (seed: u64) {
+    // Blood shortens what it makes from a tape of its own, but runs such a test in its interpreter, which gives it too
+    // little memory for this one.
+    let t = std.tape.fresh(seed)
+    for _ in 0..8 { check_program(mut t, seed) }
+}
+
+priv fn check_program(mut t: std.Tape, seed: u64) needs { std.test.Asserts } {
+    let p = new_program(untyped_pieces())
+    write_statements(mut p, mut t, |_| true)
+    let source = std.bytes.of_str(p.out)
+    let want = output_of("random", source, Run { slice: 20_000, slices: 1, prints: 2_000 })
+    // Loops in loops can take a while, and collecting at every step makes that worse.
+    if want.ends_with("error: still running\n") { return }
+    // A call that turned into code doesn't count for the depth limit, so the levels reach it in different places.
+    if !want.contains("stack overflow") { std.test.assert_eq("${p.out}\nat the basic level", want, output_of("random", source, Run { level: .Basic })) }
+    let problem = ""
+    let other = Run { slice: 1, slices: 1_000_000, collect: true, ambient: blu.vm.Ambient { hash_seed: seed } }
+    if output_of("random", source, other) != want { problem = "differs when collecting at every step, with other places for keys" }
+    std.test.assert_eq("${p.out}\n$want", problem, "")
+}

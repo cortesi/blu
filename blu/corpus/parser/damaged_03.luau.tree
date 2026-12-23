@@ -1,0 +1,14 @@
+options declare export classes comments noinline nolimit
+ {0:0-0:40 end
+  (typealias 0:0-0:10 'T' (ref 0:9-0:10 'nil'@0:9-0:10))
+  (declareglobal 0:11-0:20 ''@0:18-0:20 (errortype 0:18-0:20 1))
+  (errorstat 0:18-0:20 [ (error 0:18-0:20 1)])
+  (assign 0:21-0:39 [ (error 0:21-0:28 3 (group 0:21-0:28 (global 0:22-0:28 'number'))) (error 0:30-0:33 4 (varargs 0:30-0:33))] [ (global 0:33-0:39 'string')])
+  (errorstat 0:39-0:40 [ (error 0:39-0:40 6)])}
+! ExpectedToken 0:9-0:11 Expected '->' after '()' when parsing function type; did you mean 'nil'?
+! ExpectedToken 0:18-0:20 expected global declaration name
+! ExpectedToken 0:28-0:29 Expected ')' (to close '(' at column 22), got ','
+! MalformedSyntax 0:21-0:28 Assigned expression must be a variable or a field
+! MalformedSyntax 0:30-0:33 Assigned expression must be a variable or a field
+! ExpectedToken 0:33-0:39 expected '='
+! ExpectedToken 0:39-0:40 Expected identifier when parsing expression, got ')'

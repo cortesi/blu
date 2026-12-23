@@ -1,0 +1,11 @@
+mode nonstrict
+errors
+types
+5:11-5:32 any
+5:11-5:20 any
+5:11-5:16 any
+5:21-5:31 "SomeFlag"
+6:19-6:30 { foo: string }
+6:24-6:29 "bar"
+8:19-10:15 (free@0) -> string
+9:23-9:28 "bar"

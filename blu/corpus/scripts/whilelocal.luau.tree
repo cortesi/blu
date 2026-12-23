@@ -1,0 +1,219 @@
+options export
+ {0:0-250:0 end
+  (do 3:0-250:0 {3:0-250:0
+   (let 4:4-4:21 ['counter'#0 4:10-4:17 0] [ (number 4:20-4:21 3)])
+   (let 5:4-5:19 ['seen'#1 5:10-5:14 0] [ (table 5:17-5:19)])
+   (localfunc 6:4-12:7 ['next'#2 6:19-6:23 0] (function 6:4-12:7 1 'next' {6:25-12:4 end
+    (assign 7:8-7:29 [ (local 7:8-7:15 'counter'#0)] [ (binary 7:18-7:29 Sub (local 7:18-7:25 'counter'#0) (number 7:28-7:29 1))])
+    (if 8:8-10:11 then (binary 8:11-8:22 CompareLt (local 8:11-8:18 'counter'#0) (number 8:21-8:22 0)) {8:27-10:8 end
+     (return 9:12-9:22 [ (nil 9:19-9:22)])})
+    (return 11:8-11:22 [ (local 11:15-11:22 'counter'#0)])}))
+   (while 14:4-22:3 (error 14:10-14:15 0) {14:16-22:0 end
+    (assign 14:16-14:26 [ (global 14:16-14:17 'x')] [ (call 14:20-14:26 14:25-14:26 (local 14:20-14:24 'next'#2) [])])
+    (do 14:27-16:7 {14:27-16:7 end
+     (expr 15:8-15:29 (call 15:8-15:29 15:21-15:29 (indexname 15:8-15:20 . 'insert'@15:14-15:20 (global 15:8-15:13 'table')) [ (local 15:21-15:25 'seen'#1) (global 15:27-15:28 'x')]))})
+    (expr 18:4-18:22 (call 18:4-18:22 18:11-18:22 (global 18:4-18:10 'assert') [ (binary 18:11-18:21 CompareEq (unary 18:11-18:16 Len (local 18:12-18:16 'seen'#1)) (number 18:20-18:21 3))]))
+    (expr 19:4-19:24 (call 19:4-19:24 19:11-19:24 (global 19:4-19:10 'assert') [ (binary 19:11-19:23 CompareEq (indexexpr 19:11-19:18 (local 19:11-19:15 'seen'#1) (number 19:16-19:17 1)) (number 19:22-19:23 2))]))
+    (expr 20:4-20:24 (call 20:4-20:24 20:11-20:24 (global 20:4-20:10 'assert') [ (binary 20:11-20:23 CompareEq (indexexpr 20:11-20:18 (local 20:11-20:15 'seen'#1) (number 20:16-20:17 2)) (number 20:22-20:23 1))]))
+    (expr 21:4-21:24 (call 21:4-21:24 21:11-21:24 (global 21:4-21:10 'assert') [ (binary 21:11-21:23 CompareEq (indexexpr 21:11-21:18 (local 21:11-21:15 'seen'#1) (number 21:16-21:17 3)) (number 21:22-21:23 0))]))})
+   (do 25:0-250:0 {25:0-250:0
+    (let 26:4-26:25 ['entered'#3 26:10-26:17 0] [ (false 26:20-26:25)])
+    (while 27:4-31:3 (error 27:10-27:15 2) {27:16-31:0 end
+     (assign 27:16-27:23 [ (global 27:16-27:17 'x')] [ (nil 27:20-27:23)])
+     (do 27:24-29:7 {27:24-29:7 end
+      (assign 28:8-28:22 [ (local 28:8-28:15 'entered'#3)] [ (true 28:18-28:22)])})
+     (expr 30:4-30:23 (call 30:4-30:23 30:11-30:23 (global 30:4-30:10 'assert') [ (unary 30:11-30:22 Not (local 30:15-30:22 'entered'#3))]))})
+    (do 34:0-250:0 {34:0-250:0
+     (let 35:4-35:25 ['entered'#4 35:10-35:17 0] [ (false 35:20-35:25)])
+     (while 36:4-40:3 (error 36:10-36:15 4) {36:16-40:0 end
+      (assign 36:16-36:25 [ (global 36:16-36:17 'x')] [ (false 36:20-36:25)])
+      (do 36:26-38:7 {36:26-38:7 end
+       (assign 37:8-37:22 [ (local 37:8-37:15 'entered'#4)] [ (true 37:18-37:22)])})
+      (expr 39:4-39:23 (call 39:4-39:23 39:11-39:23 (global 39:4-39:10 'assert') [ (unary 39:11-39:22 Not (local 39:15-39:22 'entered'#4))]))})
+     (do 43:0-250:0 {43:0-250:0
+      (let 44:4-44:24 ['iterations'#5 44:10-44:20 0] [ (number 44:23-44:24 0)])
+      (let 45:4-45:19 ['limit'#6 45:10-45:15 0] [ (number 45:18-45:19 2)])
+      (while 46:4-51:3 (error 46:10-46:15 6) {46:16-51:0 end
+       (assign 46:16-46:64 [ (global 46:16-46:17 'n')] [ (binary 46:20-46:64 Or (binary 46:20-46:55 And (group 46:20-46:40 (binary 46:21-46:39 CompareLt (local 46:21-46:31 'iterations'#5) (local 46:34-46:39 'limit'#6))) (local 46:45-46:55 'iterations'#5)) (false 46:59-46:64))])
+       (do 46:65-49:7 {46:65-49:7 end
+        (expr 47:8-47:35 (call 47:8-47:35 47:15-47:35 (global 47:8-47:14 'assert') [ (binary 47:15-47:34 CompareEq (call 47:15-47:22 47:20-47:22 (global 47:15-47:19 'type') [ (global 47:20-47:21 'n')]) (string 47:26-47:34 "number"))]))
+        (assign 48:8-48:35 [ (local 48:8-48:18 'iterations'#5)] [ (binary 48:21-48:35 Add (local 48:21-48:31 'iterations'#5) (number 48:34-48:35 1))])})
+       (expr 50:4-50:27 (call 50:4-50:27 50:11-50:27 (global 50:4-50:10 'assert') [ (binary 50:11-50:26 CompareEq (local 50:11-50:21 'iterations'#5) (number 50:25-50:26 2))]))})
+      (do 54:0-250:0 {54:0-250:0
+       (let 55:4-55:21 ['x'#7 55:10-55:11 0] [ (string 55:14-55:21 "outer")])
+       (let 56:4-56:21 ['ran'#8 56:10-56:13 0] [ (false 56:16-56:21)])
+       (while 57:4-62:3 (error 57:10-57:15 8) {57:16-62:0 end
+        (assign 57:16-57:50 [ (local 57:16-57:17 'x'#7)] [ (binary 57:20-57:50 Or (binary 57:20-57:41 And (group 57:20-57:29 (unary 57:21-57:28 Not (local 57:25-57:28 'ran'#8))) (string 57:34-57:41 "inner")) (false 57:45-57:50))])
+        (do 57:51-60:7 {57:51-60:7 end
+         (expr 58:8-58:28 (call 58:8-58:28 58:15-58:28 (global 58:8-58:14 'assert') [ (binary 58:15-58:27 CompareEq (local 58:15-58:16 'x'#7) (string 58:20-58:27 "inner"))]))
+         (assign 59:8-59:18 [ (local 59:8-59:11 'ran'#8)] [ (true 59:14-59:18)])})
+        (expr 61:4-61:24 (call 61:4-61:24 61:11-61:24 (global 61:4-61:10 'assert') [ (binary 61:11-61:23 CompareEq (local 61:11-61:12 'x'#7) (string 61:16-61:23 "outer"))]))})
+       (do 65:0-250:0 {65:0-250:0
+        (let 66:4-66:15 ['x'#9 66:10-66:11 0] [ (number 66:14-66:15 2)])
+        (let 67:4-67:19 ['count'#10 67:10-67:15 0] [ (number 67:18-67:19 0)])
+        (while 68:4-77:3 (error 68:10-68:15 10) {68:16-77:0 end
+         (assign 68:16-68:25 [ (global 68:16-68:17 'y')] [ (binary 68:20-68:25 CompareGt (local 68:20-68:21 'x'#9) (number 68:24-68:25 0))])
+         (do 68:26-75:7 {68:26-75:7 end
+          (expr 69:8-69:25 (call 69:8-69:25 69:15-69:25 (global 69:8-69:14 'assert') [ (binary 69:15-69:24 CompareEq (global 69:15-69:16 'y') (true 69:20-69:24))]))
+          (assign 70:8-70:17 [ (local 70:8-70:9 'x'#9)] [ (binary 70:12-70:17 Sub (local 70:12-70:13 'x'#9) (number 70:16-70:17 1))])
+          (assign 71:8-71:25 [ (local 71:8-71:13 'count'#10)] [ (binary 71:16-71:25 Add (local 71:16-71:21 'count'#10) (number 71:24-71:25 1))])
+          (if 72:8-74:11 then (binary 72:11-72:21 CompareGt (local 72:11-72:16 'count'#10) (number 72:19-72:21 10)) {72:26-74:8 end
+           (expr 73:12-73:43 (call 73:12-73:43 73:18-73:43 (global 73:12-73:17 'error') [ (string 73:18-73:42 "loop did not terminate")]))})})
+         (expr 76:4-76:22 (call 76:4-76:22 76:11-76:22 (global 76:4-76:10 'assert') [ (binary 76:11-76:21 CompareEq (local 76:11-76:16 'count'#10) (number 76:20-76:21 2))]))})
+        (do 80:0-250:0 {80:0-250:0
+         (let 81:4-81:19 ['count'#11 81:10-81:15 0] [ (number 81:18-81:19 0)])
+         (while 82:4-89:3 (error 82:10-82:15 12) {82:16-89:0 end
+          (assign 82:16-82:24 [ (local 82:16-82:17 'x'#9)] [ (true 82:20-82:24)])
+          (do 82:25-87:7 {82:25-87:7 end
+           (assign 83:8-83:25 [ (local 83:8-83:13 'count'#11)] [ (binary 83:16-83:25 Add (local 83:16-83:21 'count'#11) (number 83:24-83:25 1))])
+           (if 84:8-86:11 then (binary 84:11-84:21 CompareEq (local 84:11-84:16 'count'#11) (number 84:20-84:21 3)) {84:26-86:8 end
+            (break 85:12-85:17)})})
+          (expr 88:4-88:22 (call 88:4-88:22 88:11-88:22 (global 88:4-88:10 'assert') [ (binary 88:11-88:21 CompareEq (local 88:11-88:16 'count'#11) (number 88:20-88:21 3))]))})
+         (do 92:0-250:0 {92:0-250:0
+          (let 93:4-93:21 ['counter'#12 93:10-93:17 0] [ (number 93:20-93:21 5)])
+          (let 94:4-94:17 ['sum'#13 94:10-94:13 0] [ (number 94:16-94:17 0)])
+          (localfunc 95:4-101:7 ['next'#14 95:19-95:23 0] (function 95:4-101:7 1 'next' {95:25-101:4 end
+           (assign 96:8-96:29 [ (local 96:8-96:15 'counter'#12)] [ (binary 96:18-96:29 Sub (local 96:18-96:25 'counter'#12) (number 96:28-96:29 1))])
+           (if 97:8-99:11 then (binary 97:11-97:22 CompareLt (local 97:11-97:18 'counter'#12) (number 97:21-97:22 0)) {97:27-99:8 end
+            (return 98:12-98:22 [ (nil 98:19-98:22)])})
+           (return 100:8-100:22 [ (local 100:15-100:22 'counter'#12)])}))
+          (while 103:4-111:3 (error 103:10-103:15 14) {103:16-111:0 end
+           (assign 103:16-103:26 [ (local 103:16-103:17 'x'#9)] [ (call 103:20-103:26 103:25-103:26 (local 103:20-103:24 'next'#14) [])])
+           (do 103:27-108:7 {103:27-108:7 end
+            (if 104:8-106:11 then (binary 104:11-104:21 CompareEq (binary 104:11-104:16 Mod (local 104:11-104:12 'x'#9) (number 104:15-104:16 2)) (number 104:20-104:21 0)) {104:26-106:8 end
+             (continue 105:12-105:20)})
+            (assign 107:8-107:21 [ (local 107:8-107:11 'sum'#13)] [ (binary 107:14-107:21 Add (local 107:14-107:17 'sum'#13) (local 107:20-107:21 'x'#9))])})
+           (expr 110:4-110:20 (call 110:4-110:20 110:11-110:20 (global 110:4-110:10 'assert') [ (binary 110:11-110:19 CompareEq (local 110:11-110:14 'sum'#13) (number 110:18-110:19 4))]))})
+          (do 114:0-250:0 {114:0-250:0
+           (let 115:4-115:23 ['closures'#15 115:10-115:18 0] [ (table 115:21-115:23)])
+           (let 116:4-116:21 ['counter'#16 116:10-116:17 0] [ (number 116:20-116:21 3)])
+           (localfunc 117:4-123:7 ['next'#17 117:19-117:23 0] (function 117:4-123:7 1 'next' {117:25-123:4 end
+            (assign 118:8-118:29 [ (local 118:8-118:15 'counter'#16)] [ (binary 118:18-118:29 Sub (local 118:18-118:25 'counter'#16) (number 118:28-118:29 1))])
+            (if 119:8-121:11 then (binary 119:11-119:22 CompareLt (local 119:11-119:18 'counter'#16) (number 119:21-119:22 0)) {119:27-121:8 end
+             (return 120:12-120:22 [ (nil 120:19-120:22)])})
+            (return 122:8-122:22 [ (local 122:15-122:22 'counter'#16)])}))
+           (while 125:4-135:3 (error 125:10-125:15 16) {125:16-135:0 end
+            (assign 125:16-125:26 [ (local 125:16-125:17 'x'#9)] [ (call 125:20-125:26 125:25-125:26 (local 125:20-125:24 'next'#17) [])])
+            (do 125:27-129:7 {125:27-129:7 end
+             (expr 126:8-128:12 (call 126:8-128:12 126:21-128:12 (indexname 126:8-126:20 . 'insert'@126:14-126:20 (global 126:8-126:13 'table')) [ (local 126:21-126:29 'closures'#15) (function 126:31-128:11 1 '' {126:41-128:8 end
+              (return 127:12-127:20 [ (local 127:19-127:20 'x'#9)])})]))})
+            (expr 131:4-131:26 (call 131:4-131:26 131:11-131:26 (global 131:4-131:10 'assert') [ (binary 131:11-131:25 CompareEq (unary 131:11-131:20 Len (local 131:12-131:20 'closures'#15)) (number 131:24-131:25 3))]))
+            (expr 132:4-132:30 (call 132:4-132:30 132:11-132:30 (global 132:4-132:10 'assert') [ (binary 132:11-132:29 CompareEq (call 132:11-132:24 132:23-132:24 (indexexpr 132:11-132:22 (local 132:11-132:19 'closures'#15) (number 132:20-132:21 1)) []) (number 132:28-132:29 2))]))
+            (expr 133:4-133:30 (call 133:4-133:30 133:11-133:30 (global 133:4-133:10 'assert') [ (binary 133:11-133:29 CompareEq (call 133:11-133:24 133:23-133:24 (indexexpr 133:11-133:22 (local 133:11-133:19 'closures'#15) (number 133:20-133:21 2)) []) (number 133:28-133:29 1))]))
+            (expr 134:4-134:30 (call 134:4-134:30 134:11-134:30 (global 134:4-134:10 'assert') [ (binary 134:11-134:29 CompareEq (call 134:11-134:24 134:23-134:24 (indexexpr 134:11-134:22 (local 134:11-134:19 'closures'#15) (number 134:20-134:21 3)) []) (number 134:28-134:29 0))]))})
+           (do 138:0-250:0 {138:0-250:0
+            (let 139:4-139:19 ['total'#18 139:10-139:15 0] [ (number 139:18-139:19 0)])
+            (let 140:4-140:15 ['i'#19 140:10-140:11 0] [ (number 140:14-140:15 2)])
+            (localfunc 141:4-147:7 ['nextI'#20 141:19-141:24 0] (function 141:4-147:7 1 'nextI' {141:26-147:4 end
+             (assign 142:8-142:17 [ (local 142:8-142:9 'i'#19)] [ (binary 142:12-142:17 Sub (local 142:12-142:13 'i'#19) (number 142:16-142:17 1))])
+             (if 143:8-145:11 then (binary 143:11-143:16 CompareLt (local 143:11-143:12 'i'#19) (number 143:15-143:16 0)) {143:21-145:8 end
+              (return 144:12-144:22 [ (nil 144:19-144:22)])})
+             (return 146:8-146:16 [ (local 146:15-146:16 'i'#19)])}))
+            (while 149:4-250:0 (error 149:10-149:15 18) {149:16-250:0
+             (assign 149:16-149:27 [ (global 149:16-149:17 'a')] [ (call 149:20-149:27 149:26-149:27 (local 149:20-149:25 'nextI'#20) [])])
+             (do 149:28-164:3 {149:28-164:3 end
+              (let 150:8-150:19 ['j'#21 150:14-150:15 0] [ (number 150:18-150:19 2)])
+              (localfunc 151:8-157:11 ['nextJ'#22 151:23-151:28 0] (function 151:8-157:11 1 'nextJ' {151:30-157:8 end
+               (assign 152:12-152:21 [ (local 152:12-152:13 'j'#21)] [ (binary 152:16-152:21 Sub (local 152:16-152:17 'j'#21) (number 152:20-152:21 1))])
+               (if 153:12-155:15 then (binary 153:15-153:20 CompareLt (local 153:15-153:16 'j'#21) (number 153:19-153:20 0)) {153:25-155:12 end
+                (return 154:16-154:26 [ (nil 154:23-154:26)])})
+               (return 156:12-156:20 [ (local 156:19-156:20 'j'#21)])}))
+              (while 158:8-161:7 (error 158:14-158:19 20) {158:20-161:4 end
+               (assign 158:20-158:31 [ (global 158:20-158:21 'b')] [ (call 158:24-158:31 158:30-158:31 (local 158:24-158:29 'nextJ'#22) [])])
+               (do 158:32-160:11 {158:32-160:11 end
+                (assign 159:12-159:33 [ (local 159:12-159:17 'total'#18)] [ (binary 159:20-159:33 Add (binary 159:20-159:29 Add (local 159:20-159:25 'total'#18) (global 159:28-159:29 'a')) (global 159:32-159:33 'b'))])})})
+              (expr 163:4-163:22 (call 163:4-163:22 163:11-163:22 (global 163:4-163:10 'assert') [ (binary 163:11-163:21 CompareEq (local 163:11-163:16 'total'#18) (number 163:20-163:21 4))]))})
+             (do 167:0-250:0 {167:0-250:0
+              (let 168:4-168:21 ['counter'#23 168:10-168:17 0] [ (number 168:20-168:21 3)])
+              (let 169:4-169:23 ['observed'#24 169:10-169:18 0] [ (table 169:21-169:23)])
+              (localfunc 170:4-176:7 ['next'#25 170:19-170:23 0] (function 170:4-176:7 1 'next' {170:25-176:4 end
+               (assign 171:8-171:29 [ (local 171:8-171:15 'counter'#23)] [ (binary 171:18-171:29 Sub (local 171:18-171:25 'counter'#23) (number 171:28-171:29 1))])
+               (if 172:8-174:11 then (binary 172:11-172:22 CompareLt (local 172:11-172:18 'counter'#23) (number 172:21-172:22 0)) {172:27-174:8 end
+                (return 173:12-173:22 [ (nil 173:19-173:22)])})
+               (return 175:8-175:22 [ (local 175:15-175:22 'counter'#23)])}))
+              (while 178:4-184:3 (error 178:10-178:15 22) {178:16-184:0 end
+               (assign 178:16-178:26 [ (local 178:16-178:17 'x'#9)] [ (call 178:20-178:26 178:25-178:26 (local 178:20-178:24 'next'#25) [])])
+               (do 178:27-181:7 {178:27-181:7 end
+                (expr 179:8-179:33 (call 179:8-179:33 179:21-179:33 (indexname 179:8-179:20 . 'insert'@179:14-179:20 (global 179:8-179:13 'table')) [ (local 179:21-179:29 'observed'#24) (local 179:31-179:32 'x'#9)]))
+                (assign 180:8-180:15 [ (local 180:8-180:9 'x'#9)] [ (number 180:12-180:15 999)])})
+               (expr 182:4-182:26 (call 182:4-182:26 182:11-182:26 (global 182:4-182:10 'assert') [ (binary 182:11-182:25 CompareEq (unary 182:11-182:20 Len (local 182:12-182:20 'observed'#24)) (number 182:24-182:25 3))]))
+               (expr 183:4-183:28 (call 183:4-183:28 183:11-183:28 (global 183:4-183:10 'assert') [ (binary 183:11-183:27 CompareEq (indexexpr 183:11-183:22 (local 183:11-183:19 'observed'#24) (number 183:20-183:21 1)) (number 183:26-183:27 2))]))})
+              (do 187:0-250:0 {187:0-250:0
+               (let 188:4-188:21 ['counter'#26 188:10-188:17 0] [ (number 188:20-188:21 3)])
+               (let 189:4-189:19 ['seen'#27 189:10-189:14 0] [ (table 189:17-189:19)])
+               (localfunc 190:4-196:7 ['next'#28 190:19-190:23 0] (function 190:4-196:7 1 'next' {190:25-196:4 end
+                (assign 191:8-191:29 [ (local 191:8-191:15 'counter'#26)] [ (binary 191:18-191:29 Sub (local 191:18-191:25 'counter'#26) (number 191:28-191:29 1))])
+                (if 192:8-194:11 then (binary 192:11-192:22 CompareLt (local 192:11-192:18 'counter'#26) (number 192:21-192:22 0)) {192:27-194:8 end
+                 (return 193:12-193:22 [ (nil 193:19-193:22)])})
+                (return 195:8-195:22 [ (local 195:15-195:22 'counter'#26)])}))
+               (while 198:4-206:3 (global 198:10-198:15 'const') {198:16-206:0 end
+                (assign 198:16-198:26 [ (local 198:16-198:17 'x'#9)] [ (call 198:20-198:26 198:25-198:26 (local 198:20-198:24 'next'#28) [])])
+                (do 198:27-200:7 {198:27-200:7 end
+                 (expr 199:8-199:29 (call 199:8-199:29 199:21-199:29 (indexname 199:8-199:20 . 'insert'@199:14-199:20 (global 199:8-199:13 'table')) [ (local 199:21-199:25 'seen'#27) (local 199:27-199:28 'x'#9)]))})
+                (expr 202:4-202:22 (call 202:4-202:22 202:11-202:22 (global 202:4-202:10 'assert') [ (binary 202:11-202:21 CompareEq (unary 202:11-202:16 Len (local 202:12-202:16 'seen'#27)) (number 202:20-202:21 3))]))
+                (expr 203:4-203:24 (call 203:4-203:24 203:11-203:24 (global 203:4-203:10 'assert') [ (binary 203:11-203:23 CompareEq (indexexpr 203:11-203:18 (local 203:11-203:15 'seen'#27) (number 203:16-203:17 1)) (number 203:22-203:23 2))]))
+                (expr 204:4-204:24 (call 204:4-204:24 204:11-204:24 (global 204:4-204:10 'assert') [ (binary 204:11-204:23 CompareEq (indexexpr 204:11-204:18 (local 204:11-204:15 'seen'#27) (number 204:16-204:17 2)) (number 204:22-204:23 1))]))
+                (expr 205:4-205:24 (call 205:4-205:24 205:11-205:24 (global 205:4-205:10 'assert') [ (binary 205:11-205:23 CompareEq (indexexpr 205:11-205:18 (local 205:11-205:15 'seen'#27) (number 205:16-205:17 3)) (number 205:22-205:23 0))]))})
+               (do 209:0-250:0 {209:0-250:0
+                (let 210:4-210:25 ['entered'#29 210:10-210:17 0] [ (false 210:20-210:25)])
+                (while 211:4-215:3 (global 211:10-211:15 'const') {211:16-215:0 end
+                 (assign 211:16-211:23 [ (local 211:16-211:17 'x'#9)] [ (nil 211:20-211:23)])
+                 (do 211:24-213:7 {211:24-213:7 end
+                  (assign 212:8-212:22 [ (local 212:8-212:15 'entered'#29)] [ (true 212:18-212:22)])})
+                 (expr 214:4-214:23 (call 214:4-214:23 214:11-214:23 (global 214:4-214:10 'assert') [ (unary 214:11-214:22 Not (local 214:15-214:22 'entered'#29))]))})
+                (do 218:0-250:0 {218:0-250:0
+                 (let 219:4-219:21 ['x'#30 219:10-219:11 0] [ (string 219:14-219:21 "outer")])
+                 (let 220:4-220:21 ['ran'#31 220:10-220:13 0] [ (false 220:16-220:21)])
+                 (while 221:4-226:3 (global 221:10-221:15 'const') {221:16-226:0 end
+                  (assign 221:16-221:50 [ (local 221:16-221:17 'x'#30)] [ (binary 221:20-221:50 Or (binary 221:20-221:41 And (group 221:20-221:29 (unary 221:21-221:28 Not (local 221:25-221:28 'ran'#31))) (string 221:34-221:41 "inner")) (false 221:45-221:50))])
+                  (do 221:51-224:7 {221:51-224:7 end
+                   (expr 222:8-222:28 (call 222:8-222:28 222:15-222:28 (global 222:8-222:14 'assert') [ (binary 222:15-222:27 CompareEq (local 222:15-222:16 'x'#30) (string 222:20-222:27 "inner"))]))
+                   (assign 223:8-223:18 [ (local 223:8-223:11 'ran'#31)] [ (true 223:14-223:18)])})
+                  (expr 225:4-225:24 (call 225:4-225:24 225:11-225:24 (global 225:4-225:10 'assert') [ (binary 225:11-225:23 CompareEq (local 225:11-225:12 'x'#30) (string 225:16-225:23 "outer"))]))})
+                 (do 229:0-237:3 {229:0-237:3 end
+                  (let 230:4-230:19 ['const'#32 230:10-230:15 0] [ (number 230:18-230:19 2)])
+                  (let 231:4-231:19 ['count'#33 231:10-231:15 0] [ (number 231:18-231:19 0)])
+                  (while 232:4-235:7 do (binary 232:10-232:19 CompareGt (local 232:10-232:15 'const'#32) (number 232:18-232:19 0)) {232:22-235:4 end
+                   (assign 233:8-233:25 [ (local 233:8-233:13 'const'#32)] [ (binary 233:16-233:25 Sub (local 233:16-233:21 'const'#32) (number 233:24-233:25 1))])
+                   (assign 234:8-234:25 [ (local 234:8-234:13 'count'#33)] [ (binary 234:16-234:25 Add (local 234:16-234:21 'count'#33) (number 234:24-234:25 1))])})
+                  (expr 236:4-236:22 (call 236:4-236:22 236:11-236:22 (global 236:4-236:10 'assert') [ (binary 236:11-236:21 CompareEq (local 236:11-236:16 'count'#33) (number 236:20-236:21 2))]))})
+                 (do 239:0-250:0 {239:0-250:0
+                  (let 240:4-240:23 ['t'#34 240:10-240:11 0] [ (table 240:14-240:23 (record 'a'@240:16-240:17 (number 240:20-240:21 1)))])
+                  (let 241:4-241:15 ['n'#35 241:10-241:11 0] [ (number 241:14-241:15 0)])
+                  (while 242:4-247:3 (error 242:10-242:15 27) {242:16-247:0 end
+                   (assign 242:16-242:31 [ (global 242:16-242:17 'u')] [ (binary 242:20-242:31 And (binary 242:20-242:25 CompareLt (local 242:20-242:21 'n'#35) (number 242:24-242:25 1)) (local 242:30-242:31 't'#34))])
+                   (do 242:32-245:7 {242:32-245:7 end
+                    (assign 243:8-243:15 [ (indexname 243:8-243:11 . 'a'@243:10-243:11 (global 243:8-243:9 'u'))] [ (number 243:14-243:15 2)])
+                    (compound 244:8-244:14 Add (local 244:8-244:9 'n'#35) (number 244:13-244:14 1))})
+                   (expr 246:4-246:20 (call 246:4-246:20 246:11-246:20 (global 246:4-246:10 'assert') [ (binary 246:11-246:19 CompareEq (indexname 246:11-246:14 . 'a'@246:13-246:14 (local 246:11-246:12 't'#34)) (number 246:18-246:19 2))]))})
+                  (return 249:0-249:11 [ (string 249:7-249:11 "OK")])})})})})})})})})})})})})})})})})}
+! ExpectedToken 14:10-14:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 14:16-14:17 expected 'do'
+! ExpectedToken 27:10-27:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 27:16-27:17 expected 'do'
+! ExpectedToken 36:10-36:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 36:16-36:17 expected 'do'
+! ExpectedToken 46:10-46:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 46:16-46:17 expected 'do'
+! ExpectedToken 57:10-57:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 57:16-57:17 expected 'do'
+! ExpectedToken 68:10-68:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 68:16-68:17 expected 'do'
+! ExpectedToken 82:10-82:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 82:16-82:17 expected 'do'
+! ExpectedToken 103:10-103:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 103:16-103:17 expected 'do'
+! ExpectedToken 125:10-125:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 125:16-125:17 expected 'do'
+! ExpectedToken 149:10-149:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 149:16-149:17 expected 'do'
+! ExpectedToken 158:14-158:19 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 158:20-158:21 expected 'do'
+! ExpectedToken 178:10-178:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 178:16-178:17 expected 'do'
+! ExpectedToken 198:16-198:17 expected 'do'
+! ExpectedToken 211:16-211:17 expected 'do'
+! ExpectedToken 221:16-221:17 expected 'do'
+! ExpectedToken 242:10-242:15 Expected identifier when parsing expression, got 'local'
+! ExpectedToken 242:16-242:17 expected 'do'
+! ExpectedToken 250:0-250:0 Expected 'end' (to close 'do' at line 240), got <eof>

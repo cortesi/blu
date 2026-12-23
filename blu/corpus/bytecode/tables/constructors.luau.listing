@@ -1,0 +1,85 @@
+P0 "run" line 10, params 0, upvalues 1, stack 1
+  @0 10: GetUpval { dst: R0, upvalue: U0 }
+  @1 10: Return { from: R0, count: 1 }
+P1 "f" line 1, params 1 and ..., upvalues 1, stack 14
+  @0 1: PrepVarargs { params: 1 }
+  @1 2: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @2 3: NewTable { dst: R2, hash_size: 0, array_size: 3 }
+  @3 3: LoadN { dst: R3, value: 1 }
+  @4 3: LoadN { dst: R4, value: 2 }
+  @5 3: Move { dst: R5, src: R0 }
+  @6 3: SetList { table: R2, from: R3, count: 3, index: 1 }
+  @7 4: DupTable { dst: R3, template: K6 }
+  @8 4: SetTableKs { src: R0, table: R3, key: K2 }
+  @9 5: NewTable { dst: R4, hash_size: 8, array_size: 2 }
+  @10 5: LoadN { dst: R5, value: 1 }
+  @11 5: SetList { table: R4, from: R5, count: 1, index: 1 }
+  @12 5: SetTableKs { src: R0, table: R4, key: K7 }
+  @13 5: LoadN { dst: R5, value: 2 }
+  @14 5: SetList { table: R4, from: R5, count: 1, index: 2 }
+  @15 5: LoadN { dst: R7, value: 3 }
+  @16 5: SetTable { src: R7, table: R4, key: R0 }
+  @17 5: LoadN { dst: R7, value: 4 }
+  @18 5: SetTableKs { src: R7, table: R4, key: K8 }
+  @19 5: LoadN { dst: R7, value: 5 }
+  @20 5: SetTableN { src: R7, table: R4, index: 5 }
+  @21 5: LoadN { dst: R7, value: 300 }
+  @22 5: LoadN { dst: R8, value: 6 }
+  @23 5: SetTable { src: R8, table: R4, key: R7 }
+  @24 6: NewTable { dst: R5, hash_size: 0, array_size: 3 }
+  @25 6: LoadK { dst: R6, value: K9 }
+  @26 6: SetTableN { src: R6, table: R5, index: 1 }
+  @27 6: LoadK { dst: R6, value: K10 }
+  @28 6: SetTableN { src: R6, table: R5, index: 2 }
+  @29 6: LoadK { dst: R6, value: K11 }
+  @30 6: SetTableN { src: R6, table: R5, index: 3 }
+  @31 7: NewTable { dst: R6, hash_size: 0, array_size: 1 }
+  @32 7: Move { dst: R7, src: R0 }
+  @33 7: GetVarargs { dst: R8, count: rest }
+  @34 7: SetList { table: R6, from: R7, count: rest, index: 1 }
+  @35 8: NewTable { dst: R7, hash_size: 0, array_size: 1 }
+  @36 8: GetUpval { dst: R8, upvalue: U0 }
+  @37 8: Call { func: R8, args: 0, results: rest }
+  @38 8: SetList { table: R7, from: R8, count: rest, index: 1 }
+  @39 9: NewTable { dst: R8, hash_size: 0, array_size: 1 }
+  @40 9: GetUpval { dst: R9, upvalue: U0 }
+  @41 9: Call { func: R9, args: 0, results: 1 }
+  @42 9: SetList { table: R8, from: R9, count: 1, index: 1 }
+  @43 10: DupTable { dst: R9, template: K14 }
+  @44 10: NewTable { dst: R10, hash_size: 0, array_size: 2 }
+  @45 10: LoadN { dst: R11, value: 1 }
+  @46 10: NewTable { dst: R12, hash_size: 0, array_size: 1 }
+  @47 10: Move { dst: R13, src: R0 }
+  @48 10: SetList { table: R12, from: R13, count: 1, index: 1 }
+  @49 10: SetList { table: R10, from: R11, count: 2, index: 1 }
+  @50 10: SetTableKs { src: R10, table: R9, key: K12 }
+  @51 10: NewClosure { dst: R10, proto: P0 }
+  @52 10: CaptureVal { src: R0 }
+  @53 10: SetTableKs { src: R10, table: R9, key: K13 }
+  @54 11: NewTable { dst: R10, hash_size: 1, array_size: 1 }
+  @55 11: Move { dst: R11, src: R0 }
+  @56 11: SetList { table: R10, from: R11, count: 1, index: 1 }
+  @57 11: LoadN { dst: R12, value: 1 }
+  @58 11: SetTableKs { src: R12, table: R10, key: K10 }
+  @59 11: Return { from: R10, count: 1 }
+  K0 "x"
+  K1 1
+  K2 "y"
+  K3 "z"
+  K4 "text"
+  K5 2
+  K6 template K0=K5 K2 K3=K4
+  K7 "k"
+  K8 "name"
+  K9 "a"
+  K10 "b"
+  K11 "c"
+  K12 "inner"
+  K13 "run"
+  K14 template K12 K13
+P2 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 1: CaptureVal { src: R0 }
+  @3 13: Return { from: R0, count: 0 }
+  K0 closure P1

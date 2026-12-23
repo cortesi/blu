@@ -1,0 +1,6 @@
+mode strict
+errors
+10:55-10:58 type-mismatch Value of type 'boolean | nil | number | string' cannot be used where 'never' is required; guard the optional value before use
+types
+10:8-10:62 (boolean | nil | number | string) -> never
+10:55-10:58 boolean | nil | number | string

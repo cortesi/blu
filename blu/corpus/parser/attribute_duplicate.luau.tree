@@ -1,0 +1,16 @@
+options declare export classes
+ {0:0-6:0 end
+  (func 0:0-0:32 (global 0:25-0:26 'f') (function 0:0-0:32 1 'f' attribute 'native'@0:0-0:7 attribute 'native'@0:8-0:15 {0:28-0:29 end}))
+  (func 1:0-1:36 (global 1:29-1:30 'g') (function 1:2-1:36 1 'g' attribute 'checked'@1:2-1:9 attribute 'checked'@1:11-1:18 {1:32-1:33 end}))
+  (func 2:0-2:23 (global 2:16-2:17 'h') (function 2:0-2:23 1 'h' attribute 'bogus'@2:0-2:6 {2:19-2:20 end}))
+  (func 3:0-3:18 (global 3:11-3:12 'i') (function 3:0-3:18 1 'i' attribute ''@3:0-3:1 {3:14-3:15 end}))
+  (func 4:0-4:20 (global 4:13-4:14 'j') (function 4:0-4:20 1 'j' attribute '%error-id%'@4:0-4:3 {4:16-4:17 end}))
+  (func 5:0-5:29 (global 5:22-5:23 'k') (function 5:2-5:29 1 'k' attribute 'native'@5:2-5:8 attribute '%error-id%'@5:10-5:10 {5:25-5:26 end}))}
+! MalformedSyntax 0:8-0:15 Cannot duplicate attribute '@native'
+! MalformedSyntax 1:11-1:18 Cannot duplicate attribute '@checked'
+! MalformedSyntax 2:0-2:6 Invalid attribute '@bogus'
+! MalformedSyntax 3:0-3:1 Attribute name is missing
+! MalformedSyntax 4:0-4:3 Attribute list cannot be empty
+! ExpectedToken 5:10-5:11 Expected identifier when parsing attribute name, got '1'
+! MalformedSyntax 5:10-5:10 Invalid attribute '@%error-id%'
+! ExpectedToken 5:10-5:11 Expected ']' (to close '@[' at column 1), got '1'

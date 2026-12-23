@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+4:24-4:37 { a: number, b: string }
+4:27-4:29 number
+4:33-4:36 "s"

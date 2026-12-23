@@ -1,0 +1,175 @@
+mode strict
+errors
+23:19-23:31 call Expected 3 values, got 2
+28:19-28:31 call Expected 3 values, got 2
+33:19-33:31 call Expected 3 values, got 2
+45:19-45:31 call Expected 3 values, got 2
+58:19-58:31 call Expected 3 values, got 2
+63:19-63:31 call Expected 3 values, got 2
+64:67-64:72 unknown-symbol Unknown symbol 'value'
+64:74-64:79 unknown-symbol Unknown symbol 'index'
+65:40-65:62 type-mismatch Type '{ @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }' is missing property 'await'
+types
+3:24-3:26 Promise
+4:8-4:25 { _reject: <A...>(t1, ...any) -> () } where t1 = {- read _finalize: (t1) -> (A...) -}
+4:8-4:15 Promise
+4:28-4:30 { _reject: <A...>(t1, ...any) -> () } where t1 = {- read _finalize: (t1) -> (A...) -}
+5:8-5:23 { _reject: <A...>(t1, ...any) -> () } where t1 = {- read _finalize: (t1) -> (A...) -}
+5:8-5:15 Promise
+5:26-5:43 { _reject: <A...>(t1, ...any) -> () } where t1 = {- read _finalize: (t1) -> (A...) -}
+5:26-5:33 Promise
+7:8-20:11 <a, b>(a, b, t1) -> { @metatable Promise, t2 } where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -} ; t2 = { _parent: t1 }
+7:17-7:29 <a, b>(a, b, t1) -> { @metatable Promise, t2 } where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -} ; t2 = { _parent: t1 }
+7:17-7:24 Promise
+8:15-8:55 boolean
+8:15-8:28 boolean
+8:15-8:21 t1 where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -}
+8:25-8:28 nil
+8:33-8:55 boolean
+8:37-8:55 any
+8:37-8:47 any
+8:37-8:44 Promise
+8:48-8:54 t1 & ~nil where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -}
+11:25-13:13 t1 where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+12:26-12:32 t1 where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -}
+15:12-15:35 true
+15:12-15:29 t1 where t1 = {- [{ _parent: {- read _consumers: t1 -} }]: boolean -}
+15:12-15:18 t1 where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -}
+15:30-15:34 t1 where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+15:38-15:42 true
+16:12-16:39 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+16:12-16:24 any
+16:25-16:29 t1 where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+16:31-16:38 Promise
+17:12-17:26 any
+17:12-17:24 any
+17:12-17:16 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+19:19-19:23 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+22:8-25:11 (...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+22:17-22:32 (...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+22:17-22:24 Promise
+23:19-24:16 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+23:19-23:31 <a, b>(a, b, t1) -> { @metatable Promise, t2 } where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -} ; t2 = { _parent: t1 }
+23:19-23:26 Promise
+23:32-23:55 string
+23:32-23:47 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+23:32-23:37 typeof(debug)
+23:48-23:51 nil
+23:53-23:54 number
+23:57-24:15 <a>(a) -> ()
+27:8-30:11 (...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+27:17-27:31 (...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+27:17-27:24 Promise
+28:19-29:16 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+28:19-28:31 <a, b>(a, b, t1) -> { @metatable Promise, t2 } where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -} ; t2 = { _parent: t1 }
+28:19-28:26 Promise
+28:32-28:55 string
+28:32-28:47 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+28:32-28:37 typeof(debug)
+28:48-28:51 nil
+28:53-28:54 number
+28:57-29:15 <a, b>(a, b) -> ()
+32:8-35:11 <a, b>(a, b, ...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+32:17-32:29 <a, b>(a, b, ...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+32:17-32:24 Promise
+33:19-34:16 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+33:19-33:31 <a, b>(a, b, t1) -> { @metatable Promise, t2 } where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -} ; t2 = { _parent: t1 }
+33:19-33:26 Promise
+33:32-33:41 free
+33:43-34:15 <a>(a) -> ()
+37:8-39:11 <a>(a, ...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+37:17-37:28 <a>(a, ...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+37:17-37:24 Promise
+38:19-38:71 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+38:19-38:31 <a, b>(a, b, ...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+38:19-38:26 Promise
+38:32-38:55 string
+38:32-38:47 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+38:32-38:37 typeof(debug)
+38:48-38:51 nil
+38:53-38:54 number
+38:57-38:65 free
+38:67-38:70 any
+41:8-47:11 <a, b, c>(a, b, c) -> { @metatable Promise, t1 } | { @metatable Promise, t2 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} } ; t2 = { _parent: {- read _consumers: {- [t2]: boolean -} -} }
+41:17-41:29 <a, b, c>(a, b, c) -> { @metatable Promise, t1 } | { @metatable Promise, t2 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} } ; t2 = { _parent: {- read _consumers: {- [t2]: boolean -} -} }
+41:17-41:24 Promise
+42:15-42:44 boolean
+42:15-42:29 boolean
+42:15-42:24 number
+42:16-42:24 free
+42:28-42:29 number
+42:33-42:44 boolean
+42:33-42:39 free
+42:43-42:44 number
+43:23-43:42 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+43:23-43:38 (...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+43:23-43:30 Promise
+43:39-43:41 {  }
+45:19-46:16 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+45:19-45:31 <a, b>(a, b, t1) -> { @metatable Promise, t2 } where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -} ; t2 = { _parent: t1 }
+45:19-45:26 Promise
+45:32-45:41 free
+45:43-46:15 <a, b, c>(a, b, c) -> ()
+49:8-51:11 <a>(a) -> { @metatable Promise, t1 } | { @metatable Promise, t2 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} } ; t2 = { _parent: {- read _consumers: {- [t2]: boolean -} -} }
+49:17-49:28 <a>(a) -> { @metatable Promise, t1 } | { @metatable Promise, t2 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} } ; t2 = { _parent: {- read _consumers: {- [t2]: boolean -} -} }
+49:17-49:24 Promise
+50:19-50:66 { @metatable Promise, t1 } | { @metatable Promise, t2 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} } ; t2 = { _parent: {- read _consumers: {- [t2]: boolean -} -} }
+50:19-50:31 <a, b, c>(a, b, c) -> { @metatable Promise, t1 } | { @metatable Promise, t2 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} } ; t2 = { _parent: {- read _consumers: {- [t2]: boolean -} -} }
+50:19-50:26 Promise
+50:32-50:55 string
+50:32-50:47 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+50:32-50:37 typeof(debug)
+50:48-50:51 nil
+50:53-50:54 number
+50:57-50:65 free
+53:8-55:11 <a>(a) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+53:17-53:35 <a>(a) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+53:17-53:24 Promise
+54:19-54:38 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+54:19-54:34 (...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+54:19-54:26 Promise
+54:35-54:37 {  }
+57:8-60:11 <a>(a) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+57:17-57:29 <a>(a) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+57:17-57:24 Promise
+58:19-59:16 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+58:19-58:31 <a, b>(a, b, t1) -> { @metatable Promise, t2 } where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -} ; t2 = { _parent: t1 }
+58:19-58:26 Promise
+58:32-58:55 string
+58:32-58:47 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+58:32-58:37 typeof(debug)
+58:48-58:51 nil
+58:53-58:54 number
+58:57-59:15 <a, b, c>(a, b, c) -> ()
+62:8-67:11 <a, A...>(a, (*error-type*, *error-type*) -> (A...)) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+62:17-62:29 <a, A...>(a, (*error-type*, *error-type*) -> (A...)) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+62:17-62:24 Promise
+63:19-66:16 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+63:19-63:31 <a, b>(a, b, t1) -> { @metatable Promise, t2 } where t1 = {- read _consumers: {- [{ _parent: t1 }]: boolean -} -} ; t2 = { _parent: t1 }
+63:19-63:26 Promise
+63:32-63:55 string
+63:32-63:47 ((nil | string, nil | number) -> string) & ((thread, nil | string, nil | number) -> string)
+63:32-63:37 typeof(debug)
+63:48-63:51 nil
+63:53-63:54 number
+63:57-66:15 <a, b, c>(a, b, c) -> ()
+64:41-64:81 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+64:41-64:56 (...any) -> { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+64:41-64:48 Promise
+64:57-64:80 any
+64:57-64:66 (*error-type*, *error-type*) -> (free...)
+64:67-64:72 *error-type*
+64:74-64:79 *error-type*
+65:40-65:64 any
+65:40-65:62 any
+65:40-65:56 { @metatable Promise, t1 } where t1 = { _parent: {- read _consumers: {- [t1]: boolean -} -} }
+69:8-70:11 <a>(a) -> ()
+69:17-69:27 <a>(a) -> ()
+69:17-69:24 Promise
+72:8-74:11 <A...>(t1, ...any) -> () where t1 = {- read _finalize: (t1) -> (A...) -}
+72:17-72:42 <A...>(t1, ...any) -> () where t1 = {- read _finalize: (t1) -> (A...) -}
+72:17-72:34 { _reject: <A...>(t1, ...any) -> () } where t1 = {- read _finalize: (t1) -> (A...) -}
+72:17-72:24 Promise
+73:12-73:28 any
+73:12-73:26 t1 where t1 = ({- read _finalize: t1 -}) -> (free...)
+73:12-73:16 t1 where t1 = {- read _finalize: (t1) -> (free...) -}

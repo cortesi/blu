@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+3:8-5:11 (something) -> example
+4:19-4:29 any
+4:19-4:22 nil
+6:8-8:11 <T..., U...>((T...) -> (U...), T...) -> (boolean, U...)
+7:19-7:29 any
+7:19-7:22 nil
+9:26-11:10 boolean
+9:26-9:31 <T..., U...>((T...) -> (U...), T...) -> (boolean, U...)
+9:32-9:36 (something) -> example
+9:38-11:9 { Something: number }
+10:24-10:25 number

@@ -1,0 +1,8 @@
+mode strict
+errors
+2:20-2:21 type-mismatch Value of type '"Hello, World!"' cannot be used where '{*error-type*}' is required
+types
+1:18-1:33 "Hello, World!"
+2:18-2:22 *error-type*
+2:18-2:19 "Hello, World!"
+2:20-2:21 number

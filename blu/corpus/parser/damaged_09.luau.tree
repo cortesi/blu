@@ -1,0 +1,7 @@
+options declare classes
+ {0:0-1:22 end
+  (errorstat 1:8-1:22 [ (binary 1:8-1:22 And (global 1:8-1:13 'class') (assertion 1:18-1:22 (error 1:18-1:20 1) (errortype 1:22-1:22 2)))])}
+! ExpectedToken 1:15-1:17 Unexpected '&&'; did you mean 'and'?
+! ExpectedToken 1:18-1:20 Expected identifier when parsing expression, got '..'
+! ExpectedToken 1:22-1:22 Expected type, got <eof>
+! ExpectedToken 1:8-1:22 Incomplete statement: expected assignment or a function call

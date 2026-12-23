@@ -1,0 +1,12 @@
+mode strict
+errors
+4:24-4:35 type-mismatch Value of type 'string' cannot be used where 'nil | number' is required
+types
+1:24-1:50 Numbers
+1:32-1:48 string
+1:34-1:46 string
+1:34-1:36 ""
+2:8-6:11 () -> { Value: nil | number }
+3:19-5:13 { Value: nil | number }
+4:24-4:35 string
+4:24-4:31 Numbers

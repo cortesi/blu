@@ -1,0 +1,10 @@
+mode strict
+errors
+2:8-2:15 operator Operator '>=' could not be applied to operands of types "" and nil; there is no corresponding overload for relational
+types
+1:10-1:13 nil
+2:6-2:16 *error-type*
+2:6-2:7 nil
+2:8-2:15 boolean
+2:8-2:10 ""
+2:14-2:15 nil

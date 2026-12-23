@@ -1,0 +1,9 @@
+options 
+ {0:0-8:4 end
+  (typealias 1:0-1:23 'A' (generic 1:7-1:8 'T' (ref 1:11-1:17 'string'@1:11-1:17)) (tabletype 1:21-1:23))
+  (typealias 2:0-2:29 'B' (genericpack 2:7-2:8 'T' (variadic 2:14-2:23 (ref 2:17-2:23 'number'@2:17-2:23))) (tabletype 2:27-2:29))
+  (typealias 3:0-3:30 'C' (genericpack 3:7-3:8 'T') (genericpack 3:13-3:14 'U' (packname 3:20-3:24 'T')) (tabletype 3:28-3:30))
+  (typealias 4:0-4:28 'D' (genericpack 4:7-4:8 'T') (genericpack 4:13-4:14 'U' (pack 4:20-4:21 [])) (tabletype 4:26-4:28))
+  (typealias 5:0-5:33 'E' (genericpack 5:7-5:8 'T' (pack 5:14-5:15 [])) (genericpack 5:18-5:19 'U' (pack 5:25-5:26 [])) (tabletype 5:31-5:33))
+  (typealias 6:0-6:51 'F' (genericpack 6:7-6:8 'T' (pack 6:14-6:15 [ (ref 6:15-6:21 'string'@6:15-6:21)])) (genericpack 6:24-6:25 'U' (pack 6:31-6:32 [])) (functype 6:37-6:51 [ ... (packname 6:38-6:42 'T')] -> (packname 6:47-6:51 'U')))
+  (typealias 7:0-7:75 'G' (genericpack 7:7-7:8 'T' (variadic 7:14-7:23 (ref 7:17-7:23 'number'@7:17-7:23))) (genericpack 7:25-7:26 'U' (pack 7:32-7:33 [ (ref 7:33-7:39 'string'@7:33-7:39) (ref 7:41-7:47 'number'@7:41-7:47) (ref 7:49-7:56 'boolean'@7:49-7:56)])) (functype 7:61-7:75 [ ... (packname 7:62-7:66 'U')] -> (packname 7:71-7:75 'T')))}

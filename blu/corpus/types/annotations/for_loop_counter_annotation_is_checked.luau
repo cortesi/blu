@@ -1,0 +1,1 @@
+ for i: string = 0, 10 do end 

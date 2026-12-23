@@ -1,0 +1,2 @@
+init:16: local `big_dead` is unreachable from live code [dead_local, 7]
+init:12: local `small_dead` is unreachable from live code [dead_local, 3]

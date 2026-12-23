@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+3:8-5:11 ({ BrickColor: RGB }, (free@0 <: number)) -> ()
+3:17-3:26 ({ BrickColor: RGB }, (free@0 <: number)) -> ()
+4:12-4:25 RGB
+4:12-4:14 { BrickColor: RGB }
+4:28-4:45 RGB
+4:28-4:38 ((number) -> RGB) & ((number, number, number) -> RGB) & ((string) -> RGB)
+4:39-4:44 (free@0 <: number)

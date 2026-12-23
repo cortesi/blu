@@ -1,0 +1,217 @@
+/// `buffer`.
+namespace blu.lib
+
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Buffer {
+    ReadI8, ReadU8, ReadI16, ReadU16, ReadI32, ReadU32, ReadF32, ReadF64, ReadXy, ReadXyz
+    WriteI8, WriteU8, WriteI16, WriteU16, WriteI32, WriteU32, WriteF32, WriteF64, WriteXy, WriteXyz
+    Copy, Create, Fill, FromString, Len, ReadBits, ReadString, ToString, WriteBits, WriteString
+}
+
+priv const BUFFER: [str; 30] = [
+    "readi8", "readu8", "readi16", "readu16", "readi32", "readu32", "readf32", "readf64", "readvectorf32x2", "readvectorf32x3"
+    "writei8", "writeu8", "writei16", "writeu16", "writei32", "writeu32", "writef32", "writef64", "writevectorf32x2", "writevectorf32x3"
+    "copy", "create", "fill", "fromstring", "len", "readbits", "readstring", "tostring", "writebits", "writestring"
+]
+
+/// What a function does at one place in a buffer, to this many bytes.
+@derive(Copy)
+priv enum Access { Reads(u64), Writes(u64), Other }
+
+priv fn access_of(f: Buffer) -> Access {
+    match f {
+        .ReadI8 | .ReadU8 => .Reads(1)
+        .ReadI16 | .ReadU16 => .Reads(2)
+        .ReadI32 | .ReadU32 | .ReadF32 => .Reads(4)
+        .ReadF64 | .ReadXy => .Reads(8)
+        .ReadXyz => .Reads(12)
+        .WriteI8 | .WriteU8 => .Writes(1)
+        .WriteI16 | .WriteU16 => .Writes(2)
+        .WriteI32 | .WriteU32 | .WriteF32 => .Writes(4)
+        .WriteF64 | .WriteXy => .Writes(8)
+        .WriteXyz => .Writes(12)
+        .Copy | .Create | .Fill | .FromString | .Len | .ReadBits | .ReadString | .ToString | .WriteBits | .WriteString => .Other
+    }
+}
+
+priv fn buffer(f: Buffer, mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let name = BUFFER[f.index()]
+    match f {
+        .Create => {
+            let size = offset_arg(mut heap, args, 0, name)?
+            if size < 0 { fail wrong_value(0, name, "size") }
+            if size.to_u64() > heap.limits.max_buffer_bytes { fail .Message("buffer size exceeds the maximum") }
+            heap.expect(size.to_u64())?
+            heap.spend(size.to_u64())
+            out.push(.Buffer(heap.new_buffer(Vec.filled(size.to_u64(), 0))?))
+            return
+        }
+        .FromString => {
+            let bytes = heap.bytes(text_arg(mut heap, args, 0, name)?).to_vec()
+            if bytes.len() > heap.limits.max_buffer_bytes { fail .Message("buffer size exceeds the maximum") }
+            heap.spend(bytes.len())
+            out.push(.Buffer(heap.new_buffer(bytes)?))
+            return
+        }
+        _ => {}
+    }
+    let id = buffer_arg(args, 0, name)?
+    match access_of(f) {
+        .Reads(width) => {
+            let offset = offset_arg(mut heap, args, 1, name)?
+            return read(f, heap.buffer(id), place(heap, id, offset, width)?, width, mut out)
+        }
+        .Writes(width) => {
+            let offset = offset_arg(mut heap, args, 1, name)?
+            return write(f, mut heap, args, id, offset, width)?
+        }
+        .Other => {}
+    }
+    match f {
+        .Len => out.push(.Number(heap.buffer(id).len().to_f64()))
+        .ToString => {
+            let bytes = heap.buffer(id).to_vec()
+            push_string(mut heap, mut out, bytes, "buffer.tostring")?
+        }
+        .ReadString => {
+            let offset = offset_arg(mut heap, args, 1, name)?
+            let size = offset_arg(mut heap, args, 2, name)?
+            if size < 0 { fail wrong_value(2, name, "size") }
+            let from = place(heap, id, offset, size.to_u64())?
+            let bytes = heap.buffer(id)[from..from + size.to_u64()].to_vec()
+            push_string(mut heap, mut out, bytes, "buffer.readstring")?
+        }
+        .WriteString => {
+            let offset = offset_arg(mut heap, args, 1, name)?
+            let text = text_arg(mut heap, args, 2, name)?
+            let len = heap.bytes(text).len()
+            let count = if arg(args, 3).is_nil() { len.to_i64() } else { offset_arg(mut heap, args, 3, name)? }
+            if count < 0 { fail wrong_value(3, name, "count") }
+            if count.to_u64() > len { fail .Message("string length overflow") }
+            let bytes = heap.bytes(text)[..count.to_u64()].to_vec()
+            put(mut heap, id, place(heap, id, offset, count.to_u64())?, bytes)
+        }
+        .Copy => copy(mut heap, args, id)?
+        .Fill => {
+            let offset = offset_arg(mut heap, args, 1, name)?
+            let value = bits_arg(mut heap, args, 2, name)?
+            let count = if arg(args, 3).is_nil() { heap.buffer(id).len().to_i64() - offset } else { offset_arg(mut heap, args, 3, name)? }
+            if count < 0 { fail .Message(OUT_OF_BOUNDS) }
+            let from = place(heap, id, offset, count.to_u64())?
+            heap.spend(count.to_u64())
+            let bytes = heap.buffer_mut(id)
+            for i in from..from + count.to_u64() { bytes[i] = (value & 255).to_u8() }
+        }
+        .ReadBits | .WriteBits => bits(f, mut heap, args, id, mut out)?
+        _ => {}
+    }
+}
+
+priv const OUT_OF_BOUNDS: str = "buffer access out of bounds"
+
+priv fn buffer_arg(args: [blu.vm.Value], at: u64, name: str) -> blu.vm.BufferId fails { blu.vm.Raise } {
+    if at < args.len() && args[at] is .Buffer(id) { return id }
+    fail wrong_type(args, at, name, "buffer")
+}
+
+/// A place or size. Those that don't fit into 32 bits become one that's out of bounds.
+priv fn offset_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str) -> i64 fails { blu.vm.Raise } {
+    let n = number_arg(mut heap, args, at, name)?.trunc()
+    if n >= std.i32.MIN.to_f64() && n <= std.i32.MAX.to_f64() { n.to_i64() } else { std.i32.MIN.to_i64() }
+}
+
+/// Where in the buffer `size` bytes at `offset` start, if they're all inside.
+priv fn place(heap: blu.vm.Heap, id: blu.vm.BufferId, offset: i64, size: u64) -> u64 fails { blu.vm.Raise } {
+    if offset < 0 || offset.to_u64() + size > heap.buffer(id).len() { fail .Message(OUT_OF_BOUNDS) }
+    offset.to_u64()
+}
+
+priv fn put(mut heap: blu.vm.Heap, id: blu.vm.BufferId, at: u64, bytes: [u8]) {
+    heap.spend(bytes.len())
+    let target = heap.buffer_mut(id)
+    for i in 0..bytes.len() { target[at + i] = bytes[i] }
+}
+
+/// A whole number of up to eight bytes, the lowest first.
+priv fn whole_at(bytes: [u8], at: u64, size: u64) -> u64 {
+    let n: u64 = 0
+    for i in 0..size { n |= bytes[at + i].to_u64() << (i.to_u32() * 8) }
+    n
+}
+
+priv fn put_whole(mut heap: blu.vm.Heap, id: blu.vm.BufferId, at: u64, size: u64, n: u64) {
+    let bytes = heap.buffer_mut(id)
+    for i in 0..size { bytes[at + i] = ((n >> (i.to_u32() * 8)) & 255).to_u8() }
+}
+
+priv fn float_at(bytes: [u8], at: u64) -> f32 { std.f32.from_bits(whole_at(bytes, at, 4).to_u32()) }
+
+priv fn read(f: Buffer, bytes: [u8], at: u64, width: u64, mut out: Vec<blu.vm.Value>) {
+    if f is .ReadXy | .ReadXyz {
+        out.push(.Vector { x: float_at(bytes, at), y: float_at(bytes, at + 4), z: if f is .ReadXyz { float_at(bytes, at + 8) } else { 0.0f32 } })
+        return
+    }
+    let n = whole_at(bytes, at, width)
+    out.push(.Number(match f {
+        .ReadI8 => if n > 127 { n.to_f64() - 256.0 } else { n.to_f64() }
+        .ReadI16 => if n > 0x7fff { n.to_f64() - 65536.0 } else { n.to_f64() }
+        .ReadI32 => n.to_u32().cast_signed().to_f64()
+        .ReadF32 => std.f32.from_bits(n.to_u32()).to_f64()
+        .ReadF64 => std.f64.from_bits(n)
+        _ => n.to_f64()
+    }))
+}
+
+priv fn write(f: Buffer, mut heap: blu.vm.Heap, args: [blu.vm.Value], id: blu.vm.BufferId, offset: i64, width: u64) -> () fails { blu.vm.Raise } {
+    let name = BUFFER[f.index()]
+    match f {
+        .WriteXy | .WriteXyz => {
+            let v = vector_arg(args, 2, name)?
+            let at = place(heap, id, offset, width)?
+            put_whole(mut heap, id, at, 4, float_bits(v.x.to_f64(), 4))
+            put_whole(mut heap, id, at + 4, 4, float_bits(v.y.to_f64(), 4))
+            if f is .WriteXyz { put_whole(mut heap, id, at + 8, 4, float_bits(v.z.to_f64(), 4)) }
+        }
+        .WriteF32 | .WriteF64 => {
+            let n = number_arg(mut heap, args, 2, name)?
+            put_whole(mut heap, id, place(heap, id, offset, width)?, width, float_bits(n, width))
+        }
+        _ => {
+            let n = bits_arg(mut heap, args, 2, name)?
+            put_whole(mut heap, id, place(heap, id, offset, width)?, width, n.to_u64())
+        }
+    }
+}
+
+priv fn copy(mut heap: blu.vm.Heap, args: [blu.vm.Value], target: blu.vm.BufferId) -> () fails { blu.vm.Raise } {
+    let to = offset_arg(mut heap, args, 1, "copy")?
+    let source = buffer_arg(args, 2, "copy")?
+    let from = if arg(args, 3).is_nil() { 0 } else { offset_arg(mut heap, args, 3, "copy")? }
+    let count = if arg(args, 4).is_nil() { heap.buffer(source).len().to_i64() - from } else { offset_arg(mut heap, args, 4, "copy")? }
+    if count < 0 { fail .Message(OUT_OF_BOUNDS) }
+    let at = place(heap, target, to, count.to_u64())?
+    let first = place(heap, source, from, count.to_u64())?
+    heap.expect(count.to_u64())?
+    let bytes = heap.buffer(source)[first..first + count.to_u64()].to_vec()
+    put(mut heap, target, at, bytes)
+}
+
+/// `readbits` and `writebits`: up to 32 bits, from any bit on.
+priv fn bits(f: Buffer, mut heap: blu.vm.Heap, args: [blu.vm.Value], id: blu.vm.BufferId, mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let name = BUFFER[f.index()]
+    let offset = number_arg(mut heap, args, 1, name)?.trunc()
+    let count = offset_arg(mut heap, args, 2, name)?
+    let value: u64 = if f is .WriteBits { bits_arg(mut heap, args, 3, name)?.to_u64() } else { 0 }
+    let len = heap.buffer(id).len()
+    if !(offset >= 0.0 && offset < TWO_TO_63) { fail .Message(OUT_OF_BOUNDS) }
+    if count < 0 || count > 32 { fail .Message("bit count is out of range of [0; 32]") }
+    if offset + count.to_f64() > (len * 8).to_f64() { fail .Message(OUT_OF_BOUNDS) }
+    let first = offset.to_u64() / 8
+    let size = (offset.to_u64() + count.to_u64() + 7) / 8 - first
+    let shift = (offset.to_u64() & 7).to_u32()
+    let one: u64 = 1
+    let mask = (one << count.to_u32()) - 1
+    let old = whole_at(heap.buffer(id), first, size)
+    if f is .ReadBits { out.push(.Number(((old >> shift) & mask).to_f64())); return }
+    put_whole(mut heap, id, first, size, old & ~(mask << shift) | (value & mask) << shift)
+}

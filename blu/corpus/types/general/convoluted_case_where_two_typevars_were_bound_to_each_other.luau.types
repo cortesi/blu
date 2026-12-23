@@ -1,0 +1,24 @@
+mode strict
+errors
+9:17-9:27 unknown-symbol Unknown symbol 'ScrollView'
+11:29-11:30 unknown-symbol Unknown symbol 'a'
+11:36-11:37 unknown-symbol Unknown symbol 'b'
+14:26-14:29 type-mismatch Value of type 'unknown' cannot be used where 'React_AbstractComponent<'P, 'T>' is required
+15:26-15:29 type-mismatch Value of type 'unknown' cannot be used where 'React_AbstractComponent<'P, 'T>' is required
+types
+9:8-16:11 (free@0) -> ()
+9:17-9:34 any
+9:17-9:27 *error-type*
+10:24-12:13 unknown
+10:24-10:36 <V>({V}, nil | number, nil | number) -> (...V)
+10:24-10:29 typeof(table)
+11:16-11:37 *error-type*
+11:19-11:23 true
+11:29-11:30 *error-type*
+11:36-11:37 *error-type*
+14:12-14:30 nil
+14:12-14:25 <P, T>(React_AbstractComponent<P, T>) -> ()
+14:26-14:29 unknown
+15:12-15:30 nil
+15:12-15:25 <P, T>(React_AbstractComponent<P, T>) -> ()
+15:26-15:29 unknown

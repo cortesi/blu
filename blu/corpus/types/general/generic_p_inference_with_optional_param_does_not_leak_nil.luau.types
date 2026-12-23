@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:8-3:11 <P>((P) -> any, P | nil) -> any
+2:19-2:22 nil
+5:8-7:11 ({ x: number, y: nil | number }) -> nil
+6:19-6:22 nil
+9:8-9:45 any
+9:8-9:21 <P>((P) -> any, P | nil) -> any
+9:22-9:33 ({ x: number, y: nil | number }) -> nil
+9:35-9:44 { x: number }
+9:41-9:42 number

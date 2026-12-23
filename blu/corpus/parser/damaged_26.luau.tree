@@ -1,0 +1,5 @@
+options declare export
+ {0:0-2:64 end
+  (errorstat 1:0-1:32 [ (group 1:0-1:32 (unary 1:1-1:31 Not (unary 1:6-1:31 Minus (call 1:8-1:31 1:15-1:31 (global 1:8-1:14 'string') [ (call 1:15-1:21 1:20-1:21 (global 1:15-1:19 'doit') []) (string 1:23-1:30 "'aaa'")]))))])
+  (expr 2:0-2:64 (call 2:0-2:64 2:7-2:64 (global 2:0-2:6 'assert') [ (unary 2:7-2:63 Not (call 2:11-2:63 2:23-2:63 (indexname 2:11-2:22 . 'find'@2:18-2:22 (global 2:11-2:17 'string')) [ (call 2:23-2:53 2:28-2:53 (global 2:23-2:27 'doit') [ (string 2:28-2:52 "aaa={}; (aaa or aaa)()")]) (string 2:55-2:62 "'aaa'")]))]))}
+! ExpectedToken 1:0-1:32 Incomplete statement: expected assignment or a function call

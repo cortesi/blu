@@ -1,0 +1,47 @@
+false	messages:3: attempt to index nil with 'y'
+false	messages:4: attempt to index nil with 'y'
+false	messages:5: attempt to index number with number
+false	messages:6: attempt to index nil with number
+false	messages:7: attempt to index nil with 'b'
+false	messages:8: table index is nil
+false	messages:9: table index is NaN
+false	messages:10: attempt to perform arithmetic (add) on table and number
+false	messages:10: attempt to perform arithmetic (sub) on number and table
+false	messages:10: attempt to perform arithmetic (mul) on string and number
+false	messages:10: attempt to perform arithmetic (unm) on table
+false	messages:11: attempt to concatenate nil with string
+false	messages:11: attempt to concatenate string with table
+false	messages:11: attempt to get length of a non-table value
+false	messages:12: attempt to compare table < table
+false	messages:12: attempt to compare number < string
+false	messages:12: attempt to compare nil <= number
+false	messages:12: attempt to compare number <= table
+false	messages:13: invalid 'for' limit (number expected, got table)
+false	messages:13: invalid 'for' initial value (number expected, got string)
+false	messages:13: invalid 'for' step (number expected, got table)
+false	messages:14: attempt to iterate over a nil value
+false	messages:14: attempt to iterate over a number value
+false	messages:15: attempt to call a nil value
+false	messages:15: attempt to call a nil value
+false	messages:15: attempt to call a nil value
+false	messages:15: attempt to call missing method 'f' of table
+false	messages:16: attempt to index nil with 'x'
+false	invalid key to 'next'
+false	attempt to call a nil value
+false	attempt to call a number value
+false	attempt to call a table value
+false	invalid argument #1 to 'setmetatable' (table expected, got number)
+false	missing argument #2 to 'setmetatable' (nil or table expected)
+false	missing argument #1
+false	invalid argument #1 to 'rawget' (table expected, got number)
+false	missing argument #3
+false	invalid argument #1 to 'select' (index out of range)
+false	invalid argument #1 to 'select' (number expected, got string)
+false	missing argument #1 to 'ipairs' (table expected)
+false	invalid argument #1 to 'pairs' (table expected, got number)
+false	missing argument #1
+false	invalid argument #2 to 'tonumber' (base out of range)
+false	missing argument #1
+false	missing argument #2
+false	invalid argument #1 to 'rawlen' (table or string expected)
+false	invalid argument #1 to 'next' (table expected, got number)

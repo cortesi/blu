@@ -1,0 +1,240 @@
+/// Loops: what each kind of loop knows going in and coming out, and what a `for` gets from what it runs over.
+namespace blu.typecheck
+
+/// The body of a loop can run again after changing variables, so it's checked once in silence to see what they become.
+fn Checker.check_loop(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.StatId) {
+    let before = c.flow
+    let was_dead = before.dead
+    let again = false
+    if c.quiet < 3 {
+        let errors = c.errors.len()
+        c.quiet += 1
+        let added = c.added.len()
+        let _ = c.loop_once(ast, id, .None)
+        again = true
+        c.quiet -= 1
+        c.errors.truncate(errors)
+        // The next time is the one that says which globals nobody declared.
+        for g in c.added[added..].to_vec() {
+            if g.before is .Some(ty) { c.globals.insert(g.name, ty) } else { let _ = c.globals.remove(g.name) }
+            if g.was_later { let _ = c.later.insert(g.name) }
+        }
+        c.added.truncate(added)
+        let after = std.mem.take(mut c.flow)
+        // After an `until`, the body only runs again if the condition didn't hold.
+        if std.mem.take(mut c.repeats) is .Some(no) { after = no }
+        c.flow = c.join(before, after)
+    }
+    let left = c.loop_once(ast, id, if again { .Some(before) } else { .None })
+    c.repeats = .None
+    if left is .Some(flow) { c.flow = flow } else if c.frames.len() == 0 { c.flow.dead = false }
+    if was_dead { c.flow.dead = true }
+}
+
+/// Whether a condition always holds.
+priv fn is_always(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    match ast.expr(id).kind {
+        .Bool(b) => b
+        .Number(_) | .String(_) | .Table(_) | .Function(_) => true
+        .Group(e) => is_always(ast, e)
+        _ => false
+    }
+}
+
+/// For going round a loop once, apart from its body.
+priv const LOOP_WORK: u64 = 10
+
+/// Goes through a loop's body. Afterwards the flow is what the next time round starts with. If only `break` leaves
+/// the loop, the result is what's known then.
+priv fn Checker.loop_once(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.StatId, start: Option<Flow>) -> Option<Flow> {
+    c.s.spend(LOOP_WORK)
+    let in_function = c.frames.len() > 0
+    let outer_breaks = std.mem.take(mut c.breaks)
+    let outer_continues = std.mem.take(mut c.continues)
+    let endless = in_function && match ast.stat(id).kind {
+        .While { condition, .. } => is_always(ast, condition)
+        .Repeat { condition, .. } => ast.expr(condition).kind is .Bool(false) | .Nil
+        _ => false
+    }
+    match ast.stat(id).kind {
+        .While { condition, body, .. } => c.check_while(ast, condition, body)
+        .Repeat { condition, body } => c.check_repeat(ast, condition, body)
+        .For { var, from, to, step, body, .. } => c.check_numeric_for(ast, var, from, to, step, body, start)
+        .ForIn { vars, values, body, .. } => c.check_for_in(ast, vars, values, body, start)
+        _ => {}
+    }
+    let left = c.meet_jumps(move outer_breaks, move outer_continues)
+    if endless { .Some(left) } else { .None }
+}
+
+/// Where the flow of a loop's body meets that of its `break`s and `continue`s. The result is what's known after a `break`.
+priv fn Checker.meet_jumps(mut c: Checker, move outer_breaks: Vec<Flow>, move outer_continues: Vec<Flow>) -> Flow {
+    let breaks = std.mem.replace(mut c.breaks, move outer_breaks)
+    let continues = std.mem.replace(mut c.continues, move outer_continues)
+    let left = Flow { dead: true }
+    for b in breaks {
+        let after = std.mem.take(mut c.flow)
+        c.flow = c.join(after, b)
+        left = c.join(left, b)
+    }
+    for b in continues {
+        let after = std.mem.take(mut c.flow)
+        c.flow = c.join(after, b)
+    }
+    left
+}
+
+priv fn Checker.check_while(mut c: Checker, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, body: blu.syntax.BlockId) {
+    let Outcome { yes, no } = c.test_expr(ast, condition)
+    c.set_flow(yes)
+    c.check_block(ast, body)
+    let after = std.mem.take(mut c.flow)
+    c.flow = c.join(no, after)
+}
+
+priv fn Checker.check_repeat(mut c: Checker, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, body: blu.syntax.BlockId) {
+    // The condition can use the body's variables.
+    let outer = c.open_block_scope(ast, body)
+    c.check_statements(ast, ast.block(body).body)
+    // When the body always returns, only `continue` gets to the condition.
+    let stops = c.frames.len() > 0 && c.flow.dead && c.continues.len() == 0
+    for b in std.mem.take(mut c.continues) { let end = std.mem.take(mut c.flow); c.flow = c.join(end, b) }
+    c.flow.dead = false
+    let Outcome { yes, no } = c.test_expr(ast, condition)
+    c.repeats = .Some(no)
+    c.set_flow(yes)
+    if stops { c.flow.dead = true }
+    c.scope = outer
+}
+
+priv fn Checker.check_numeric_for(
+    mut c: Checker, ast: blu.syntax.Ast, var: blu.syntax.LocalId, from: blu.syntax.ExprId, to: blu.syntax.ExprId, step: Option<blu.syntax.ExprId>
+    body: blu.syntax.BlockId, start: Option<Flow>
+) {
+    // The bounds are read once, before the body changes anything.
+    let around = c.flow
+    if start is .Some(s) { c.flow = s }
+    let _ = c.check_expr(ast, from, NUMBER)
+    let _ = c.check_expr(ast, to, NUMBER)
+    if step is .Some(s) { let _ = c.check_expr(ast, s, NUMBER) }
+    if start is .Some(_) { let first = c.flow; c.flow = c.join(first, around) }
+    let annotation: Option<TypeId> = if ast.local(var).annotation is .Some(t) { .Some(c.lower(ast, t)) } else { .None }
+    if annotation is .Some(a) { if !c.fits(NUMBER, a) { c.report(ast.local(var).location, .Mismatch { expected: a, actual: NUMBER }) } }
+    let before = c.flow
+    c.declare_local(var, annotation, annotation ?? NUMBER)
+    c.check_block(ast, body)
+    let after = std.mem.take(mut c.flow)
+    c.flow = c.join(before, after)
+}
+
+priv fn Checker.check_for_in(
+    mut c: Checker, ast: blu.syntax.Ast, vars: [blu.syntax.LocalId], values: [blu.syntax.ExprId], body: blu.syntax.BlockId, start: Option<Flow>
+) {
+    let around = c.flow
+    if start is .Some(s) { c.flow = s }
+    let types = c.iterated(ast, values, vars.len())
+    if start is .Some(_) { let first = c.flow; c.flow = c.join(first, around) }
+    let before = c.flow
+    for i in 0..vars.len() {
+        let ty = if i < types.len() { types[i] } else { NIL }
+        let annotation: Option<TypeId> = if ast.local(vars[i]).annotation is .Some(t) { .Some(c.lower(ast, t)) } else { .None }
+        if annotation is .Some(a) { if !c.fits(ty, a) { c.report(ast.local(vars[i]).location, .Mismatch { expected: a, actual: ty }) } }
+        c.declare_local(vars[i], annotation, annotation ?? ty)
+    }
+    c.check_block(ast, body)
+    let after = std.mem.take(mut c.flow)
+    c.flow = c.join(before, after)
+}
+
+/// Keys and values for a loop. A table that isn't known to have any can still have some that its type doesn't say.
+priv fn Checker.looped(mut c: Checker, table: TypeId) -> (TypeId, TypeId) {
+    let (key, value) = c.entries(table) ?? (ANY, ANY)
+    if c.s.get(key) is .Never { (ANY, ANY) } else { (key, value) }
+}
+
+/// The types of a loop's variables.
+priv fn Checker.iterated(mut c: Checker, ast: blu.syntax.Ast, values: [blu.syntax.ExprId], count: u64) -> Vec<TypeId> {
+    let pack = c.infer_list(ast, values, [])
+    // A loop needs at least the iterator.
+    if values.len() > 0 { let _ = c.first_of(pack) }
+    let given = c.s.flatten(pack)
+    let location = if values.len() > 0 { ast.expr(values[0]).location } else { blu.syntax.Location.new(blu.syntax.Position.missing(), blu.syntax.Position.missing()) }
+    if given.types.len() == 0 && given.tail is .None {
+        c.report(location, .EmptyLoop)
+        return [ERROR for _ in 0..count]
+    }
+    if given.types.len() == 0 && given.tail is .Some(t) {
+        if c.s.get(c.s.repeated(t)) is .Any | .Error | .Unknown { return [c.s.repeated(t) for _ in 0..count] }
+        given.types.push(c.s.repeated(t))
+    }
+    let first = c.known_shape(given.types[0])
+    if values.len() == 1 && ast.expr(values[0]).kind is .Call { func, args, .. } && library_name(ast, func) == "pairs" && args.len() == 1 {
+        let (key, value) = c.looped(c.recorded(args[0]))
+        return [key, c.without_nil(value)]
+    }
+    match c.s.get(first) {
+        .Function(f) => c.call_iterator(ast, f, values, given, count, location)
+        .Table(_) => { let (key, value) = c.looped(first); [key, c.without_nil(value)] }
+        .Metatable { table, metatable, .. } => c.iterate_object(table, metatable, count, location)
+        .Any | .Error | .Generic(_) | .Free(_) | .AnyFunction | .Reduction { .. } | .Blocked | .Never | .Intersection(_) => {
+            // `next, t` is a loop over `t`.
+            if given.types.len() > 1 && c.entries(given.types[1]) is .Some(_) { let (key, value) = c.looped(given.types[1]); return [key, value] }
+            [ANY for _ in 0..count]
+        }
+        _ => {
+            if c.s.get(first) is .Union(_) && c.entries(first) is .Some((key, value)) { return [key, value] }
+            if c.metamethod(first, "__iter") is .Some(_) { return [ANY for _ in 0..count] }
+            c.report(location, if c.s.may_be_nil(first) && c.s.follow(first) != NIL { .Mismatch { expected: c.s.new_table(TableType {}), actual: first } } else { .NotCallable(first) })
+            [ERROR for _ in 0..count]
+        }
+    }
+}
+
+/// The types of the variables of a loop that calls a function for them. `given` is what the loop was given: the function and
+/// what it passes to it.
+priv fn Checker.call_iterator(
+    mut c: Checker, ast: blu.syntax.Ast, f: FunctionId, values: [blu.syntax.ExprId], given: FlatPack, count: u64, location: blu.syntax.Location
+) -> Vec<TypeId> {
+    let (params, returns) = c.open_function(f)
+    let rest = c.s.new_pack(given.types[1..].to_vec(), given.tail)
+    let taken = c.s.flatten(params)
+    for i in 1..std.num.min(given.types.len(), taken.types.len() + 1) {
+        if c.fits(given.types[i], taken.types[i - 1]) { continue }
+        let at = if i < values.len() { ast.expr(values[i]).location } else { location }
+        c.report(at, .Mismatch { expected: taken.types[i - 1], actual: given.types[i] })
+    }
+    let _ = c.fits_pack(rest, params, .Arguments)
+    c.check_first_step(given, taken, location)
+    if !c.meets_demands(f, rest) { c.report(location, .Other(.TypeMismatch, "The iterator can't work with what the loop passes to it")) }
+    c.settle_pack(params)
+    c.settle_pack(returns)
+    let out: Vec<TypeId> = []
+    let results = c.s.flatten(returns)
+    if results.types.len() == 0 && results.tail is .None { c.report(location, .EmptyLoop) }
+    for i in 0..count { let ty = c.s.pack_item(returns, i); out.push(if i == 0 { c.without_nil(ty) } else { ty }) }
+    out
+}
+
+/// The types of the variables of a loop over an object, which its `__iter` can decide.
+priv fn Checker.iterate_object(mut c: Checker, table: TypeId, metatable: TypeId, count: u64, location: blu.syntax.Location) -> Vec<TypeId> {
+    if c.named_member(metatable, "__iter") is .Some(iter) && c.s.get(iter) is .Function(f) {
+        let (_, returns) = c.open_function(f)
+        let step = c.first_of(returns)
+        if c.s.get(step) is .Function(g) {
+            let (_, results) = c.open_function(g)
+            return [if i == 0 { c.without_nil(c.s.pack_item(results, i)) } else { c.s.pack_item(results, i) } for i in 0..count]
+        }
+        if c.s.get(step) is .Unknown { c.report(location, .NotCallable(step)) }
+        return [ANY for _ in 0..count]
+    }
+    let (key, value) = c.looped(table)
+    [key, value]
+}
+
+/// A loop calls its function with two values, and those that nobody gave are `nil`.
+priv fn Checker.check_first_step(mut c: Checker, given: FlatPack, taken: FlatPack, location: blu.syntax.Location) {
+    if given.tail is .Some(_) { return }
+    for i in given.types.len() - 1..std.num.max(given.types.len() - 1, taken.types.len()) {
+        if !c.fits(NIL, taken.types[i]) { c.report(location, .Mismatch { expected: taken.types[i], actual: NIL }) }
+    }
+}

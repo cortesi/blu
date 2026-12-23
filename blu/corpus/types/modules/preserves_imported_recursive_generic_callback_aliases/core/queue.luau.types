@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+26:4-26:14 any
+26:4-26:7 nil
+28:7-28:12 { define: <T>(QueueOptions<T> | nil) -> TypedQueue<T> }

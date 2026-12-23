@@ -1,0 +1,95 @@
+namespace blu.cli
+
+/// A file system in memory: what's at a path, where it really is, and whether it's a file. A file holds its own path.
+priv struct Node { at: str, is: str, is_file: bool }
+
+priv fn file(at: str) -> Node { Node { at: at.clone(), is: at.clone(), is_file: true } }
+
+priv fn link(at: str, to: str) -> Node { Node { at: at.clone(), is: to.clone(), is_file: true } }
+
+priv fn folder(at: str) -> Node { Node { at: at.clone(), is: at.clone(), is_file: false } }
+
+priv layer Files.Memory(move nodes: Vec<Node>): Files {
+    fn find(path: str) -> Option<Entry> fails { FileError } {
+        if path.contains("broken") { fail FileError { message: "permission denied" } }
+        for n in nodes { if n.at == path { return .Some(Entry { path: n.is.clone(), is_file: n.is_file }) } }
+        .None
+    }
+
+    fn read(path: str) -> Vec<u8> fails { FileError } { std.bytes.of_str(path) }
+}
+
+/// The file that was read, `missing`, or why it's refused.
+priv fn loaded(move nodes: Vec<Node>, key: str) -> str {
+    provide { Files.Memory(nodes) } {
+        match load_module("/root", key) {
+            .Source { file, source } => "$file from ${std.text.from_utf8_lossy(source.clone())}"
+            .Missing => "missing"
+            .Refused(why) => why.clone()
+        }
+    }
+}
+
+priv fn tree() -> Vec<Node> {
+    [
+        file("/root/a.luau"), file("/root/lib/b.lua"), folder("/root/dir"), file("/root/dir/init.luau"), file("/root/two.luau"), file("/root/two.lua")
+        folder("/root/odd.luau"), file("/root/.config.luau"), link("/root/in.luau", "/root/lib/b.lua"), link("/root/out.luau", "/other/secret.luau")
+        link("/root/near.luau", "/rootless/x.luau"), link("/root/away/x.luau", "/etc/x.luau")
+        Node { at: "/root/device.luau", is: "/dev/zero", is_file: false }
+    ]
+}
+
+test "a module is a file, or a folder's init file" {
+    assert loaded(tree(), "a") == "a.luau from /root/a.luau"
+    assert loaded(tree(), "lib/b") == "lib/b.lua from /root/lib/b.lua"
+    assert loaded(tree(), "dir") == "dir/init.luau from /root/dir/init.luau"
+    assert loaded(tree(), "nothing") == "missing"
+    assert loaded(tree(), "odd") == "missing"
+    assert loaded(tree(), ".config") == "missing"
+    assert loaded(tree(), "dir/init") == "module `dir/init` requires an init file directly"
+    assert loaded(tree(), "two") == "module `two` matches both two.luau and two.lua"
+    assert loaded(tree(), "broken") == "module `broken`: broken.luau: permission denied"
+}
+
+test "a link may lead anywhere inside the root, and nowhere outside" {
+    assert loaded(tree(), "in") == "in.luau from /root/lib/b.lua"
+    for key in ["out", "near", "away/x"] {
+        std.test.assert_eq(key, loaded(tree(), key), "module `$key`: $key.luau resolves outside filesystem root")
+    }
+    assert loaded(tree(), "device") == "module `device`: device.luau resolves outside filesystem root"
+}
+
+test "a key that names a way out is refused before anything is looked for" {
+    for key in ["..", "../a", "a/../../b", "/etc/passwd", "/root/a", "C:/a", "lib/c:/a", "a\0/b"] {
+        std.test.assert_eq(key, loaded(tree(), key), "module `$key` escapes filesystem root")
+    }
+}
+
+/// Whatever a script writes in `require`, the file that's looked for is under the root.
+test "no name gets out of the root" (seed: u64, mut t: std.Tape) {
+    let pieces = ["a", ".", "..", "/", "/", "\\", "..", "C:", ".luau", "@", "etc"]
+    let name = ""
+    while name.len() < 40 && t.pick(10) != 0 { name.push(pieces[t.pick(pieces.len())]) }
+    let from = ["@main.luau", "=lib/x", "=a/b/c"][t.pick(3)]
+    let key = blu.lib.resolve_module(from, name)?
+    let found = leaves_root(key)
+    let out = key.starts_with("/") || key.split("/").any(|part| part == ".." || part.ends_with(":"))
+    std.test.assert_eq("$from $name", found, out)
+}
+
+test "the root is the working folder, or the script's own when it's elsewhere" {
+    for (cwd, path, root, script) in [
+        ("/work", "main.luau", "/work", "main.luau")
+        ("/work", "./src/main.luau", "/work", "src/main.luau")
+        ("/work", "/work/src/main.luau", "/work", "src/main.luau")
+        ("/work", "src/../main.luau", "/work", "main.luau")
+        ("/work/sub", "../main.luau", "/work", "main.luau")
+        ("/work", "/other/deep/main.luau", "/other/deep", "main.luau")
+        ("/work", "../workshop/main.luau", "/workshop", "main.luau")
+        ("/work", "/main.luau", "/", "main.luau")
+        ("/", "a/main.luau", "/", "a/main.luau")
+    ] {
+        let place = place_of(cwd, path)
+        std.test.assert_eq("$cwd $path", "${place.root} ${place.script}", "$root $script")
+    }
+}

@@ -1,0 +1,4 @@
+mode strict
+errors
+6:8-9:11 resolver Redefinition of type 't6'
+types

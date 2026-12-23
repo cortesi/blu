@@ -1,0 +1,33 @@
+/// Compares blu's trees with the ones saved beside whole scripts and other large files. The small cases
+/// are in `generated`.
+namespace blu.corpus
+
+/// Compares every tree of `dir`.
+priv fn check_trees(dir: str, at_least: u64) needs { std.sys.Fs, std.test.Asserts } fails { std.sys.IoError, std.Malformed } {
+    let files: u64 = 0
+    let wrong: u64 = 0
+    let report: str = ""
+    for entry in std.sys.Fs.list(dir)? {
+        if !entry.name.ends_with(".tree") { continue }
+        files += 1
+        let path = "$dir/${entry.name[0..entry.name.len() - 5]}"
+        let source = std.sys.Fs.read(path)?
+        let saved = std.sys.Fs.read_text("$path.tree")?
+        let break_at = saved.find("\n") ?? 0
+        let want: view str = saved[break_at + 1..]
+        if line_difference(path, want, outline_of(source, saved[8..break_at])) is .Some(difference) {
+            wrong += 1
+            if wrong <= 12 { report.push("$difference\n") }
+        }
+    }
+    if wrong > 0 { std.test.fail_msg("$wrong of $files trees differ\n$report") }
+    assert files >= at_least
+}
+
+test "trees of large cases match the saved ones" {
+    provide { std.sys.Host } { check_trees("blu/corpus/parser/large", 6)? }
+}
+
+test "trees of whole scripts match the saved ones" {
+    provide { std.sys.Host } { check_trees("blu/corpus/scripts", 51)? }
+}

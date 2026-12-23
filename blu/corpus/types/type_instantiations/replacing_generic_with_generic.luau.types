@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:40-1:50 any
+1:40-1:43 nil
+3:8-5:11 <T>() -> (T, number)
+4:19-4:37 T
+4:19-4:35 () -> (T, number)
+4:19-4:22 <A, B>() -> (A, B)
+7:26-7:41 string
+7:26-7:39 () -> (string, number)
+7:26-7:29 <T>() -> (T, number)

@@ -1,0 +1,29 @@
+mode strict
+errors
+3:0-4:3 generic Function exits without returning the annotated values
+3:27-3:32 type-mismatch Expected type 'nil', got 'nil'
+3:33-3:38 type-mismatch Expected type 'nil', got 'nil'
+5:9-5:14 type-mismatch Expected type 'nil', got 'nil'
+5:9-5:17 type-mismatch Value of type '(...any) -> ()' cannot be used where '{ [free@0]: *error-type* }' is required
+types
+1:0-2:3 (...any) -> ()
+1:9-1:10 (...any) -> ()
+3:0-4:3 () -> free@0
+3:27-3:42 free@0
+3:27-3:32 *error-type*
+3:27-3:30 nil
+3:27-3:28 (...any) -> ()
+3:33-3:41 free@0
+3:33-3:38 *error-type*
+3:33-3:36 nil
+3:33-3:34 (...any) -> ()
+3:39-3:40 (...any) -> ()
+5:7-5:23 boolean
+5:7-5:18 *error-type*
+5:7-5:8 (...any) -> ()
+5:9-5:17 free@0
+5:9-5:14 *error-type*
+5:9-5:12 nil
+5:9-5:10 (...any) -> ()
+5:15-5:16 (...any) -> ()
+5:22-5:23 (...any) -> ()

@@ -1,0 +1,17 @@
+mode strict
+definitions instances
+errors
+types
+2:8-9:11 ({Instance}) -> Folder | Part | nil
+3:27-3:31 {Instance}
+4:19-4:57 any | true
+4:19-4:37 boolean
+4:19-4:27 (Instance, string) -> boolean
+4:19-4:23 Instance
+4:28-4:36 "Folder"
+4:41-4:57 any
+4:41-4:49 ((Instance, string) -> boolean) | *error-type*
+4:41-4:45 Instance & ~Folder
+4:50-4:56 "Part"
+5:27-5:31 Folder | Part
+8:19-8:22 nil

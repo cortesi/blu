@@ -1,0 +1,7 @@
+mode strict
+errors
+2:30-2:38 type-mismatch Type '{number}' is missing property 'x'
+2:31-2:37 type-mismatch Value of type '"fail"' cannot be used where 'number' is required
+types
+2:30-2:38 {number}
+2:31-2:37 "fail"

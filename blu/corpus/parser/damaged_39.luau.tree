@@ -1,0 +1,14 @@
+options declare export classes comments noinline nolimit
+ {0:0-23:7 end
+  (assign 0:8-5:5 [ (error 0:8-0:40 0 (call 0:8-0:40 0:22-0:40 (global 0:8-0:21 'vectoricreate') [ (unary 0:22-0:27 Minus (number 0:23-0:27 #4003851eb851eb85)) (number 0:29-0:33 #3fe51eb851eb851f) (number 0:35-0:39 #3ff0f5c28f5c28f6)])) (error 1:8-1:40 1 (call 1:8-1:40 1:22-1:40 (indexname 1:8-1:21 . 'create'@1:15-1:21 (global 1:8-1:14 'vector')) [ (unary 1:22-1:27 Minus (number 1:23-1:27 #4004e147ae147ae1)) (number 1:29-1:33 #3ff028f5c28f5c29) (number 1:35-1:39 #3fe0000000000000)])) (error 2:8-2:41 2 (call 2:8-2:41 2:22-2:41 (indexname 2:8-2:21 . 'create'@2:15-2:21 (global 2:8-2:14 'vector')) [ (number 2:22-2:26 #3ff35c28f5c28f5c) (unary 2:28-2:33 Minus (number 2:29-2:33 #40023d70a3d70a3d)) (unary 2:35-2:40 Minus (number 2:36-2:40 #3fdccccccccccccd))])) (error 3:8-3:41 3 (call 3:8-3:41 3:22-3:41 (indexname 3:8-3:21 . 'create'@3:15-3:21 (global 3:8-3:14 'vector')) [ (unary 3:22-3:27 Minus (number 3:23-3:27 #3fd3d70a3d70a3d7)) (unary 3:29-3:34 Minus (number 3:30-3:34 #3fbeb851eb851eb8)) (number 3:36-3:40 #3fff5c28f5c28f5c)])) (error 4:8-4:41 4 (call 4:8-4:41 4:22-4:41 (indexname 4:8-4:21 . 'create'@4:15-4:21 (global 4:8-4:14 'vector')) [ (number 4:22-4:26 #3ff28f5c28f5c28f) (unary 4:28-4:33 Minus (number 4:29-4:33 #3fb1eb851eb851ec)) (unary 4:35-4:40 Minus (number 4:36-4:40 #3ffee147ae147ae1))]))] [ (error 5:4-5:5 5)])
+  (let 8:4-19:5 ['ans'#0 8:10-8:13 0] [ (table 8:16-19:5 (unary 9:8-9:17 Minus (number 9:9-9:17 #405a4ae48e8a71de)) (unary 10:8-10:17 Minus (number 10:9-10:17 #40515fac9afe1da8)) (number 11:8-11:11 0) (unary 12:8-12:17 Minus (number 12:9-12:17 #4059ba219652bd3c)) (number 13:8-13:11 0) (number 14:8-14:11 0) (number 15:8-15:13 180) (unary 16:8-16:19 Minus (number 16:9-16:19 #3f9ca5dc73080a66)) (unary 17:8-17:13 Minus (number 17:9-17:13 90)) (number 18:8-18:16 #4064bc58793dd97f))])
+  (forin 21:4-23:7 in do ['i'#1 21:8-21:9 0] ['v'#2 21:10-21:11 0] [ (local 21:15-21:18 'ans'#0)] {21:21-23:4 end
+   (assign 22:8-22:33 [ (indexexpr 22:8-22:14 (local 22:8-22:11 'ans'#0) (local 22:12-22:13 'i'#1))] [ (call 22:17-22:33 22:26-22:33 (indexname 22:17-22:25 . 'rad'@22:22-22:25 (global 22:17-22:21 'math')) [ (indexexpr 22:26-22:32 (local 22:26-22:29 'ans'#0) (error 22:30-22:31 6))])])})}
+! MalformedSyntax 0:8-0:40 Assigned expression must be a variable or a field
+! MalformedSyntax 1:8-1:40 Assigned expression must be a variable or a field
+! MalformedSyntax 2:8-2:41 Assigned expression must be a variable or a field
+! MalformedSyntax 3:8-3:41 Assigned expression must be a variable or a field
+! MalformedSyntax 4:8-4:41 Assigned expression must be a variable or a field
+! ExpectedToken 5:4-5:5 expected '='
+! ExpectedToken 22:30-22:31 Expected identifier when parsing expression, got '.'
+-- Line 7:4-7:54  numeric answers to the tests below (in degrees)

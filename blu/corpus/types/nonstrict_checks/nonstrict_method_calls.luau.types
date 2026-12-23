@@ -1,0 +1,8 @@
+mode nonstrict
+definitions checked
+errors
+types
+1:21-1:27 "test"
+2:8-2:20 string
+2:8-2:18 @checked (string) -> string
+2:8-2:12 "test"

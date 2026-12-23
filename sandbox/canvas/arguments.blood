@@ -1,0 +1,57 @@
+namespace sandbox.canvas
+
+fn number(n: f64) -> std.json.Value {
+    .Number { value: std.json.Number { text: blu.vm.number_text(n) } }
+}
+
+fn string(text: str) -> std.json.Value { .Str { value: text.clone() } }
+
+fn argument(args: [blu.vm.Value], i: u64) -> blu.vm.Value {
+    if i < args.len() { args[i] } else { .Nil }
+}
+
+fn numeric(args: [blu.vm.Value], i: u64, label: str) -> f64 fails { blu.vm.Raise } {
+    let .Number(value) = argument(args, i) else { fail .Message("canvas argument '$label' must be a number") }
+    value
+}
+
+fn coordinate(args: [blu.vm.Value], i: u64, label: str) -> std.json.Value fails { blu.vm.Raise } {
+    let n = numeric(args, i, label)?
+    if !n.is_finite() { fail .Message("canvas argument '$label' is not a finite number") }
+    number(n)
+}
+
+fn positive(args: [blu.vm.Value], i: u64, label: str, fallback: f64) -> std.json.Value fails { blu.vm.Raise } {
+    if argument(args, i) is .Nil { return number(fallback) }
+    let n = numeric(args, i, label)?
+    if !n.is_finite() || n <= 0.0 { fail .Message("canvas argument '$label' is not a positive number") }
+    number(n)
+}
+
+fn ink(heap: blu.vm.Heap, value: blu.vm.Value, fallback: str) -> std.json.Value fails { blu.vm.Raise } {
+    if value is .Nil { return string(fallback) }
+    let .String(id) = value else { fail .Message("canvas color must be a string") }
+    let bytes = heap.bytes(id)
+    if bytes.len() > 256 { fail .Message("canvas color name is too long") }
+    let name = bytes.to_str() ?? fail .Message("canvas color must be UTF-8")
+    let hex = color(name) ?? fail .Message("canvas color '$name' is not a color name or a '#rrggbb' value")
+    .Str { value: hex }
+}
+
+fn coordinates(heap: blu.vm.Heap, value: blu.vm.Value, least: u64, room: u64) -> (std.json.Value, u64) fails { blu.vm.Raise } {
+    let .Table(table) = value else { fail .Message("canvas argument 'points' must be a table") }
+    let length = heap.length(table)
+    if length % 2 != 0 || length / 2 < least {
+        fail .Message("canvas argument 'points' holds an x and a y for each of at least $least points")
+    }
+    if length / 2 > room { fail .Message("canvas holds at most $MAX_POINTS points") }
+    let items = std.buf.new<std.json.Value>()
+    for i in 1..length + 1 {
+        let .Number(n) = heap.get(table, .Number(i.to_f64())) else {
+            fail .Message("canvas argument 'points' must be a dense array of numbers")
+        }
+        if !n.is_finite() { fail .Message("canvas argument 'points' holds a number that is not finite") }
+        items.push(number(n))
+    }
+    (.List { items }, length / 2)
+}

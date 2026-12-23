@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:38-1:40 { [string]: string }
+3:8-5:11 () -> ()
+4:16-4:17 { [string]: string }
+7:12-7:13 { [string]: string }

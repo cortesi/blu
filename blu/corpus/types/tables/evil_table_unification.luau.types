@@ -1,0 +1,8 @@
+mode nonstrict
+errors
+types
+2:0-2:1 any
+2:4-2:7 any
+3:36-3:37 any
+3:82-3:84 nil
+3:87-3:90 nil

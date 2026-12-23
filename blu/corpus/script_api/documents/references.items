@@ -1,0 +1,16 @@
+item Class public Child
+  refs Base A Key Value
+  | declare class Child extends Base
+  |     first: A
+  |     repeated: Base
+  |     [Key]: Value
+  | end
+item Field public Child.first
+  refs A
+  | first: A
+item Field public Child.repeated
+  refs Base
+  | repeated: Base
+item Function public combine
+  refs A B C
+  | declare function combine(first: A, second: B, ...: A): (B, C, ...A)

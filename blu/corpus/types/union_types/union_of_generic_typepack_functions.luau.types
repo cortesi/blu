@@ -1,0 +1,7 @@
+mode strict
+errors
+2:110-2:111 type-mismatch Value of type '<a...>(number, a...) -> (nil | number, a...)' cannot be used where '(<a...>(nil | number, a...) -> (nil | number, a...)) | (<b...>(number, b...) -> (number, b...))' is required
+types
+1:8-3:11 (<a...>(number, a...) -> (nil | number, a...)) -> ()
+1:17-1:18 (<a...>(number, a...) -> (nil | number, a...)) -> ()
+2:110-2:111 <a...>(number, a...) -> (nil | number, a...)

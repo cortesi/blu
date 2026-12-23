@@ -1,0 +1,6 @@
+options declare classes
+ {0:0-6:4 end
+  (class 1:0-5:0 ['Foo'#0 1:6-1:9 0 const]
+   (property 2:11-2:20 'x'@2:11-2:12 (ref 2:14-2:20 'number'@2:14-2:20))
+   (typefunction 4:4-4:22 'bar'@4:13-4:16 (function 4:4-4:22 1 'bar' {4:18-4:19 end})))}
+! MalformedSyntax 3:4-3:8 Only class properties and functions can be declared within a class

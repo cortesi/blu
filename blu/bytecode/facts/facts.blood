@@ -1,0 +1,249 @@
+/// What the compiler works out about a script before it writes any code. Ids are dense and children come
+/// before parents, so each question is a loop over one kind of node with an answer for every id.
+namespace blu.bytecode
+
+priv struct Facts {
+    locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>
+    globals: Globals
+    /// What an expression always is.
+    values: std.arena.Arena<blu.syntax.ExprId, Option<Value>>
+    functions: std.arena.Arena<blu.syntax.FunctionId, FunctionFacts>
+    /// Whether code after a statement can't run.
+    stops: std.arena.Arena<blu.syntax.StatId, bool>
+    /// How large each empty table is likely to get.
+    shapes: std.BTreeMap<blu.syntax.ExprId, TableShape>
+    /// `local` statements that only fetch types, and that the configuration leaves out.
+    omitted: std.BTreeSet<blu.syntax.StatId>
+}
+
+priv fn facts_of(ast: blu.syntax.Ast, config: Config, mut texts: Texts) -> Facts {
+    let locals = local_facts(ast)
+    let globals = global_facts(ast)
+    let values = constant_values(ast, locals, mut texts)
+    find_aliases(ast, globals, mut locals)
+    let omitted: std.BTreeSet<blu.syntax.StatId> = if config.type_only_requires { type_only_requires(ast) } else { std.BTreeSet.new() }
+    let functions = function_facts(ast, mut locals)
+    Facts { locals, globals, values, functions, stops: stopping_stats(ast, values), shapes: table_shapes(ast), omitted }
+}
+
+// Locals
+
+/// What a local holds when it's declared.
+@derive(Copy)
+priv enum Initial {
+    /// Anything: a parameter, a loop variable, or one of the results of a call.
+    Unknown
+    Nil
+    Expr(blu.syntax.ExprId)
+    Function(blu.syntax.FunctionId)
+}
+
+@derive(Copy)
+priv struct LocalFacts {
+    /// Whether anything assigns to it after its declaration.
+    written: bool = false
+    in_loop: bool = false
+    /// Whether the module shows it to others.
+    exported: bool = false
+    initial: Initial = .Unknown
+    /// Whether a function inside its own uses it.
+    captured: bool = false
+    /// The library that it always holds, such as `math`.
+    library: Option<blu.syntax.Name> = .None
+    /// The library function that it always holds.
+    alias: Option<LibraryName> = .None
+}
+
+priv fn local_facts(ast: blu.syntax.Ast) -> std.arena.Arena<blu.syntax.LocalId, LocalFacts> {
+    let locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts> = std.arena.Arena.filled(ast.local_count(), LocalFacts {})
+    for i in 0..ast.stat_count() {
+        match ast.stat(blu.syntax.StatId.of(i)).kind {
+            .Local { vars, values, exported } => {
+                for n in 0..vars.len() {
+                    let initial: Initial = if n < values.len() {
+                        .Expr(values[n])
+                    } else if values.len() > 0 && is_multi(ast, values[values.len() - 1]) {
+                        .Unknown
+                    } else {
+                        .Nil
+                    }
+                    locals.update_at(vars[n]) { l => l.initial = initial; l.exported = exported }
+                }
+            }
+            .LocalFunction { name, func, exported } => locals.update_at(name) { l => l.initial = .Function(func); l.exported = exported }
+            .Assign { vars, .. } => for var in vars { mark_written(ast, var, mut locals) }
+            .CompoundAssign { var, .. } => mark_written(ast, var, mut locals)
+            .Function { name, .. } => mark_written(ast, name, mut locals)
+            // The rest assign to no local.
+            .Block(_) | .Return(_) | .Expr(_) | .If { .. } | .Break | .Continue | .While { .. } | .Repeat { .. } | .For { .. } | .ForIn { .. } => {}
+            .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Class(_) | .Error { .. } => {}
+        }
+    }
+    mark_loops(ast, mut locals)
+    locals
+}
+
+priv fn mark_written(ast: blu.syntax.Ast, target: blu.syntax.ExprId, mut locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>) {
+    if ast.expr(target).kind is .Local(id) { locals.update_at(id) { l => l.written = true } }
+}
+
+/// Finds the locals that a loop declares again each time round. Parents come after their children, so
+/// this goes backwards.
+priv fn mark_loops(ast: blu.syntax.Ast, mut locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>) {
+    let looped: std.arena.Arena<blu.syntax.BlockId, bool> = std.arena.Arena.filled(ast.block_count(), false)
+    for i in 0..ast.block_count() {
+        let id = blu.syntax.BlockId.of(ast.block_count() - 1 - i)
+        let inside = looped.at(id)
+        for stat in ast.block(id).body { mark_loop_stat(ast, stat, inside, mut looped, mut locals) }
+    }
+}
+
+priv fn mark_loop_stat(
+    ast: blu.syntax.Ast, stat: blu.syntax.StatId, inside: bool,
+    mut looped: std.arena.Arena<blu.syntax.BlockId, bool>, mut locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>,
+) {
+    match ast.stat(stat).kind {
+        .Block(body) => looped.set_at(body, inside)
+        .If { then_body, else_body, .. } => {
+            looped.set_at(then_body, inside)
+            match else_body {
+                .Some(.Block(body)) => looped.set_at(body, inside)
+                .Some(.If(next)) => mark_loop_stat(ast, next, inside, mut looped, mut locals)
+                .None => {}
+            }
+        }
+        .While { body, .. } => looped.set_at(body, true)
+        .Repeat { body, .. } => looped.set_at(body, true)
+        .For { var, body, .. } => {
+            looped.set_at(body, true)
+            locals.update_at(var) { l => l.in_loop = true }
+        }
+        .ForIn { vars, body, .. } => {
+            looped.set_at(body, true)
+            for var in vars { locals.update_at(var) { l => l.in_loop = true } }
+        }
+        .Local { vars, .. } => for var in vars { locals.update_at(var) { l => l.in_loop = inside } }
+        .LocalFunction { name, .. } => locals.update_at(name) { l => l.in_loop = inside }
+        .Return(_) | .Expr(_) | .Assign { .. } | .CompoundAssign { .. } | .Break | .Continue | .Function { .. } => {}
+        .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Class(_) | .Error { .. } => {}
+    }
+}
+
+/// Whether `id`, at the end of a list, gives all of its values: a call or `...`.
+priv fn is_multi(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    match ast.expr(id).kind {
+        .Call { .. } | .Varargs => true
+        .Instantiate { expr, .. } => is_multi(ast, expr)
+        _ => false
+    }
+}
+
+/// `id` without the parentheses and types around it.
+priv fn bare(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> blu.syntax.ExprId {
+    let at = id
+    loop {
+        match ast.expr(at).kind {
+            .Group(inner) => at = inner
+            .TypeAssertion { expr, .. } => at = expr
+            .Instantiate { expr, .. } => at = expr
+            _ => return at
+        }
+    }
+}
+
+/// The local that `id` names, perhaps in parentheses.
+priv fn bare_local(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Option<blu.syntax.LocalId> {
+    match ast.expr(bare(ast, id)).kind {
+        .Local(local) => .Some(local)
+        _ => .None
+    }
+}
+
+// Globals
+
+priv struct Globals {
+    /// The globals that the script assigns to.
+    written: std.arena.Arena<blu.syntax.Name, bool>
+    /// Whether the script mentions `getfenv` or `setfenv`. The interpreter notices when they change the
+    /// globals, and then looks up each import again.
+    uses_fenv: bool = false
+    /// Whether it mentions `setfenv`, which gives a closure globals of its own.
+    uses_setfenv: bool = false
+    /// The global that holds all the others.
+    table: Option<blu.syntax.Name> = .None
+}
+
+priv fn global_facts(ast: blu.syntax.Ast) -> Globals {
+    let globals = Globals { written: std.arena.Arena.filled(ast.names.len(), false) }
+    for i in 0..ast.names.len() {
+        let name = blu.syntax.Name.of(i)
+        if ast.names.text(name) == "_G" { globals.table = .Some(name) }
+    }
+    for i in 0..ast.expr_count() {
+        let .Global(name) = ast.expr(blu.syntax.ExprId.of(i)).kind else { continue }
+        match ast.names.text(name) {
+            "getfenv" => globals.uses_fenv = true
+            "setfenv" => {
+                globals.uses_fenv = true
+                globals.uses_setfenv = true
+            }
+            _ => {}
+        }
+    }
+    for i in 0..ast.stat_count() {
+        match ast.stat(blu.syntax.StatId.of(i)).kind {
+            .Assign { vars, .. } => for var in vars { mark_global(ast, var, mut globals) }
+            .CompoundAssign { var, .. } => mark_global(ast, var, mut globals)
+            .Function { name, .. } => mark_global(ast, name, mut globals)
+            .Block(_) | .Return(_) | .Expr(_) | .Local { .. } | .If { .. } | .Break | .Continue | .While { .. } | .Repeat { .. } | .For { .. } | .ForIn { .. } => {}
+            .LocalFunction { .. } | .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Class(_) | .Error { .. } => {}
+        }
+    }
+    globals
+}
+
+priv fn mark_global(ast: blu.syntax.Ast, target: blu.syntax.ExprId, mut globals: Globals) {
+    if ast.expr(target).kind is .Global(name) { globals.written.set_at(name, true) }
+}
+
+/// Whether the global `name` still holds what the library put there.
+priv fn is_stable(globals: Globals, name: blu.syntax.Name) -> bool {
+    !globals.written.at(name) && globals.table != .Some(name)
+}
+
+// Where code stops
+
+/// Finds the statements that always leave their block: `return`, `break`, `continue`, and an `if` whose
+/// branches all do.
+priv fn stopping_stats(ast: blu.syntax.Ast, values: std.arena.Arena<blu.syntax.ExprId, Option<Value>>) -> std.arena.Arena<blu.syntax.StatId, bool> {
+    let stops: std.arena.Arena<blu.syntax.StatId, bool> = std.arena.Arena.filled(ast.stat_count(), false)
+    for i in 0..ast.stat_count() {
+        let id = blu.syntax.StatId.of(i)
+        let result = match ast.stat(id).kind {
+            .Return(_) | .Break | .Continue => true
+            .Block(body) => block_stops(ast, body, stops)
+            .If { condition, then_body, else_body, .. } => {
+                let else_stops = match else_body {
+                    .None => false
+                    .Some(.Block(body)) => block_stops(ast, body, stops)
+                    .Some(.If(next)) => stops.at(next)
+                }
+                match values.at(condition) {
+                    .None => block_stops(ast, then_body, stops) && else_stops
+                    .Some(v) => if truthy(v) { block_stops(ast, then_body, stops) } else { else_stops }
+                }
+            }
+            .Expr(_) | .Local { .. } | .Assign { .. } | .CompoundAssign { .. } | .While { .. } | .Repeat { .. } | .For { .. } | .ForIn { .. } => false
+            .Function { .. } | .LocalFunction { .. } | .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Class(_) | .Error { .. } => false
+        }
+        stops.set_at(id, result)
+    }
+    stops
+}
+
+priv fn block_stops(ast: blu.syntax.Ast, body: blu.syntax.BlockId, stops: std.arena.Arena<blu.syntax.StatId, bool>) -> bool {
+    for stat in ast.block(body).body {
+        if stops.at(stat) { return true }
+    }
+    false
+}

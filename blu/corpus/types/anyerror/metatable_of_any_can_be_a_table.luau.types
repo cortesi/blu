@@ -1,0 +1,23 @@
+mode strict
+errors
+types
+3:4-3:6 {  }
+4:0-4:9 any
+4:0-4:1 *error-type* | {  }
+4:12-4:13 *error-type* | {  }
+5:0-10:3 (...any) -> { @metatable any, {  } }
+5:9-5:14 any
+5:9-5:10 *error-type* | {  }
+6:17-6:19 {  }
+7:4-7:25 { @metatable any, {  } }
+7:4-7:16 any
+7:17-7:21 {  }
+7:23-7:24 any
+8:4-8:23 any
+8:4-8:18 any
+8:4-8:8 { @metatable any, {  } }
+8:19-8:22 any
+9:11-9:15 { @metatable any, {  } }
+11:0-12:3 (free@0, free@0) -> ()
+11:9-11:20 any
+11:9-11:10 *error-type* | {  }

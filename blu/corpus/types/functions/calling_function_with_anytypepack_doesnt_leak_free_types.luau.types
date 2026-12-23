@@ -1,0 +1,15 @@
+mode nonstrict
+errors
+types
+3:8-5:11 (free@0) -> (number, string)
+3:17-3:21 (free@0) -> (number, string)
+4:19-4:20 number
+4:22-4:24 ""
+8:20-8:22 tab
+9:8-9:34 free@0
+9:8-9:20 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+9:8-9:13 typeof(table)
+9:21-9:24 tab
+9:26-9:33 number
+9:26-9:30 (free@0) -> (number, string)
+9:31-9:32 number

@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-3:11 <X>((X) -> (freepack@0...), X) -> (freepack@0...)
+1:17-1:20 <X, A...>((X) -> (A...), X) -> (A...)
+2:19-2:23 free@0
+2:19-2:20 (X) -> (freepack@0...)
+2:21-2:22 X

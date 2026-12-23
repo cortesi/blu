@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+1:0-3:3 ({- read lower: free@0 -}, {- read lower: free@0 -}) -> ()
+1:9-1:13 ({- read lower: free@0 -}, {- read lower: free@0 -}) -> ()
+2:18-2:63 nil | number
+2:18-2:29 @checked (string, string, nil | number, boolean | nil) -> (nil | number, nil | number, ...string)
+2:18-2:24 typeof(string)
+2:30-2:42 string
+2:30-2:40 free@0
+2:30-2:34 {- read lower: free@0 -}
+2:44-2:62 free@0
+2:44-2:60 free@0
+2:44-2:54 {- read lower: free@0 -}

@@ -1,0 +1,5 @@
+mode strict
+errors
+1:19-1:27 generic Generic alias 't0' expected 4 type arguments and 0 type-pack arguments, got 1 and 0
+2:22-2:25 generic Generic parameter 't10' is declared more than once
+types

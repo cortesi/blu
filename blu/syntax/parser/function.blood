@@ -1,0 +1,349 @@
+/// Function parameters and bodies, and the attributes in front of them.
+namespace blu.syntax
+
+/// Parses a function from after its `function` keyword and name.
+priv fn parse_function_tail(mut p: Parser, start: Position, debug_name: Name, move attributes: Vec<Attribute>, self_arg: Option<LocalId>) -> FunctionId {
+    let generics = parse_optional_generics(mut p)
+    let open = expect_function_open(mut p)
+    let scope = open_scope(p)
+    if self_arg is .Some(id) { declare(mut p, id) }
+
+    let args: Vec<LocalId> = []
+    p.open_parameter_lists += 1
+    let (vararg, param_end) = parse_parameters(mut p, mut args)
+    p.open_parameter_lists -= 1
+
+    let open_at = if open is .Some(t) { t.location.begin } else { start }
+    let close = expect_close(mut p, ')', "'('", open_at)
+    if close is .None { close = recover_on_this_line(mut p, ')') }
+    let body_start = if close is .Some(t) { t.location.end } else { param_end }
+
+    let return_annotation: Option<PackId> = .None
+    if consume_char(mut p, ':') is .Some(_) {
+        let (annotation, end) = parse_return_annotation(mut p)
+        return_annotation = .Some(annotation)
+        body_start = end
+        if p.current.kind == .Char(',') {
+            expected(mut p, p.current.location, "Expected a statement, got ','; did you forget to wrap the list of return types in parentheses?")
+            body_start = p.current.location.end
+            advance(mut p)
+        }
+    } else if p.current.kind == .SkinnyArrow {
+        malformed(mut p, p.current.location, "Function return type annotations are written after ':' instead of '->'")
+        advance(mut p)
+        let (annotation, end) = parse_return_annotation(mut p)
+        return_annotation = .Some(annotation)
+        body_start = end
+    }
+
+    p.function_depth += 1
+    let function_depth = p.function_depth
+    p.function_varargs.push(vararg is .Some(_))
+    let (body, end) = parse_body(mut p, body_start, start)
+    p.function_varargs.try_pop()
+    p.function_depth -= 1
+    close_scope(mut p, scope)
+    let location = Location.new(start, end)
+    p.ast.functions.alloc(Function { location, attributes, generics, self_arg, args, vararg, return_annotation, body, function_depth, debug_name })
+}
+
+/// Parses parameters up to the `)`. Returns the `...`, and where the last parameter ends.
+priv fn parse_parameters(mut p: Parser, mut args: Vec<LocalId>) -> (Option<Vararg>, Position) {
+    let end = p.current.location.begin
+    if p.current.kind == .Char(')') { return (.None, end) }
+    loop {
+        let token = p.current
+        if token.kind == .Dot3 {
+            advance(mut p)
+            let annotation: Option<PackId> = .None
+            end = token.location.end
+            if consume_char(mut p, ':') is .Some(_) {
+                let pack = parse_vararg_annotation(mut p)
+                end = pack_location(p, pack).end
+                annotation = .Some(pack)
+            }
+            return (.Some(Vararg { location: token.location, annotation }), end)
+        }
+        if token.kind != .Name {
+            expected(mut p, token.location, "expected function parameter")
+            return (.None, end)
+        }
+        let depth = p.function_depth + 1
+        let local = parse_variable(mut p, .Variable, depth)
+        end = token.location.end
+        declare(mut p, local)
+        args.push(local)
+        if consume_char(mut p, ',') is .None { return (.None, end) }
+    }
+}
+
+/// Parses what a function returns. Also gives where its body starts.
+priv fn parse_return_annotation(mut p: Parser) -> (PackId, Position) {
+    let annotation = parse_return_pack(mut p)
+    let end = take_position(mut p.type_recovery_end) ?? pack_deep_end(p, annotation)
+    (annotation, end)
+}
+
+priv fn parse_vararg_annotation(mut p: Parser) -> PackId {
+    if starts_generic_pack(p) { return parse_generic_pack(mut p) }
+    let variadic = parse_type_expression(mut p)
+    let location = type_location(p, variadic)
+    add_pack(mut p.ast, location, .Variadic(variadic))
+}
+
+/// Expects the `(` of a function. When something else is in front of it, skips that.
+priv fn expect_function_open(mut p: Parser) -> Option<Lexeme> {
+    if consume_char(mut p, '(') is .Some(token) { return .Some(token) }
+    expected_here(mut p, "Expected '(' when parsing function, got ${got(p)}")
+    if peek_kind(p) != .Char('(') { return .None }
+    advance(mut p)
+    consume_char(mut p, '(')
+}
+
+/// Parses a function's statements and its `end`. Returns where the function ends too.
+priv fn parse_body(mut p: Parser, start: Position, function_start: Position) -> (BlockId, Position) {
+    let level = enter(mut p)
+    let result = if too_deep(p) {
+        let block = give_up_block(mut p)
+        (block, p.current.location.begin)
+    } else {
+        parse_body_inner(mut p, start, function_start)
+    }
+    leave(mut p, move level)
+    result
+}
+
+priv fn parse_body_inner(mut p: Parser, start: Position, function_start: Position) -> (BlockId, Position) {
+    let body = parse_statements(mut p, .End)
+    let token = p.current
+    let has_end = token.kind == .ReservedEnd
+    let end = token.location.begin
+    if has_end {
+        advance(mut p)
+        end = token.location.end
+    } else {
+        let hint = nesting_hint(mut p, "else")
+        expected_here(mut p, "${missing_block_end(p, "end", "function", function_start)}$hint")
+    }
+    let location = Location.new(start, token.location.begin)
+    (p.ast.blocks.alloc(Block { location, has_end, body }), end)
+}
+
+/// Parses a function expression that starts with attributes.
+priv fn parse_attributed_function(mut p: Parser) -> ExprId {
+    let first = p.current
+    let attributes = parse_attributes(mut p)
+    let location = if attributes.len() > 0 { attributes[0].location } else { p.current.location }
+    if p.current.kind == .ReservedFunction {
+        advance(mut p)
+        let start = if first.kind == .AttributeOpen { first.location.begin } else { location.begin }
+        let unnamed = p.ast.names.intern("")
+        let func = parse_function_tail(mut p, start, unnamed, move attributes, .None)
+        return function_expr(mut p, func)
+    }
+    let message = expected(mut p, location, "Expected 'function' declaration after attribute, but got ${got(p)} instead")
+    error_expr(mut p, location, message)
+}
+
+/// Parses a statement that starts with attributes.
+priv fn parse_attributed_statement(mut p: Parser) -> StatId {
+    let first = p.current
+    let attributes = parse_attributes(mut p)
+    let after = p.current.location.begin
+    let start = if first.kind == .AttributeOpen { first.location.begin } else { function_start(attributes, after) }
+    if p.current.kind == .ReservedFunction { return parse_function_statement(mut p, start, move attributes) }
+    if p.current.kind == .ReservedLocal {
+        advance(mut p)
+        if p.current.kind == .ReservedFunction { return parse_local_function(mut p, start, move attributes) }
+        return unattributable(mut p, "Expected 'function' after local declaration with attribute, but got ${got(p)} instead")
+    }
+    let before_function = peek_kind(p) == .ReservedFunction
+    if p.config.syntax.export_values && at_word(p, "export") && before_function {
+        return parse_export_function(mut p, start, move attributes)
+    }
+    if at_word(p, "const") && before_function { return parse_const_function(mut p, start, move attributes) }
+    if p.config.allow_declaration_syntax && at_word(p, "declare") {
+        advance(mut p)
+        if p.current.kind == .ReservedFunction { return parse_declare_function(mut p, after, move attributes) }
+        let location = p.current.location
+        expected(mut p, location, "Expected a function type declaration after attribute, but got ${got(p)} instead")
+        return empty_error(mut p, location)
+    }
+    if p.current.kind == .Eof {
+        for a in attributes {
+            if p.ast.names.text(a.name) == MISSING_NAME { return empty_error(mut p, p.current.location) }
+        }
+    }
+    unattributable(mut p, "Expected 'function', 'local function', 'const function', 'declare function' or a function type declaration after attribute, but got ${got(p)} instead")
+}
+
+/// Reports that attributes are in front of something that can't have any.
+priv fn unattributable(mut p: Parser, move message: str) -> StatId {
+    let location = p.current.location
+    report_once(mut p, .ExpectedToken, location, move message)
+    empty_error(mut p, location)
+}
+
+// Attributes
+
+priv fn parse_attributes(mut p: Parser) -> Vec<Attribute> {
+    let attributes: Vec<Attribute> = []
+    loop {
+        if p.current.kind == .Attribute {
+            let token = advance(mut p)
+            let name = token_name(mut p, token)
+            let named = p.ast.names.text(name) != ""
+            if !named { malformed(mut p, token.location, "Attribute name is missing") }
+            check_attribute(mut p, attributes, name, token.location, named)
+            attributes.push(Attribute { name, location: token.location })
+        } else if p.current.kind == .AttributeOpen {
+            parse_attribute_list(mut p, mut attributes)
+        } else {
+            return attributes
+        }
+    }
+}
+
+/// Reports an attribute that Luau doesn't know, or that `earlier` already has.
+priv fn check_attribute(mut p: Parser, earlier: Vec<Attribute>, name: Name, location: Location, named: bool) {
+    // There are only a few good attributes, so no two of many are the same without an error.
+    if p.error_limit_reached { return }
+    let text = p.ast.names.text(name).to_owned()
+    if named && !is_attribute(p, text) { malformed(mut p, location, "Invalid attribute '@$text'") }
+    for a in earlier {
+        if a.name == name {
+            malformed(mut p, location, "Cannot duplicate attribute '@$text'")
+            return
+        }
+    }
+}
+
+priv fn is_attribute(p: Parser, name: view str) -> bool {
+    match name {
+        "checked" | "native" | "deprecated" | "noinline" => true
+        "debugnoinline" => p.config.syntax.debug_no_inline
+        _ => false
+    }
+}
+
+/// Parses `@[a, b(…)]`.
+priv fn parse_attribute_list(mut p: Parser, mut attributes: Vec<Attribute>) {
+    let open = advance(mut p).location.begin
+    let missing = p.ast.names.intern(MISSING_NAME)
+    if p.current.kind == .Char(']') {
+        let location = Location.new(open, p.current.location.end)
+        malformed(mut p, location, "Attribute list cannot be empty")
+        advance(mut p)
+        attributes.push(Attribute { name: missing, location })
+        return
+    }
+    loop {
+        let token = p.current
+        let named = token.kind == .Name
+        let name = missing
+        let location = token.location
+        if named {
+            advance(mut p)
+            name = token_name(mut p, token)
+        } else {
+            expected(mut p, token.location, missing_identifier(p, token, "attribute name"))
+            location.end = location.begin
+            if token.kind != .Eof { malformed(mut p, location, "Invalid attribute '@$MISSING_NAME'") }
+        }
+        let end = location.end
+        if named && p.current.kind is .RawString | .QuotedString | .Char('{') | .Char('(') {
+            let deprecated = p.ast.names.text(name) == "deprecated"
+            end = skip_attribute_arguments(mut p, deprecated, location)
+        }
+        check_attribute(mut p, attributes, name, location, named)
+        attributes.push(Attribute { name, location: Location.new(location.begin, end) })
+        if consume_char(mut p, ',') is .None { break }
+    }
+    let _ = expect_close(mut p, ']', "'@['", open)
+}
+
+/// Checks and skips what an attribute is given. Returns where it ends.
+priv fn skip_attribute_arguments(mut p: Parser, deprecated: bool, name_location: Location) -> Position {
+    if p.current.kind == .Char('{') { return skip_attribute_table(mut p, deprecated) }
+    if p.current.kind == .Char('(') { return skip_attribute_call(mut p, deprecated, name_location) }
+    let token = p.current
+    if deprecated { malformed(mut p, token.location, "Unknown argument type for @deprecated") }
+    advance(mut p)
+    token.location.end
+}
+
+priv fn skip_attribute_table(mut p: Parser, deprecated: bool) -> Position {
+    let start = advance(mut p).location.end
+    let end = p.current.location.begin
+    let only_literals = true
+    // These come after the message about the whole table.
+    let problems: Vec<(Location, str)> = []
+    while !(p.current.kind is .Char('}') | .Char(']') | .Eof) {
+        if consume_char(mut p, ',') is .Some(_) { continue }
+        let key = p.current
+        if key.kind != .Name || peek_kind(p) != .Char('=') {
+            only_literals = false
+            end = key.location.end
+            advance(mut p)
+            continue
+        }
+        advance(mut p)
+        advance(mut p)
+        let value = p.current
+        if deprecated {
+            let name = key.text(p.source) ?? ""
+            if name != "use" && name != "reason" {
+                problems.push((key.location, "Unknown argument '$name' for @deprecated. Only string constants for 'use' and 'reason' are allowed"))
+            } else if !(value.kind is .QuotedString | .RawString) {
+                problems.push((value.location, "only constant string allowed as value for '$name'"))
+            }
+        }
+        if !(value.kind is .QuotedString | .RawString | .Number | .ReservedTrue | .ReservedFalse | .ReservedNil) { only_literals = false }
+        if value.kind != .Eof {
+            end = value.location.end
+            advance(mut p)
+        }
+    }
+    if consume_char(mut p, '}') is .Some(close) { end = close.location.end }
+    if !only_literals { malformed(mut p, Location.new(start, end), "Only literals can be passed as arguments for attributes") }
+    for (location, message) in move problems { malformed(mut p, location, move message) }
+    end
+}
+
+priv fn skip_attribute_call(mut p: Parser, deprecated: bool, name_location: Location) -> Position {
+    let open = advance(mut p).location.begin
+    let depth: u32 = 0
+    let commas: u32 = 0
+    let first: Option<Lexeme> = .None
+    let end = name_location.end
+    while p.current.kind != .Eof {
+        let token = p.current
+        if depth == 0 && token.kind == .Char(']') {
+            expect_close(mut p, ')', "'('", open)
+            end = p.current.location.end
+            break
+        }
+        end = token.location.end
+        advance(mut p)
+        if depth == 0 && token.kind == .Char(')') { break }
+        if depth == 0 && token.kind == .Char(',') {
+            commas += 1
+            continue
+        }
+        if depth > 0 && token.kind is .Char('}') | .Char(']') {
+            depth -= 1
+            continue
+        }
+        if commas == 0 && first is .None { first = .Some(token) }
+        if token.kind is .Char('{') | .Char('(') | .Char('[') { depth += 1 }
+    }
+    if deprecated {
+        let count = if first is .Some(_) { commas + 1 } else { commas }
+        if count > 1 {
+            malformed(mut p, name_location, "@deprecated can be parametrized only by 1 argument")
+        } else if first is .Some(token) && token.kind != .Char('{') {
+            malformed(mut p, token.location, "Unknown argument type for @deprecated")
+        }
+    }
+    end
+}

@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+2:29-2:61 (Table) -> number
+2:48-2:57 number
+2:48-2:51 number
+2:48-2:49 Table
+2:54-2:57 number
+2:54-2:55 Table
+5:25-5:78 { f: (number, number) -> number, x: number, y: number }
+5:31-5:32 number
+5:38-5:39 number
+5:45-5:76 (number, number) -> number
+5:67-5:72 number
+5:67-5:68 number
+5:71-5:72 number

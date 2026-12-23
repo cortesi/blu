@@ -1,0 +1,16 @@
+mode strict
+errors
+5:17-5:22 type-mismatch Value of type 'nil | number' cannot be used where 'number' is required; guard the optional value before use
+types
+2:26-2:30 true
+3:36-3:47 any
+3:37-3:46 any
+3:37-3:40 nil
+4:53-4:65 any
+4:54-4:64 any
+4:54-4:57 nil
+5:8-5:23 free@0
+5:8-5:11 (number, number) -> ()
+5:12-5:15 any
+5:17-5:22 nil | number
+5:17-5:20 () -> nil | number

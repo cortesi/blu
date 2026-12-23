@@ -1,0 +1,6 @@
+mode strict
+errors
+4:24-4:30 type-mismatch Type '{ a: number }' is missing property 'b'; its properties are 'a'
+types
+4:24-4:30 { a: number }
+4:27-4:29 number

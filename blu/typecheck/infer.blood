@@ -1,0 +1,575 @@
+/// The types of expressions. What's expected of an expression goes in, and its type comes out.
+namespace blu.typecheck
+
+fn Checker.record(mut c: Checker, id: blu.syntax.ExprId, ty: TypeId) { c.expr_types[id.index()] = .Some(ty) }
+fn Checker.recorded(c: Checker, id: blu.syntax.ExprId) -> TypeId { c.expr_types[id.index()] ?? ERROR }
+
+/// `typeof(expr)` in a type. It has no effect on the script, so errors in it are the only trace.
+fn Checker.type_of(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> TypeId {
+    let before = c.flow
+    c.looking += 1
+    let ty = c.infer(ast, id, .None)
+    c.looking -= 1
+    c.flow = before
+    ty
+}
+
+fn Checker.infer(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, expected: Option<TypeId>) -> TypeId {
+    if c.too_complex(ast.expr(id).location) { return ERROR }
+    let level = c.enter()
+    let ty = c.infer_here(ast, id, expected)
+    c.leave(level)
+    c.record(id, ty)
+    ty
+}
+
+/// Checks that an expression fits, and reports it if not.
+fn Checker.check_expr(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, expected: TypeId) -> TypeId {
+    let node = ast.expr(id)
+    match node.kind {
+        .Group(e) => {
+            let ty = c.check_expr(ast, e, expected)
+            c.record(id, ty)
+            return ty
+        }
+        .IfElse { condition, true_expr, false_expr, .. } => {
+            let ty = c.infer(ast, id, .Some(expected))
+            let (a, b) = (c.recorded(true_expr), c.recorded(false_expr))
+            // If neither branch fits, each has a mistake of its own.
+            if !c.would_fit(a, expected) && !c.would_fit(b, expected) {
+                c.report(ast.expr(true_expr).location, .Mismatch { expected, actual: a })
+                c.report(ast.expr(false_expr).location, .Mismatch { expected, actual: b })
+            } else if !c.try_fit(ty, expected) { c.report(node.location, .Mismatch { expected, actual: ty }) }
+            return ty
+        }
+        _ => {}
+    }
+    let ty = c.infer(ast, id, .Some(expected))
+    if !c.try_fit(ty, expected) { c.report(node.location, .Mismatch { expected, actual: ty }) }
+    ty
+}
+
+priv fn Checker.infer_here(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, expected: Option<TypeId>) -> TypeId {
+    let node = ast.expr(id)
+    match node.kind {
+        .Nil => NIL
+        .Bool(b) => if b { TRUE } else { FALSE }
+        .Number(_) => NUMBER
+        .String(bytes) => c.s.text(std.text.from_utf8_lossy(bytes))
+        .Varargs => c.first_of(c.varargs())
+        .Global(name) => c.global_type(c.name(name), node.location)
+        .Local(l) => c.local_type(l)
+        .Group(e) => c.infer(ast, e, expected)
+        .Unary { op, expr } => c.infer_unary(ast, id, op, expr)
+        .Binary { op, left, right } => c.infer_binary(ast, id, op, left, right, expected)
+        .IfElse { condition, true_expr, false_expr, .. } => {
+            let Outcome { yes, no } = c.test_expr(ast, condition)
+            c.set_flow(yes)
+            let a = c.infer(ast, true_expr, expected)
+            let after = std.mem.replace(mut c.flow, no)
+            let b = c.infer(ast, false_expr, expected)
+            let rest = std.mem.take(mut c.flow)
+            c.flow = c.join(after, rest)
+            c.union_of([a, b])
+        }
+        .TypeAssertion { expr, annotation } => {
+            let ty = c.lower(ast, annotation)
+            let actual = c.infer(ast, expr, .Some(ty))
+            if !c.may_become(actual, ty) { c.report(node.location, .Mismatch { expected: ty, actual }) }
+            ty
+        }
+        .IndexName { expr, index, .. } => {
+            let base = c.infer(ast, expr, .None)
+            if c.place_of(ast, id) is .Some(place) && c.known(place) is .Some(known) { return known }
+            c.index_name(base, c.name(index), node.location)
+        }
+        .IndexExpr { expr, index } => {
+            let base = c.infer(ast, expr, .None)
+            let key = c.infer(ast, index, .None)
+            if c.place_of(ast, id) is .Some(place) && c.known(place) is .Some(known) { return known }
+            c.index_with(base, key, node.location, ast.expr(index).location)
+        }
+        .Call { .. } => c.first_of(c.infer_call(ast, id, expected))
+        .Instantiate { expr, type_arguments } => {
+            let ty = c.infer(ast, expr, .None)
+            c.instantiate(ast, ty, type_arguments, node.location)
+        }
+        .Table(items) => c.infer_table(ast, id, items, expected)
+        .InterpString { expressions, .. } => {
+            for e in expressions { let _ = c.infer(ast, e, .None) }
+            STRING
+        }
+        .Function(f) => c.infer_function(ast, f, expected, .None, "")
+        .Error { expressions, .. } => {
+            for e in expressions { let _ = c.infer(ast, e, .None) }
+            ERROR
+        }
+    }
+}
+
+/// Whether a cast is allowed: one of the two types must fit the other, at least for reading.
+priv fn Checker.may_become(mut c: Checker, from: TypeId, to: TypeId) -> bool {
+    if c.try_fit(from, to) { return true }
+    c.reading += 1
+    let ok = c.would_fit(from, to) || c.would_fit(to, from)
+    c.reading -= 1
+    if ok { return true }
+    // A wider literal, such as `"a" :: "b" | string`.
+    let wide = c.widen(from)
+    if wide != from && c.would_fit(wide, to) { return true }
+    if c.s.get(to) is .Union(types) { for t in c.s.items(types) { if c.s.follow(t) != NIL && c.may_become(from, t) { return true } } }
+    if c.s.get(from) is .Union(types) { for t in c.s.items(types) { if c.may_become(t, to) { return true } } }
+    false
+}
+
+/// The one value that an expression takes from a list.
+fn Checker.first_of(mut c: Checker, pack: PackId) -> TypeId { c.item(pack, 0) }
+
+/// A value of a list, by its place. If the list isn't known, now it's known to be at least that long.
+fn Checker.item(mut c: Checker, pack: PackId, at: u64) -> TypeId {
+    let flat = c.s.flatten(pack)
+    let .Some(tail) = flat.tail else { return c.s.pack_item(pack, at) }
+    if at < flat.types.len() || !(c.s.pack(tail) is .Free) { return c.s.pack_item(pack, at) }
+    let types: Vec<TypeId> = []
+    for _ in flat.types.len()..at + 1 { types.push(c.s.new_free(c.frames.len().to_u32())) }
+    let last = types[types.len() - 1]
+    let more = c.s.add_pack(.Free)
+    let longer = c.s.new_pack(types, .Some(more))
+    c.s.bind_pack(tail, longer)
+    last
+}
+
+fn Checker.varargs(c: Checker) -> PackId { if c.frames.len() == 0 { ANY_PACK } else { c.frames[c.frames.len() - 1].varargs } }
+
+fn Checker.global_type(mut c: Checker, name: blu.syntax.Name, location: blu.syntax.Location) -> TypeId {
+    if c.known(c.places.id(.Global(name))) is .Some(ty) { return ty }
+    if c.globals.get_cloned(name) is .Some(ty) && !(c.frames.len() == 0 && c.later.contains(name)) {
+        if !c.later.contains(name) || !(c.s.get(ty) is .Free(_)) { return ty }
+        let needs = c.s.new_free(1)
+        c.early_uses.push(EarlyUse { name, needs, location })
+        return needs
+    }
+    c.report(location, .UnknownSymbol(c.text(name)))
+    ERROR
+}
+
+fn Checker.local_type(mut c: Checker, id: blu.syntax.LocalId) -> TypeId {
+    let v = c.locals[id.index()]
+    if !v.is_declared {
+        // Only `typeof` in a type can come before its variable.
+        let early = v.early ?? c.s.add(.Blocked)
+        c.locals[id.index()].early = .Some(early)
+        return early
+    }
+    // By the time that a function runs, a variable that it captures may have changed.
+    if c.known(c.places.id(.Local(id))) is .Some(known) { return known }
+    // `local f` before the functions that use it: what it will hold isn't known yet.
+    if v.depth < c.frames.len() && v.reassigned && c.s.follow(v.whole) == NIL { return ANY }
+    v.whole
+}
+
+/// The types of some expressions, where the last can give any number of values.
+fn Checker.infer_list(mut c: Checker, ast: blu.syntax.Ast, values: [blu.syntax.ExprId], expected: [TypeId]) -> PackId {
+    let types: Vec<TypeId> = []
+    let tail: Option<PackId> = .None
+    for i in 0..values.len() {
+        let want: Option<TypeId> = if i < expected.len() { Option.Some(expected[i]) } else { .None }
+        if i + 1 == values.len() && gives_many(ast, values[i]) { tail = .Some(c.infer_many(ast, values[i], want)) } else { types.push(c.infer(ast, values[i], want)) }
+    }
+    c.s.new_pack(types, tail)
+}
+
+priv fn gives_many(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool { ast.expr(id).kind is .Call { .. } | .Varargs }
+
+/// All the values of a call or of `...`.
+fn Checker.infer_many(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, expected: Option<TypeId>) -> PackId {
+    match ast.expr(id).kind {
+        .Call { .. } => {
+            let pack = c.infer_call(ast, id, expected)
+            c.record(id, c.s.pack_item(pack, 0))
+            pack
+        }
+        .Varargs => {
+            let pack = c.varargs()
+            c.record(id, c.first_of(pack))
+            pack
+        }
+        _ => c.s.new_pack([c.infer(ast, id, expected)], .None)
+    }
+}
+
+// Tables
+
+priv fn Checker.infer_table(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, items: [blu.syntax.TableItem], expected: Option<TypeId>) -> TypeId {
+    let want: Option<TypeId> = if expected is .Some(e) { c.expected_table(ast, items, e) } else { .None }
+    if want is .Some(w) { c.wanted_tables.insert(id, w) }
+    let table = TableType { state: .Unsealed, level: c.frames.len().to_u32() }
+    let keys: Vec<TypeId> = []
+    let values: Vec<TypeId> = []
+    for i in 0..items.len() {
+        match items[i] {
+            .Record { key, value, .. } => {
+                let name = c.name(key)
+                let ty = c.infer_field(ast, value, c.expected_field(want, name))
+                if !c.is_entry(want, name) { table.props.insert(name, c.literal_property(want, name, ty)) }
+            }
+            .General { key, value } => {
+                let k = c.infer(ast, key, .None)
+                if ast.expr(key).kind is .String(_) && c.s.get(k) is .Text(name) {
+                    if c.expected_indexer(want) is .Some(e) && c.expected_field(want, name) is .None {
+                        c.report(ast.expr(key).location, .Mismatch { expected: e.key, actual: k })
+                    }
+                    let ty = c.infer_field(ast, value, c.expected_field(want, name))
+                    if !c.is_entry(want, name) { table.props.insert(name, c.literal_property(want, name, ty)) }
+                    continue
+                }
+                let element = c.expected_indexer(want)
+                if element is .Some(e) { if !c.fits(k, e.key) { c.report(ast.expr(key).location, .Mismatch { expected: e.key, actual: k }) } }
+                keys.push(if element is .Some(e) { e.key } else { c.widen(k) })
+                values.push(c.infer_field(ast, value, if element is .Some(e) { .Some(e.value) } else { .None }))
+            }
+            .Item(value) => {
+                let element = c.expected_indexer(want)
+                if element is .Some(e) && !c.would_fit(NUMBER, e.key) {
+                    c.report(ast.expr(value).location, .Mismatch { expected: e.key, actual: NUMBER })
+                    let _ = c.infer(ast, value, .None)
+                    continue
+                }
+                keys.push(if element is .Some(e) { e.key } else { NUMBER })
+                if i + 1 == items.len() && gives_many(ast, value) {
+                    let flat = c.s.flatten(c.infer_many(ast, value, .None))
+                    for t in flat.types { values.push(c.element_type(t, element, ast.expr(value).location)) }
+                    if flat.tail is .Some(t) { values.push(c.element_type(c.s.repeated(t), element, ast.expr(value).location)) }
+                    continue
+                }
+                values.push(c.infer_field(ast, value, if element is .Some(e) { .Some(e.value) } else { .None }))
+            }
+        }
+    }
+    if keys.len() > 0 {
+        table.indexer = .Some(Indexer { key: c.union_of(keys), value: c.union_of(values) })
+    } else if c.expected_indexer(want) is .Some(e) {
+        table.indexer = .Some(e)
+    }
+    c.s.new_table(table)
+}
+
+priv fn Checker.element_type(mut c: Checker, ty: TypeId, want: Option<Indexer>, location: blu.syntax.Location) -> TypeId {
+    let .Some(e) = want else { return c.widen(ty) }
+    if !c.try_fit(ty, e.value) { c.report(location, .Mismatch { expected: e.value, actual: ty }) }
+    e.value
+}
+
+/// A field's type: what's expected if anything is, and otherwise what the value is.
+priv fn Checker.infer_field(mut c: Checker, ast: blu.syntax.Ast, value: blu.syntax.ExprId, want: Option<TypeId>) -> TypeId {
+    let .Some(e) = want else {
+        let ty = c.infer(ast, value, .None)
+        return if c.is_declared(ast, value) { ty } else { c.widen(ty) }
+    }
+    let ty = c.check_expr(ast, value, e)
+    if c.s.get(e) is .Any | .Unknown | .Free(_) { return if c.s.get(e) is .Free(_) { c.widen(ty) } else { e } }
+    e
+}
+
+/// Whether the script says what the value can be, so that `"a"` means only `"a"`.
+priv fn Checker.is_declared(c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> bool {
+    match ast.expr(id).kind {
+        .Local(l) => c.locals[l.index()].annotation is .Some(_)
+        .TypeAssertion { .. } => true
+        .Group(e) => c.is_declared(ast, e)
+        _ => false
+    }
+}
+
+priv fn Checker.expected_field(mut c: Checker, want: Option<TypeId>, name: blu.syntax.Name) -> Option<TypeId> {
+    let table = want ?? return .None
+    if c.writable_member(table, name) is .Some(p) { p.read } else { .None }
+}
+
+/// Whether a name in a literal is just one of the keys that its type allows.
+priv fn Checker.is_entry(mut c: Checker, want: Option<TypeId>, name: blu.syntax.Name) -> bool {
+    let table = want ?? return false
+    c.s.get(table) is .Table(t) && !c.s.table(t).props.contains(name) && c.writable_member(table, name) is .Some(_)
+}
+
+/// A field of a new table. If its use only writes the field, the value from the literal needn't be of that type.
+priv fn Checker.literal_property(mut c: Checker, want: Option<TypeId>, name: blu.syntax.Name, ty: TypeId) -> Property {
+    if want is .Some(t) && c.writable_member(t, name) is .Some(p) && p.read is .None { Property { read: .Some(ty), write: p.write } } else { Property.of(ty) }
+}
+
+priv fn Checker.expected_indexer(c: Checker, want: Option<TypeId>) -> Option<Indexer> {
+    let table = want ?? return .None
+    if c.s.get(table) is .Table(t) { c.s.table(t).indexer } else { .None }
+}
+
+/// The table type that a literal is meant to have. Of a union, it's the option that the literal's constant fields allow.
+fn Checker.expected_table(mut c: Checker, ast: blu.syntax.Ast, items: [blu.syntax.TableItem], expected: TypeId) -> Option<TypeId> {
+    let id = c.s.follow(expected)
+    match c.s.get(id) {
+        .Table(_) => .Some(id)
+        .Intersection(_) => .Some(id)
+        .Free(f) => {
+            let free = c.s.free(f)
+            if free.upper is .Some(u) { c.expected_table(ast, items, u) } else if free.lower is .Some(l) { c.expected_table(ast, items, l) } else { .None }
+        }
+        .Union(types) => {
+            for t in c.s.items(types) {
+                if c.expected_table(ast, items, t) is .Some(table) && c.may_describe(ast, items, table) { return .Some(table) }
+            }
+            .None
+        }
+        _ => .None
+    }
+}
+
+fn Checker.may_describe(mut c: Checker, ast: blu.syntax.Ast, items: [blu.syntax.TableItem], table: TypeId) -> bool {
+    let named: Vec<blu.syntax.Name> = []
+    for item in items {
+        let .Record { key, value, .. } = item else { continue }
+        let name = c.name(key)
+        named.push(name)
+        let .Some(p) = c.writable_member(table, name) else { continue }
+        let ok = match ast.expr(value).kind {
+            .String(bytes) => c.would_fit(c.s.text(std.text.from_utf8_lossy(bytes)), p.ty())
+            .Bool(b) => c.would_fit(if b { TRUE } else { FALSE }, p.ty())
+            .Number(_) => c.would_fit(NUMBER, p.ty())
+            .Nil => c.would_fit(NIL, p.ty())
+            .Function(_) => c.may_be_kind(p.ty(), .Function)
+            .Table(_) => c.may_be_kind(p.ty(), .Table)
+            _ => true
+        }
+        if !ok { return false }
+    }
+    let .Table(t) = c.s.get(table) else { return true }
+    for (name, p) in c.s.table(t).props.entries_cloned() {
+        if !named.contains(name) && !c.s.may_be_nil(p.ty()) && !(c.s.get(p.ty()) is .Any | .Unknown) { return false }
+    }
+    true
+}
+
+/// Whether a value of this kind can be of the type.
+fn Checker.may_be_kind(c: Checker, id: TypeId, kind: Kind) -> bool {
+    match c.s.get(id) {
+        .Union(types) => c.s.items(types).any(|t| c.may_be_kind(t, kind))
+        .Intersection(types) => c.s.items(types).all(|t| c.may_be_kind(t, kind))
+        t => kind_of(t) == kind || kind_of(t) == .Other
+    }
+}
+
+// Operators
+
+priv fn Checker.infer_unary(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, op: blu.syntax.UnaryOp, expr: blu.syntax.ExprId) -> TypeId {
+    let location = ast.expr(id).location
+    let ty = c.known_function(c.infer(ast, expr, .None))
+    match op {
+        .Not => BOOLEAN
+        .Minus => {
+            if c.s.get(ty) is .Any | .Error | .Never { return ty }
+            if c.s.get(ty) is .Primitive(.Vector) { return VECTOR }
+            if c.metamethod(ty, "__unm") is .Some(m) { return c.result_of(m, [ty], location) }
+            if !c.try_fit(ty, if c.s.get(ty) is .Free(_) { OPERAND } else { NUMBER }) { c.report(location, if kind_of(c.s.get(ty)) is .Table | .Class { .UnaryOperator { op: "-", operand: ty } } else { .Mismatch { expected: NUMBER, actual: ty } }) }
+            NUMBER
+        }
+        .Len => {
+            if c.s.get(ty) is .Any | .Error | .Never { return NUMBER }
+            if c.metamethod(ty, "__len") is .Some(m) { return c.result_of(m, [ty], location) }
+            // What a parameter was used for before can say that it has none.
+            let fine = if c.s.get(ty) is .Free(_) { c.demand(ty, .Length, .Some(location)) } else { c.has_length(ty) }
+            if !fine { c.report(location, .UnaryOperator { op: "#", operand: ty }) }
+            NUMBER
+        }
+    }
+}
+
+fn Checker.has_length(c: Checker, id: TypeId) -> bool {
+    match c.s.get(id) {
+        .Union(types) => c.s.items(types).all(|t| c.has_length(t))
+        .Intersection(types) => {
+            let parts = c.s.items(types)
+            parts.any(|t| c.has_length(t)) && parts.all(|t| c.s.get(t) is .Unknown | .Negation(_) || c.has_length(t))
+        }
+        .Unknown | .Negation(_) | .Generic(_) => false
+        t => kind_of(t) == .String || kind_of(t) == .Table || kind_of(t) == .Other
+    }
+}
+
+fn Checker.has_methods(c: Checker, id: TypeId) -> bool { c.s.get(id) is .Metatable { .. } | .Class(_) }
+
+priv fn operator_text(op: blu.syntax.BinaryOp) -> (str, str) {
+    match op {
+        .Add => ("+", "__add")
+        .Sub => ("-", "__sub")
+        .Mul => ("*", "__mul")
+        .Div => ("/", "__div")
+        .FloorDiv => ("//", "__idiv")
+        .Mod => ("%", "__mod")
+        .Pow => ("^", "__pow")
+        .Concat => ("..", "__concat")
+        .CompareEq => ("==", "__eq")
+        .CompareNe => ("~=", "__eq")
+        .CompareLt => ("<", "__lt")
+        .CompareLe => ("<=", "__le")
+        .CompareGt => (">", "__lt")
+        .CompareGe => (">=", "__le")
+        .And => ("and", "")
+        .Or => ("or", "")
+    }
+}
+
+priv fn Checker.infer_binary(
+    mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId, op: blu.syntax.BinaryOp, left: blu.syntax.ExprId, right: blu.syntax.ExprId, expected: Option<TypeId>
+) -> TypeId {
+    if op == .And || op == .Or {
+        let Outcome { yes, no } = c.test_expr(ast, left)
+        let (first, other) = if op == .And { (yes, no) } else { (no, yes) }
+        c.set_flow(first)
+        let b = c.infer(ast, right, expected)
+        let after = std.mem.take(mut c.flow)
+        c.flow = c.join(other, after)
+        let a = c.recorded(left)
+        return if op == .And { c.and_type(a, b) } else { c.or_type(a, b) }
+    }
+    let a = c.infer(ast, left, .None)
+    let b = c.infer(ast, right, .None)
+    if c.refuses_text(op, a, b, ast.expr(id).location) { return ERROR }
+    c.apply_operator(op, a, b, ast.expr(id).location, ast.expr(left).location, ast.expr(right).location)
+}
+
+/// Text takes no arithmetic, and two `nil`s don't either. That's one mistake, of the operator, not one for each side.
+fn Checker.refuses_text(mut c: Checker, op: blu.syntax.BinaryOp, a: TypeId, b: TypeId, location: blu.syntax.Location) -> bool {
+    // Nothing is said of an operator whose other side is a mistake already.
+    if c.s.get(a) is .Any | .Error || c.s.get(b) is .Any | .Error || !is_arithmetic(op) || c.has_methods(a) || c.has_methods(b) { return false }
+    if !(c.is_text(a) || c.is_text(b) || c.s.follow(a) == NIL && c.s.follow(b) == NIL) { return false }
+    let (sign, _) = operator_text(op)
+    c.report(location, .BinaryOperator { op: sign, left: a, right: b })
+    true
+}
+
+fn Checker.apply_operator(
+    mut c: Checker, op: blu.syntax.BinaryOp, any_a: TypeId, any_b: TypeId, location: blu.syntax.Location, left: blu.syntax.Location, right: blu.syntax.Location
+) -> TypeId {
+    let (a, b) = (c.known_function(any_a), c.known_function(any_b))
+    let (sign, method) = operator_text(op)
+    match op {
+        .CompareEq | .CompareNe => {
+            c.check_equality(sign, a, b, location)
+            return BOOLEAN
+        }
+        .CompareLt | .CompareLe | .CompareGt | .CompareGe => {
+            c.check_order(sign, method, a, b, location)
+            return BOOLEAN
+        }
+        _ => {}
+    }
+    if c.s.get(a) is .Never || c.s.get(b) is .Never { return NEVER }
+    if c.overloaded(sign, method, a, b, location) is .Some(result) { return result }
+    let waits = c.s.get(a) is .Generic(_) | .Reduction { .. } || c.s.get(b) is .Generic(_) | .Reduction { .. }
+    if waits && !(c.s.get(a) is .Any | .Error) && !(c.s.get(b) is .Any | .Error) {
+        c.here = location
+        return c.reduce(c.s.names.intern(method[2..]), .None, [a, b])
+    }
+    if op == .Concat {
+        if c.s.get(a) is .Any || c.s.get(b) is .Any {
+            if c.is_no_operand(a) || c.is_no_operand(b) { c.report(location, .BinaryOperator { op: sign.clone(), left: a, right: b }) }
+            return STRING
+        }
+        let text = c.union_of([STRING, NUMBER])
+        if !c.try_fit(a, text) { c.report(left, .Mismatch { expected: text, actual: a }) }
+        if !c.try_fit(b, text) { c.report(right, .Mismatch { expected: text, actual: b }) }
+        return STRING
+    }
+    if c.vector_result(op, a, b) is .Some(result) { return result }
+    if c.s.get(a) is .Any || c.s.get(b) is .Any {
+        // Only an object made to work with functions could make sense of this.
+        if c.is_no_operand(a) || c.is_no_operand(b) { c.report(location, .BinaryOperator { op: sign.clone(), left: a, right: b }) }
+        return ANY
+    }
+    if c.s.get(a) is .Error || c.s.get(b) is .Error { return ERROR }
+    for ty in [a, b] {
+        if c.s.get(ty) is .Unknown {
+            c.report(location, .BinaryOperator { op: sign.clone(), left: a, right: b })
+            return NUMBER
+        }
+        if c.try_fit(ty, if c.s.get(ty) is .Free(_) { OPERAND } else { NUMBER }) { continue }
+        if kind_of(c.s.get(ty)) == .Table {
+            c.report(location, .BinaryOperator { op: sign.clone(), left: a, right: b })
+            return ERROR
+        }
+        c.report(location, .Mismatch { expected: NUMBER, actual: ty })
+    }
+    NUMBER
+}
+
+/// Whether an operator can't use a type, whatever is on its other side. A variable that is `nil` can still get a value.
+priv fn Checker.is_no_operand(c: Checker, id: TypeId) -> bool { kind_of(c.s.get(id)) is .Boolean | .Function }
+
+/// The result of an operator that one of the operands defines.
+priv fn Checker.overloaded(mut c: Checker, sign: str, method: str, a: TypeId, b: TypeId, location: blu.syntax.Location) -> Option<TypeId> {
+    let own = c.metamethod(a, method)
+    if own is .None { own = c.metamethod(b, method) }
+    if own is .Some(m) { return .Some(c.result_of(m, [a, b], location)) }
+    if c.has_methods(a) || c.has_methods(b) {
+        c.report(location, .BinaryOperator { op: sign.clone(), left: a, right: b })
+        return .Some(ERROR)
+    }
+    .None
+}
+
+priv fn Checker.vector_result(c: Checker, op: blu.syntax.BinaryOp, a: TypeId, b: TypeId) -> Option<TypeId> {
+    let x = c.s.follow(a) == VECTOR
+    let y = c.s.follow(b) == VECTOR
+    if !x && !y { return .None }
+    let scalar = op == .Mul || op == .Div || op == .FloorDiv
+    if x && y && op != .Mod && op != .Pow { return .Some(VECTOR) }
+    if scalar && (c.s.follow(a) == NUMBER || c.s.follow(b) == NUMBER) { return .Some(VECTOR) }
+    .None
+}
+
+priv fn is_arithmetic(op: blu.syntax.BinaryOp) -> bool {
+    match op { .Add | .Sub | .Mul | .Div | .FloorDiv | .Mod | .Pow => true, _ => false }
+}
+
+priv fn Checker.is_text(c: Checker, id: TypeId) -> bool { c.s.get(id) is .Primitive(.String) | .Text(_) }
+
+/// Two values that can never be equal are compared by mistake. Whether something is `nil` is always worth asking.
+priv fn Checker.check_equality(mut c: Checker, sign: str, a: TypeId, b: TypeId, location: blu.syntax.Location) {
+    if c.s.follow(a) == NIL || c.s.follow(b) == NIL || c.s.get(a) is .Never || c.s.get(b) is .Never { return }
+    if !c.disjoint(c.widen(a), c.widen(b)) && !c.other_objects(a, b) { return }
+    if c.metamethod(a, "__eq") is .Some(_) && c.metamethod(b, "__eq") is .Some(_) { return }
+    c.report(location, .BinaryOperator { op: sign.clone(), left: a, right: b })
+}
+
+/// Whether two objects come from different places, so that neither can be the other.
+priv fn Checker.other_objects(mut c: Checker, a: TypeId, b: TypeId) -> bool {
+    c.s.get(a) is .Metatable { .. } && c.s.get(b) is .Metatable { .. } && !c.would_fit(a, b) && !c.would_fit(b, a)
+}
+
+priv fn Checker.check_order(mut c: Checker, sign: str, method: str, a: TypeId, b: TypeId, location: blu.syntax.Location) {
+    if c.s.get(a) is .Any | .Error | .Never || c.s.get(b) is .Any | .Error | .Never { return }
+    if c.s.get(a) is .Metatable { .. } && c.s.get(b) is .Table(_) || c.s.get(b) is .Metatable { .. } && c.s.get(a) is .Table(_) {
+        // Comparing two tables needs the same method in both.
+        c.report(location, .BinaryOperator { op: sign.clone(), left: a, right: b })
+        return
+    }
+    if c.metamethod(a, method) is .Some(m) { let _ = c.result_of(m, [a, b], location); return }
+    if c.metamethod(b, method) is .Some(m) { let _ = c.result_of(m, [a, b], location); return }
+    for ty in [a, b] { if c.s.get(ty) is .Free(_) { let _ = c.demand(ty, .Order, .Some(location)) } }
+    if c.s.get(a) is .Free(_) && c.s.get(b) is .Free(_) {
+        if c.s.follow(a) != c.s.follow(b) { let _ = c.demand(a, .OrderWith(b), .Some(location)) }
+        return
+    }
+    let (x, y) = if c.mode == .Nonstrict { (c.without_nil(a), c.without_nil(b)) } else { (a, b) }
+    if c.would_fit(x, NUMBER) && c.would_fit(y, NUMBER) || c.would_fit(x, STRING) && c.would_fit(y, STRING) { return }
+    c.report(location, .BinaryOperator { op: sign.clone(), left: a, right: b })
+}
+
+fn Checker.and_type(mut c: Checker, a: TypeId, b: TypeId) -> TypeId {
+    let falsy = c.narrow(a, .Truthy, .No)
+    if c.s.get(c.narrow(a, .Truthy, .Yes)) is .Never { return falsy }
+    c.union_of([falsy, b])
+}
+
+fn Checker.or_type(mut c: Checker, a: TypeId, b: TypeId) -> TypeId {
+    let truthy = c.narrow(a, .Truthy, .Yes)
+    c.union_of([truthy, b])
+}

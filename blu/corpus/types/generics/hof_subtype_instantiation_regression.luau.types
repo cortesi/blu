@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+3:0-5:3 <T>(T, T) -> boolean
+4:11-4:15 true
+7:7-10:3 <T>({T}) -> {T}
+8:4-8:34 nil
+8:4-8:14 <V>({V}, ((V, V) -> boolean)?) -> ()
+8:4-8:9 typeof(table)
+8:15-8:20 {T}
+8:22-8:33 <T>(T, T) -> boolean
+9:11-9:16 {T}

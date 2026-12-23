@@ -1,0 +1,32 @@
+/// A limit on what blu does with code.
+namespace blu.syntax
+
+/// What a script may take unless the host says otherwise. That's a source of several megabytes, or some seconds.
+pub const MAX_WORK: u64 = 100_000_000
+
+/// How much work blu may do to parse, compile and check code, and how much it has done. One unit takes a computer about as long as
+/// one or two steps of a script. The same source always takes the same work.
+///
+/// A host that shares one budget among several scripts limits them together.
+@derive(Copy, Eq, Show)
+pub struct Budget {
+    priv max: u64
+    priv left: u64
+}
+
+pub fn Budget.new(max_work: u64) -> Budget { Budget { max: max_work, left: max_work } }
+
+/// How much has been done. It's never more than the limit.
+pub fn Budget.used(b: Budget) -> u64 { b.max - b.left }
+
+pub fn Budget.left(b: Budget) -> u64 { b.left }
+
+/// Whether nothing is left. Whatever was going on then stops, and gives an error.
+@inline(always)
+pub fn Budget.is_spent(b: Budget) -> bool { b.left == 0 }
+
+@inline(always)
+pub fn Budget.spend(mut b: Budget, work: u64) { b.left -= std.num.min(b.left, work) }
+
+/// Uses up all that's left.
+pub fn Budget.stop(mut b: Budget) { b.left = 0 }

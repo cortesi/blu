@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+6:8-10:11 () -> k
+6:17-6:18 () -> k
+7:19-9:14 { read k: string }
+7:19-7:31 <T>(T) -> T
+7:19-7:24 typeof(table)
+7:32-9:13 { k: string }
+8:20-8:22 ""

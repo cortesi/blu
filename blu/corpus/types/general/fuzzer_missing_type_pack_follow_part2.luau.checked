@@ -1,0 +1,50 @@
+mode strict
+errors
+1:11-1:12 unknown-symbol Unknown symbol '_'
+9:19-9:26 unknown-symbol Unknown symbol 'module0'
+10:10-10:16 type-pack This call needs a value, but the function returns nothing
+13:0-13:3 call Value of type 'nil' is not callable
+13:12-13:16 type-mismatch Type '<a, b, c>(a, b, c) -> ()' is missing property 'n0'
+types
+1:10-1:14 _
+1:11-1:12 *error-type*
+2:6-2:7 _
+7:4-7:7 nil
+8:0-12:3 <a, b, c>(a, b, c) -> ()
+8:9-8:10 <a, b, c>(a, b, c) -> ()
+9:11-9:27 any
+9:11-9:18 any
+9:19-9:26 *error-type*
+10:0-10:33 any
+10:0-10:3 t1 where t1 = (nil, () -> (t1, ...unknown), unknown, any) -> (...unknown)
+10:0-10:1 t1 where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:4-10:7 nil
+10:4-10:5 t1 where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:8-10:9 t1 where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:10-10:29 unknown
+10:10-10:24 (t1, t1) -> (unknown, ...unknown) where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:10-10:16 (t1, boolean) -> ((t1, t1) -> (unknown, ...unknown), ...unknown) where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:10-10:11 t1 where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:12-10:15 any
+10:12-10:13 t1 where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:17-10:18 t1 where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:19-10:23 true
+10:25-10:26 t1 where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:27-10:28 t1 where t1 = () -> ((nil, t1, unknown, any) -> (...unknown), ...unknown)
+10:30-10:32 any
+13:0-13:33 *error-type*
+13:0-13:8 *error-type*
+13:0-13:3 nil
+13:0-13:1 <a, b, c>(a, b, c) -> ()
+13:4-13:7 nil
+13:4-13:5 <a, b, c>(a, b, c) -> ()
+13:9-13:11 ""
+13:12-13:16 *error-type*
+13:12-13:13 <a, b, c>(a, b, c) -> ()
+13:17-13:18 <a, b, c>(a, b, c) -> ()
+13:19-13:32 nil
+13:19-13:20 <a, b, c>(a, b, c) -> ()
+13:21-13:22 <a, b, c>(a, b, c) -> ()
+13:23-13:27 true
+13:28-13:31 <a, b, c>(a, b, c) -> ()
+13:29-13:30 <a, b, c>(a, b, c) -> ()

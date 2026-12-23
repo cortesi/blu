@@ -1,0 +1,116 @@
+namespace sandbox.engine
+
+priv fn project(source: str) -> str {
+    "{\"op\":\"run\",\"files\":[{\"name\":\"main.luau\",\"source\":${std.json.encode(source)}}]}"
+}
+
+test "a relative module loads once and its return value reaches the entry" {
+    let s = Sandbox.new()
+    let files: Vec<sandbox.analysis.File> = [
+        sandbox.analysis.File { name: "app/main.luau", source: MAIN },
+        sandbox.analysis.File { name: "app/counter.luau", source: COUNTER }
+    ]
+    let report: Report = std.json.decode(s.request("{\"op\":\"run\",\"files\":${std.json.encode(files)}}"))?
+    assert report.ok
+    assert report.output == "loaded\n7\t7\n"
+    assert report.result == "42"
+    assert report.memory > 0 && report.gas > 0
+    assert !report.lines.is_empty()
+}
+
+test "a frame preserves closure state until stop" {
+    let s = Sandbox.new()
+    let start: Report = std.json.decode(s.request(project(ANIMATE)))?
+    assert start.animated
+    let first: Report = std.json.decode(s.request("{\"op\":\"frame\",\"time\":1,\"delta\":0.5}"))?
+    assert first.output == "1\t1\t0.5\n"
+    let second: Report = std.json.decode(s.request("{\"op\":\"frame\",\"time\":2,\"delta\":1}"))?
+    assert second.output == "2\t2\t1\n"
+    let _ = s.request("{\"op\":\"stop\"}")
+    assert s.request("{\"op\":\"frame\"}").contains("No active animation")
+}
+
+test "the body of a counted loop pays for one addition per iteration" {
+    let s = Sandbox.new()
+    let r: Report = std.json.decode(s.request(project(COUNTED)))?
+    assert r.ok && r.result == "2000"
+    assert r.lines.len() == 4
+    assert r.lines[1].line == 2 && r.lines[1].gas == 2005
+    assert r.lines[2].line == 3 && r.lines[2].gas == 2000
+    assert r.lines[3].line == 5 && r.lines[3].gas == 1
+    assert r.gas == 4008
+}
+
+test "copying a string charges the call, even when it exhausts the budget" {
+    let s = Sandbox.new()
+    let r: Report = std.json.decode(s.request(project(COPY)))?
+    assert r.ok && r.result == "16384"
+    assert r.lines.len() == 2
+    assert r.lines[0].gas == r.gas - 2
+    assert r.lines[1].line == 2 && r.lines[1].gas == 2
+    let input = "{\"op\":\"run\",\"gas\":100,\"files\":[{\"name\":\"main\",\"source\":${std.json.encode(COPY)}}]}"
+    let short: Report = std.json.decode(s.request(input))?
+    assert short.out_of_gas && short.gas == 100
+    assert short.lines.len() == 1 && short.lines[0].gas == 100
+}
+
+test "runaway code spends exactly the allowed gas" {
+    let s = Sandbox.new()
+    let input = "{\"op\":\"run\",\"gas\":5207,\"files\":[{\"name\":\"main\",\"source\":${std.json.encode(LOOP)}}]}"
+    let r: Report = std.json.decode(s.request(input))?
+    assert !r.ok && r.out_of_gas && !r.animated
+    assert r.gas == 5207
+    assert !r.lines.is_empty()
+}
+
+test "the JSON module preserves null and empty shapes and handles invalid documents" {
+    let s = Sandbox.new()
+    let r: Report = std.json.decode(s.request(project(JSON)))?
+    assert r.ok
+    assert r.output == "{\"a\":[],\"b\":[null,\"text\",2],\"obj\":{}}\n{\"z\":1,\"a\":2}\n"
+    assert r.result == "true"
+}
+
+test "multiple values include strings, key names and a bounded cycle" {
+    let s = Sandbox.new()
+    let r: Report = std.json.decode(s.request(project(RESULT)))?
+    assert r.ok
+    assert r.result == "\"hello\", 1, nil, false, { n = 3 }, { { { { { ... } } } } }"
+}
+
+test "errors keep the print log and traceback" {
+    let s = Sandbox.new()
+    let r: Report = std.json.decode(s.request(project(FAIL)))?
+    assert !r.ok && r.error.contains("problem") && r.error.contains("main:2")
+    assert r.output == "started\n"
+}
+
+test "invalid requests and duplicate modules are reported before execution" {
+    let s = Sandbox.new()
+    assert s.request("[").contains("\"ok\":false")
+    let files: Vec<sandbox.analysis.File> = [
+        sandbox.analysis.File { name: "main", source: MAIN },
+        sandbox.analysis.File { name: "./main.luau", source: COUNTER }
+    ]
+    assert s.request("{\"op\":\"run\",\"files\":${std.json.encode(files)}}").contains("Duplicate")
+}
+
+test "a frame that runs out of gas retains the canvas and the script's state" {
+    let s = Sandbox.new()
+    let start: Report = std.json.decode(s.request(project(BUDGET)))?
+    assert start.animated
+    let paused: Report = std.json.decode(s.request("{\"op\":\"frame\",\"gas\":100}"))?
+    assert !paused.ok && paused.animated && paused.out_of_gas
+    assert paused.draw.at(1)?.at(0)?.as_str() == .Some("circle")
+    let resumed: Report = std.json.decode(s.request("{\"op\":\"frame\",\"gas\":100000}"))?
+    assert resumed.ok && resumed.output == "2\n"
+}
+
+test "the memory cap ends the run and the next project opens cleanly" {
+    let s = Sandbox.new()
+    let input = "{\"op\":\"run\",\"memory\":524288,\"files\":[{\"name\":\"main\",\"source\":${std.json.encode(MEMORY)}}]}"
+    let r: Report = std.json.decode(s.request(input))?
+    assert !r.ok && r.error.contains("memory limit")
+    let next: Report = std.json.decode(s.request(project(COUNTER)))?
+    assert next.result == "7"
+}

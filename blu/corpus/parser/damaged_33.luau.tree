@@ -1,0 +1,37 @@
+options export comments
+ {0:0-18:0 end
+  (expr 0:2-0:70 (call 0:2-0:70 0:9-0:70 (global 0:2-0:8 'assert') [ (binary 0:9-0:69 CompareEq (call 0:9-0:60 0:15-0:60 (global 0:9-0:14 'pcall') [ (function 0:15-0:59 1 '' {0:25-0:56 end
+   (let 0:26-0:35 ['key'#0 0:32-0:35 1] [])
+   (assign 0:36-0:43 [ (local 0:36-0:39 'key'#0)] [ (number 0:42-0:43 1)])
+   (assign 0:44-0:55 [ (indexexpr 0:44-0:50 (global 0:44-0:45 't') (local 0:46-0:49 'key'#0))] [ (number 0:53-0:55 42)])})]) (false 0:64-0:69))]))
+  (expr 3:2-3:48 (call 3:2-3:48 3:9-3:48 (global 3:2-3:8 'assert') [ (binary 3:9-3:47 CompareEq (call 3:9-3:39 3:15-3:39 (global 3:9-3:14 'pcall') [ (function 3:15-3:38 1 '' {3:25-3:35 end
+   (assign 3:26-3:34 [ (indexname 3:26-3:29 . 'b'@3:28-3:29 (global 3:26-3:27 't'))] [ (number 3:32-3:34 42)])})]) (true 3:43-3:47))]))
+  (expr 4:2-4:48 (call 4:2-4:48 4:9-4:48 (global 4:2-4:8 'assert') [ (binary 4:9-4:47 CompareEq (call 4:9-4:39 4:15-4:39 (global 4:9-4:14 'pcall') [ (function 4:15-4:38 1 '' {4:25-4:35 end
+   (assign 4:26-4:34 [ (indexname 4:26-4:29 . 'c'@4:28-4:29 (global 4:26-4:27 't'))] [ (number 4:32-4:34 42)])})]) (true 4:43-4:47))]))
+  (expr 5:2-5:71 (call 5:2-5:71 5:9-5:71 (global 5:2-5:8 'assert') [ (binary 5:9-5:70 CompareEq (call 5:9-5:62 5:15-5:62 (global 5:9-5:14 'pcall') [ (function 5:15-5:61 1 '' {5:25-5:58 end
+   (let 5:26-5:35 ['key'#1 5:32-5:35 1] [])
+   (assign 5:36-5:45 [ (local 5:36-5:39 'key'#1)] [ (string 5:42-5:45 "b")])
+   (assign 5:46-5:57 [ (indexexpr 5:46-5:52 (global 5:46-5:47 't') (local 5:48-5:51 'key'#1))] [ (number 5:55-5:57 42)])})]) (true 5:66-5:70))]))
+  (expr 6:2-7:43 (call 6:2-7:43 7:3-7:43 (call 6:2-6:71 6:9-6:71 (global 6:2-6:8 'assert') [ (binary 6:9-6:70 CompareEq (call 6:9-6:62 6:15-6:62 (global 6:9-6:14 'pcall') [ (function 6:15-6:61 1 '' {6:25-6:58 end
+   (let 6:26-6:35 ['key'#2 6:32-6:35 1] [])
+   (assign 6:36-6:45 [ (local 6:36-6:39 'key'#2)] [ (string 6:42-6:45 "c")])
+   (assign 6:46-6:57 [ (indexexpr 6:46-6:52 (global 6:46-6:47 't') (local 6:48-6:51 'key'#2))] [ (number 6:55-6:57 42)])})]) (true 6:66-6:70))]) [ (binary 7:3-7:42 CompareEq (call 7:3-7:34 7:9-7:34 (global 7:3-7:8 'pcall') [ (function 7:9-7:33 1 '' {7:19-7:30 end
+   (assign 7:20-7:29 [ (indexexpr 7:20-7:24 (global 7:20-7:21 't') (number 7:22-7:23 2))] [ (number 7:27-7:29 42)])})]) (true 7:38-7:42))]))
+  (expr 8:2-8:49 (call 8:2-8:49 8:9-8:49 (global 8:2-8:8 'assert') [ (binary 8:9-8:48 CompareEq (call 8:9-8:40 8:15-8:40 (global 8:9-8:14 'pcall') [ (function 8:15-8:39 1 '' {8:25-8:36 end
+   (assign 8:26-8:35 [ (indexexpr 8:26-8:30 (global 8:26-8:27 't') (number 8:28-8:29 3))] [ (number 8:33-8:35 42)])})]) (true 8:44-8:48))]))
+  (expr 9:2-9:69 (call 9:2-9:69 9:9-9:69 (global 9:2-9:8 'assert') [ (binary 9:9-9:68 CompareEq (call 9:9-9:60 9:15-9:60 (global 9:9-9:14 'pcall') [ (function 9:15-9:59 1 '' {9:25-9:56 end
+   (let 9:26-9:35 ['key'#3 9:32-9:35 1] [])
+   (assign 9:36-9:43 [ (local 9:36-9:39 'key'#3)] [ (number 9:42-9:43 2)])
+   (assign 9:44-9:55 [ (indexexpr 9:44-9:50 (global 9:44-9:45 't') (local 9:46-9:49 'key'#3))] [ (number 9:53-9:55 42)])})]) (true 9:64-9:68))]))
+  (expr 10:2-10:69 (call 10:2-10:69 10:9-10:69 (global 10:2-10:8 'assert') [ (binary 10:9-10:68 CompareEq (call 10:9-10:60 10:15-10:60 (global 10:9-10:14 'pcall') [ (function 10:15-10:59 1 '' {10:25-10:56 end
+   (let 10:26-10:35 ['key'#4 10:32-10:35 1] [])
+   (assign 10:36-10:43 [ (local 10:36-10:39 'key'#4)] [ (number 10:42-10:43 3)])
+   (assign 10:44-10:55 [ (indexexpr 10:44-10:50 (global 10:44-10:45 't') (local 10:46-10:49 'key'#4))] [ (number 10:53-10:55 42)])})]) (true 10:64-10:68))]))
+  (let 13:2-13:47 ['ei'#5 13:8-13:10 0] [ (table 13:13-13:47 (string 13:15-13:18 "b") (string 13:20-13:23 "c") (string 13:25-13:28 "b") (string 13:30-13:33 "c") (number 13:35-13:36 2) (number 13:38-13:39 3) (number 13:41-13:42 2) (number 13:44-13:45 3))])
+  (expr 14:2-14:20 (call 14:2-14:20 14:9-14:20 (global 14:2-14:8 'assert') [ (binary 14:9-14:19 CompareEq (unary 14:9-14:12 Len (global 14:10-14:12 'ni')) (unary 14:16-14:19 Len (local 14:17-14:19 'ei'#5)))]))
+  (forin 15:2-17:5 in do ['k'#6 15:6-15:7 0] ['v'#7 15:8-15:9 0] [ (global 15:13-15:15 'ni')] {15:18-17:2 end
+   (expr 16:4-16:22 (call 16:4-16:22 16:11-16:22 (global 16:4-16:10 'assert') [ (binary 16:11-16:21 CompareEq (indexexpr 16:11-16:16 (local 16:11-16:13 'ei'#5) (local 16:14-16:15 'k'#6)) (local 16:20-16:21 'v'#7))]))})}
+! MalformedSyntax 7:2-7:3 Ambiguous syntax: this looks like an argument list for a function call, but could also be a start of new statement; use ';' to separate statements
+! ExpectedToken 18:0-18:3 Expected <eof>, got 'end'
+-- Line 2:2-2:151  now repeat the same for keys absent from the table: b (semantically absent), c (physically absent), 2 (semantically absent), 3 (physically absent)
+-- Line 12:2-12:37  validate the assignment sequence

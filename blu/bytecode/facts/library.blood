@@ -1,0 +1,202 @@
+/// Library functions that scripts call by name.
+namespace blu.bytecode
+
+/// A name such as `print`, or `math.floor` with its library.
+@derive(Copy, Eq)
+priv struct LibraryName {
+    library: Option<blu.syntax.Name>
+    name: blu.syntax.Name
+}
+
+/// Finds the locals that always hold a library or one of its functions.
+priv fn find_aliases(ast: blu.syntax.Ast, globals: Globals, mut locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>) {
+    for i in 0..ast.local_count() {
+        let id = blu.syntax.LocalId.of(i)
+        let local = locals.at(id)
+        if !local.written && local.initial is .Expr(value) {
+            let alias = library_name(ast, globals, locals, value)
+            let library = library_of(ast, value)
+            locals.update_at(id) { l => l.alias = alias; l.library = library }
+        }
+    }
+}
+
+/// `X` in `local x = X` and `local x = X or …`.
+priv fn library_of(ast: blu.syntax.Ast, value: blu.syntax.ExprId) -> Option<blu.syntax.Name> {
+    match ast.expr(value).kind {
+        .Global(name) => .Some(name)
+        .Binary { op: .Or, left, .. } => if ast.expr(left).kind is .Global(name) { .Some(name) } else { .None }
+        _ => .None
+    }
+}
+
+/// The library function that `id` names, directly or through locals. None if the script could have
+/// replaced it.
+priv fn library_name(
+    ast: blu.syntax.Ast, globals: Globals, locals: std.arena.Arena<blu.syntax.LocalId, LocalFacts>, id: blu.syntax.ExprId,
+) -> Option<LibraryName> {
+    match ast.expr(id).kind {
+        .Global(name) => if is_stable(globals, name) { .Some(LibraryName { library: .None, name }) } else { .None }
+        .Local(local) => locals.at(local).alias
+        .IndexName { expr, index, .. } => {
+            let object: Option<blu.syntax.Name> = match ast.expr(expr).kind {
+                .Global(name) => .Some(name)
+                .Local(local) => locals.at(local).library
+                _ => .None
+            }
+            let .Some(library) = object else { return .None }
+            if is_stable(globals, library) { .Some(LibraryName { library: .Some(library), name: index }) } else { .None }
+        }
+        _ => .None
+    }
+}
+
+/// The built-in that a call of `func` can go to straight away.
+priv fn builtin_named(ast: blu.syntax.Ast, func: LibraryName) -> Option<Builtin> {
+    let name = ast.names.text(func.name)
+    let .Some(library) = func.library else { return global_builtin(name) }
+    match ast.names.text(library) {
+        "math" => math_builtin(name)
+        "bit32" => bit32_builtin(name)
+        "string" => string_builtin(name)
+        "table" => table_builtin(name)
+        "buffer" => buffer_builtin(name)
+        "vector" => vector_builtin(name)
+        _ => .None
+    }
+}
+
+priv fn global_builtin(name: view str) -> Option<Builtin> {
+    match name {
+        "assert" => .Some(.Assert)
+        "type" => .Some(.Type)
+        "typeof" => .Some(.TypeOf)
+        "rawset" => .Some(.RawSet)
+        "rawget" => .Some(.RawGet)
+        "rawequal" => .Some(.RawEqual)
+        "unpack" => .Some(.TableUnpack)
+        "select" => .Some(.SelectVararg)
+        "rawlen" => .Some(.RawLen)
+        "getmetatable" => .Some(.GetMetatable)
+        "setmetatable" => .Some(.SetMetatable)
+        "tonumber" => .Some(.ToNumber)
+        "tostring" => .Some(.ToString)
+        _ => .None
+    }
+}
+
+priv fn math_builtin(name: view str) -> Option<Builtin> {
+    match name {
+        "abs" => .Some(.MathAbs)
+        "acos" => .Some(.MathAcos)
+        "asin" => .Some(.MathAsin)
+        "atan2" => .Some(.MathAtan2)
+        "atan" => .Some(.MathAtan)
+        "ceil" => .Some(.MathCeil)
+        "cosh" => .Some(.MathCosh)
+        "cos" => .Some(.MathCos)
+        "deg" => .Some(.MathDeg)
+        "exp" => .Some(.MathExp)
+        "floor" => .Some(.MathFloor)
+        "fmod" => .Some(.MathFmod)
+        "frexp" => .Some(.MathFrexp)
+        "ldexp" => .Some(.MathLdexp)
+        "log10" => .Some(.MathLog10)
+        "log" => .Some(.MathLog)
+        "max" => .Some(.MathMax)
+        "min" => .Some(.MathMin)
+        "modf" => .Some(.MathModf)
+        "pow" => .Some(.MathPow)
+        "rad" => .Some(.MathRad)
+        "sinh" => .Some(.MathSinh)
+        "sin" => .Some(.MathSin)
+        "sqrt" => .Some(.MathSqrt)
+        "tanh" => .Some(.MathTanh)
+        "tan" => .Some(.MathTan)
+        "clamp" => .Some(.MathClamp)
+        "sign" => .Some(.MathSign)
+        "round" => .Some(.MathRound)
+        "lerp" => .Some(.MathLerp)
+        "isnan" => .Some(.MathIsnan)
+        "isinf" => .Some(.MathIsinf)
+        "isfinite" => .Some(.MathIsfinite)
+        _ => .None
+    }
+}
+
+priv fn bit32_builtin(name: view str) -> Option<Builtin> {
+    match name {
+        "arshift" => .Some(.Bit32Arshift)
+        "band" => .Some(.Bit32Band)
+        "bnot" => .Some(.Bit32Bnot)
+        "bor" => .Some(.Bit32Bor)
+        "bxor" => .Some(.Bit32Bxor)
+        "btest" => .Some(.Bit32Btest)
+        "extract" => .Some(.Bit32Extract)
+        "lrotate" => .Some(.Bit32Lrotate)
+        "lshift" => .Some(.Bit32Lshift)
+        "replace" => .Some(.Bit32Replace)
+        "rrotate" => .Some(.Bit32Rrotate)
+        "rshift" => .Some(.Bit32Rshift)
+        "countlz" => .Some(.Bit32Countlz)
+        "countrz" => .Some(.Bit32Countrz)
+        "byteswap" => .Some(.Bit32Byteswap)
+        _ => .None
+    }
+}
+
+priv fn string_builtin(name: view str) -> Option<Builtin> {
+    match name {
+        "byte" => .Some(.StringByte)
+        "char" => .Some(.StringChar)
+        "len" => .Some(.StringLen)
+        "sub" => .Some(.StringSub)
+        _ => .None
+    }
+}
+
+priv fn table_builtin(name: view str) -> Option<Builtin> {
+    match name {
+        "insert" => .Some(.TableInsert)
+        "unpack" => .Some(.TableUnpack)
+        _ => .None
+    }
+}
+
+priv fn buffer_builtin(name: view str) -> Option<Builtin> {
+    match name {
+        "readi8" => .Some(.BufferReadi8)
+        "readu8" => .Some(.BufferReadu8)
+        "writei8" | "writeu8" => .Some(.BufferWriteu8)
+        "readi16" => .Some(.BufferReadi16)
+        "readu16" => .Some(.BufferReadu16)
+        "writei16" | "writeu16" => .Some(.BufferWriteu16)
+        "readi32" => .Some(.BufferReadi32)
+        "readu32" => .Some(.BufferReadu32)
+        "writei32" | "writeu32" => .Some(.BufferWriteu32)
+        "readf32" => .Some(.BufferReadf32)
+        "writef32" => .Some(.BufferWritef32)
+        "readf64" => .Some(.BufferReadf64)
+        "writef64" => .Some(.BufferWritef64)
+        _ => .None
+    }
+}
+
+priv fn vector_builtin(name: view str) -> Option<Builtin> {
+    match name {
+        "create" => .Some(.Vector)
+        "magnitude" => .Some(.VectorMagnitude)
+        "normalize" => .Some(.VectorNormalize)
+        "cross" => .Some(.VectorCross)
+        "dot" => .Some(.VectorDot)
+        "floor" => .Some(.VectorFloor)
+        "ceil" => .Some(.VectorCeil)
+        "abs" => .Some(.VectorAbs)
+        "sign" => .Some(.VectorSign)
+        "clamp" => .Some(.VectorClamp)
+        "min" => .Some(.VectorMin)
+        "max" => .Some(.VectorMax)
+        "lerp" => .Some(.VectorLerp)
+        _ => .None
+    }
+}

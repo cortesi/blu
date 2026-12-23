@@ -1,0 +1,8 @@
+P0 "fast" line 1, params 2, upvalues 0, stack 3
+  @0 5: Add { dst: R2, lhs: R0, rhs: R1 }
+  @1 5: Return { from: R2, count: 1 }
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 8: Return { from: R0, count: 1 }
+  K0 closure P0

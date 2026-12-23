@@ -1,0 +1,6 @@
+mode strict
+definitions classes
+errors
+6:41-6:52 type-mismatch Type 'string' is missing property 'BaseField'
+7:11-7:13 operator Operator '#' could not be applied to operand of type BaseClass; there is no corresponding overload for __len
+types

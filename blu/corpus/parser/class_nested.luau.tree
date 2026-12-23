@@ -1,0 +1,20 @@
+options declare export classes
+ {0:0-6:0 end
+  (do 0:0-0:69 {0:0-0:69 end
+   (errorstat 0:9-0:10 [])
+   (class 0:15-0:33 ['B'#1 0:21-0:22 0 const]
+    (property 0:23-0:32 'x'@0:23-0:24 (ref 0:26-0:32 'number'@0:26-0:32)))
+   (class 0:37-0:62 ['C'#2 0:43-0:44 0 const]
+    (typefunction 0:45-0:61 'f'@0:54-0:55 (function 0:45-0:61 1 'f' {0:57-0:58 end})))})
+  (class 1:6-1:14 local ['D'#3 1:12-1:13 0 const])
+  (class 2:0-2:13 open ['E'#4 2:11-2:12 0 const])
+  (class 3:7-3:20 export open ['F'#5 3:18-3:19 0 const])
+  (errorstat 4:0-4:4 [ (global 4:0-4:4 'open')])
+  (errorstat 4:5-4:6 [ (global 4:5-4:6 'G')])
+  (errorstat 5:13-5:14 [])}
+! MalformedSyntax 0:9-0:10 Cannot declare class 'A' inside another statement or expression
+! MalformedSyntax 0:21-0:22 Cannot declare class 'B' inside another statement or expression
+! MalformedSyntax 0:43-0:44 Cannot declare class 'C' inside another statement or expression
+! ExpectedToken 4:0-4:4 Incomplete statement: expected assignment or a function call
+! ExpectedToken 4:5-4:6 Incomplete statement: expected assignment or a function call
+! MalformedSyntax 5:13-5:14 A class named 'F' has already been declared in this module

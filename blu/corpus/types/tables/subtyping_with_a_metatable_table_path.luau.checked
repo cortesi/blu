@@ -1,0 +1,12 @@
+mode strict
+errors
+2:28-2:42 call Expected 2 values, got 0
+types
+2:28-2:42 *error-type*
+2:28-2:40 any
+3:8-5:11 () -> *error-type*
+4:19-4:45 { @metatable {  }, {  } & {  } }
+4:19-4:31 any
+4:32-4:40 {  } & {  }
+4:32-4:34 {  }
+4:42-4:44 {  }

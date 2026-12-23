@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:11-1:28 (...any) -> ()
+1:11-1:18 any
+1:19-1:27 "game/A"
+2:7-2:9 (...any) -> ()

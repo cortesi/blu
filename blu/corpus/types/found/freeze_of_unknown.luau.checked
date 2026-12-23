@@ -1,0 +1,23 @@
+mode strict
+errors
+3:11-3:30 call Only a table can be frozen
+types
+1:0-4:3 (unknown) -> unknown
+2:7-2:29 boolean
+2:7-2:18 string
+2:7-2:11 <T>(T) -> string
+2:12-2:17 unknown
+2:22-2:29 "table"
+2:42-2:61 table
+2:42-2:54 <T>(T) -> T
+2:42-2:47 typeof(table)
+2:55-2:60 table
+3:11-3:30 ~table
+3:11-3:23 <T>(T) -> T
+3:11-3:16 typeof(table)
+3:24-3:29 ~table
+5:0-5:16 nil
+5:0-5:5 <T...>(T...) -> ()
+5:6-5:15 unknown
+5:6-5:12 (unknown) -> unknown
+5:13-5:14 number

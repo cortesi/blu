@@ -1,0 +1,8 @@
+mode strict
+errors
+3:36-3:37 type-mismatch Property 'p' has incompatible read and write types (expected '{ p: nil }', got '{ p: nil | number, q: nil | number, r: nil | number } & { p: nil | number, q: nil | string }'). Annotate the table literal or local with the expected type
+types
+1:8-4:11 ({ p: nil | number, q: nil | number, r: nil | number } & { p: nil | number, q: nil | string }) -> ()
+1:17-1:18 ({ p: nil | number, q: nil | number, r: nil | number } & { p: nil | number, q: nil | string }) -> ()
+2:62-2:63 { p: nil | number, q: nil | number, r: nil | number } & { p: nil | number, q: nil | string }
+3:36-3:37 { p: nil | number, q: nil | number, r: nil | number } & { p: nil | number, q: nil | string }

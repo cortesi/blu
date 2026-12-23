@@ -1,0 +1,4 @@
+options declare classes
+ {0:0-4:4 end
+  (let 1:0-1:15 ['Foo'#0 1:6-1:9 0] [ (nil 1:12-1:15)])
+  (class 2:6-3:0 local ['Foo'#1 2:12-2:15 0 const] extends (local 2:24-2:27 'Foo'#1))}

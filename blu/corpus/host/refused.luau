@@ -1,0 +1,20 @@
+-- The error says which part of a value was wrong.
+local function try(change)
+    local order = find(7)
+    change(order)
+    print(select(2, pcall(save, order)))
+end
+
+print(select(2, pcall(save, 5)))
+print(select(2, pcall(find, 1.5)))
+print(select(2, pcall(find, "7")))
+print(select(2, pcall(find, 2 ^ 63)))
+try(function(o) o.id = nil end)
+try(function(o) o.isGift = "yes" end)
+try(function(o) o.note = 3 end)
+try(function(o) o.note = "\255" end)
+try(function(o) o.lines[2].sku = 1 end)
+try(function(o) o.lines[1].count = 256 end)
+try(function(o) o.lines[1].count = -1 end)
+try(function(o) o.status = "lost" end)
+try(function(o) o.status = 1 end)

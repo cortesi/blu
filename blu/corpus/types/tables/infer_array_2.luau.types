@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+1:29-1:31 buttonVector
+3:8-12:11 (free@0, free@0) -> nil
+3:17-3:29 (free@0, free@0) -> nil
+4:29-4:32 nil
+5:20-5:21 number
+5:22-5:35 number
+5:23-5:35 buttonVector
+6:19-6:45 boolean
+6:19-6:34 free@0
+6:19-6:31 buttonVector
+6:32-6:33 number
+6:38-6:45 "empty"
+7:31-7:32 number
+11:19-11:27 nil

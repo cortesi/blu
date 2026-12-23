@@ -1,0 +1,18 @@
+mode nonstrict
+errors
+2:0-2:1 unknown-symbol Unknown symbol '_'
+2:5-2:6 unknown-symbol Unknown symbol '_'
+2:7-2:8 unknown-symbol Unknown symbol '_'
+types
+2:0-2:1 *error-type*
+2:5-2:13 *error-type*
+2:5-2:6 *error-type*
+2:7-2:8 *error-type*
+2:9-2:12 any
+4:0-4:1 *error-type*
+4:5-4:11 *error-type*
+4:5-4:6 *error-type*
+4:7-4:10 any
+5:6-5:13 any
+5:6-5:9 any
+5:12-5:13 *error-type*

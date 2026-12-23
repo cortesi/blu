@@ -1,0 +1,35 @@
+namespace blu.vm
+
+priv fn no_library(which: u16, mut heap: Heap, args: [Value], mut out: Vec<Value>) -> Option<Raise> { .None }
+
+test "a host may allow as many steps as there are, again and again" {
+    let vm = Vm.new(Limits {}, Ambient {})
+    let main = vm.load(blu.bytecode.compile_source("return 1")?, "=main")
+    for _ in 0..3 {
+        vm.start(main, [])
+        assert vm.resume(std.u64.MAX, no_library) is .Done(_)
+    }
+}
+
+test "a collection still counts the registers in use" {
+    let vm = Vm.new(Limits {}, Ambient {})
+    let main = vm.load(blu.bytecode.compile_source("local function deep(n) if n == 0 then while true do end end return 1 + deep(n - 1) end return deep(5000)")?, "=main")
+    vm.start(main, [])
+    assert vm.resume(100_000, no_library) is .OutOfSteps
+    vm.collect_garbage()
+    let held = vm.regs.len() * VALUE_BYTES
+    assert held > 100_000
+    assert vm.heap.bytes_used() >= held
+}
+
+test "an import can change more often than a small counter holds" {
+    let vm = Vm.new(Limits {}, Ambient {})
+    vm.heap.imports_epoch = std.u32.MAX.to_u64()
+    let make = vm.load(blu.bytecode.compile_source("t = {n = 1}")?, "=make")
+    let main = vm.load(blu.bytecode.compile_source("local sum = t.n local same = t same.n = 5 return sum + t.n")?, "=main")
+    vm.start(make, [])
+    assert vm.resume(1_000, no_library) is .Done(_)
+    vm.start(main, [])
+    assert vm.resume(1_000, no_library) is .Done(got) && raw_equal(got[0], .Number(6.0))
+    assert vm.heap.imports_epoch > std.u32.MAX.to_u64()
+}

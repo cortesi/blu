@@ -1,0 +1,32 @@
+/// Compares the bytecode of whole scripts with what Ruau made of them. The small cases are in `generated`.
+namespace blu.corpus
+
+/// Functions that differ on purpose. Both join strings that aren't valid UTF-8, which blu does while
+/// compiling and Ruau leaves to run time.
+priv const DIFFERENT: [str; 2] = ["tpack.luau P1", "utf8.luau P8"]
+
+test "whole scripts compile to the bytecode that Ruau saved" {
+    provide { std.sys.Host } {
+        let functions: u64 = 0
+        let wrong: Vec<str> = []
+        let report: str = ""
+        for entry in std.sys.Fs.list("blu/corpus/scripts")? {
+            if !entry.name.ends_with(".listing") { continue }
+            let name = std.text.from_utf8_lossy(std.bytes.of_str(entry.name)[0..entry.name.len() - 8])
+            let source = std.sys.Fs.read("blu/corpus/scripts/$name")?
+            let d = compare_listings(name, std.sys.Fs.read_text("blu/corpus/scripts/${entry.name}")?, listing_of(source, .Basic), 3)
+            functions += d.functions
+            for id in d.wrong {
+                let place = "$name $id"
+                let on_purpose = false
+                for known in DIFFERENT {
+                    if place == known { on_purpose = true }
+                }
+                if !on_purpose { wrong.push(place) }
+            }
+            report.push(d.report)
+        }
+        if wrong.len() > 0 { std.test.fail_msg("${wrong.len()} of $functions functions differ\n$report") }
+        assert functions >= 1594
+    }
+}

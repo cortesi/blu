@@ -1,0 +1,23 @@
+mode strict
+errors
+types
+1:8-15:11 ({{ value: nil | string }}, {{ value: nil | string }}) -> ()
+2:30-2:31 {{ value: nil | string }}
+3:32-3:36 { value: nil | string }
+3:32-3:33 {{ value: nil | string }}
+3:34-3:35 number
+4:19-4:36 boolean
+4:23-4:36 nil | string
+4:23-4:30 { value: nil | string }
+6:23-6:42 boolean
+6:23-6:36 number
+6:23-6:34 @checked (nil | number, nil | number) -> number
+6:23-6:27 typeof(math)
+6:39-6:42 number
+8:23-8:40 boolean
+8:27-8:40 nil | string
+8:27-8:34 { value: nil | string }
+12:28-12:41 string
+12:28-12:35 { value: string }
+13:28-13:41 nil | string
+13:28-13:35 { value: nil | string }

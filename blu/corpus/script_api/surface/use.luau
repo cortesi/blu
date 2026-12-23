@@ -1,0 +1,1 @@
+local door = doors.open()

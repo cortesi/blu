@@ -1,0 +1,70 @@
+/// `bit32`.
+namespace blu.lib
+
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Bit32 { Arshift, Band, Bnot, Bor, Btest, Bxor, ByteSwap, CountLz, CountRz, Extract, Lrotate, Lshift, Replace, Rrotate, Rshift }
+
+priv const BIT32: [str; 15] = [
+    "arshift", "band", "bnot", "bor", "btest", "bxor", "byteswap", "countlz", "countrz", "extract", "lrotate", "lshift", "replace"
+    "rrotate", "rshift"
+]
+
+priv fn bit32(f: Bit32, mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let name = BIT32[f.index()]
+    if f is .Band | .Btest | .Bor | .Bxor {
+        let all: u32 = if f is .Band | .Btest { 0xffff_ffff } else { 0 }
+        for i in 0..args.len() {
+            let b = bits_arg(mut heap, args, i, name)?
+            all = if f is .Bor { all | b } else if f is .Bxor { all ^ b } else { all & b }
+        }
+        out.push(if f is .Btest { .Bool(all != 0) } else { .Number(all.to_f64()) })
+        return
+    }
+    let bits = bits_arg(mut heap, args, 0, name)?
+    let result: u32 = match f {
+        .Bnot => bits ^ 0xffff_ffff
+        .ByteSwap => bits.swap_bytes()
+        .CountLz => bits.leading_zeros()
+        .CountRz => bits.trailing_zeros()
+        .Lshift => shift(bits, int_arg(mut heap, args, 1, name)?)
+        .Rshift => shift(bits, 0 - std.num.clamp(int_arg(mut heap, args, 1, name)?, -32, 32))
+        .Arshift => {
+            let by = std.num.clamp(int_arg(mut heap, args, 1, name)?, -32, 32)
+            if by < 0 { shift(bits, 0 - by) } else { (bits.cast_signed() >> std.num.min(by, 31).to_i32()).cast_unsigned() }
+        }
+        .Lrotate => bits.rotate_left((int_arg(mut heap, args, 1, name)? & 31).to_u32())
+        .Rrotate => bits.rotate_right((int_arg(mut heap, args, 1, name)? & 31).to_u32())
+        .Extract => {
+            let field = field_arg(mut heap, args, 1, name)?
+            (bits >> field.at) & field.mask
+        }
+        .Replace => {
+            let new = bits_arg(mut heap, args, 1, name)?
+            let field = field_arg(mut heap, args, 2, name)?
+            bits & (field.mask << field.at ^ 0xffff_ffff) | (new & field.mask) << field.at
+        }
+        .Band | .Bor | .Btest | .Bxor => 0
+    }
+    out.push(.Number(result.to_f64()))
+}
+
+/// A number as 32 bits: whole numbers wrap around.
+priv fn bits_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str) -> u32 fails { blu.vm.Raise } {
+    blu.vm.to_bits32(number_arg(mut heap, args, at, name)?)
+}
+
+/// To the left, or to the right if `by` is negative.
+priv fn shift(bits: u32, by: i64) -> u32 {
+    if by <= -32 || by >= 32 { 0 } else if by >= 0 { bits << by.to_u32() } else { bits >> (0 - by).to_u32() }
+}
+
+@derive(Copy)
+priv struct Field { at: u32, mask: u32 }
+
+/// Two arguments: where some bits start, and how many there are.
+priv fn field_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str) -> Field fails { blu.vm.Raise } {
+    let start = int_arg(mut heap, args, at, name)?
+    let width = optional_int(mut heap, args, at + 1, name, 1)?
+    if start < 0 || start > 31 || width < 1 || width > 32 - start { fail .Message("trying to access non-existent bits") }
+    Field { at: start.to_u32(), mask: 0xffff_ffff >> (32 - width).to_u32() }
+}

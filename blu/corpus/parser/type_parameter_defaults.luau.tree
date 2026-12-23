@@ -1,0 +1,19 @@
+options declare export classes
+ {0:0-9:0 end
+  (typealias 0:0-0:25 'A' (generic 0:7-0:8 'T' (ref 0:11-0:17 'number'@0:11-0:17)) (generic 0:19-0:20 'U') (ref 0:24-0:25 'T'@0:24-0:25))
+  (typealias 1:0-1:47 'B' (genericpack 1:7-1:8 'T' (variadic 1:14-1:23 (ref 1:17-1:23 'number'@1:17-1:23))) (genericpack 1:25-1:26 'U') (functype 1:33-1:47 [ ... (packname 1:34-1:38 'T')] -> (packname 1:43-1:47 'U')))
+  (typealias 2:0-2:19 'C' (genericpack 2:7-2:8 'T') (genericpack 2:13-2:14 'U') (ref 2:18-2:19 'T'@2:18-2:19))
+  (typealias 3:0-3:19 'D' (genericpack 3:7-3:8 'T') (ref 3:18-3:19 'T'@3:18-3:19))
+  (typealias 4:0-4:25 'E' (genericpack 4:7-4:8 'T' (pack 4:14-4:20 [ (ref 4:14-4:20 'number'@4:14-4:20)])) (ref 4:24-4:25 'T'@4:24-4:25))
+  (typealias 5:0-5:27 'F' (genericpack 5:7-5:8 'T') (ref 5:26-5:27 'T'@5:26-5:27))
+  (typealias 6:0-6:35 'G' (genericpack 6:7-6:8 'T' (pack 6:14-6:15 [ (ref 6:15-6:21 'number'@6:15-6:21) (ref 6:23-6:29 'string'@6:23-6:29)])) (ref 6:34-6:35 'T'@6:34-6:35))
+  (typealias 7:0-7:14 'H' (generic 7:7-7:8 'T') (ref 7:13-7:14 'T'@7:13-7:14))
+  (typealias 8:0-8:13 'I' (ref 8:12-8:13 'T'@8:12-8:13))}
+! ExpectedToken 0:20-0:21 expected default type after type name
+! ExpectedToken 1:29-1:30 expected default type pack after type pack name
+! MalformedSyntax 2:14-2:15 generic types come before generic type packs
+! ExpectedToken 3:13-3:15 Expected type, got '>'
+! ExpectedToken 3:13-3:14 expected type pack after '=', got type
+! ExpectedToken 5:14-5:22 expected type pack after '=', got type
+! ExpectedToken 7:9-7:10 Expected type after ',' but got '>' instead
+! ExpectedToken 8:7-8:8 Expected identifier, got '1'

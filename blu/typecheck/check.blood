@@ -1,0 +1,289 @@
+/// The way in: a script goes in, and its errors and types come out.
+namespace blu.typecheck
+
+@derive(Copy, Eq, Show)
+pub enum Mode { Strict, Nonstrict, NoCheck }
+
+pub struct Config {
+    /// How to check a script that doesn't say. A comment such as `--!strict` on its first lines does.
+    pub mode: Mode = .Strict
+    /// Declarations of what the host adds, as source.
+    pub definitions: Vec<str> = []
+    /// Globals that are there without a declaration. Each is `any`.
+    pub globals: Vec<str> = []
+    pub syntax: blu.syntax.SyntaxFlags = blu.syntax.SyntaxFlags {}
+    /// How much work a script may take, with all the modules that it needs, unless the caller has a `blu.syntax.Budget`. One that
+    /// takes more gets the error "The code is too complex to check".
+    pub max_work: u64 = blu.syntax.MAX_WORK
+    /// Whether two modules can require each other when one of them only needs types. `Checks` uses this. Such a `require` must
+    /// be `local M = require("m")` at the top of the script, with `M` in no expression. The same setting of
+    /// `blu.bytecode.Config` keeps it from running.
+    pub type_only_requires: bool = false
+}
+
+/// What a check found.
+pub struct Checked {
+    pub mode: Mode
+    pub errors: Vec<Diagnostic> = []
+    pub store: Store
+    /// The type of each expression that was checked, by the expression's number.
+    priv expr_types: Vec<Option<TypeId>> = []
+    priv function_types: Vec<Option<TypeId>> = []
+    priv wanted_tables: std.BTreeMap<blu.syntax.ExprId, TypeId> = std.BTreeMap.new()
+}
+
+/// The type that a table literal was meant to have, if anything says so.
+pub fn Checked.wanted_table(c: Checked, id: blu.syntax.ExprId) -> Option<TypeId> { c.wanted_tables.get_cloned(id) }
+
+/// The type of a function, however it's defined.
+pub fn Checked.function_type(c: Checked, id: blu.syntax.FunctionId) -> Option<TypeId> {
+    let at = id.index()
+    if at < c.function_types.len() { c.function_types[at] } else { .None }
+}
+
+/// How many expressions the script has. Their ids count from zero.
+pub fn Checked.expr_count(c: Checked) -> u64 { c.expr_types.len() }
+
+pub fn Checked.expr_type(c: Checked, id: blu.syntax.ExprId) -> Option<TypeId> {
+    let at = id.index()
+    if at < c.expr_types.len() { c.expr_types[at] } else { .None }
+}
+
+/// What a check starts from: the types of the library, and of what a host declares. Reading them takes longer than checking
+/// a small script, so a caller with many scripts makes this once.
+pub struct Environment { priv start: Checker }
+
+/// `definitions` and `globals` mean what they do in a `Config`, which can add more for one script.
+pub fn Environment.new(definitions: [str], globals: [str]) -> Environment {
+    let start = blu.syntax.Position.new(0, 0)
+    let c = Checker { s: Store.new(), mode: .Strict, here: blu.syntax.Location.new(start, start) }
+    c.open_library()
+    c.add_host(definitions, globals)
+    Environment { start: c }
+}
+
+priv fn Checker.add_host(mut c: Checker, definitions: [str], globals: [str]) {
+    for d in definitions { c.read_definitions(d) }
+    for g in globals {
+        let name = c.s.names.intern(g)
+        if !c.globals.contains(name) { c.globals.insert(name, ANY) }
+    }
+}
+
+/// What it takes to get ready for a script, however short it is.
+priv const START_WORK: u64 = 1_000
+
+/// A checker that knows what the environment has, and may do all the work that's left. Afterwards, take what it did from the budget.
+fn Environment.checker(e: Environment, mode: Mode, budget: blu.syntax.Budget) -> Checker {
+    let c = e.start.clone()
+    c.start(mode, budget)
+    c
+}
+
+priv fn Checker.start(mut c: Checker, mode: Mode, budget: blu.syntax.Budget) {
+    c.mode = mode
+    c.s.allow(budget.left())
+    c.s.spend(START_WORK)
+    c.stopped = .None
+}
+
+/// Parses and checks a source.
+pub fn Environment.check_source(e: Environment, source: [u8], config: Config) -> Checked {
+    let budget = blu.syntax.Budget.new(config.max_work)
+    e.check_source_within(source, config, mut budget)
+}
+
+/// The same with a budget from the caller, in place of the limit in `config`.
+pub fn Environment.check_source_within(e: Environment, source: [u8], config: Config, mut budget: blu.syntax.Budget) -> Checked {
+    e.check_parsed_within(parse_for(source, config, mut budget), source, config, mut budget)
+}
+
+/// Checks a tree. `source` is what it was parsed from.
+pub fn Environment.check_parsed(e: Environment, parsed: blu.syntax.Parsed, source: [u8], config: Config) -> Checked {
+    let budget = blu.syntax.Budget.new(config.max_work)
+    e.check_parsed_within(parsed, source, config, mut budget)
+}
+
+priv fn Environment.check_parsed_within(
+    e: Environment, parsed: blu.syntax.Parsed, source: [u8], config: Config, mut budget: blu.syntax.Budget
+) -> Checked {
+    if unchecked(parsed, source, config) is .Some(done) { return done }
+    let c = e.start.clone()
+    c.add_host(config.definitions, config.globals)
+    c.start(mode_of(parsed, source, config.mode), budget)
+    c.check_tree(parsed.ast, source)
+    let checked = c.finish()
+    budget.spend(checked.store.work_used())
+    checked
+}
+
+pub fn check_source(source: [u8], config: Config) -> Checked {
+    let budget = blu.syntax.Budget.new(config.max_work)
+    let parsed = parse_for(source, config, mut budget)
+    // Reading the library takes a while.
+    if unchecked(parsed, source, config) is .Some(done) { return done }
+    Environment.new([], []).check_parsed_within(parsed, source, config, mut budget)
+}
+
+/// Checks a tree. `source` is what it was parsed from.
+pub fn check_parsed(parsed: blu.syntax.Parsed, source: [u8], config: Config) -> Checked {
+    // Reading the library takes a while.
+    if unchecked(parsed, source, config) is .Some(done) { return done }
+    Environment.new([], []).check_parsed(parsed, source, config)
+}
+
+priv fn parse_for(source: [u8], config: Config, mut budget: blu.syntax.Budget) -> blu.syntax.Parsed {
+    blu.syntax.parse_within(source, blu.syntax.Config { syntax: config.syntax }, mut budget)
+}
+
+/// The answer for a script whose types aren't looked at.
+priv fn unchecked(parsed: blu.syntax.Parsed, source: [u8], config: Config) -> Option<Checked> {
+    let mode = mode_of(parsed, source, config.mode)
+    // What a broken script means is a guess, so there's nothing to say about its types.
+    if parsed.errors.len() > 0 || mode == .NoCheck { .Some(Checked { mode, errors: parse_errors(parsed), store: Store.new() }) } else { .None }
+}
+
+priv fn parse_errors(parsed: blu.syntax.Parsed) -> Vec<Diagnostic> {
+    [Diagnostic { location: e.location, problem: if e.kind == .WorkLimit { .Constraint(TOO_COMPLEX) } else { .Parse(e.describe()) } } for e in parsed.errors]
+}
+
+fn Checker.check_tree(mut c: Checker, ast: blu.syntax.Ast, source: [u8]) {
+    c.open_tree(ast, source)
+    c.look_ahead(ast)
+    c.check_statements(ast, ast.block(ast.root).body)
+    c.report_growing(ast)
+}
+
+/// For what looks at the whole tree, for each part of it, and for each different name.
+priv const NODE_WORK: u64 = 2
+priv const NAME_WORK: u64 = 10
+
+/// Gets ready for a script: its names, its variables, and a scope of its own.
+fn Checker.open_tree(mut c: Checker, ast: blu.syntax.Ast, source: [u8]) {
+    c.s.spend((ast.expr_count() + ast.stat_count() + ast.type_count()) * NODE_WORK + ast.names.len() * NAME_WORK)
+    c.here = ast.block(ast.root).location
+    c.read_names(ast.names)
+    c.expr_types = [.None for _ in 0..ast.expr_count()]
+    c.function_types = [.None for _ in 0..ast.function_count()]
+    c.wanted_tables = std.BTreeMap.new()
+    c.locals = [Variable {} for _ in 0..ast.local_count()]
+    c.scope = c.scopes.alloc(Scope { parent: .Some(ScopeId.of(0)) })
+    c.source = source.to_vec()
+    c.look_at_functions(ast)
+}
+
+fn Checker.finish(move c: Checker) -> Checked {
+    c.decide_rest()
+    let found = c.errors.clone()
+    for e in c.alias_errors { found.push(e.clone()) }
+    if c.gave_up() { found.push(Diagnostic { location: c.stopped ?? c.here, problem: .Constraint(TOO_COMPLEX) }) }
+    found.sort_by(|a, b| a.location.begin.cmp(b.location.begin))
+    let checked = Checked { mode: c.mode, errors: found, store: c.s, expr_types: c.expr_types, function_types: c.function_types, wanted_tables: c.wanted_tables }
+    checked.drop_repeats()
+    checked
+}
+
+/// The same text at the same place is the same mistake, found again. An alias inside a loop is read once for each time
+/// that the body is checked. The errors are sorted by where they begin.
+priv fn Checked.drop_repeats(mut c: Checked) {
+    let kept: Vec<Diagnostic> = []
+    for e in c.errors {
+        let told = false
+        let at = kept.len()
+        while !told && at > 0 && kept[at - 1].location.begin == e.location.begin {
+            at -= 1
+            told = kept[at].location == e.location && c.message(kept[at]) == c.message(e)
+        }
+        if !told { kept.push(e.clone()) }
+    }
+    c.errors = kept
+}
+
+/// Finds which variables change, and which globals the script defines, before anything uses them.
+priv fn Checker.look_ahead(mut c: Checker, ast: blu.syntax.Ast) {
+    for i in 0..ast.stat_count() {
+        match ast.stat(blu.syntax.StatId.of(i)).kind {
+            .Assign { vars, .. } => for v in vars {
+                c.note_change(ast, v)
+                c.note_field(ast, v)
+                // Nonstrict mode doesn't ask when a global gets its value.
+                if c.mode == .Nonstrict && ast.expr(v).kind is .Global(n) && !c.globals.contains(c.name(n)) { c.globals.insert(c.name(n), ANY) }
+            }
+            .CompoundAssign { var, .. } => c.note_change(ast, var)
+            .Function { name, .. } => {
+                c.note_change(ast, name)
+                c.note_field(ast, name)
+                let .Global(n) = ast.expr(name).kind else { continue }
+                let called = c.name(n)
+                c.library.replaced.push(c.text(called))
+                c.globals.insert(called, c.s.new_free(1))
+                if c.mode != .Nonstrict { let _ = c.later.insert(called) }
+            }
+            _ => {}
+        }
+    }
+}
+
+priv fn Checker.note_field(mut c: Checker, ast: blu.syntax.Ast, target: blu.syntax.ExprId) {
+    if ast.expr(target).kind is .IndexName { index, .. } { let _ = c.fields.insert(c.name(index)) }
+}
+
+priv fn Checker.note_change(mut c: Checker, ast: blu.syntax.Ast, target: blu.syntax.ExprId) {
+    let .Local(l) = ast.expr(target).kind else { return }
+    if !c.locals[l.index()].reassigned { c.changing.push(l) }
+    c.locals[l.index()].reassigned = true
+}
+
+/// Reads declarations: what they declare is there for the script.
+priv fn Checker.read_definitions(mut c: Checker, source: str) {
+    let parsed = blu.syntax.parse_with_config(source, blu.syntax.Config { allow_declaration_syntax: true })
+    let ast = parsed.ast
+    c.read_names(ast.names)
+    c.expr_types = [.None for _ in 0..ast.expr_count()]
+    c.function_types = [.None for _ in 0..ast.function_count()]
+    c.locals = [Variable {} for _ in 0..ast.local_count()]
+    c.source = []
+    c.source.push_str(source)
+    c.look_at_functions(ast)
+    c.quiet += 1
+    c.declaring = true
+    c.check_statements(ast, ast.block(ast.root).body)
+    c.declaring = false
+    c.quiet -= 1
+    c.expr_types = []
+    // Aliases must not be read later: their tree goes away with this function.
+}
+
+priv fn Checker.open_library(mut c: Checker) {
+    let _ = c.scopes.alloc(Scope { parent: .None })
+    c.read_definitions(DEFINITIONS)
+    // Calls of these get their results from rules of their own.
+    for name in ["assert", "getmetatable", "next", "pairs", "rawget", "require", "select", "setmetatable", "unpack"] {
+        c.globals.insert(c.s.names.intern(name), ANY)
+    }
+    let coroutine = c.s.names.intern("coroutine")
+    if c.globals.get_cloned(coroutine) is .Some(ty) && c.s.get(ty) is .Table(t) {
+        for name in ["resume", "wrap", "yield"] { c.s.set_property(t, c.s.names.intern(name), Property.of(ANY_FUNCTION)) }
+    }
+    let string = c.s.names.intern("string")
+    c.library.string = c.globals.get_cloned(string)
+    let .Some(methods) = c.library.string else { return }
+    c.library.format = c.named_member(methods, "format")
+    c.library.gmatch = c.named_member(methods, "gmatch")
+    c.library.match_ = c.named_member(methods, "match")
+    c.library.find = c.named_member(methods, "find")
+}
+
+/// The mode that the script's comments ask for.
+priv fn mode_of(parsed: blu.syntax.Parsed, source: [u8], default: Mode) -> Mode {
+    for c in parsed.hot_comments {
+        if !c.header { continue }
+        match std.text.from_utf8_lossy(source[c.content.begin..c.content.end]).trim() {
+            "strict" => return .Strict
+            "nonstrict" => return .Nonstrict
+            "nocheck" => return .NoCheck
+            _ => {}
+        }
+    }
+    default
+}

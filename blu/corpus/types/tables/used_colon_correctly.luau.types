@@ -1,0 +1,15 @@
+mode nonstrict
+errors
+types
+2:25-2:27 upVector
+3:8-5:11 (free@0, free@0) -> number
+3:17-3:29 (free@0, free@0) -> number
+3:17-3:25 upVector
+4:19-4:20 number
+6:18-6:43 number
+6:18-6:26 @checked (number) -> number
+6:18-6:22 typeof(math)
+6:27-6:42 number
+6:27-6:39 (free@0, free@0) -> number
+6:27-6:35 upVector
+6:40-6:41 number

@@ -1,0 +1,13 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source second
+description second API.
+require alpha
+declaration second.luau
+source first
+description first API.
+require zeta
+declaration first.luau
+list
+query
+json {"list":true}

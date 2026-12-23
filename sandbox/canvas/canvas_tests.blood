@@ -1,0 +1,158 @@
+namespace sandbox.canvas
+
+priv fn fresh_vm() -> blu.vm.Vm { blu.vm.Vm.new(blu.vm.Limits {}, blu.vm.Ambient {}) }
+
+priv fn slot(index: u16) -> blu.vm.HostFunction { blu.vm.HostFunction { service: SERVICE, index } }
+
+priv fn rejected(mut c: Canvas, mut vm: blu.vm.Vm, index: u16, args: [blu.vm.Value]) -> bool {
+    try { let _ = c.call(mut vm, slot(index), args)?; false } catch { err => err is .Message(_) }
+}
+
+test "the canvas global and module share a frozen table with the declared functions" {
+    let vm = fresh_vm()
+    vm.keep_types()
+    install(mut vm)?
+    assert vm.declarations().definitions() == DECLARATION
+    let name = vm.heap.name("canvas")
+    let .Table(id) = vm.heap.field(vm.globals(), name) else { return std.test.fail_msg("no canvas") }
+    let modules = vm.given_modules()?
+    assert blu.vm.raw_equal(vm.heap.field(modules, name), .Table(id))
+    assert vm.heap.is_readonly(id)
+    for (field, value) in [("width", 480.0f64), ("height", 360.0)] {
+        let key = vm.heap.name(field)
+        assert blu.vm.raw_equal(vm.heap.field(id, key), .Number(value))
+    }
+    for i in 0..OPS.len() {
+        let key = vm.heap.name(OPS[i])
+        let .Function(f) = vm.heap.field(id, key) else { return std.test.fail_msg(OPS[i]) }
+        assert vm.heap.closure(f).callee is .Host(h) && h == slot(i.to_u16())
+        assert DECLARATION.contains("    ${OPS[i]}: (")
+    }
+}
+
+test "every drawing operation produces the browser's ordered JSON arguments" {
+    let vm = fresh_vm()
+    let c = Canvas.new()
+    let a = blu.vm.Value.Number(1.0)
+    let b = blu.vm.Value.Number(2.0)
+    let color = blu.vm.Value.String(vm.heap.name(" Blue "))
+    let text = blu.vm.Value.String(vm.heap.name("π☕"))
+    let table = vm.heap.new_table(6, 0)?
+    for i in 1..7 { vm.heap.set(table, .Number(i.to_f64()), .Number(i.to_f64()))? }
+    let _ = c.call(mut vm, slot(0), [])?
+    let _ = c.call(mut vm, slot(1), [a, b, b, a, color])?
+    let _ = c.call(mut vm, slot(2), [a, b, a, b])?
+    let _ = c.call(mut vm, slot(3), [b, a, a, color])?
+    let _ = c.call(mut vm, slot(4), [a, b, b, .Nil, b])?
+    let _ = c.call(mut vm, slot(5), [.Table(table), color, a])?
+    let _ = c.call(mut vm, slot(6), [.Table(table)])?
+    let _ = c.call(mut vm, slot(7), [a, b, text])?
+    let picture = c.snapshot()
+    let expected = "[[\"clear\",\"#0c0e14\"],[\"line\",1,2,2,1,\"#82aaff\",1.5],[\"rect\",1,2,1,2,\"#eaedf3\"],"
+    expected.push("[\"circle\",2,1,1,\"#82aaff\"],[\"ring\",1,2,2,\"#eaedf3\",2],[\"polyline\",[1,2,3,4,5,6],\"#82aaff\",1],")
+    expected.push("[\"polygon\",[1,2,3,4,5,6],\"#eaedf3\"],[\"text\",1,2,\"π☕\",\"#eaedf3\",14]]")
+    assert std.json.encode(picture) == expected
+    assert c.snapshot() == picture
+    let _ = c.call(mut vm, slot(0), [color])?
+    assert std.json.encode(c.snapshot()) == "[[\"clear\",\"#82aaff\"]]"
+    assert std.json.encode(picture) == expected
+}
+
+test "palette, short hex, alpha and HSL are canonical colors" {
+    assert color("#F1a") == .Some("#ff11aa")
+    assert color("gray") == color("Grey")
+    assert color("#Ff00AAff") == .Some("#ff00aa")
+    assert color("#10203040") == .Some("#10203040")
+    for invalid in ["", "#ggg", "#12", "#abcd", "mauve", "#aà"] {
+        assert color(invalid) is .None
+    }
+    assert hsl(0.0, 1.0, 0.5, 1.0) == "#ff0000"
+    assert hsl(480.0, 1.0, 0.5, 1.0) == "#00ff00"
+    assert hsl(-120.0, 1.0, 0.5, 0.5) == "#0000ff80"
+    assert hsl(std.f64.NAN, 4.0, 2.0, -1.0) == "#ffffff00"
+    let vm = fresh_vm()
+    let c = Canvas.new()
+    let result = c.call(mut vm, slot(8), [.Number(180.0), .Number(1.0), .Number(0.5)])?
+    let expected = vm.heap.name("#00ffff")
+    assert result.len() == 1 && blu.vm.raw_equal(result[0], .String(expected))
+    assert std.json.encode(c.snapshot()) == "[]"
+}
+
+test "invalid and excessive drawing leaves the current frame untouched" {
+    let vm = fresh_vm()
+    let c = Canvas.new()
+    let n = blu.vm.Value.Number(2.0)
+    let bad = blu.vm.Value.String(vm.heap.name("mauve"))
+    let table = vm.heap.new_table(4, 0)?
+    for i in 1..5 { vm.heap.set(table, .Number(i.to_f64()), n)? }
+    let _ = c.call(mut vm, slot(5), [.Table(table)])?
+    let before = c.snapshot()
+    assert rejected(mut c, mut vm, 0, [bad])
+    assert rejected(mut c, mut vm, 0, [.Nil, .Nil])
+    assert rejected(mut c, mut vm, 1, [n, n, n])
+    assert rejected(mut c, mut vm, 2, [n, n, n, .Number(std.f64.INFINITY)])
+    assert rejected(mut c, mut vm, 4, [n, n, n, .Nil, .Number(0.0)])
+    assert rejected(mut c, mut vm, 6, [.Table(table)])
+    vm.heap.set(table, .Number(2.0), .Number(std.f64.NAN))?
+    assert rejected(mut c, mut vm, 5, [.Table(table)])
+    vm.heap.set(table, .Number(2.0), bad)?
+    assert rejected(mut c, mut vm, 5, [.Table(table)])
+    assert rejected(mut c, mut vm, 10, [])
+    assert c.snapshot() == before
+    assert c.points == 2
+    c.bytes = MAX_TEXT
+    assert rejected(mut c, mut vm, 7, [n, n, bad])
+    c.points = MAX_POINTS
+    assert rejected(mut c, mut vm, 3, [n, n, n])
+    assert c.snapshot() == before
+    let _ = c.call(mut vm, slot(0), [])?
+    assert c.points == 1 && c.bytes == 0
+    while c.commands.len() < MAX_COMMANDS { c.commands.push(.Null) }
+    assert rejected(mut c, mut vm, 3, [n, n, n])
+    let _ = c.call(mut vm, slot(0), [])?
+    assert c.commands.len() == 1
+}
+
+test "animation retains the latest callback through VM collection" {
+    let vm = fresh_vm()
+    let c = Canvas.new()
+    assert c.callback(vm) is .None
+    for i in 0..2 {
+        // Unlike a named host function, an iterator closure is collectible.
+        let f = vm.heap.new_inext(i.to_u16())?
+        let _ = c.call(mut vm, slot(9), [.Function(f)])?
+        assert rejected(mut c, mut vm, 9, [.Nil])
+        assert rejected(mut c, mut vm, 9, [.Function(f), .Nil])
+        vm.collect_garbage()
+        let other = vm.heap.new_inext(5)?
+        assert other != f
+        assert c.callback(vm) is .Some(.Function(id)) && id == f
+        assert vm.heap.closure(f).callee is .Library(id) && id == i.to_u16()
+    }
+}
+
+test "any canvas call leaves a frame the browser can decode" (seed: u64, mut t: std.Tape) {
+    let vm = fresh_vm()
+    let c = Canvas.new()
+    let bytes: Vec<u8> = []
+    while t.pick(10) != 0 { bytes.push(t.pick(256).to_u8()) }
+    let text = vm.heap.text(bytes)?
+    let n = std.f64.from_bits(seed)
+    let args: Vec<blu.vm.Value> = []
+    while t.pick(7) != 0 {
+        args.push(match t.pick(6) {
+            0 => .String(text)
+            1 => .Nil
+            2 => .Bool(true)
+            3 => .Number(n)
+            _ => .Number(1.0)
+        })
+    }
+    for i in 0..OPS.len() {
+        let before = c.snapshot()
+        if (try c.call(mut vm, slot(i.to_u16()), args)).ok() is .None { assert c.snapshot() == before }
+    }
+    let frame = c.snapshot()
+    let decoded: std.json.Value = std.json.decode(std.json.encode(frame))?
+    assert decoded == frame
+}

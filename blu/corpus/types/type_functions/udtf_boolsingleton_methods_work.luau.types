@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+9:8-9:71 (true) -> true
+9:64-9:67 true

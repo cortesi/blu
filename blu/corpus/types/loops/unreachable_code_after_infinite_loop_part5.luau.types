@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:12-7:15 (nil | number) -> number
+1:21-1:40 (nil | number) -> number
+3:27-3:29 number
+4:22-4:30 boolean
+4:22-4:23 nil | number
+4:27-4:30 nil
+8:12-8:34 number
+8:12-8:31 (nil | number) -> number
+8:32-8:33 number

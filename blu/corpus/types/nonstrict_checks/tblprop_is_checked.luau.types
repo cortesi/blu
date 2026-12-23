@@ -1,0 +1,9 @@
+mode nonstrict
+definitions checked
+errors
+1:8-1:12 call Function 'foo.bar' requires 'number' as argument 1, so the '"hi"' value causes a runtime error
+types
+1:0-1:13 number
+1:0-1:7 @checked (number) -> number
+1:0-1:3 typeof(foo)
+1:8-1:12 "hi"

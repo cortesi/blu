@@ -1,0 +1,154 @@
+/// JSON values cross the same metered VM boundary as the canvas.
+/// Null is a distinct, frozen table. Metatables preserve empty array and
+/// object identities. All are rooted alongside require's host modules.
+namespace sandbox.engine
+
+const JSON_SERVICE: u16 = 12
+priv const FUNCTIONS: [str; 14] = [
+    "deserialize", "serialize", "escape_string", "object", "array", "ordered",
+    "as_object", "as_array", "get", "get_string", "get_number", "get_boolean", "get_array", "get_object"
+]
+const MAX_JSON: u64 = 262_144
+
+@derive(Copy)
+struct JsonModule {
+    null: blu.vm.TableId
+    array: blu.vm.TableId
+    object: blu.vm.TableId
+    ordered: blu.vm.TableId
+}
+
+priv fn marker(mut vm: blu.vm.Vm, slot: f64) -> blu.vm.TableId fails { blu.vm.Raise } {
+    let registry = vm.given_modules()?
+    let id = vm.heap.new_table(0, 1)?
+    vm.heap.set(id, .String(vm.heap.name("__metatable")), .Bool(false))?
+    vm.heap.freeze(id)
+    vm.heap.set(registry, .Number(slot), .Table(id))?
+    id
+}
+
+fn JsonModule.install(mut vm: blu.vm.Vm) -> JsonModule fails { blu.vm.Raise } {
+    let globals = vm.globals()
+    let null = vm.heap.new_table(0, 0)?
+    vm.heap.freeze(null)
+    let module = vm.heap.new_table(0, FUNCTIONS.len() + 1)?
+    vm.heap.set(module, .String(vm.heap.name("null")), .Table(null))?
+    for i in 0..FUNCTIONS.len() {
+        let function = blu.vm.HostFunction { service: JSON_SERVICE, index: i.to_u16() }
+        let id = vm.heap.new_function(FUNCTIONS[i], .Host(function))
+        vm.heap.set(module, .String(vm.heap.name(FUNCTIONS[i])), .Function(id))?
+    }
+    vm.heap.freeze(module)
+    vm.heap.set(globals, .String(vm.heap.name("json")), .Table(module))?
+    vm.give_module("json", .Table(module))?
+    JsonModule { null, array: marker(mut vm, 12.0)?, object: marker(mut vm, 13.0)?, ordered: marker(mut vm, 14.0)? }
+}
+
+priv fn text(mut heap: blu.vm.Heap, s: str) -> blu.vm.Value fails { blu.vm.Raise } {
+    .String(heap.text(std.bytes.of_str(s))?)
+}
+
+priv fn JsonModule.read(j: JsonModule, mut heap: blu.vm.Heap, v: std.json.Value) -> blu.vm.Value fails { blu.vm.Raise } {
+    match v {
+        .Null => .Table(j.null)
+        .Bool { value } => .Bool(value)
+        .Number { .. } => .Number(v.as_f64() ?? fail .Message("JSON number out of range"))
+        .Str { value } => text(mut heap, value)?
+        .List { items } => {
+            let id = heap.new_table(items.len(), 0)?
+            heap.set_metatable(id, .Some(j.array))
+            for i in 0..items.len() {
+                let item = j.read(mut heap, items.get(i))?
+                heap.set(id, .Number((i + 1).to_f64()), item)?
+            }
+            .Table(id)
+        }
+        .Object { keys, values } => {
+            let id = heap.new_table(0, keys.len())?
+            heap.set_metatable(id, .Some(j.object))
+            for i in 0..keys.len() {
+                let key = text(mut heap, keys.get(i))?
+                let item = j.read(mut heap, values.get(i))?
+                heap.set(id, key, item)?
+            }
+            .Table(id)
+        }
+    }
+}
+
+fn JsonModule.is_array(j: JsonModule, heap: blu.vm.Heap, id: blu.vm.TableId) -> bool {
+    let meta = heap.metatable(.Table(id))
+    if meta == .Some(j.object) || meta == .Some(j.ordered) { return false }
+    meta == .Some(j.array) || heap.length(id) > 0
+}
+
+priv fn JsonModule.get(j: JsonModule, heap: blu.vm.Heap, mut work: u64, index: u16, args: [blu.vm.Value]) -> blu.vm.Value fails { blu.vm.Raise } {
+    let value = args[0]
+    if index >= 8 {
+        if args.len() < 2 || !(args[1] is .Table(_)) { fail .Message("Expected a JSON path") }
+        if args[1] is .Table(path) {
+            let n = heap.length(path)
+            work += n
+            if n > 1_024 { fail .Message("JSON path too long") }
+            for i in 0..n {
+                let .Table(id) = value else { return .Nil }
+                let key = heap.get(path, .Number((i + 1).to_f64()))
+                if !(key is .Number(_) | .String(_)) { fail .Message("Expected a string or number in JSON path") }
+                value = heap.get(id, key)
+            }
+        }
+    }
+    let matches = match index {
+        6 | 13 => value is .Table(id) && id != j.null && !j.is_array(heap, id)
+        7 | 12 => value is .Table(id) && id != j.null && j.is_array(heap, id)
+        8 => true
+        9 => value is .String(_)
+        10 => value is .Number(_)
+        11 => value is .Bool(_)
+        _ => false
+    }
+    if matches { value } else { .Nil }
+}
+
+fn JsonModule.call(j: JsonModule, mut heap: blu.vm.Heap, index: u16, args: [blu.vm.Value]) -> blu.vm.Value fails { blu.vm.Raise } {
+    if index == 4 && (args.is_empty() || args[0].is_nil()) {
+        let id = heap.new_table(0, 0)?
+        heap.set_metatable(id, .Some(j.array))
+        return .Table(id)
+    }
+    if args.is_empty() { fail .Message("Expected a JSON argument") }
+    match index {
+        0 | 2 => {
+            let .String(id) = args[0] else { fail .Message("Expected a string") }
+            let size = heap.bytes(id).len()
+            if size > MAX_JSON { fail .Message("JSON input too large") }
+            heap.work += size
+            if index == 2 {
+                let quoted = std.json.encode(heap.bytes(id).to_str() ?? fail .Message("Expected UTF-8 text"))
+                return .String(heap.text(std.bytes.of_str(quoted)[1..quoted.len() - 1])?)
+            }
+            let doc = try { std.json.decode_value_bytes(heap.bytes(id), 32)? } catch { e => fail .Message(e.format()) }
+            j.read(mut heap, doc)?
+        }
+        1 => {
+            let encoder = Writer { module: j }
+            let value = try { encoder.value(heap, args[0])? } catch { e => { heap.work += encoder.work; fail e } }
+            heap.work += encoder.work
+            let encoded = if args.len() > 1 && args[1].truthy() { std.json.encode_pretty(value) } else { value.encode() }
+            text(mut heap, encoded)?
+        }
+        3 | 4 | 5 => {
+            let .Table(id) = args[0] else { fail .Message("Expected a table") }
+            let target = if index == 4 { j.array } else if index == 3 { j.object } else { j.ordered }
+            if id == j.null || heap.metatable(.Table(id)).is_some() { fail .Message("Expected an untagged table") }
+            heap.set_metatable(id, .Some(target))
+            .Table(id)
+        }
+        _ => {
+            let work: u64 = 0
+            let v = j.get(heap, mut work, index, args)?
+            heap.work += work
+            v
+        }
+    }
+}

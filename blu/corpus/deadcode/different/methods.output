@@ -1,0 +1,4 @@
+plain:2: local `other` is unreachable from live code [dead_local, 1]
+plain:3: export `other` is never referenced [unused_export, 1]
+plain:3: export `more` is never referenced [unused_export, 1]
+shapes:5: export `color` is never referenced [unused_export, 1]

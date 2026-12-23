@@ -1,0 +1,10 @@
+mode strict
+errors
+2:12-2:28 type-mismatch Cannot write to property 'hello world' because it is read-only
+types
+1:8-3:11 ({ read hello world: number }) -> ()
+1:17-1:18 ({ read hello world: number }) -> ()
+2:12-2:28 number
+2:12-2:13 { read hello world: number }
+2:14-2:27 "hello world"
+2:31-2:32 number

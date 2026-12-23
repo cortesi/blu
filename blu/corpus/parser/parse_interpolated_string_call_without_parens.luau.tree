@@ -1,0 +1,9 @@
+options 
+ {0:0-2:8 end
+  (assign 1:12-1:21 [ (global 1:12-1:13 '_')] [ (global 1:16-1:21 'print')])
+  (errorstat 1:22-1:24 [ (error 1:22-1:24 0)])
+  (errorstat 1:24-1:26 [ (error 1:24-1:26 1)])
+  (errorstat 1:26-1:28 [ (error 1:26-1:28 2)])}
+! ExpectedToken 1:22-1:24 Expected identifier when parsing expression, got `{
+! ExpectedToken 1:24-1:26 Expected identifier when parsing expression, got '42'
+! ExpectedToken 1:26-1:28 Expected identifier when parsing expression, got }`

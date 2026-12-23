@@ -1,0 +1,16 @@
+mode strict
+definitions instances
+errors
+types
+1:8-7:11 (Instance) -> ()
+2:15-2:30 boolean
+2:15-2:20 (Instance, string) -> boolean
+2:15-2:16 Instance
+2:21-2:29 "Folder"
+3:28-3:29 Folder
+4:19-4:39 boolean
+4:19-4:28 string
+4:19-4:25 <T>(T) -> string
+4:26-4:27 Instance & ~Folder
+4:32-4:39 "table"
+5:28-5:29 never

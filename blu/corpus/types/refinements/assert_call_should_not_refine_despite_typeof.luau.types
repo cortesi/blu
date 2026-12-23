@@ -1,0 +1,20 @@
+mode strict
+definitions instances
+errors
+types
+2:8-4:11 (any) -> boolean
+3:19-3:23 true
+6:8-10:11 (unknown) -> ()
+7:15-7:35 boolean
+7:15-7:24 string
+7:15-7:21 <T>(T) -> string
+7:22-7:23 unknown
+7:28-7:35 "table"
+8:16-8:42 true
+8:16-8:22 any
+8:23-8:41 boolean
+8:23-8:26 (any) -> boolean
+8:27-8:40 string
+8:27-8:33 <T>(T) -> string
+8:34-8:39 *error-type*
+8:34-8:35 table

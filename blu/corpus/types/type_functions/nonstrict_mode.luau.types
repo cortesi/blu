@@ -1,0 +1,4 @@
+mode nonstrict
+errors
+types
+3:17-3:20 "a"

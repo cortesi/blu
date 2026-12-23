@@ -1,0 +1,33 @@
+> query blocked
+error unavailable: script API source is not available: session/blocked
+  remediation Satisfy the product authorization or readiness requirement and retry.
+> query large
+error limit: complete script API content is 126 bytes; limit is 12 bytes
+  remediation Use list mode and request one exact source or symbol.
+  bytes 126 of 12
+> query large.value
+error limit: complete script API content is 36 bytes; limit is 12 bytes
+  remediation Use list mode and request one exact source or symbol.
+  bytes 36 of 12
+> json {"filter":"large"}
+{"kind":"limit","message":"complete script API content is 126 bytes; limit is 12 bytes","candidates":[],"remediation":"Use list mode and request one exact source or symbol.","actual_bytes":126,"limit_bytes":12}
+> query
+error limit: complete script API content is 183 bytes; limit is 10 bytes
+  remediation Use list mode and request one exact source or symbol.
+  bytes 183 of 10
+> list
+error limit: complete script API content is 20 bytes; limit is 12 bytes
+  remediation Use list mode and request one exact source or symbol.
+  bytes 20 of 12
+> query large
+detail large
+  entry large (large) [ready] require large
+| -- Source: large
+| -- Purpose: large API.
+| -- Load: require("large")
+| 
+| export type Module = { value: string }
+| return {} :: Module
+| 
+error invalid_input: script API limits must be greater than zero
+error invalid_input: script API limits must be greater than zero

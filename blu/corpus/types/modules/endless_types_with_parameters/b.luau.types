@@ -1,0 +1,9 @@
+mode strict
+types only
+errors
+1:19-1:25 generic Recursive type alias 'B' cannot be resolved
+types
+0:10-0:22 any
+0:10-0:17 any
+0:18-0:21 "a"
+2:7-2:9 {  }

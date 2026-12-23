@@ -1,0 +1,6 @@
+mode strict
+errors
+25:57-25:60 type-mismatch Value of type '{ write number: string, [boolean]: string }' cannot be used where 'never' is required
+types
+25:8-25:64 ({ write number: string, [boolean]: string }) -> never
+25:57-25:60 { write number: string, [boolean]: string }

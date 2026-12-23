@@ -1,0 +1,164 @@
+namespace blu.lib
+
+test "the library opens" {
+    let vm = blu.vm.Vm.new(blu.vm.Limits {}, blu.vm.Ambient {})
+    let problem = ""
+    try { open(mut vm)? } catch {
+        blu.vm.Raise.Message(m) => problem = m
+        blu.vm.Raise.Thrown(v) => {
+            let text: Vec<u8> = []
+            blu.vm.push_text(mut text, vm.heap, v)
+            problem = std.text.from_utf8_lossy(text)
+        }
+        blu.vm.Raise.Text { bytes, .. } => problem = std.text.from_utf8_lossy(bytes)
+        blu.vm.Raise.Memory => problem = "no memory"
+    }
+    std.test.assert_eq("it said: $problem", problem, "")
+}
+
+test "only the iterator of pairs stays alive after the last reference goes" {
+    let vm = new_vm(blu.vm.Limits {}, blu.vm.Ambient {})?
+    vm.collect_garbage()
+    let used = vm.heap.bytes_used()
+    let limit = vm.heap.limits.max_memory_bytes
+    let walk = Basic.PairsNext.index().to_u16()
+    let step = Basic.INext.index().to_u16()
+    vm.heap.limits.max_memory_bytes = used
+    assert (try vm.heap.pairs_next(walk)).ok() is .None
+    assert (try vm.heap.new_inext(step)).ok() is .None
+    assert vm.heap.bytes_used() == used
+
+    vm.heap.limits.max_memory_bytes = limit
+    let shared = vm.heap.pairs_next(walk)?
+    let pinned = vm.heap.bytes_used()
+    assert pinned > used
+    assert vm.heap.new_inext(step)? != vm.heap.new_inext(step)?
+    assert vm.heap.bytes_used() > pinned
+    vm.collect_garbage()
+    assert vm.heap.pairs_next(walk)? == shared
+    assert vm.heap.bytes_used() == pinned
+    assert vm.audit() is .None
+}
+
+/// What `string.find` and its relatives may be asked for. The first ones are the plainest.
+priv const PIECES: [str; 34] = [
+    "a", "b", ".", "x", "%a", "%d", "%s", "%w", "%W", "[ab]", "[^a]", "[a-c]", "[%a_]", "(", ")", "()", "^", "$", "*", "+", "-", "?", "%b()", "%f[%w]", "%1", "%2", "%", "[", "]", "[]", "[^]", "%b", "%f", "\0"
+]
+
+priv const LETTERS: [str; 9] = ["a", "b", "c", "1", " ", "(", ")", "\0", "é"]
+
+test "any pattern on any text finds something inside it, or is refused" (seed: u64, mut t: std.Tape) {
+    let pattern = ""
+    let text = ""
+    while t.pick(8) > 0 { pattern.push(PIECES[t.pick(34)]) }
+    while t.pick(12) > 0 { text.push(LETTERS[t.pick(9)]) }
+    let m = new_matcher(blu.vm.Limits { max_pattern_steps: 100_000 })
+    let problem = ""
+    try {
+        let from: u64 = 0
+        while from <= text.len() {
+            let .Some(found) = m.search(std.bytes.of_str(text), std.bytes.of_str(pattern), from)? else { break }
+            if found.from < from || found.to < found.from || found.to > text.len() { problem = "a match is outside the text" }
+            for c in found.captures {
+                let len: u64 = if c.what is .Text { len } { len } else { 0 }
+                if c.from + len > text.len() { problem = "a capture is outside the text" }
+            }
+            from = std.num.max(found.to, found.from + 1)
+        }
+    } catch {
+        blu.vm.Raise.Message(m) => if m == "" { problem = "an empty message" }
+        blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) | blu.vm.Raise.Memory => problem = "an error of another kind"
+    }
+    std.test.assert_eq("'$pattern' in '$text'", problem, "")
+}
+
+// Blood stops the whole program when a sum is too large or an index is outside. So no script may get a library function
+// to do that, whatever it passes.
+
+/// Numbers that are easy to get wrong: at the edges of whole numbers, of what a float holds exactly, and of nothing.
+priv fn odd_number(mut r: std.rand.Rng) -> f64 {
+    let odd: [f64; 26] = [
+        0.0, 1.0, 2.0, 3.0, -1.0, -2.0, 0.5, -0.5, 31.0, 32.0, 33.0, 64.0, 255.0, 256.0, 2147483647.0, -2147483648.0, 4294967295.0, 4294967296.0
+        9007199254740992.0, -9007199254740992.0, 9223372036854775808.0, -9223372036854775808.0, 18446744073709551616.0, 1e308, -1e308, 5e-324
+    ]
+    match r.below(12) {
+        0 => std.f64.INFINITY
+        1 => -std.f64.INFINITY
+        2 => std.f64.NAN
+        3 => -0.0
+        _ => odd[r.below(26)]
+    }
+}
+
+priv const TEXTS: [str; 24] = [
+    "", "a", "abc", "12", "0x1p4", "-", "%", "%d", "%5.2f", "%99999d", "%q", "%s%s", "%*", "(a*)", "%b()", "[a", "i8", "<i16>I1z", "s4!", "XXi", "\0", "é", "nan", "1e999"
+]
+
+/// The kind of value that most functions of a library want first.
+priv fn wanted_value(which: Lib, held: [blu.vm.Value], mut heap: blu.vm.Heap, mut r: std.rand.Rng) -> blu.vm.Value {
+    match which {
+        .Math | .Bit32 | .Os => .Number(odd_number(mut r))
+        .Vector => .Vector { x: odd_number(mut r).to_f32(), y: 1.0f32, z: 0.0f32 }
+        .String | .Utf8 => .String(heap.name(TEXTS[r.below(24)]))
+        .Table | .Basic => held[r.below(3)]
+        .Buffer => held[3 + r.below(2)]
+    }
+}
+
+priv fn any_value(held: [blu.vm.Value], mut heap: blu.vm.Heap, mut r: std.rand.Rng) -> blu.vm.Value {
+    match r.below(8) {
+        0 => .Nil
+        1 => .Bool(r.below(2) == 0)
+        2 => .String(heap.name(TEXTS[r.below(24)]))
+        3 => held[r.below(held.len())]
+        _ => .Number(odd_number(mut r))
+    }
+}
+
+/// How many functions of a library scripts can call. The rest only get what the prelude gives them.
+priv fn public_functions(which: Lib) -> u64 {
+    match which {
+        .Basic => BASIC.len()
+        .Math => MATH.len()
+        .Bit32 => BIT32.len()
+        .Vector => VECTOR.len()
+        // `format`, and `table.find` below, get a script's arguments as they are.
+        .String => PUBLIC_TEXT + 1
+        .Table => PUBLIC_TABLE + 1
+        .Utf8 => PUBLIC_UTF8
+        .Buffer => BUFFER.len()
+        .Os => OS.len()
+    }
+}
+
+test "no arguments make a library function stop the program, or damage the heap" (seed: u64) {
+    // A `Tape` would let Blood shorten a failing case, but it runs in Blood's interpreter, which is too slow to get far.
+    let r = std.rand.seeded(seed)
+    let vm = blu.vm.Vm.new(blu.vm.Limits { max_memory_bytes: 200_000, max_pattern_steps: 2_000 }, blu.vm.Ambient { hash_seed: seed })
+    let inext = vm.heap.new_function("", .Library(Basic.INext.index().to_u16()))
+    vm.heap.set_iterators(inext, inext)
+    let list = vm.heap.new_filled(5, .Number(3.0))?
+    let mixed = vm.heap.new_table(0, 0)?
+    set(mut vm, mixed, "x", .Number(1.0))?
+    let held: Vec<blu.vm.Value> = [
+        .Table(list), .Table(mixed), .Table(vm.heap.new_table(0, 0)?), .Buffer(vm.heap.new_buffer([])?), .Buffer(vm.heap.new_buffer([1, 2, 3, 4, 5, 6, 7, 8, 9])?)
+        .Vector { x: 1.0f32, y: 0.0f32, z: -1.0f32 }, .Function(inext)
+    ]
+    let globals = vm.globals()
+    for i in 0..held.len() { set(mut vm, globals, "held$i", held[i])? }
+    for _ in 0..5_000 {
+        let which = Lib.of(r.below(9))
+        let at = r.below(public_functions(which))
+        // Scripts can't reach this one.
+        if which == .Basic && BASIC[at] == "line_of" { continue }
+        let args: Vec<blu.vm.Value> = []
+        while r.below(5) > 0 {
+            args.push(if args.len() == 0 && r.below(8) > 0 { wanted_value(which, held, mut vm.heap, mut r) } else { any_value(held, mut vm.heap, mut r) })
+        }
+        let out: Vec<blu.vm.Value> = []
+        let _ = call((which.index() * 256 + at).to_u16(), mut vm.heap, args, mut out)
+        if vm.heap.bytes_used() > 100_000 { vm.collect_garbage() }
+    }
+    vm.collect_garbage()
+    std.test.assert_eq("the heap", vm.audit() ?? "", "")
+}

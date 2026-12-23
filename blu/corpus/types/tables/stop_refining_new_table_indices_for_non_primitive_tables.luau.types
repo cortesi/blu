@@ -1,0 +1,11 @@
+mode strict
+errors
+2:11-2:19 type-mismatch Type '{ val: number }' is missing property 'vall'; its properties are 'val'
+3:24-3:32 type-mismatch Type '{ val: number }' is missing property 'vall'; its properties are 'val'
+types
+1:33-1:42 { val: number }
+1:40-1:41 number
+2:11-2:19 any
+2:11-2:14 { val: number }
+3:24-3:32 any
+3:24-3:27 { val: number }

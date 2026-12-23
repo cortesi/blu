@@ -1,0 +1,53 @@
+mode nonstrict
+errors
+types
+2:19-2:43 number
+2:19-2:30 @checked (string, nil | number, nil | number) -> (...number)
+2:19-2:25 typeof(string)
+2:31-2:39 "abcdef"
+2:41-2:42 number
+3:19-3:47 nil | number
+3:19-3:30 @checked (string, string, nil | number, boolean | nil) -> (nil | number, nil | number, ...string)
+3:19-3:25 typeof(string)
+3:31-3:39 "abcdef"
+3:41-3:46 "def"
+4:19-4:48 () -> nil | string
+4:19-4:32 @checked (string, string) -> () -> (...string)
+4:19-4:25 typeof(string)
+4:33-4:40 "ab ab"
+4:42-4:47 "%a+"
+5:19-5:50 string
+5:19-5:30 (string, string, ((string) -> string) | string | { [string]: string }, nil | number) -> (string, number)
+5:19-5:25 typeof(string)
+5:31-5:37 "abab"
+5:39-5:43 "ab"
+5:45-5:49 "cd"
+6:19-6:36 number
+6:19-6:29 @checked (string) -> number
+6:19-6:25 typeof(string)
+6:30-6:35 "abc"
+7:19-7:51 nil | string
+7:19-7:31 @checked (string, string, nil | number) -> (...string)
+7:19-7:25 typeof(string)
+7:32-7:39 "12 ab"
+7:41-7:50 "%d+ %a+"
+8:19-8:38 string
+8:19-8:29 @checked (string, number) -> string
+8:19-8:25 typeof(string)
+8:30-8:33 "a"
+8:35-8:37 number
+9:19-9:43 string
+9:19-9:29 @checked (string, number, nil | number) -> string
+9:19-9:25 typeof(string)
+9:30-9:36 "abcd"
+9:38-9:39 number
+9:41-9:42 number
+10:19-10:45 {string}
+10:19-10:31 @checked (string, nil | string) -> {string}
+10:19-10:25 typeof(string)
+10:32-10:39 "a,b,c"
+10:41-10:44 ","
+11:19-11:40 number
+11:19-11:34 @checked (string) -> number
+11:19-11:25 typeof(string)
+11:35-11:39 "ff"

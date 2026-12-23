@@ -1,0 +1,10 @@
+mode strict
+errors
+6:54-6:57 type-mismatch Value of type '(free@0, free@0) -> number' cannot be used where '(number, number) -> (number, number)' is required; the function types take different numbers of values
+types
+1:8-3:11 (free@0, free@0) -> number
+1:17-1:20 (free@0, free@0) -> number
+2:19-2:20 number
+5:36-5:39 (free@0, free@0) -> number
+6:54-6:57 (free@0, free@0) -> number
+8:44-8:47 (free@0, free@0) -> number

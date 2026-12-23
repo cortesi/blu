@@ -1,0 +1,13 @@
+options 
+ {0:0-20:8 end
+  (func 1:0-20:8 (global 1:9-1:23 'stringifyTable') (function 1:0-20:8 1 'stringifyTable' ['t'#0 1:24-1:25 1] {1:26-20:8
+   (let 2:4-2:22 ['entries'#1 2:10-2:17 1] [ (table 2:20-2:22)])
+   (forin 3:4-19:3 in do ['k'#2 3:8-3:9 1] ['v'#3 3:11-3:12 1] [ (call 3:16-3:24 3:22-3:24 (global 3:16-3:21 'pairs') [ (local 3:22-3:23 't'#0)])] {3:27-19:0 end
+    (if 5:8-13:7 then (binary 5:11-5:29 CompareEq (call 5:11-5:18 5:16-5:18 (global 5:11-5:15 'type') [ (local 5:16-5:17 'v'#3)]) (string 5:22-5:29 "table")) {5:34-7:8 end
+     (assign 6:12-6:33 [ (local 6:12-6:13 'v'#3)] [ (call 6:16-6:33 6:31-6:33 (global 6:16-6:30 'stringifyTable') [ (local 6:31-6:32 'v'#3)])])} else {7:12-13:4 end
+     (assign 8:12-8:27 [ (local 8:12-8:13 'v'#3)] [ (call 8:16-8:27 8:25-8:27 (global 8:16-8:24 'tostring') [ (local 8:25-8:26 'v'#3)])])
+     (assign 9:8-9:23 [ (local 9:8-9:9 'k'#2)] [ (call 9:12-9:23 9:21-9:23 (global 9:12-9:20 'tostring') [ (local 9:21-9:22 'k'#2)])])
+     (assign 12:8-12:54 [ (indexexpr 12:8-12:29 (local 12:8-12:15 'entries'#1) (binary 12:16-12:28 Add (unary 12:16-12:24 Len (local 12:17-12:24 'entries'#1)) (number 12:27-12:28 1)))] [ (call 12:32-12:54 self 12:49-12:54 (indexname 12:32-12:48 : 'format'@12:42-12:48 (group 12:32-12:41 (string 12:33-12:40 "s = s"))) [ (local 12:49-12:50 'k'#2) (local 12:52-12:53 'v'#3)])])})
+    (let 16:4-16:33 ['id'#4 16:10-16:12 1] [ (call 16:15-16:33 self 16:31-16:33 (indexname 16:15-16:30 : 'sub'@16:27-16:30 (call 16:15-16:26 16:24-16:26 (global 16:15-16:23 'tostring') [ (local 16:24-16:25 't'#0)])) [ (number 16:31-16:32 8)])])
+    (return 18:4-18:60 [ (call 18:11-18:60 self 18:28-18:60 (indexname 18:11-18:27 : 'format'@18:21-18:27 (group 18:11-18:20 (string 18:12-18:19 "{s}@s"))) [ (call 18:28-18:55 18:41-18:55 (indexname 18:28-18:40 . 'concat'@18:34-18:40 (global 18:28-18:33 'table')) [ (local 18:41-18:48 'entries'#1) (string 18:50-18:54 ", ")]) (local 18:57-18:59 'id'#4)])])})}))}
+! ExpectedToken 20:8-20:8 Expected 'end' (to close 'function' at line 2), got <eof>; did you forget to close 'else' at line 8?

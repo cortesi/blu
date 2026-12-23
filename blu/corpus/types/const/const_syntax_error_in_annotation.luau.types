@@ -1,0 +1,7 @@
+mode strict
+errors
+1:8-2:15 parse missing initializer in const declaration
+3:12-3:15 parse Expected '}' (to close '{' at line 2), got 'baz'
+4:8-4:9 parse Expected identifier when parsing expression, got '}'
+4:10-4:11 parse Expected identifier when parsing expression, got '='
+types

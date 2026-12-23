@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:0-3:3 () -> {number | string}
+2:11-2:41 {number | string}
+2:11-2:22 {number | string}
+2:12-2:13 number
+2:15-2:18 "b"
+2:20-2:21 number

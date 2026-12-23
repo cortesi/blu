@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-1:37 ({free@0}) -> free@0
+1:17-1:18 ({free@0}) -> free@0
+1:29-1:33 free@0
+1:29-1:30 {free@0}
+1:31-1:32 number
+3:18-3:24 unknown
+3:18-3:19 ({free@0}) -> free@0
+3:21-3:23 {  }

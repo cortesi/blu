@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:19-1:21 mm
+6:19-6:25 boolean
+6:19-6:20 Foo
+6:24-6:25 Foo | nil
+7:19-7:25 boolean
+7:19-7:20 Foo | nil
+7:24-7:25 Foo
+8:19-8:25 boolean
+8:19-8:20 Foo
+8:24-8:25 Foo | nil
+9:19-9:25 boolean
+9:19-9:20 Foo | nil
+9:24-9:25 Foo

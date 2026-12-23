@@ -1,0 +1,9 @@
+mode strict
+errors
+1:1-2:0 parse Expected '(', '{' or <string> when parsing function call, got 'local'
+2:0-2:5 parse Expected identifier when parsing method name, got 'local'
+18:31-18:32 parse expected 'else'
+18:42-18:43 parse Incomplete statement: expected assignment or a function call
+18:49-18:50 parse Incomplete statement: expected assignment or a function call
+27:4-27:4 parse Expected 'end' (to close 'do' at line 18), got <eof>
+types

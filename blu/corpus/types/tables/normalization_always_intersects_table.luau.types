@@ -1,0 +1,29 @@
+mode strict
+errors
+types
+1:20-1:22 tbl
+3:8-11:11 ({- read activeOcclusionModule: {- read GetOcclusionMode: free@0 -} -}, free@0) -> ()
+3:17-3:24 ({- read activeOcclusionModule: {- read GetOcclusionMode: free@0 -} -}, free@0) -> ()
+3:17-3:20 tbl
+4:15-4:108 boolean
+4:15-4:41 {- read GetOcclusionMode: free@0 -}
+4:15-4:19 {- read activeOcclusionModule: {- read GetOcclusionMode: free@0 -} -}
+4:46-4:108 boolean
+4:46-4:91 free@0
+4:46-4:89 free@0
+4:46-4:72 {- read GetOcclusionMode: free@0 -}
+4:46-4:50 {- read activeOcclusionModule: {- read GetOcclusionMode: free@0 -} -}
+4:95-4:108 free@0
+7:15-7:41 {- read GetOcclusionMode: free@0 -}
+7:15-7:19 {- read activeOcclusionModule: {- read GetOcclusionMode: free@0 -} -}
+8:47-8:92 free@0
+8:47-8:90 free@0
+8:47-8:73 {- read GetOcclusionMode: free@0 -}
+8:47-8:51 {- read activeOcclusionModule: {- read GetOcclusionMode: free@0 -} -}
+9:16-9:118 never
+9:16-9:21 (any, nil | number) -> never
+9:22-9:71 "CameraScript ActivateOcclusionModule mismatch: "
+9:72-9:117 free@0
+9:72-9:115 free@0
+9:72-9:98 {- read GetOcclusionMode: free@0 -}
+9:72-9:76 {- read activeOcclusionModule: {- read GetOcclusionMode: free@0 -} -}

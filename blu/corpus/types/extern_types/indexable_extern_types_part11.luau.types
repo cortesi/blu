@@ -1,0 +1,8 @@
+mode strict
+definitions classes
+errors
+2:20-2:34 type-mismatch Value of type '"string value"' cannot be used where 'number' is required
+types
+2:12-2:17 "string value"
+2:12-2:13 IndexableClass
+2:20-2:34 "string value"

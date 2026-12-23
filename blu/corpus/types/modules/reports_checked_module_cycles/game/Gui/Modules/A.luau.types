@@ -1,0 +1,10 @@
+mode strict
+errors
+0:10-0:39 resolver Cyclic module dependency: game/Gui/Modules/B -> game/Gui/Modules/A
+types
+0:10-0:39 any
+0:10-0:17 any
+0:18-0:38 "game/Gui/Modules/B"
+1:7-1:26 { hello: any }
+1:17-1:24 any
+1:17-1:18 any

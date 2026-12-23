@@ -1,0 +1,516 @@
+/// Type aliases, classes, and the `declare` statements of definition files.
+namespace blu.syntax
+
+/// Parses a type alias from its `type`. The statement starts at `start`, which may be an `export`.
+priv fn parse_type_alias(mut p: Parser, start: Position, visibility: Visibility) -> StatId {
+    let exported = visibility == .Exported
+    advance(mut p)
+    if p.current.kind == .ReservedFunction { return parse_type_function(mut p, start, visibility) }
+    let token = p.current
+    let name = p.ast.names.intern(MISSING_NAME)
+    if token.kind == .Name { name = token_name(mut p, token) } else { expected(mut p, token.location, missing_identifier(p, token, "type name")) }
+    if token.kind != .Eof { advance(mut p) }
+
+    let errors_before = p.errors.len()
+    let generics = parse_optional_generics(mut p)
+    let has_equals = consume_char(mut p, '=') is .Some(_)
+    if !has_equals && p.errors.len() == errors_before {
+        expected(mut p, p.current.location, "Expected '=' when parsing type alias, got ${got(p)}")
+    }
+    let value = if has_equals || p.current.kind != .Eof {
+        parse_type_expression(mut p)
+    } else {
+        let message = ErrorIndex.of(std.num.min(errors_before, p.errors.len() - 1))
+        error_type(mut p, p.current.location, message)
+    }
+    let end = end_with_semicolon(mut p, type_location(p, value).end)
+    add_stat(mut p.ast, Location.new(start, end), .TypeAlias { name, generics, value, exported })
+}
+
+priv fn parse_type_function(mut p: Parser, start: Position, visibility: Visibility) -> StatId {
+    let exported = visibility == .Exported
+    let keyword = advance(mut p).location
+    let (name, name_location) = expect_name(mut p, "expected type function name")
+    let saved = p.type_function_depth
+    p.type_function_depth = p.function_depth + 1
+    let func = parse_function_tail(mut p, keyword.begin, name, [], .None)
+    p.type_function_depth = saved
+    let location = Location.new(start, p.ast.function(func).location.end)
+    add_stat(mut p.ast, location, .TypeFunction(NamedFunction { name, name_location, func, exported }))
+}
+
+// Classes
+
+priv fn parse_export_class(mut p: Parser) -> StatId {
+    let checked = p.config.syntax.export_values
+    if checked { check_export(mut p, p.current.location) }
+    advance(mut p)
+    let stat = parse_class(mut p, .Exported)
+    if checked {
+        let local: Option<LocalId> = match p.ast.stat(stat).kind {
+            .Class(class) => class.view().class_local
+            _ => .None
+        }
+        if local is .Some(id) { record_export(mut p, id, "class") }
+    }
+    stat
+}
+
+/// Who can see a class: its own module, whoever loads the module, or the block it's in.
+@derive(Copy, Eq, Show)
+priv enum ClassReach { Module, Exported, Block }
+
+/// Parses a class from its `class`, or its `open` if it has one.
+priv fn parse_class(mut p: Parser, reach: ClassReach) -> StatId {
+    let exported = reach == .Exported
+    let is_local = reach == .Block
+    let open = at_word(p, "open")
+    let start = advance(mut p).location.begin
+    let scope = open_scope(p)
+    if open {
+        if at_word(p, "class") {
+            advance(mut p)
+        } else {
+            expected(mut p, p.current.location, "Incomplete statement: expected a class definition after 'open'")
+        }
+    }
+
+    let token = p.current
+    let misplaced = !is_local && (p.function_depth > 0 || p.block_depth > 0)
+    let class_local: Option<LocalId> = .None
+    if token.kind == .Name {
+        advance(mut p)
+        let name = token_name(mut p, token)
+        let depth = p.function_depth
+        let local = new_local(mut p, name, token.location, .None, .Constant, depth)
+        declare(mut p, local)
+        class_local = .Some(local)
+        if misplaced {
+            malformed(mut p, token.location, "Cannot declare class '${p.ast.names.text(name)}' inside another statement or expression")
+        }
+    } else {
+        expected(mut p, token.location, "Expected class name")
+    }
+
+    let super_class: Option<ExprId> = .None
+    if at_word(p, "extends") {
+        advance(mut p)
+        super_class = .Some(parse_class_reference(mut p))
+    }
+    let members = parse_class_members(mut p, exported)
+    let end = p.current.location.begin
+    if p.current.kind == .ReservedEnd {
+        advance(mut p)
+    } else if !(p.current.kind == .Eof && last_method_is_open(p, members)) {
+        expected_here(mut p, "Expected 'end' when parsing class, got ${got(p)}")
+    }
+
+    if class_local is .Some(local) && !is_local {
+        let name = p.ast.local(local).name
+        if misplaced {
+            if super_class is .None && !has_typed_member(members) {
+                close_scope(mut p, scope)
+                return empty_error(mut p, token.location)
+            }
+        } else if p.class_names.contains(name) {
+            close_scope(mut p, scope)
+            malformed(mut p, token.location, "A class named '${p.ast.names.text(name)}' has already been declared in this module")
+            return empty_error(mut p, token.location)
+        } else {
+            p.class_names.insert(name)
+        }
+    }
+    let class = Class { class_local, super_class, members, is_local, exported, open }
+    add_stat(mut p.ast, Location.new(start, end), .Class(Box.new(class)))
+}
+
+/// Whether the last member is a method without its `end`. The class's own is missing then too, and one
+/// message is enough.
+priv fn last_method_is_open(p: Parser, members: Vec<ClassMember>) -> bool {
+    if members.len() == 0 { return false }
+    let .Function(method) = members[members.len() - 1].kind else { return false }
+    !p.ast.block(p.ast.function(method.func).body).has_end
+}
+
+/// Whether a member says more than its name.
+priv fn has_typed_member(members: Vec<ClassMember>) -> bool {
+    for m in members {
+        if m.kind is .Function(_) | .Property { declared_type: .Some(_), .. } { return true }
+    }
+    false
+}
+
+priv fn parse_class_members(mut p: Parser, exported: bool) -> Vec<ClassMember> {
+    let members: Vec<ClassMember> = []
+    let names: Set<Name> = Set.new()
+    loop {
+        skip_comments(mut p)
+        if p.current.kind is .ReservedEnd | .Eof { return members }
+        let is_public = at_word(p, "public")
+        if is_public { advance(mut p) }
+        let token = p.current
+        if token.kind == .ReservedFunction {
+            let (member, name, location) = parse_method(mut p, exported)
+            if record_member(mut p, mut names, name, location) { members.push(member) }
+            continue
+        }
+        advance(mut p)
+        let declared_type: Option<TypeId> = .None
+        if token.kind == .Name && consume_char(mut p, ':') is .Some(_) { declared_type = .Some(parse_type_expression(mut p)) }
+        if token.kind != .Name || (!is_public && declared_type is .None) {
+            malformed(mut p, token.location, "Only class properties and functions can be declared within a class")
+            continue
+        }
+        let name = token_name(mut p, token)
+        if property_name_problem(p.ast.names.text(name)) is .Some(problem) {
+            malformed(mut p, token.location, problem)
+            continue
+        }
+        let end = if declared_type is .Some(id) { type_location(p, id).end } else { token.location.end }
+        if record_member(mut p, mut names, name, token.location) {
+            let kind: ClassMemberKind = .Property { name, name_location: token.location, declared_type, exported }
+            members.push(ClassMember { location: Location.new(token.location.begin, end), kind })
+        }
+    }
+}
+
+priv fn property_name_problem(name: view str) -> Option<str> {
+    if name == "new" { return .Some("Class properties cannot be named 'new'. Define a method named '__init' to define a constructor.") }
+    if name.starts_with("__") { .Some("Class properties cannot start with '__'") } else { .None }
+}
+
+/// Notes a member's name. Whether it's the first with that name.
+priv fn record_member(mut p: Parser, mut names: Set<Name>, name: Name, location: Location) -> bool {
+    if !names.contains(name) {
+        names.insert(name)
+        return true
+    }
+    let text = p.ast.names.text(name).to_owned()
+    let at = if text == MISSING_NAME { Location.new(location.begin, location.begin) } else { location }
+    malformed(mut p, at, "Duplicate class member '$text'")
+    false
+}
+
+/// Parses the name after `extends`: `Name`, `name.Name` or `name[key]`.
+priv fn parse_class_reference(mut p: Parser) -> ExprId {
+    let token = p.current
+    let expr = if token.kind == .Name {
+        advance(mut p)
+        let name = token_name(mut p, token)
+        if p.class_names.contains(name) { add_expr(mut p.ast, token.location, .Global(name)) } else { name_expression(mut p, token) }
+    } else {
+        let message = expected(mut p, token.location, missing_identifier(p, token, "class reference expression"))
+        advance(mut p)
+        error_expr(mut p, token.location, message)
+    }
+    match p.current.kind {
+        .Char('.') => parse_index_name(mut p, expr, .Dot)
+        .Char('[') => parse_index_expr(mut p, expr)
+        _ => expr
+    }
+}
+
+/// Parses a method of a class. Returns its name too, and where that is.
+priv fn parse_method(mut p: Parser, exported: bool) -> (ClassMember, Name, Location) {
+    let start = advance(mut p).location.begin
+    let token = p.current
+    let name = p.ast.names.intern(MISSING_NAME)
+    if token.kind == .Name {
+        advance(mut p)
+        name = token_name(mut p, token)
+    } else {
+        expected(mut p, token.location, missing_identifier(p, token, "method name"))
+    }
+    let func = parse_function_tail(mut p, start, name, [], .None)
+    let text = p.ast.names.text(name).to_owned()
+    if method_name_problem(text) is .Some(problem) { malformed(mut p, token.location, problem) }
+
+    let first: Option<LocalId> = if p.ast.function(func).args.len() > 0 { .Some(p.ast.function(func).args[0]) } else { .None }
+    match first {
+        .Some(id) => {
+            let local = p.ast.local(id)
+            let is_self = p.ast.names.text(local.name) == "self"
+            if is_self && local.annotation is .Some(annotation) {
+                malformed(mut p, type_location(p, annotation), "The 'self' parameter cannot have a type annotation")
+            }
+            if !is_self && text == "__init" { malformed(mut p, local.location, "__init's first parameter must be named self") }
+        }
+        .None => { if text == "__init" { malformed(mut p, token.location, "__init must have at least one parameter") } }
+    }
+    let location = Location.new(start, p.ast.function(func).location.end)
+    let method = NamedFunction { name, name_location: token.location, func, exported }
+    (ClassMember { location, kind: .Function(method) }, name, token.location)
+}
+
+/// What's wrong with a method's name, if anything. Names that start with `__` are Luau's.
+priv fn method_name_problem(name: view str) -> Option<str> {
+    match name {
+        "new" => .Some("Class methods cannot be named 'new'.  Name it '__init' to define a constructor.")
+        "__init" | "__call" | "__concat" | "__unm" | "__add" | "__sub" | "__mul" | "__div" | "__mod" | "__pow" | "__tostring" | "__eq" | "__lt" | "__le" | "__iter" | "__len" | "__idiv" => .None
+        "__index" | "__newindex" | "__mode" | "__metatable" | "__type" => .Some("Classes cannot define '$name' as a metamethod")
+        _ => if name.starts_with("__") { .Some("Cannot use '$name' as a method name: names starting with '__' are reserved") } else { .None }
+    }
+}
+
+// Declarations
+
+priv fn parse_declaration(mut p: Parser) -> StatId {
+    let start = advance(mut p).location.begin
+    if p.current.kind == .ReservedFunction { return parse_declare_function(mut p, start, []) }
+    if at_word(p, "class") && peek_kind(p) != .Char(':') {
+        advance(mut p)
+        return parse_declare_class(mut p, .Class)
+    }
+    if at_word(p, "extern") {
+        advance(mut p)
+        if at_word(p, "type") {
+            advance(mut p)
+            return parse_declare_class(mut p, .ExternType)
+        }
+        expected(mut p, p.current.location, "expected 'type' after declare extern")
+    }
+    parse_declare_global(mut p, start)
+}
+
+/// Parses `name: Type` after `declare`.
+priv fn parse_declare_global(mut p: Parser, start: Position) -> StatId {
+    let (name, name_location) = expect_name(mut p, "expected global declaration name")
+    let declared_type = if consume_char(mut p, ':') is .Some(_) {
+        parse_type_expression(mut p)
+    } else {
+        let location = p.current.location
+        let message = expected(mut p, location, "Expected ':' when parsing global variable declaration, got ${got(p)}")
+        error_type(mut p, location, message)
+    }
+    let end = type_location(p, declared_type).end
+    add_stat(mut p.ast, Location.new(start, end), .DeclareGlobal { name, name_location, declared_type })
+}
+
+/// What `declare function` takes.
+priv struct DeclaredParams {
+    types: TypeList = TypeList {}
+    names: Vec<ArgumentName> = []
+    vararg: Option<Location> = .None
+    /// Whether every parameter has a type.
+    annotated: bool = true
+}
+
+priv fn parse_declare_function(mut p: Parser, start: Position, move attributes: Vec<Attribute>) -> StatId {
+    advance(mut p)
+    let (name, name_location) = expect_name(mut p, "expected global function name")
+    let generics = parse_optional_generics(mut p)
+    expect_char(mut p, '(')
+    let DeclaredParams { types, names, vararg, annotated } = parse_declared_params(mut p)
+    expect_char(mut p, ')')
+    if !annotated {
+        let location = Location.new(start, p.current.location.begin)
+        malformed(mut p, location, "all declaration parameters must be annotated")
+        return empty_error(mut p, location)
+    }
+    let ret_types = parse_declared_return(mut p)
+    let location = Location.new(start, p.current.location.end)
+    let function = DeclaredFunction { attributes, name, name_location, generics, params: types, param_names: names, vararg_location: vararg, ret_types }
+    add_stat(mut p.ast, location, .DeclareFunction(Box.new(function)))
+}
+
+/// Parses `: Type`. Without one, the function returns nothing.
+priv fn parse_declared_return(mut p: Parser) -> PackId {
+    if consume_char(mut p, ':') is .Some(_) { return parse_return_pack(mut p) }
+    add_pack(mut p.ast, p.current.location, .Explicit(TypeList {}))
+}
+
+priv fn parse_declared_params(mut p: Parser) -> DeclaredParams {
+    let params = DeclaredParams {}
+    while p.current.kind != .Char(')') {
+        let token = p.current
+        if token.kind == .Dot3 {
+            advance(mut p)
+            params.vararg = .Some(token.location)
+            if consume_char(mut p, ':') is .Some(_) {
+                params.types.tail_type = .Some(parse_vararg_annotation(mut p))
+            } else {
+                params.annotated = false
+            }
+            break
+        }
+        if token.kind != .Name {
+            expected(mut p, token.location, "expected declaration parameter")
+            break
+        }
+        advance(mut p)
+        params.names.push(ArgumentName { name: token_name(mut p, token), location: token.location })
+        if consume_char(mut p, ':') is .Some(_) {
+            params.types.types.push(parse_type_expression(mut p))
+        } else {
+            params.annotated = false
+        }
+        if consume_char(mut p, ',') is .None { break }
+    }
+    params
+}
+
+/// `declare class` or `declare extern type`.
+@derive(Copy, Eq)
+priv enum DeclaredForm { Class, ExternType }
+
+/// Parses a declared class from its name.
+priv fn parse_declare_class(mut p: Parser, form: DeclaredForm) -> StatId {
+    let (name, name_location) = expect_name(mut p, "expected class name")
+    let super_name: Option<Name> = .None
+    if at_word(p, "extends") {
+        advance(mut p)
+        let token = p.current
+        if token.kind == .Name {
+            advance(mut p)
+            super_name = .Some(token_name(mut p, token))
+        } else {
+            expected(mut p, token.location, "expected superclass name")
+        }
+    }
+    if at_word(p, "with") {
+        advance(mut p)
+    } else if form == .ExternType && !(p.current.kind is .Eof | .ReservedEnd) {
+        let shown = display_name(p, p.current)
+        expected(mut p, p.current.location, "Expected `with` keyword before listing properties of the external type, but got $shown instead")
+    }
+
+    let props: Vec<DeclaredClassProp> = []
+    let indexer: Option<TableIndexer> = .None
+    let recovery_end: Option<Position> = .None
+    loop {
+        skip_comments(mut p)
+        let token = p.current
+        match token.kind {
+            .Eof | .ReservedEnd => { break }
+            .ReservedFunction => props.push(parse_declared_method(mut p))
+            .Name => props.push(parse_declared_prop(mut p))
+            .Char('[') => {
+                let parsed = parse_declared_indexer(mut p)
+                if indexer is .Some(_) {
+                    let _ = malformed(mut p, parsed.location, "cannot have more than one indexer on an extern type")
+                } else {
+                    indexer = .Some(parsed)
+                }
+            }
+            .Char(',') => {
+                expected(mut p, token.location, missing_identifier(p, token, "property name"))
+                recovery_end = .Some(token.location.end)
+                advance(mut p)
+                break
+            }
+            _ => {
+                report(mut p, .UnsupportedSyntax, token.location, "unsupported class declaration member")
+                let _ = advance(mut p)
+            }
+        }
+    }
+    let end = if recovery_end is .Some(at) { at } else { expect_end(mut p) }
+    let class = DeclaredClass { name, super_name, props, indexer }
+    add_stat(mut p.ast, Location.new(name_location.begin, end), .DeclareClass(Box.new(class)))
+}
+
+/// Parses `name: Type`, with a `read` or `write` in front of it or not.
+priv fn parse_declared_prop(mut p: Parser) -> DeclaredClassProp {
+    let access: Access = .ReadWrite
+    if peek_kind(p) != .Char(':') {
+        if at_word(p, "read") {
+            access = .ReadOnly
+        } else if at_word(p, "write") {
+            access = .WriteOnly
+        } else {
+            expected(mut p, p.current.location, "Expected blank or 'read' or 'write' attribute, got ${got(p)}")
+        }
+        advance(mut p)
+    }
+    let token = p.current
+    if token.kind == .Name { advance(mut p) } else { expected(mut p, token.location, missing_identifier(p, token, "property name")) }
+    expect_char(mut p, ':')
+    let declared_type = parse_type_expression(mut p)
+    let end = type_location(p, declared_type).end
+    if take_position(mut p.type_recovery_end) is .Some(at) { end = later(end, at) }
+    let name = token_name(mut p, token)
+    DeclaredClassProp { location: Location.new(token.location.begin, end), name, name_location: token.location, declared_type, is_method: false, access }
+}
+
+priv fn parse_declared_indexer(mut p: Parser) -> TableIndexer {
+    let open = advance(mut p).location.begin
+    let index_type = parse_type_expression(mut p)
+    expect_close(mut p, ']', "'['", open)
+    expect_char(mut p, ':')
+    let result_type = parse_type_expression(mut p)
+    TableIndexer { location: Location.new(open, type_location(p, result_type).end), index_type, result_type, read_only: false }
+}
+
+/// What a declared method takes, without its `self`.
+priv struct MethodParams {
+    types: TypeList = TypeList {}
+    names: Vec<Option<ArgumentName>> = []
+    has_self: bool = false
+    untyped_param: bool = false
+    untyped_vararg: bool = false
+}
+
+priv fn parse_declared_method(mut p: Parser) -> DeclaredClassProp {
+    let keyword = advance(mut p).location
+    let (name, name_location) = expect_name(mut p, "expected method name")
+    let generics = parse_optional_generics(mut p)
+    expect_char(mut p, '(')
+    let params = parse_method_params(mut p)
+    let close = expect_char(mut p, ')')
+    let end = if close is .Some(t) { t.location.end } else { p.current.location.begin }
+    let has_return = p.current.kind == .Char(':')
+    let return_types = parse_declared_return(mut p)
+    if has_return { end = pack_location(p, return_types).end }
+    let location = Location.new(keyword.begin, end)
+
+    let untyped = "All declaration parameters aside from 'self' must be annotated"
+    if !params.has_self {
+        let message = malformed(mut p, location, "'self' must be present as the unannotated first parameter")
+        let declared_type = error_type(mut p, location, message)
+        let origin = Position.new(0, 0)
+        return DeclaredClassProp { location: Location.new(origin, origin), name, name_location, declared_type, is_method: true, access: .ReadWrite }
+    }
+    if params.untyped_param {
+        let message = malformed(mut p, location, untyped)
+        params.types.types.push(error_type(mut p, location, message))
+    } else if params.untyped_vararg {
+        malformed(mut p, keyword, untyped)
+    }
+    let MethodParams { types, names, .. } = move params
+    let function = FunctionType { attributes: [], generics, arg_types: types, arg_names: names, return_types }
+    let declared_type = add_type(mut p.ast, location, .Function(Box.new(function)))
+    DeclaredClassProp { location, name, name_location, declared_type, is_method: true, access: .ReadWrite }
+}
+
+priv fn parse_method_params(mut p: Parser) -> MethodParams {
+    let params = MethodParams {}
+    let is_first = true
+    while !(p.current.kind is .Eof | .Char(')')) {
+        let token = p.current
+        if token.kind == .Dot3 {
+            advance(mut p)
+            if consume_char(mut p, ':') is .Some(_) {
+                params.types.tail_type = .Some(parse_vararg_annotation(mut p))
+            } else {
+                params.untyped_vararg = true
+            }
+            break
+        }
+        if token.kind != .Name {
+            expected(mut p, token.location, "expected method parameter")
+            break
+        }
+        advance(mut p)
+        let is_self = is_first && is_word(p, token, "self")
+        let annotation = parse_optional_annotation(mut p)
+        if is_self {
+            if annotation is .None { params.has_self = true }
+        } else {
+            if annotation is .Some(id) { params.types.types.push(id) } else { params.untyped_param = true }
+            params.names.push(.Some(ArgumentName { name: token_name(mut p, token), location: token.location }))
+        }
+        is_first = false
+        if consume_char(mut p, ',') is .None { break }
+    }
+    params
+}

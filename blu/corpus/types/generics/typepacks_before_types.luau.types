@@ -1,0 +1,4 @@
+mode strict
+errors
+1:25-1:26 parse generic types come before generic type packs
+types

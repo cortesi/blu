@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:32-1:41 { x: nil | number }
+1:37-1:40 nil
+3:11-3:14 nil | number
+3:11-3:12 { x: nil | number }
+4:35-4:36 { x: number }

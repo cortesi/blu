@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+0:10-0:34 T
+0:10-0:17 any
+0:18-0:33 "game/Variadic"
+1:10-1:13 (...any) -> ()
+1:10-1:11 T

@@ -1,0 +1,57 @@
+mode strict
+errors
+3:4-3:8 type-mismatch Value of type 'free & string' cannot be used where '{  }' is required
+8:11-8:13 operator Operator '#' could not be applied to operand of type number
+types
+1:0-4:3 <a>(a) -> ()
+2:4-2:31 true
+2:4-2:10 any
+2:11-2:30 boolean
+2:11-2:18 string
+2:11-2:15 <T>(T) -> string
+2:16-2:17 free
+2:22-2:30 "string"
+3:4-3:8 {  }
+3:4-3:5 free & string
+3:6-3:7 number
+3:11-3:13 {  }
+5:0-5:9 nil
+5:0-5:3 <a>(a) -> ()
+5:4-5:8 "12"
+6:0-9:3 (number) -> number
+7:4-7:16 nil
+7:4-7:9 <T...>(T...) -> ()
+7:10-7:15 number
+7:10-7:11 number
+7:14-7:15 number
+8:11-8:13 number
+8:12-8:13 number
+10:0-10:10 number
+10:0-10:7 (number) -> number
+10:8-10:9 number
+11:0-14:3 <a>(a) -> ()
+12:7-12:25 boolean
+12:7-12:14 string
+12:7-12:11 <T>(T) -> string
+12:12-12:13 free
+12:18-12:25 "table"
+12:31-12:35 {  }
+12:31-12:32 free & table
+12:33-12:34 number
+12:38-12:40 {  }
+12:41-12:50 nil
+12:41-12:46 <T...>(T...) -> ()
+12:47-12:49 number
+12:48-12:49 free & table
+13:7-13:26 boolean
+13:7-13:14 string
+13:7-13:11 <T>(T) -> string
+13:12-13:13 free
+13:18-13:26 "string"
+13:32-13:41 nil
+13:32-13:37 <T...>(T...) -> ()
+13:38-13:40 number
+13:39-13:40 free & string
+15:0-15:8 nil
+15:0-15:4 <a>(a) -> ()
+15:5-15:7 {  }

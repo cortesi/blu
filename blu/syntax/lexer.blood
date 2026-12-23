@@ -1,0 +1,333 @@
+/// Splits Luau source into tokens. A lexer never fails: malformed source becomes a `Broken…` token,
+/// so the parser can report it and carry on.
+namespace blu.syntax
+
+@derive(Copy, Eq, Show, Default)
+pub struct LexerOptions {
+    pub skip_comments: bool = false
+}
+
+/// What each open `{` belongs to while reading an interpolated string.
+@derive(Copy, Eq)
+priv enum Brace { Normal, Interpolation }
+
+pub struct Lexer {
+    priv source: view str
+    /// The source up to its first NUL.
+    priv bytes: [u8]
+    priv options: LexerOptions
+    priv offset: u64 = 0
+    priv line: u32 = 0
+    /// The offset that columns on this line count from.
+    priv line_start: u64 = 0
+    priv braces: Vec<Brace> = []
+}
+
+pub fn Lexer.new(source: view str) -> Lexer {
+    Lexer.with_options(source, LexerOptions {})
+}
+
+pub fn Lexer.with_options(source: view str, options: LexerOptions) -> Lexer {
+    let bytes: [u8] = source
+    Lexer { source, bytes: bytes[0..bytes.find_byte(0, bytes.len(), 0)], options }
+}
+
+/// Moves past a first line that starts with `#!`, up to its line break.
+pub fn Lexer.skip_shebang(mut lx: Lexer) {
+    if lx.offset > 0 || lx.peek(0) != '#' || lx.peek(1) != '!' || lx.peek(2) == 0 { return }
+    while lx.offset < lx.bytes.len() && lx.bytes[lx.offset] != '\n' { lx.offset += 1 }
+    lx.line_start = lx.offset
+}
+
+/// The next token. After the last one, every call returns `Eof`.
+pub fn Lexer.next_token(mut lx: Lexer) -> Lexeme {
+    loop {
+        while is_space(lx.peek(0)) { lx.bump() }
+        let token = read_token(mut lx)
+        if !lx.options.skip_comments || !(token.kind is .Comment | .BlockComment) { return token }
+    }
+}
+
+/// The byte `ahead` of here, or 0 past the end. The source ends at a NUL, so 0 can't be a byte of it.
+@inline(always)
+priv fn Lexer.peek(lx: Lexer, ahead: u64) -> u8 {
+    let at = lx.offset + ahead
+    if at < lx.bytes.len() { lx.bytes[at] } else { 0 }
+}
+
+/// Moves past one byte. At the end it does nothing.
+@inline(always)
+priv fn Lexer.bump(mut lx: Lexer) {
+    if lx.offset >= lx.bytes.len() { return }
+    let b = lx.bytes[lx.offset]
+    lx.offset += 1
+    if b == '\n' {
+        lx.line = lx.line.wrapping_add(1)
+        lx.line_start = lx.offset
+    }
+}
+
+/// Where the lexer is.
+@inline(always)
+priv fn Lexer.position(lx: Lexer) -> Position {
+    Position { line: lx.line, column: (lx.offset - lx.line_start).to_u32() }
+}
+
+priv fn Lexer.skip(mut lx: Lexer, count: u64) {
+    for _ in 0..count { lx.bump() }
+}
+
+/// A token of `kind` from `start` to here.
+@inline(always)
+priv fn Lexer.token(lx: Lexer, start: Position, kind: TokenKind, payload: Payload) -> Lexeme {
+    Lexeme { kind, location: Location { begin: start, end: lx.position() }, payload }
+}
+
+@inline(always)
+priv fn read_token(mut lx: Lexer) -> Lexeme {
+    let start = lx.position()
+    let b = lx.peek(0)
+    let next = lx.peek(1)
+    if b == 0 { return lx.token(start, .Eof, .None) }
+    if is_name_start(b) { return read_name(mut lx, start) }
+    if is_digit(b) || (b == '.' && is_digit(next)) { return read_number(mut lx, start) }
+    if b >= 128 { return read_unicode(mut lx, start) }
+    match b {
+        '@' => { return read_attribute(mut lx, start) }
+        '`' => {
+            lx.bump()
+            return read_interpolation(mut lx, start, .InterpStringBegin, .InterpStringSimple)
+        }
+        '{' => { if lx.braces.len() > 0 { lx.braces.push(.Normal) } }
+        '}' => {
+            if lx.braces.try_pop() is .Some(.Interpolation) {
+                lx.bump()
+                return read_interpolation(mut lx, start, .InterpStringMid, .InterpStringEnd)
+            }
+        }
+        '[' => {
+            if long_bracket_depth(lx, 0) is .Some(depth) { return read_long(mut lx, start, depth, .RawString) }
+        }
+        '\'' | '"' => { return read_quoted(mut lx, start) }
+        '-' => { if next == '-' { return read_comment(mut lx, start) } }
+        _ => {}
+    }
+    let (kind, width) = symbol(b, next, lx.peek(2))
+    lx.offset += width
+    lx.token(start, kind, .None)
+}
+
+/// The operator or punctuation that starts with these bytes, and its length.
+@inline(always)
+priv fn symbol(a: u8, b: u8, c: u8) -> (TokenKind, u64) {
+    if a == '.' && b == '.' {
+        if c == '.' { return (.Dot3, 3) }
+        if c == '=' { return (.ConcatAssign, 3) }
+        return (.Dot2, 2)
+    }
+    if a == '/' && b == '/' { return if c == '=' { (.FloorDivAssign, 3) } else { (.FloorDiv, 2) } }
+    if a == '-' && b == '>' { return (.SkinnyArrow, 2) }
+    if a == ':' && b == ':' { return (.DoubleColon, 2) }
+    if b == '=' {
+        match a {
+            '=' => { return (.Equal, 2) }
+            '<' => { return (.LessEqual, 2) }
+            '>' => { return (.GreaterEqual, 2) }
+            '~' => { return (.NotEqual, 2) }
+            '+' => { return (.AddAssign, 2) }
+            '-' => { return (.SubAssign, 2) }
+            '*' => { return (.MulAssign, 2) }
+            '/' => { return (.DivAssign, 2) }
+            '%' => { return (.ModAssign, 2) }
+            '^' => { return (.PowAssign, 2) }
+            _ => {}
+        }
+    }
+    (.Char(a), 1)
+}
+
+@inline
+priv fn read_name(mut lx: Lexer, start: Position) -> Lexeme {
+    let text = read_name_text(mut lx)
+    match reserved_word(text.text(lx.source)) {
+        .Some(kind) => lx.token(start, kind, .None)
+        .None => lx.token(start, .Name, .Text(text))
+    }
+}
+
+/// Moves past the rest of a name. Names hold no line break, so only the offset changes.
+@inline
+priv fn Lexer.skip_name(mut lx: Lexer) {
+    let bytes = lx.bytes
+    let at = lx.offset
+    while at < bytes.len() && is_name_continue(bytes[at]) { at += 1 }
+    lx.offset = at
+}
+
+@inline
+priv fn read_name_text(mut lx: Lexer) -> Span {
+    let begin = lx.offset
+    lx.skip_name()
+    Span { begin, end: lx.offset }
+}
+
+priv fn read_attribute(mut lx: Lexer, start: Position) -> Lexeme {
+    lx.bump()
+    if lx.peek(0) == '[' {
+        lx.bump()
+        return lx.token(start, .AttributeOpen, .None)
+    }
+    let name = read_name_text(mut lx)
+    lx.token(start, .Attribute, .Text(name))
+}
+
+/// Reads anything that starts like a number. The parser reports the ones that aren't, so `12x` is
+/// one token here.
+priv fn read_number(mut lx: Lexer, start: Position) -> Lexeme {
+    let begin = lx.offset
+    while is_digit(lx.peek(0)) || lx.peek(0) == '.' || lx.peek(0) == '_' { lx.bump() }
+    if lx.peek(0) == 'e' || lx.peek(0) == 'E' {
+        lx.bump()
+        if lx.peek(0) == '+' || lx.peek(0) == '-' { lx.bump() }
+    }
+    lx.skip_name()
+    lx.token(start, .Number, .Text(Span { begin, end: lx.offset }))
+}
+
+/// Reads one character that isn't ASCII. Luau allows those only in strings and comments.
+priv fn read_unicode(mut lx: Lexer, start: Position) -> Lexeme {
+    let first = lx.peek(0).to_u32()
+    lx.bump()
+    let (more, codepoint): (u64, u32) = if first & 0xe0 == 0xc0 {
+        (1, first & 0x1f)
+    } else if first & 0xf0 == 0xe0 {
+        (2, first & 0x0f)
+    } else if first & 0xf8 == 0xf0 {
+        (3, first & 0x07)
+    } else {
+        return lx.token(start, .BrokenUnicode, .None)
+    }
+    for _ in 0..more {
+        let b = lx.peek(0).to_u32()
+        if b & 0xc0 != 0x80 { return lx.token(start, .BrokenUnicode, .None) }
+        codepoint = (codepoint << 6) | (b & 0x3f)
+        lx.bump()
+    }
+    lx.token(start, .BrokenUnicode, .Codepoint(codepoint))
+}
+
+/// Reads a quoted string and leaves its escapes as they are.
+priv fn read_quoted(mut lx: Lexer, start: Position) -> Lexeme {
+    let quote = lx.peek(0)
+    lx.bump()
+    let begin = lx.offset
+    loop {
+        let b = lx.peek(0)
+        if b == 0 || b == '\n' || b == '\r' {
+            return lx.token(start, .BrokenString, .Text(Span { begin, end: lx.offset }))
+        }
+        if b == '\\' {
+            skip_escape(mut lx)
+            continue
+        }
+        lx.bump()
+        if b == quote {
+            let style: QuoteStyle = if quote == '\'' { .Single } else { .Double }
+            return lx.token(start, .QuotedString, .Quoted { text: Span { begin, end: lx.offset - 1 }, style })
+        }
+    }
+}
+
+/// Reads an interpolated string up to its next `{` or its end.
+priv fn read_interpolation(mut lx: Lexer, start: Position, open: TokenKind, close: TokenKind) -> Lexeme {
+    let begin = lx.offset
+    loop {
+        let text = Span { begin, end: lx.offset }
+        match lx.peek(0) {
+            0 | '\n' | '\r' => { return lx.token(start, .BrokenString, .None) }
+            // The `{` of `\u{...}` doesn't open an expression.
+            '\\' => { if lx.peek(1) == 'u' && lx.peek(2) == '{' { lx.skip(3) } else { skip_escape(mut lx) } }
+            '`' => {
+                lx.bump()
+                return lx.token(start, close, .Text(text))
+            }
+            '{' => {
+                lx.braces.push(.Interpolation)
+                if lx.peek(1) == '{' {
+                    let broken = lx.token(start, .BrokenInterpDoubleBrace, .Text(text))
+                    lx.skip(2)
+                    return broken
+                }
+                lx.bump()
+                return lx.token(start, open, .Text(text))
+            }
+            _ => lx.bump()
+        }
+    }
+}
+
+/// Moves past a backslash and what it escapes: one byte, a `\r\n`, or for `\z` all the space after it.
+priv fn skip_escape(mut lx: Lexer) {
+    lx.bump()
+    let b = lx.peek(0)
+    lx.bump()
+    if b == '\r' && lx.peek(0) == '\n' { lx.bump() }
+    if b == 'z' {
+        while is_space(lx.peek(0)) { lx.bump() }
+    }
+}
+
+priv fn read_comment(mut lx: Lexer, start: Position) -> Lexeme {
+    lx.skip(2)
+    if long_bracket_depth(lx, 0) is .Some(depth) { return read_long(mut lx, start, depth, .BlockComment) }
+    let begin = lx.offset
+    lx.offset = lx.bytes.find_byte2(begin, lx.bytes.len(), '\n', '\r')
+    lx.token(start, .Comment, .Text(Span { begin, end: lx.offset }))
+}
+
+/// Reads from an opening `[==[` to the `]==]` that matches it.
+priv fn read_long(mut lx: Lexer, start: Position, depth: u64, kind: TokenKind) -> Lexeme {
+    lx.skip(depth + 2)
+    let begin = lx.offset
+    while lx.peek(0) != 0 {
+        if closes_long_bracket(lx, depth) {
+            let text = Span { begin, end: lx.offset }
+            lx.skip(depth + 2)
+            return lx.token(start, kind, .Long { text, depth: depth.to_u32() })
+        }
+        lx.bump()
+    }
+    lx.token(start, if kind is .RawString { .BrokenString } else { .BrokenComment }, .None)
+}
+
+/// How many `=` are in the long bracket that opens `ahead` of here, if one does.
+priv fn long_bracket_depth(lx: Lexer, ahead: u64) -> Option<u64> {
+    if lx.peek(ahead) != '[' { return .None }
+    let at = ahead + 1
+    while lx.peek(at) == '=' { at += 1 }
+    if lx.peek(at) == '[' { .Some(at - ahead - 1) } else { .None }
+}
+
+priv fn closes_long_bracket(lx: Lexer, depth: u64) -> bool {
+    if lx.peek(0) != ']' { return false }
+    for i in 1..=depth {
+        if lx.peek(i) != '=' { return false }
+    }
+    lx.peek(depth + 1) == ']'
+}
+
+@inline(always)
+priv fn is_digit(b: u8) -> bool { b >= '0' && b <= '9' }
+
+@inline(always)
+priv fn is_name_start(b: u8) -> bool {
+    let lower = b | 32
+    (lower >= 'a' && lower <= 'z') || b == '_'
+}
+
+@inline(always)
+priv fn is_name_continue(b: u8) -> bool { is_name_start(b) || is_digit(b) }
+
+/// Space, `\t`, `\n`, `\v`, `\f` or `\r`.
+@inline(always)
+priv fn is_space(b: u8) -> bool { b == ' ' || (b >= 9 && b <= 13) }

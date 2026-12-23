@@ -1,0 +1,33 @@
+mode strict
+errors
+types
+1:20-1:22 obj
+3:8-13:11 ({- read arr: unknown, fieldA: ({- read Connect: free@0, read a: free@0, read b: free@0 -}) -> (), read fieldB: unknown -}) -> ()
+3:17-3:27 ({- read arr: unknown, fieldA: ({- read Connect: free@0, read a: free@0, read b: free@0 -}) -> (), read fieldB: unknown -}) -> ()
+3:17-3:20 obj
+4:12-4:23 ({- read Connect: free@0, read a: free@0, read b: free@0 -}) -> ()
+4:12-4:16 {- read arr: unknown, fieldA: ({- read Connect: free@0, read a: free@0, read b: free@0 -}) -> (), read fieldB: unknown -}
+4:26-12:15 ({- read Connect: free@0, read a: free@0, read b: free@0 -}) -> ()
+5:19-5:27 free@0
+5:19-5:25 {- read Connect: free@0, read a: free@0, read b: free@0 -}
+6:20-6:36 true
+6:20-6:28 { [{- read Connect: free@0, read a: free@0, read b: free@0 -}]: boolean }
+6:20-6:24 {- read arr: unknown, fieldA: ({- read Connect: free@0, read a: free@0, read b: free@0 -}) -> (), read fieldB: unknown -}
+6:29-6:35 {- read Connect: free@0, read a: free@0, read b: free@0 -}
+6:39-6:43 true
+7:23-7:31 free@0
+7:23-7:29 {- read Connect: free@0, read a: nil, read b: free@0 -}
+8:20-8:39 free@0
+8:20-8:31 { [{- read Connect: free@0, read a: nil, read b: free@0 -}]: free@0 }
+8:20-8:24 {- read arr: unknown, fieldA: ({- read Connect: free@0, read a: free@0, read b: free@0 -}) -> (), read fieldB: unknown -}
+8:32-8:38 {- read Connect: free@0, read a: nil, read b: free@0 -}
+8:42-10:24 free@0
+8:42-8:56 free@0
+8:42-8:48 {- read Connect: free@0, read a: nil, read b: free@0 -}
+8:57-10:23 (free@0) -> ()
+9:24-9:37 nil
+9:24-9:32 { [{- read Connect: free@0, read a: free@0, read b: free@0 -}]: boolean }
+9:24-9:28 {- read arr: unknown, fieldA: ({- read Connect: free@0, read a: free@0, read b: free@0 -}) -> (), read fieldB: unknown -}
+9:33-9:36 free@0
+9:40-9:43 nil
+15:15-15:18 obj

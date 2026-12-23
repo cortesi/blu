@@ -1,0 +1,8 @@
+mode strict
+errors
+3:30-3:33 unknown-symbol Unknown symbol 'foo'
+types
+2:8-4:11 () -> ()
+2:17-2:22 () -> ()
+3:30-3:33 *error-type*
+6:28-6:35 "hello"

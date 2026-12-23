@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+3:7-3:38 nil
+3:7-3:30 nil
+3:7-3:11 nil
+3:16-3:30 nil | number
+3:16-3:24 <T>(T, nil | number) -> nil | number
+3:25-3:29 nil & ~(false?)
+3:34-3:38 nil

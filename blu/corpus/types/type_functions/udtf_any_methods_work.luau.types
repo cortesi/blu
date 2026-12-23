@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+9:8-9:60 (getany<{}>) -> any
+9:53-9:56 getany<{}>

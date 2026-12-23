@@ -1,0 +1,42 @@
+0	Thu|Thursday|Jan|January|Thu Jan  1 00:00:00 1970|01|00|12|001|01|00|AM|00|00|4|00|01/01/70|00:00:00|70|1970|+0000|UTC|%
+0	0	0	1	1	1970	5	1	false	0
+1	Thu|Thursday|Jan|January|Thu Jan  1 00:00:01 1970|01|00|12|001|01|00|AM|01|00|4|00|01/01/70|00:00:01|70|1970|+0000|UTC|%
+1	0	0	1	1	1970	5	1	false	1
+951782399	Mon|Monday|Feb|February|Mon Feb 28 23:59:59 2000|28|23|11|059|02|59|PM|59|09|1|09|02/28/00|23:59:59|00|2000|+0000|UTC|%
+59	59	23	28	2	2000	2	59	false	951782399
+951782400	Tue|Tuesday|Feb|February|Tue Feb 29 00:00:00 2000|29|00|12|060|02|00|AM|00|09|2|09|02/29/00|00:00:00|00|2000|+0000|UTC|%
+0	0	0	29	2	2000	3	60	false	951782400
+1000000000	Sun|Sunday|Sep|September|Sun Sep  9 01:46:40 2001|09|01|01|252|09|46|AM|40|36|0|36|09/09/01|01:46:40|01|2001|+0000|UTC|%
+40	46	1	9	9	2001	1	252	false	1000000000
+1709164800	Thu|Thursday|Feb|February|Thu Feb 29 00:00:00 2024|29|00|12|060|02|00|AM|00|08|4|09|02/29/24|00:00:00|24|2024|+0000|UTC|%
+0	0	0	29	2	2024	5	60	false	1709164800
+1709251200	Fri|Friday|Mar|March|Fri Mar  1 00:00:00 2024|01|00|12|061|03|00|AM|00|08|5|09|03/01/24|00:00:00|24|2024|+0000|UTC|%
+0	0	0	1	3	2024	6	61	false	1709251200
+1703980800	Sun|Sunday|Dec|December|Sun Dec 31 00:00:00 2023|31|00|12|365|12|00|AM|00|53|0|52|12/31/23|00:00:00|23|2023|+0000|UTC|%
+0	0	0	31	12	2023	1	365	false	1703980800
+1735603200	Tue|Tuesday|Dec|December|Tue Dec 31 00:00:00 2024|31|00|12|366|12|00|AM|00|52|2|53|12/31/24|00:00:00|24|2024|+0000|UTC|%
+0	0	0	31	12	2024	3	366	false	1735603200
+4102444800	Fri|Friday|Jan|January|Fri Jan  1 00:00:00 2100|01|00|12|001|01|00|AM|00|00|5|00|01/01/00|00:00:00|00|2100|+0000|UTC|%
+0	0	0	1	1	2100	6	1	false	4102444800
+86399	Thu|Thursday|Jan|January|Thu Jan  1 23:59:59 1970|01|23|11|001|01|59|PM|59|00|4|00|01/01/70|23:59:59|70|1970|+0000|UTC|%
+59	59	23	1	1	1970	5	1	false	86399
+46800	Thu|Thursday|Jan|January|Thu Jan  1 13:00:00 1970|01|13|01|001|01|00|PM|00|00|4|00|01/01/70|13:00:00|70|1970|+0000|UTC|%
+0	0	13	1	1	1970	5	1	false	46800
+253402300800	Sat|Saturday|Jan|January|Sat Jan  1 00:00:00 10000|01|00|12|001|01|00|AM|00|00|6|00|01/01/00|00:00:00|00|10000|+0000|UTC|%
+0	0	0	1	1	10000	7	1	false	253402300800
+1700000000.9	Tue|Tuesday|Nov|November|Tue Nov 14 22:13:20 2023|14|22|10|318|11|13|PM|20|46|2|46|11/14/23|22:13:20|23|2023|+0000|UTC|%
+20	13	22	14	11	2023	3	318	false	1700000000
+1969-12-31 23:59:59	nil	Wed Jan  1 00:00:00 1969	01/01/01 01	done%		
+1709208000	1709251200	1706788800	1669896000	1639883500
+0	nil	946728000	nil
+6	10	3	-4
+false	field 'day' missing in date table
+false	field 'day' missing in date table
+false	field 'month' missing in date table
+false	invalid argument #1 to 'time' (table expected, got number)
+false	invalid argument #1 to 'date' (invalid conversion specifier)
+false	invalid argument #2 to 'date' (number expected, got string)
+false	invalid argument #1 to 'date' (string expected, got table)
+false	missing argument #1 to 'difftime' (number expected)
+false	invalid argument #2 to 'difftime' (number expected, got table)
+true	*t %

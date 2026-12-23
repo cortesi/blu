@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+0:10-0:20 @checked (number) -> (number, number)
+0:10-0:14 typeof(math)

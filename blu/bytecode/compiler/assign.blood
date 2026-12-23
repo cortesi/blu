@@ -1,0 +1,355 @@
+/// Assignments and `local` statements.
+namespace blu.bytecode
+
+/// Where an assignment goes. The registers in it hold the object and the key.
+@derive(Copy)
+priv enum Target {
+    Local { local: blu.syntax.LocalId, register: u32 }
+    Upvalue(UpvalueId)
+    Global(TextId)
+    Field { table: u32, name: TextId }
+    Item { table: u32, index: u16 }
+    Computed { table: u32, key: u32 }
+}
+
+@derive(Copy)
+priv struct Assignment {
+    target: Target
+    line: u32
+    /// A register for the value of a local that another part of the statement still reads.
+    detour: Option<u32> = .None
+    /// Where the value is.
+    value: u32 = 0
+}
+
+/// Computes what's inside a target, such as the object and the key of `a[b]`.
+priv fn prepare(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Assignment {
+    set_line(mut c, ast, id)
+    let line = c.code.line
+    let target: Target = match ast.expr(id).kind {
+        .Local(local) => {
+            if c.facts.locals.at(local).exported {
+                let name = name_text(ast.local(local).name)
+                if is_outer(c, local) {
+                    let upvalue = upvalue_of(mut c, local)
+                    let table = reserve(mut c, 1)
+                    emit_code(mut c, .GetUpval { dst: r(table), upvalue })
+                    .Field { table, name }
+                } else {
+                    .Field { table: exports_table(mut c), name }
+                }
+            } else if c.homes.at(local) is .Some(register) {
+                .Local { local, register }
+            } else {
+                .Upvalue(upvalue_of(mut c, local))
+            }
+        }
+        .Global(name) => .Global(name_text(name))
+        .IndexName { expr, index, .. } => .Field { table: compile_anywhere(mut c, ast, expr), name: name_text(index) }
+        .IndexExpr { expr, index } => {
+            let table = compile_anywhere(mut c, ast, expr)
+            line = ast.expr(index).location.begin.line + 1
+            match value_of(c, index) {
+                .Some(.Text(name)) => .Field { table, name }
+                .Some(.Number(n)) => if small_index(n) is .Some(i) {
+                    .Item { table, index: i }
+                } else {
+                    .Computed { table, key: compile_anywhere(mut c, ast, index) }
+                }
+                _ => .Computed { table, key: compile_anywhere(mut c, ast, index) }
+            }
+        }
+        // The parser reports any other target.
+        _ => .Global(TextId.of(0))
+    }
+    Assignment { target, line }
+}
+
+priv fn store(mut c: Compiler, to: Assignment, register: u32) {
+    c.code.line = to.line
+    let src = r(register)
+    match to.target {
+        .Local { register: local, .. } => move_to(mut c, local, register)
+        .Upvalue(upvalue) => emit_code(mut c, .SetUpval { src, upvalue })
+        .Global(text) => {
+            let name = pool_text(mut c.code, text)
+            emit_code(mut c, .SetGlobal { src, name })
+        }
+        .Field { table, name } => {
+            let key = pool_text(mut c.code, name)
+            emit_code(mut c, .SetTableKs { src, table: r(table), key })
+        }
+        .Item { table, index } => emit_code(mut c, .SetTableN { src, table: r(table), index })
+        .Computed { table, key } => emit_code(mut c, .SetTable { src, table: r(table), key: r(key) })
+    }
+}
+
+/// Reads what's in a target, for `a += 1`.
+priv fn load(mut c: Compiler, from: Assignment, register: u32) {
+    c.code.line = from.line
+    let dst = r(register)
+    match from.target {
+        .Local { register: local, .. } => emit_code(mut c, .Move { dst, src: r(local) })
+        .Upvalue(upvalue) => emit_code(mut c, .GetUpval { dst, upvalue })
+        .Global(text) => {
+            let name = pool_text(mut c.code, text)
+            emit_code(mut c, .GetGlobal { dst, name })
+        }
+        .Field { table, name } => {
+            let key = pool_text(mut c.code, name)
+            emit_code(mut c, .GetTableKs { dst, table: r(table), key })
+        }
+        .Item { table, index } => emit_code(mut c, .GetTableN { dst, table: r(table), index })
+        .Computed { table, key } => emit_code(mut c, .GetTable { dst, table: r(table), key: r(key) })
+    }
+}
+
+/// Whether `id` uses the registers above its target while it's computed.
+priv fn needs_frame(c: Compiler, id: blu.syntax.ExprId) -> bool {
+    match c.ast.expr(bare(c.ast, id)).kind {
+        .Call { .. } => !is_inlined(c, id)
+        .Table(items) => items.len() > 0
+        _ => false
+    }
+}
+
+priv fn compile_assign(mut c: Compiler, ast: blu.syntax.Ast, vars: Vec<blu.syntax.ExprId>, values: Vec<blu.syntax.ExprId>) {
+    if vars.len() == 1 && values.len() == 1 {
+        compile_assign_one(mut c, ast, vars[0], values[0])
+    } else {
+        compile_assign_many(mut c, ast, vars, values)
+    }
+}
+
+priv fn compile_assign_one(mut c: Compiler, ast: blu.syntax.Ast, var: blu.syntax.ExprId, value: blu.syntax.ExprId) {
+    let saved = c.next
+    if ast.expr(var).kind is .Local(local) && !c.facts.locals.at(local).exported {
+        if c.homes.at(local) is .Some(register) {
+            if needs_frame(c, value) {
+                let temporary = reserve(mut c, 1)
+                compile_expr(mut c, ast, value, temporary)
+                move_to(mut c, register, temporary)
+                clear_scratch(mut c, saved, c.next)
+                c.next = saved
+            } else {
+                compile_expr(mut c, ast, value, register)
+            }
+        } else {
+            let upvalue = upvalue_of(mut c, local)
+            let src = r(local_or_compile(mut c, ast, value, saved))
+            emit_code(mut c, .SetUpval { src, upvalue })
+        }
+        return
+    }
+    let to = prepare(mut c, ast, var)
+    let register = compile_anywhere(mut c, ast, value)
+    store(mut c, to, register)
+    clear_scratch(mut c, saved, c.next)
+    c.next = saved
+}
+
+/// Computes every value before it stores any, as in `a, b = b, a`.
+priv fn compile_assign_many(mut c: Compiler, ast: blu.syntax.Ast, vars: Vec<blu.syntax.ExprId>, values: Vec<blu.syntax.ExprId>) {
+    let saved = c.next
+    let list = [prepare(mut c, ast, var) for var in vars]
+    take_detours(mut c, ast, mut list, values)
+
+    for i in 0..list.len() {
+        if i + 1 == values.len() && list.len() > values.len() {
+            // The last value fills the remaining targets.
+            let rest = (list.len() - i).to_u32()
+            let first = reserve(mut c, rest)
+            compile_multi(mut c, ast, values[i], first, exactly(rest.to_u64()))
+            for n in i..list.len() { list[n].value = first + (n - i).to_u32() }
+            break
+        }
+        list[i].value = compile_assigned(mut c, ast, list[i], if i < values.len() { .Some(values[i]) } else { .None })
+    }
+    for i in vars.len()..values.len() { compile_effects(mut c, ast, values[i]) }
+
+    for a in list {
+        if !(a.target is .Local { .. }) { store(mut c, a, a.value) }
+    }
+    for a in list {
+        if a.target is .Local { register, .. } { move_to(mut c, register, a.value) }
+    }
+    clear_scratch(mut c, saved, c.next)
+    c.next = saved
+}
+
+/// Computes one of several values, and returns its register. Without a value it's nil.
+priv fn compile_assigned(mut c: Compiler, ast: blu.syntax.Ast, a: Assignment, value: Option<blu.syntax.ExprId>) -> u32 {
+    let home: Option<u32> = if a.target is .Local { register, .. } { .Some(register) } else { .None }
+    let .Some(id) = value else {
+        let register = a.detour ?? home ?? c.next
+        emit_code(mut c, .LoadNil { dst: r(register) })
+        return register
+    }
+    let .Some(local) = home else { return compile_anywhere(mut c, ast, id) }
+    if a.detour is .Some(register) {
+        compile_expr(mut c, ast, id, register)
+        return register
+    }
+    if needs_frame(c, id) || ast.expr(bare(ast, id)).kind is .Varargs {
+        let scratch = c.next
+        compile_expr(mut c, ast, id, scratch)
+        move_to(mut c, local, scratch)
+    } else {
+        compile_expr(mut c, ast, id, local)
+    }
+    local
+}
+
+/// Gives a detour to each assigned local that another part of the statement reads after the local would
+/// have changed.
+priv fn take_detours(mut c: Compiler, ast: blu.syntax.Ast, mut list: Vec<Assignment>, values: Vec<blu.syntax.ExprId>) {
+    let assigned: std.BTreeSet<blu.syntax.LocalId> = std.BTreeSet.new()
+    let read: std.BTreeSet<blu.syntax.LocalId> = std.BTreeSet.new()
+    for i in 0..list.len() {
+        if list[i].target is .Local { local, .. } {
+            if i < values.len() { find_reads(ast, values[i], assigned, mut read) }
+            assigned.insert(local)
+        }
+    }
+    if assigned.is_empty() { return }
+    for i in 0..values.len() {
+        if i >= list.len() || !(list[i].target is .Local { .. }) { find_reads(ast, values[i], assigned, mut read) }
+    }
+    let registers: std.BTreeSet<u32> = std.BTreeSet.new()
+    for a in list {
+        match a.target {
+            .Field { table, .. } => registers.insert(table)
+            .Item { table, .. } => registers.insert(table)
+            .Computed { table, key } => {
+                registers.insert(table)
+                registers.insert(key)
+            }
+            _ => {}
+        }
+    }
+    for a in mut list {
+        if a.target is .Local { local, register } && (read.contains(local) || registers.contains(register)) { a.detour = .Some(reserve(mut c, 1)) }
+    }
+}
+
+/// The operator that `a += b` applies.
+priv fn binary_of(op: blu.syntax.CompoundAssignOp) -> blu.syntax.BinaryOp {
+    match op {
+        .Add => .Add
+        .Sub => .Sub
+        .Mul => .Mul
+        .Div => .Div
+        .FloorDiv => .FloorDiv
+        .Mod => .Mod
+        .Pow => .Pow
+        .Concat => .Concat
+    }
+}
+
+priv fn compile_compound(mut c: Compiler, ast: blu.syntax.Ast, op: blu.syntax.BinaryOp, var: blu.syntax.ExprId, value: blu.syntax.ExprId) {
+    let saved = c.next
+    let to = prepare(mut c, ast, var)
+    let home: Option<u32> = if to.target is .Local { register, .. } { .Some(register) } else { .None }
+    let result = home ?? reserve(mut c, 1)
+    let dst = r(result)
+    if op == .Concat {
+        let operands = concat_operands(ast, value)
+        let first = reserve(mut c, operands.len().to_u32() + 1)
+        load(mut c, to, first)
+        let last = compile_operands(mut c, ast, operands, first + 1)
+        emit_code(mut c, .Concat { dst, first: r(first), last: r(last) })
+    } else {
+        if home is .None { load(mut c, to, result) }
+        let constant: Option<ConstId> = if number_value(c, value) is .Some(n) { .Some(pool_number(mut c.code, n)) } else { .None }
+        if constant is .Some(rhs) && rhs.index() <= MAX_NEAR_OPERAND {
+            emit_code(mut c, arithmetic_constant_instr(op, dst, dst, rhs))
+        } else {
+            let rhs = local_or_compile_above(mut c, ast, value, result + 1)
+            emit_code(mut c, arithmetic_instr(op, dst, dst, r(rhs)))
+        }
+    }
+    if home is .None { store(mut c, to, result) }
+    clear_scratch(mut c, saved, c.next)
+    c.next = saved
+}
+
+// Local statements
+
+priv fn compile_local(mut c: Compiler, ast: blu.syntax.Ast, vars: Vec<blu.syntax.LocalId>, values: Vec<blu.syntax.ExprId>, exported: bool, next: Next) {
+    c.budget.spend((vars.len() + values.len()) / 4)
+    if !exported && stays_known(c, vars, values) { return keep_known(mut c, vars, values) }
+    if !exported && share_register(mut c, ast, vars, values) { return }
+    let first = c.next
+    let end = first + vars.len().to_u32()
+    let first_local = c.active.len()
+    for i in 0..vars.len() { declare(mut c, vars[i], first + i.to_u32()) }
+    show_locals(mut c, first_local, .Hidden)
+    if next == .Return && !exported && vars.len() == 1 && values.len() == 1 && ast.expr(values[0]).kind is .IfElse { condition, true_expr, false_expr, .. } {
+        if as_logical(c, condition, true_expr, false_expr) is .None {
+            compile_branches(mut c, ast, condition, true_expr, false_expr, first)
+            emit_return(mut c, 0, NONE)
+            show_locals(mut c, first_local, .Visible)
+            c.next = end
+            return
+        }
+    }
+
+    let fills = values.len() > 0 && values.len() <= vars.len() && is_multi(ast, values[values.len() - 1])
+    for i in 0..vars.len() {
+        let register = first + i.to_u32()
+        if fills && i + 1 == values.len() {
+            compile_multi(mut c, ast, values[i], register, exactly(vars.len() - i))
+            break
+        }
+        if i >= values.len() {
+            emit_code(mut c, .LoadNil { dst: r(register) })
+        } else {
+            compile_initial(mut c, ast, values[i], register, end)
+        }
+    }
+    c.next = max_u32(c.next, end)
+    for i in vars.len()..values.len() { compile_effects(mut c, ast, values[i]) }
+    show_locals(mut c, first_local, .Visible)
+    if exported {
+        for i in 0..vars.len() { export_value(mut c, ast.local(vars[i]).name, first + i.to_u32()) }
+    }
+}
+
+/// Computes the first value of a local. A call goes above the other new locals, which it would overwrite.
+priv fn compile_initial(mut c: Compiler, ast: blu.syntax.Ast, value: blu.syntax.ExprId, register: u32, end: u32) {
+    if ast.expr(value).kind is .Call { .. } && register < end && !is_inlined(c, value) {
+        compile_call(mut c, ast, value, end, ONE)
+        move_to(mut c, register, end)
+    } else {
+        compile_expr(mut c, ast, value, register)
+    }
+}
+
+/// Whether every new local always has a value that's known. Such locals need no register.
+priv fn stays_known(c: Compiler, vars: Vec<blu.syntax.LocalId>, values: Vec<blu.syntax.ExprId>) -> bool {
+    if vars.len() == 0 || values.len() > vars.len() { return false }
+    for i in 0..vars.len() {
+        if c.facts.locals.at(vars[i]).written { return false }
+        if i < values.len() && value_of(c, values[i]) is .None { return false }
+    }
+    // Without a value of its own, a local is nil or gets a result of the last call.
+    values.len() == vars.len() || values.len() == 0 || !is_multi(c.ast, values[values.len() - 1])
+}
+
+/// Remembers what the facts don't know of locals without a register.
+priv fn keep_known(mut c: Compiler, vars: Vec<blu.syntax.LocalId>, values: Vec<blu.syntax.ExprId>) {
+    if c.known.len() == 0 { return }
+    for i in 0..vars.len() {
+        if i < values.len() && value_of(c, values[i]) is .Some(value) { c.known.push(Known { local: vars[i], value }) }
+    }
+}
+
+/// Lets `local a = b` use the register of `b`, if neither ever changes.
+priv fn share_register(mut c: Compiler, ast: blu.syntax.Ast, vars: Vec<blu.syntax.LocalId>, values: Vec<blu.syntax.ExprId>) -> bool {
+    if vars.len() != 1 || values.len() != 1 || c.facts.locals.at(vars[0]).written { return false }
+    let .Some(source) = bare_local(ast, values[0]) else { return false }
+    if c.facts.locals.at(source).written { return false }
+    let .Some(register) = home_of(c, values[0]) else { return false }
+    declare(mut c, vars[0], register)
+    true
+}

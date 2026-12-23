@@ -1,0 +1,5 @@
+mode strict
+errors
+3:26-3:27 type-mismatch Value of type 'boolean | nil | number | string' cannot be used where 'number' is required; guard the optional value before use
+types
+3:26-3:27 boolean | nil | number | string

@@ -1,0 +1,30 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source shared/globals
+description shared/globals API.
+global alpha beta
+availability ready
+declaration both.luau
+query beta
+query alpha.value
+query shared
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source shared/globals
+description shared/globals API.
+global alpha beta
+availability materializable
+query beta
+query alpha.value
+query shared
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source shared/globals
+description shared/globals API.
+global alpha beta
+availability blocked
+query beta
+query alpha.value
+query shared

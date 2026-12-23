@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+5:0-7:3 ({ Bar: string } & { Baz: number }) -> string
+5:9-5:10 ({ Bar: string } & { Baz: number }) -> string
+6:11-6:16 string
+6:11-6:12 { Bar: string } & { Baz: number }

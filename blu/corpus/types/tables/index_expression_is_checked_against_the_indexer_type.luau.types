@@ -1,0 +1,10 @@
+mode strict
+errors
+2:12-2:22 type-mismatch Value of type '"hello"' cannot be used where 'boolean' is required
+types
+1:8-3:11 ({ [boolean]: number }) -> ()
+1:17-1:18 ({ [boolean]: number }) -> ()
+2:12-2:22 number
+2:12-2:13 { [boolean]: number }
+2:14-2:21 "hello"
+2:25-2:27 number

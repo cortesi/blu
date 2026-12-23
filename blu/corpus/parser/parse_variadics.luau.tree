@@ -1,0 +1,5 @@
+options declare
+ {0:0-6:4 end
+  (func 1:8-2:11 (global 1:17-1:20 'foo') (function 1:8-2:11 1 'foo' ['bar'#0 1:21-1:24 1] ...1:26-1:29 (variadic 1:31-1:37 (ref 1:31-1:37 'number'@1:31-1:37)) -> (variadic 1:40-1:49 (ref 1:43-1:49 'string'@1:43-1:49)) {1:49-2:8 end}))
+  (typealias 4:8-4:60 'Foo' (functype 4:19-4:60 [ (ref 4:20-4:26 'string'@4:20-4:26) (ref 4:28-4:34 'number'@4:28-4:34) ... (variadic 4:36-4:45 (ref 4:39-4:45 'number'@4:39-4:45))] -> (variadic 4:50-4:60 (ref 4:53-4:60 'boolean'@4:53-4:60))))
+  (typealias 5:8-5:45 'Bar' (functype 5:19-5:45 [] -> (pack 5:25-5:45 [ (ref 5:26-5:32 'number'@5:26-5:32) ... (variadic 5:34-5:44 (ref 5:37-5:44 'boolean'@5:37-5:44))])))}

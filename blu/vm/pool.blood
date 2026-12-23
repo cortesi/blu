@@ -1,0 +1,67 @@
+/// Objects of one kind, with the places of dead ones used again.
+namespace blu.vm
+
+priv struct Pool<T> {
+    items: Vec<T> = []
+    marks: Vec<Mark> = []
+    free: Vec<u32> = []
+}
+
+@derive(Copy, Eq)
+priv enum Mark {
+    Free
+    /// Not reached yet by this collection.
+    White
+    Black
+    /// Never freed.
+    Pinned
+}
+
+priv fn pool_live<T>(p: Pool<T>) -> u64 { p.items.len() - p.free.len() }
+
+priv fn pool_put<T>(mut p: Pool<T>, move item: T) -> u64 {
+    if p.free.try_pop() is .Some(at) {
+        p.items[at.to_u64()] = item
+        p.marks[at.to_u64()] = .White
+        return at.to_u64()
+    }
+    p.items.push(item)
+    p.marks.push(.White)
+    p.items.len() - 1
+}
+
+/// Marks an object, and says whether it wasn't already.
+@inline(always)
+priv fn pool_mark<T>(mut p: Pool<T>, at: u64) -> bool {
+    let new = p.marks[at] == .White
+    if new { p.marks[at] = .Black }
+    new
+}
+
+/// Frees what isn't marked, and says how many bytes the rest hold. `bury` leaves something small in place of an
+/// object.
+priv fn pool_sweep<T>(mut p: Pool<T>, live: |T| -> u64, bury: |mut T| -> ()) -> u64 {
+    let bytes: u64 = 0
+    for i in 0..p.items.len() {
+        match p.marks[i] {
+            .Free => {}
+            .Pinned => bytes += live(p.items[i])
+            .Black => {
+                bytes += live(p.items[i])
+                p.marks[i] = .White
+            }
+            .White => {
+                bury(mut p.items[i])
+                p.marks[i] = .Free
+                p.free.push(i.to_u32())
+            }
+        }
+    }
+    bytes
+}
+
+priv fn pool_bytes<T>(p: Pool<T>, live: |T| -> u64) -> u64 {
+    let bytes: u64 = 0
+    for i in 0..p.items.len() { if p.marks[i] != .Free { bytes += live(p.items[i]) } }
+    bytes
+}

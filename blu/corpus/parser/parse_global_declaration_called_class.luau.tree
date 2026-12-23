@@ -1,0 +1,3 @@
+options declare
+ {0:0-2:4 end
+  (declareglobal 1:8-1:36 'class'@1:16-1:21 (tabletype 1:23-1:36 (prop 1:25-1:26 'x' (ref 1:28-1:34 'number'@1:28-1:34))))}

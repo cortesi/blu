@@ -1,0 +1,24 @@
+mode strict
+errors
+types
+1:8-7:12 any
+1:8-1:20 any
+1:9-1:19 any
+1:9-1:12 nil
+1:21-7:11 (free@0) -> ()
+2:15-2:26 nil | number
+2:15-2:23 <T>(T, nil | number) -> nil | number
+2:24-2:25 free@0
+3:20-3:31 nil | number
+3:20-3:28 <T>(T, nil | number) -> nil | number
+3:29-3:30 free@0
+4:19-4:27 boolean
+4:19-4:20 free@0
+4:24-4:27 nil
+5:16-5:97 string
+5:16-5:29 @checked (string, ...unknown) -> string
+5:16-5:22 typeof(string)
+5:30-5:85 "invalid argument #4 to 'sub': number expected, got %s"
+5:87-5:96 string
+5:87-5:93 <T>(T) -> string
+5:94-5:95 free@0 & ~nil

@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+1:12-1:32 {  }
+1:12-1:19 any
+1:20-1:31 "ShadowDep"
+2:32-4:3 <A, B, C>(A, B, C) -> (A, B, C)
+3:7-3:8 A
+3:10-3:11 B
+3:13-3:14 C
+5:32-7:3 <X>(X) -> X
+6:7-6:8 X
+8:7-8:25 { f: <T_1, Priv, Pub>(T_1, Priv, Pub) -> (T_1, Priv, Pub), id: <U>(U) -> U }
+8:13-8:14 <T_1, Priv, Pub>(T_1, Priv, Pub) -> (T_1, Priv, Pub)
+8:21-8:23 <U>(U) -> U

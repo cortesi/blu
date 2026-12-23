@@ -1,0 +1,8 @@
+mode strict
+errors
+1:22-1:23 unknown-symbol Unknown type 'T'
+1:26-1:27 unknown-symbol Unknown type 'T'
+types
+1:8-1:40 (*error-type*) -> *error-type*
+1:17-1:18 (*error-type*) -> *error-type*
+1:35-1:36 *error-type*

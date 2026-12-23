@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+0:0-2:3 (number, string) -> number
+0:9-0:14 (number, string) -> number
+1:7-1:8 number
+3:7-3:12 (number, string) -> number

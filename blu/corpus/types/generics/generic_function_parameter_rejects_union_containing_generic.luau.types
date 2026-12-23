@@ -1,0 +1,8 @@
+mode strict
+errors
+2:22-2:27 type-mismatch Value of type 'T | number' cannot be used where 'T' is required
+types
+1:8-3:11 <T>((T) -> T, T | number) -> T
+2:19-2:28 T
+2:19-2:21 (T) -> T
+2:22-2:27 T | number

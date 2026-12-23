@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:8-6:11 (...any) -> ()
+8:8-8:16 nil
+8:8-8:9 (...any) -> ()
+8:10-8:15 "foo"

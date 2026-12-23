@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:8-3:11 (number & string) -> never
+1:17-1:18 (number & string) -> never
+2:17-2:20 number & string

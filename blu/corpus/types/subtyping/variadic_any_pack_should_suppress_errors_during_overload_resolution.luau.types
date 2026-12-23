@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+3:0-7:3 ((string) -> (...any)) -> ()
+3:9-3:19 ((string) -> (...any)) -> ()
+4:12-6:5 (...any) -> ()
+5:4-5:17 any
+5:4-5:12 (string) -> (...any)
+5:13-5:16 any

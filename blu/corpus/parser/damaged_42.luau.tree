@@ -1,0 +1,33 @@
+options declare export classes comments noinline nolimit
+ {0:0-28:0 end
+  (let 2:0-6:12 ['ok'#0 2:6-2:8 0] [ (call 2:11-6:12 2:17-6:12 (global 2:11-2:16 'pcall') [ (indexname 2:17-2:27 . 'sort'@2:23-2:27 (global 2:17-2:22 'table')) (global 2:29-2:30 'a') (function 2:32-6:11 1 '' ['x'#1 2:42-2:43 1] ['y'#2 2:45-2:46 1] {2:47-6:8 end
+   (expr 3:10-3:35 (call 3:10-3:35 3:34-3:35 (call 3:10-3:33 3:21-3:33 (global 3:10-3:20 'loadstring') [ (string 3:21-3:32 "a[7] = ''")]) []))
+   (expr 4:10-4:26 (call 4:10-4:26 4:25-4:26 (global 4:10-4:24 'collectgarbage') []))
+   (return 5:10-5:20 [ (binary 5:17-5:20 CompareLt (local 5:17-5:18 'x'#1) (local 5:19-5:20 'y'#2))])})])])
+  (expr 7:0-7:14 (call 7:0-7:14 7:7-7:14 (global 7:0-7:6 'assert') [ (unary 7:7-7:13 Not (local 7:11-7:13 'ok'#0))]))
+  (assign 9:0-28:0 [ (global 9:0-9:2 'tt')] [ (table 9:5-28:0 (record '__lt'@9:6-9:10 (function 9:13-28:0 1 '__lt' ['a'#3 9:23-9:24 1] ['b'#4 9:25-9:26 1] {9:27-28:0
+   (do 9:28-9:48 {9:28-9:48 end
+    (errorstat 9:31-9:44 [ (binary 9:31-9:44 CompareLt (indexname 9:31-9:36 . 'val'@9:33-9:36 (local 9:31-9:32 'a'#3)) (indexname 9:39-9:44 . 'val'@9:41-9:44 (local 9:39-9:40 'b'#4)))])})
+   (errorstat 9:48-9:49 [ (error 9:48-9:49 1)])
+   (assign 10:0-10:6 [ (local 10:0-10:1 'a'#3)] [ (table 10:4-10:6)])
+   (for 11:0-11:73 do ['i'#5 11:4-11:5 1] (number 11:6-11:7 1) (number 11:8-11:10 10) {11:13-11:70 end
+    (assign 11:15-11:45 [ (indexexpr 11:15-11:19 (local 11:15-11:16 'a'#3) (local 11:17-11:18 'i'#5))] [ (table 11:22-11:44 (record 'val'@11:23-11:26 (call 11:27-11:43 11:39-11:43 (indexname 11:27-11:38 . 'random'@11:32-11:38 (global 11:27-11:31 'math')) [ (number 11:39-11:42 100)])))])
+    (expr 11:46-11:69 (call 11:46-11:68 11:59-11:68 (global 11:46-11:58 'setmetatable') [ (indexexpr 11:59-11:63 (local 11:59-11:60 'a'#3) (local 11:61-11:62 'i'#5)) (global 11:65-11:67 'tt')]))})
+   (expr 12:0-12:13 (call 12:0-12:13 12:11-12:13 (indexname 12:0-12:10 . 'sort'@12:6-12:10 (global 12:0-12:5 'table')) [ (local 12:11-12:12 'a'#3)]))
+   (expr 13:0-13:17 (call 13:0-13:17 13:6-13:17 (global 13:0-13:5 'check') [ (local 13:6-13:7 'a'#3) (indexname 13:9-13:16 . '__lt'@13:12-13:16 (global 13:9-13:11 'tt'))]))
+   (expr 14:0-14:8 (call 14:0-14:8 14:6-14:8 (global 14:0-14:5 'check') [ (local 14:6-14:7 'a'#3)]))
+   (do 17:0-28:0 {17:0-28:0
+    (let 20:2-20:17 ['keys'#6 20:8-20:12 1] [ (table 20:15-20:17)])
+    (let 21:2-21:21 ['candidate'#7 21:8-21:17 1] [ (number 21:20-21:21 0)])
+    (let 22:2-22:16 ['next'#8 22:8-22:12 1] [ (number 22:15-22:16 0)])
+    (let 24:2-24:32 ['t'#9 24:8-24:9 1] [ (call 24:12-24:32 24:25-24:32 (indexname 24:12-24:24 . 'create'@24:18-24:24 (global 24:12-24:17 'table')) [ (number 24:25-24:28 100) (number 24:30-24:31 0)])])
+    (forin 25:2-27:5 in do ['k'#10 25:6-25:7 1] [ (local 25:11-25:12 't'#9)] {25:15-27:2 end
+     (assign 26:4-26:12 [ (indexexpr 26:4-26:8 (local 26:4-26:5 't'#9) (local 26:6-26:7 'k'#10))] [ (local 26:11-26:12 'k'#10)])})})})))])}
+! ExpectedToken 9:31-9:44 Incomplete statement: expected assignment or a function call
+! ExpectedToken 9:48-9:49 Expected identifier when parsing expression, got '}'
+! ExpectedToken 28:0-28:0 Expected 'end' (to close 'do' at line 18), got <eof>
+-- Line 1:0-1:44  check for 'table modified during sorting'
+-- Line 3:36-3:83  hide the modification from the lexical scope
+-- Line 16:0-16:42  force quicksort to degrade to heap sort
+-- Line 18:2-18:219  discover quick sort killer (this triggers heap sort which is what we want more or less; note that the "internal" heap sort iterations will result in a different order that wouldn't fully defeat a vanilla quicksort)
+-- Line 19:2-19:52  see https://igoro.com/archive/quicksort-killer/

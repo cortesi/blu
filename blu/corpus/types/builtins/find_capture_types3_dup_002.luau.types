@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:27-1:81 nil | number
+1:27-1:38 @checked (string, string, nil | number, boolean | nil) -> (nil | number, nil | number, ...string)
+1:27-1:33 typeof(string)
+1:39-1:57 "This is a string"
+1:59-1:71 "(.()(%a+))"
+1:73-1:74 number
+1:76-1:80 true

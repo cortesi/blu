@@ -1,0 +1,9 @@
+mode strict
+errors
+3:22-3:26 type-mismatch Expected type '(number) -> number', got '((number) -> number)?'; guard the optional value before use
+types
+2:8-4:11 (((number) -> number)?) -> ()
+2:17-2:18 (((number) -> number)?) -> ()
+3:22-3:26 number
+3:22-3:23 ((number) -> number)?
+3:24-3:25 number

@@ -1,0 +1,12 @@
+slow starts
+suspended	true	early
+suspended	true
+false	circular require of module 'slow'
+slow goes on with	x
+suspended	true	a got	late
+suspended	true	b got	late
+dead	dead	late
+suspended	true	waiting
+suspended	true	waiting
+suspended	true	unstuck
+unstuck

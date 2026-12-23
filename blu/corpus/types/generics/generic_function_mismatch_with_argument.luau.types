@@ -1,0 +1,6 @@
+mode strict
+errors
+5:13-5:14 generic Different number of generic type parameters: subtype had 1, supertype had 0
+5:13-5:14 type-mismatch Value of type '(number) -> ()' cannot be used where '<T>(number) -> ()' is required
+types
+5:13-5:14 (number) -> ()

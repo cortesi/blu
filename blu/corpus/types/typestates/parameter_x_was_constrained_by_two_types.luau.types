@@ -1,0 +1,7 @@
+mode strict
+errors
+3:19-3:20 type-mismatch Value of type 'number | string' cannot be used where 'nil | string' is required
+types
+1:8-4:11 (number | string) -> nil | string
+2:39-2:40 number | string
+3:19-3:20 number | string

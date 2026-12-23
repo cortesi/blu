@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+4:8-4:19 free@0
+4:8-4:16 ((T, number) -> number) & ((number) -> number)
+4:8-4:9 T
+4:17-4:18 number

@@ -1,0 +1,4 @@
+0..1 Punctuation [
+1..2 Number 1
+2..3 Punctuation ,
+4..6 Invalid é

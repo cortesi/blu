@@ -1,0 +1,13 @@
+mode strict
+errors
+3:22-3:32 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:12-1:26 { make: () -> Item }
+1:12-1:19 any
+1:20-1:25 "lib"
+2:23-2:33 Item
+2:23-2:31 () -> Item
+2:23-2:26 { make: () -> Item }
+3:22-3:32 number
+3:22-3:26 Item
+4:7-4:11 Item

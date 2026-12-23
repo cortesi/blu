@@ -1,0 +1,8 @@
+mode strict
+definitions instances
+errors
+types
+1:8-7:11 (boolean) -> ()
+2:15-2:16 boolean
+3:28-3:29 true
+5:28-5:29 false

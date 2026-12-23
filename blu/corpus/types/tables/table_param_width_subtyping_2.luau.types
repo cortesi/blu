@@ -1,0 +1,20 @@
+mode strict
+errors
+7:12-7:23 type-mismatch Type '{ bar: string }' is missing property 'baz'; its properties are 'bar'
+types
+2:8-5:11 ({- read bar: string, read baz: string -}) -> ()
+2:17-2:20 ({- read bar: string, read baz: string -}) -> ()
+3:12-3:31 string
+3:12-3:24 @checked (string) -> string
+3:12-3:18 typeof(string)
+3:25-3:30 string
+3:25-3:26 {- read bar: string, read baz: string -}
+4:12-4:31 string
+4:12-4:24 @checked (string) -> string
+4:12-4:18 typeof(string)
+4:25-4:30 string
+4:25-4:26 {- read bar: string, read baz: string -}
+7:8-7:24 nil
+7:8-7:11 ({- read bar: string, read baz: string -}) -> ()
+7:12-7:23 { bar: string }
+7:17-7:22 "bar"

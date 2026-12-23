@@ -1,0 +1,10 @@
+mode strict
+errors
+8:8-10:11 generic Function exits without returning the annotated values
+types
+6:20-6:34 MyObject
+6:20-6:22 {  }
+8:8-10:11 (MyObject) -> number
+8:17-8:23 (MyObject) -> number
+8:17-8:20 MyObject
+9:22-9:26 MyObject

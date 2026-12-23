@@ -1,0 +1,15 @@
+mode strict
+errors
+6:23-6:25 type-mismatch Value of type 'number' cannot be used where '<T>(T) -> T' is required
+types
+3:68-3:78 any
+3:68-3:71 nil
+5:8-7:12 nil
+5:8-5:19 (string, (testsuite) -> ()) -> ()
+5:8-5:13 { suite: (string, (testsuite) -> ()) -> () }
+5:20-5:37 "LuteTestCommand"
+5:39-7:11 (testsuite) -> ()
+6:12-6:26 nil
+6:12-6:22 (testsuite, <T>(T) -> T) -> ()
+6:12-6:17 testsuite
+6:23-6:25 number

@@ -1,0 +1,393 @@
+/// Luau syntax trees. A tree keeps its nodes in one list per kind, and nodes refer to each other by
+/// typed ids. An id is only good for the tree that it came from.
+namespace blu.syntax
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct ExprId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct StatId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct BlockId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct FunctionId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct TypeId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct PackId { priv raw: u32 }
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+pub struct LocalId { priv raw: u32 }
+
+/// A place in the parse's list of errors.
+@derive(Copy, Eq, Show, std.arena.Ordinal)
+pub struct ErrorIndex { priv raw: u32 }
+
+// Expressions
+
+pub struct ExprNode {
+    pub location: Location
+    pub kind: Expr
+}
+
+pub enum Expr {
+    Nil
+    Bool(bool)
+    Number(f64)
+    /// The bytes that a string literal stands for.
+    String(Vec<u8>)
+    Varargs
+    Global(Name)
+    Local(LocalId)
+    Group(ExprId)
+    Unary { op: UnaryOp, expr: ExprId }
+    Binary { op: BinaryOp, left: ExprId, right: ExprId }
+    /// `if a then b else c`.
+    IfElse { condition: ExprId, true_expr: ExprId, false_expr: ExprId, has_then: bool, has_else: bool }
+    /// `expr :: annotation`.
+    TypeAssertion { expr: ExprId, annotation: TypeId }
+    /// `expr.index` or `expr:index`.
+    IndexName { expr: ExprId, op: IndexOp, index: Name, index_location: Location }
+    /// `expr[index]`.
+    IndexExpr { expr: ExprId, index: ExprId }
+    /// A call. In `a:b()`, `is_self` is set and `func` is the `IndexName`.
+    Call { func: ExprId, type_arguments: Vec<TypeArgument>, args: Vec<ExprId>, is_self: bool, arg_location: Location }
+    /// `expr<<types>>`.
+    Instantiate { expr: ExprId, type_arguments: Vec<TypeArgument> }
+    Table(Vec<TableItem>)
+    /// The text around each expression: there is one more string than there are expressions.
+    InterpString { strings: Vec<Vec<u8>>, expressions: Vec<ExprId> }
+    Function(FunctionId)
+    /// Source that isn't an expression, and any expressions found in it.
+    Error { expressions: Vec<ExprId>, message: ErrorIndex }
+}
+
+@derive(Copy, Eq, Show)
+pub enum UnaryOp { Not, Len, Minus }
+
+@derive(Copy, Eq, Show)
+pub enum BinaryOp {
+    Add, Sub, Mul, Div, FloorDiv, Mod, Pow, Concat, And, Or
+    CompareEq, CompareNe, CompareLt, CompareLe, CompareGt, CompareGe
+}
+
+@derive(Copy, Eq, Show)
+pub enum CompoundAssignOp { Add, Sub, Mul, Div, FloorDiv, Mod, Pow, Concat }
+
+@derive(Copy, Eq, Show)
+pub enum IndexOp { Dot, Colon }
+
+@derive(Copy, Eq, Show)
+pub enum TableItem {
+    /// `value`.
+    Item(ExprId)
+    /// `key = value`.
+    Record { key: Name, key_location: Location, value: ExprId }
+    /// `[key] = value`.
+    General { key: ExprId, value: ExprId }
+}
+
+/// A function's parameters and body, whether it's an expression or part of a declaration.
+pub struct Function {
+    pub location: Location
+    pub attributes: Vec<Attribute>
+    pub generics: Generics
+    /// The `self` of `function a:b()`.
+    pub self_arg: Option<LocalId>
+    pub args: Vec<LocalId>
+    pub vararg: Option<Vararg>
+    pub return_annotation: Option<PackId>
+    pub body: BlockId
+    /// How many functions this one is inside, counting itself.
+    pub function_depth: u32
+    /// What to call this function in messages. It's empty when the source gives no name.
+    pub debug_name: Name
+}
+
+@derive(Copy, Eq, Show)
+pub struct Vararg {
+    pub location: Location
+    pub annotation: Option<PackId> = .None
+}
+
+@derive(Copy, Eq, Show)
+pub struct Attribute {
+    pub name: Name
+    pub location: Location
+}
+
+/// A variable that a script declares.
+@derive(Copy, Eq, Show)
+pub struct Local {
+    pub name: Name
+    pub location: Location
+    pub annotation: Option<TypeId>
+    pub is_const: bool
+    /// How many functions the declaration is inside.
+    pub function_depth: u32
+}
+
+// Statements
+
+pub struct Block {
+    pub location: Location
+    /// Whether the token that closes the block is there.
+    pub has_end: bool
+    pub body: Vec<StatId>
+}
+
+pub struct StatNode {
+    pub location: Location
+    pub kind: Stat
+}
+
+pub enum Stat {
+    /// `do … end`.
+    Block(BlockId)
+    Return(Vec<ExprId>)
+    Expr(ExprId)
+    Local { vars: Vec<LocalId>, values: Vec<ExprId>, exported: bool }
+    Assign { vars: Vec<ExprId>, values: Vec<ExprId> }
+    CompoundAssign { op: CompoundAssignOp, var: ExprId, value: ExprId }
+    If { condition: ExprId, then_body: BlockId, else_body: Option<Else>, has_then: bool }
+    Break
+    Continue
+    While { condition: ExprId, body: BlockId, has_do: bool }
+    Repeat { condition: ExprId, body: BlockId }
+    For { var: LocalId, from: ExprId, to: ExprId, step: Option<ExprId>, body: BlockId, has_do: bool }
+    ForIn { vars: Vec<LocalId>, values: Vec<ExprId>, body: BlockId, has_in: bool, has_do: bool }
+    Function { name: ExprId, func: FunctionId }
+    LocalFunction { name: LocalId, func: FunctionId, exported: bool }
+    TypeAlias { name: Name, generics: Generics, value: TypeId, exported: bool }
+    TypeFunction(NamedFunction)
+    DeclareGlobal { name: Name, name_location: Location, declared_type: TypeId }
+    DeclareFunction(Box<DeclaredFunction>)
+    DeclareClass(Box<DeclaredClass>)
+    Class(Box<Class>)
+    /// Source that isn't a statement, and what was found in it.
+    Error { expressions: Vec<ExprId>, statements: Vec<StatId> }
+}
+
+/// What follows the `then` part of an `if`.
+@derive(Copy, Eq, Show)
+pub enum Else {
+    Block(BlockId)
+    /// `elseif`: the statement is an `If`.
+    If(StatId)
+}
+
+/// `type function name()`, or a method of a class.
+@derive(Copy, Eq, Show)
+pub struct NamedFunction {
+    pub name: Name
+    pub name_location: Location
+    pub func: FunctionId
+    pub exported: bool
+}
+
+/// `class … end`.
+pub struct Class {
+    /// `.None` when the name is missing.
+    pub class_local: Option<LocalId>
+    pub super_class: Option<ExprId>
+    pub members: Vec<ClassMember>
+    pub is_local: bool
+    pub exported: bool
+    pub open: bool
+}
+
+@derive(Copy, Eq, Show)
+pub struct ClassMember {
+    pub location: Location
+    pub kind: ClassMemberKind
+}
+
+@derive(Copy, Eq, Show)
+pub enum ClassMemberKind {
+    Property { name: Name, name_location: Location, declared_type: Option<TypeId>, exported: bool }
+    Function(NamedFunction)
+}
+
+/// `declare function name(…)`.
+pub struct DeclaredFunction {
+    pub attributes: Vec<Attribute>
+    pub name: Name
+    pub name_location: Location
+    pub generics: Generics
+    pub params: TypeList
+    pub param_names: Vec<ArgumentName>
+    pub vararg_location: Option<Location>
+    pub ret_types: PackId
+}
+
+/// `declare class` or `declare extern type`.
+pub struct DeclaredClass {
+    pub name: Name
+    pub super_name: Option<Name>
+    pub props: Vec<DeclaredClassProp>
+    pub indexer: Option<TableIndexer>
+}
+
+@derive(Copy, Eq, Show)
+pub struct DeclaredClassProp {
+    pub location: Location
+    pub name: Name
+    pub name_location: Location
+    pub declared_type: TypeId
+    pub is_method: bool
+    pub access: Access
+}
+
+// Types
+
+pub struct TypeNode {
+    pub location: Location
+    pub kind: Type
+}
+
+pub enum Type {
+    /// `name<parameters>` or `prefix.name<parameters>`.
+    Reference { prefix: Option<TypePrefix>, name: Name, name_location: Location, parameters: Vec<TypeArgument> }
+    Typeof(ExprId)
+    /// The `?` of `T?`, which is a union of `T` and this.
+    Optional
+    Group(TypeId)
+    Union(Vec<TypeId>)
+    Intersection(Vec<TypeId>)
+    Function(Box<FunctionType>)
+    Table { props: Vec<TableProp>, indexer: Option<TableIndexer> }
+    SingletonString(Vec<u8>)
+    SingletonBool(bool)
+    /// Source that isn't a type, and any types found in it.
+    Error { types: Vec<TypeId>, message: ErrorIndex }
+}
+
+@derive(Copy, Eq, Show)
+pub struct TypePrefix {
+    pub name: Name
+    pub location: Location
+    /// The local that the prefix names, if there is one.
+    pub local: Option<LocalId>
+}
+
+pub struct FunctionType {
+    pub attributes: Vec<Attribute>
+    pub generics: Generics
+    pub arg_types: TypeList
+    /// One entry for each argument, or none when no argument has a name.
+    pub arg_names: Vec<Option<ArgumentName>>
+    pub return_types: PackId
+}
+
+@derive(Copy, Eq, Show)
+pub struct ArgumentName {
+    pub name: Name
+    pub location: Location
+}
+
+/// Whether a property can be read, written or both.
+@derive(Copy, Eq, Show, Default)
+pub enum Access { @std.Default(default) ReadWrite, ReadOnly, WriteOnly }
+
+@derive(Copy, Eq, Show)
+pub struct TableProp {
+    pub location: Location
+    pub name: Name
+    pub prop_type: TypeId
+    pub access: Access
+}
+
+@derive(Copy, Eq, Show)
+pub struct TableIndexer {
+    pub location: Location
+    pub index_type: TypeId
+    pub result_type: TypeId
+    pub read_only: bool
+}
+
+pub struct TypeList {
+    pub types: Vec<TypeId> = []
+    pub tail_type: Option<PackId> = .None
+}
+
+@derive(Copy, Eq, Show)
+pub enum TypeArgument {
+    Type(TypeId)
+    Pack(PackId)
+}
+
+pub struct TypePackNode {
+    pub location: Location
+    pub kind: TypePack
+}
+
+pub enum TypePack {
+    Explicit(TypeList)
+    /// `T...`.
+    Generic(Name)
+    /// `...T`.
+    Variadic(TypeId)
+}
+
+/// The type parameters of a declaration.
+pub struct Generics {
+    pub types: Vec<GenericType> = []
+    pub packs: Vec<GenericTypePack> = []
+}
+
+@derive(Copy, Eq, Show)
+pub struct GenericType {
+    pub name: Name
+    /// Missing when the name is.
+    pub location: Location
+    pub default_type: Option<TypeId>
+}
+
+@derive(Copy, Eq, Show)
+pub struct GenericTypePack {
+    pub name: Name
+    pub location: Location
+    pub default_type: Option<PackId>
+}
+
+// The tree
+
+pub struct Ast {
+    pub names: Names
+    pub root: BlockId = BlockId { raw: 0 }
+    priv exprs: std.arena.Arena<ExprId, ExprNode> = std.arena.Arena.new()
+    priv stats: std.arena.Arena<StatId, StatNode> = std.arena.Arena.new()
+    priv blocks: std.arena.Arena<BlockId, Block> = std.arena.Arena.new()
+    priv functions: std.arena.Arena<FunctionId, Function> = std.arena.Arena.new()
+    priv types: std.arena.Arena<TypeId, TypeNode> = std.arena.Arena.new()
+    priv packs: std.arena.Arena<PackId, TypePackNode> = std.arena.Arena.new()
+    /// In the order they're declared.
+    priv locals: std.arena.Arena<LocalId, Local> = std.arena.Arena.new()
+}
+
+pub fn Ast.expr(t: Ast, id: ExprId) -> view ExprNode { t.exprs.at_view(id) }
+pub fn Ast.stat(t: Ast, id: StatId) -> view StatNode { t.stats.at_view(id) }
+pub fn Ast.block(t: Ast, id: BlockId) -> view Block { t.blocks.at_view(id) }
+pub fn Ast.function(t: Ast, id: FunctionId) -> view Function { t.functions.at_view(id) }
+pub fn Ast.type_node(t: Ast, id: TypeId) -> view TypeNode { t.types.at_view(id) }
+pub fn Ast.pack(t: Ast, id: PackId) -> view TypePackNode { t.packs.at_view(id) }
+pub fn Ast.local(t: Ast, id: LocalId) -> Local { t.locals.at(id) }
+/// How many nodes of each kind there are. The ids are the numbers below that, and a node's id is higher
+/// than its children's, so a loop over the ids meets children before their parents.
+pub fn Ast.expr_count(t: Ast) -> u64 { t.exprs.len() }
+pub fn Ast.stat_count(t: Ast) -> u64 { t.stats.len() }
+pub fn Ast.block_count(t: Ast) -> u64 { t.blocks.len() }
+pub fn Ast.type_count(t: Ast) -> u64 { t.types.len() }
+pub fn Ast.pack_count(t: Ast) -> u64 { t.packs.len() }
+pub fn Ast.function_count(t: Ast) -> u64 { t.functions.len() }
+/// Locals are in the order they're declared.
+pub fn Ast.local_count(t: Ast) -> u64 { t.locals.len() }
+
+priv fn add_expr(mut t: Ast, location: Location, move kind: Expr) -> ExprId { t.exprs.alloc(ExprNode { location, kind }) }
+priv fn add_stat(mut t: Ast, location: Location, move kind: Stat) -> StatId { t.stats.alloc(StatNode { location, kind }) }
+priv fn add_type(mut t: Ast, location: Location, move kind: Type) -> TypeId { t.types.alloc(TypeNode { location, kind }) }
+priv fn add_pack(mut t: Ast, location: Location, move kind: TypePack) -> PackId { t.packs.alloc(TypePackNode { location, kind }) }

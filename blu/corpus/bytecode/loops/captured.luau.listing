@@ -1,0 +1,62 @@
+P0 "" line 5, params 0, upvalues 2, stack 2
+  @0 5: GetUpval { dst: R0, upvalue: U0 }
+  @1 5: GetUpval { dst: R1, upvalue: U1 }
+  @2 5: Add { dst: R0, lhs: R0, rhs: R1 }
+  @3 5: SetUpval { src: R0, upvalue: U0 }
+  @4 5: LoadNil { dst: R0 }
+  @5 5: GetUpval { dst: R0, upvalue: U0 }
+  @6 5: Return { from: R0, count: 1 }
+P1 "" line 12, params 0, upvalues 1, stack 1
+  @0 12: LoadNil { dst: R0 }
+  @1 12: SetUpval { src: R0, upvalue: U0 }
+  @2 12: Return { from: R0, count: 0 }
+P2 "f" line 1, params 1, upvalues 1, stack 10
+  @0 2: NewTable { dst: R1, hash_size: 0, array_size: 1 }
+  @1 3: Move { dst: R2, src: R0 }
+  @2 3: LoadNil { dst: R3 }
+  @3 3: LoadNil { dst: R4 }
+  @4 3: ForGPrep { base: R2, target: @25 }
+  @5 4: LoadN { dst: R7, value: 0 }
+  @6 5: NewClosure { dst: R8, proto: P0 }
+  @7 5: CaptureRef { src: R7 }
+  @8 5: CaptureVal { src: R6 }
+  @9 5: SetTable { src: R8, table: R1, key: R5 }
+  @10 5: LoadNil { dst: R8 }
+  @11 6: JumpIfEqN { lhs: R6, negate: true, value: K0, target: @17 }
+  @12 6: CloseUpvals { from: R7 }
+  @13 6: LoadNil { dst: R5 }
+  @14 6: LoadNil { dst: R6 }
+  @15 6: LoadNil { dst: R7 }
+  @16 6: Jump { target: @26 }
+  @17 7: JumpIfEqN { lhs: R6, negate: true, value: K1, target: @20 }
+  @18 7: CloseUpvals { from: R7 }
+  @19 7: Jump { target: @25 }
+  @20 8: GetImport { dst: R8, path: K3 }
+  @21 8: Move { dst: R9, src: R7 }
+  @22 8: Call { func: R8, args: 1, results: 0 }
+  @23 8: CloseUpvals { from: R7 }
+  @24 8: LoadNil { dst: R7 }
+  @25 3: ForGLoop { base: R2, vars: 2, inext: false, target: @5 }
+  @26 3: LoadNil { dst: R5 }
+  @27 3: LoadNil { dst: R6 }
+  @28 11: GetUpval { dst: R2, upvalue: U0 }
+  @29 11: Call { func: R2, args: 0, results: 1 }
+  @30 12: NewClosure { dst: R3, proto: P1 }
+  @31 12: CaptureRef { src: R2 }
+  @32 12: SetTableN { src: R3, table: R1, index: 1 }
+  @33 12: LoadNil { dst: R3 }
+  @34 13: JumpIf { cond: R2, target: @37 }
+  @35 13: CloseUpvals { from: R2 }
+  @36 13: JumpBack { target: @28 }
+  @37 13: CloseUpvals { from: R2 }
+  @38 14: Return { from: R1, count: 1 }
+  K0 3
+  K1 4
+  K2 "print"
+  K3 import K2
+P3 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 1: CaptureVal { src: R0 }
+  @3 16: Return { from: R0, count: 0 }
+  K0 closure P2

@@ -1,0 +1,4 @@
+mode strict
+errors
+2:24-2:25 type-mismatch Value of type '{ x: number }' cannot be used where 'nil' is required
+types

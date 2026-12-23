@@ -1,0 +1,49 @@
+mode strict
+errors
+types
+1:26-1:28 Prototype
+3:31-5:9 ClassMetatable
+4:22-4:31 Prototype
+7:26-7:60 BaseClass
+7:27-7:59 BaseClass
+7:27-7:39 any
+7:40-7:42 { extend: (free@0, free@0) -> { @metatable any, t1 } } where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+7:44-7:58 ClassMetatable
+9:8-21:11 (free@0, free@0) -> { @metatable any, t1 } where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+9:17-9:33 (free@0, free@0) -> { @metatable any, t1 } where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+9:17-9:26 BaseClass
+10:26-12:13 t1 where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+11:21-11:25 free@0
+14:12-14:25 t1 where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+14:12-14:17 t1 where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+14:28-14:33 t1 where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+16:12-18:15 t2 where t1 = { __index: t1, ctor: t2, name: free@0 } ; t2 = (free@0) -> { @metatable t1, { props: free@0 } }
+16:21-16:31 t2 where t1 = { __index: t1, ctor: t2, name: free@0 } ; t2 = (free@0) -> { @metatable t1, { props: free@0 } }
+16:21-16:26 t1 where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+17:23-17:57 t2 where t1 = { __index: t1, ctor: (free@0) -> t2, name: free@0 } ; t2 = { @metatable t1, { props: free@0 } }
+17:23-17:35 any
+17:36-17:49 { props: free@0 }
+17:43-17:48 free@0
+17:51-17:56 t1 where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+20:19-20:58 { @metatable any, t1 } where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+20:19-20:31 any
+20:32-20:37 t1 where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+20:39-20:57 any
+20:39-20:51 any
+20:52-20:56 free@0
+23:18-23:39 { @metatable any, t1 } where t1 = { __index: t1, ctor: <c>(c) -> { @metatable t1, { props: c } }, name: "C" }
+23:18-23:34 (free@0, free@0) -> { @metatable any, t1 } where t1 = { __index: t1, ctor: (free@0) -> { @metatable t1, { props: free@0 } }, name: free@0 }
+23:18-23:27 BaseClass
+23:35-23:38 "C"
+24:18-24:41 t2 where t1 = { __index: t1, ctor: <c>({ hello: string }) -> t2, name: "C" } ; t2 = { @metatable t1, { props: { hello: string } } }
+24:18-24:24 t2 where t1 = { __index: t1, ctor: t2, name: "C" } ; t2 = <c>(c) -> { @metatable t1, { props: c } }
+24:18-24:19 { @metatable any, t1 } where t1 = { __index: t1, ctor: <c>(c) -> { @metatable t1, { props: c } }, name: "C" }
+24:25-24:40 { hello: string }
+24:32-24:39 "world"
+26:22-26:28 "C"
+26:22-26:23 t2 where t1 = { __index: t1, ctor: <c>({ hello: string }) -> t2, name: "C" } ; t2 = { @metatable t1, { props: { hello: string } } }
+27:22-27:28 "C"
+27:22-27:23 { @metatable any, t1 } where t1 = { __index: t1, ctor: <c>(c) -> { @metatable t1, { props: c } }, name: "C" }
+28:22-28:35 string
+28:22-28:29 { hello: string }
+28:22-28:23 t2 where t1 = { __index: t1, ctor: <c>({ hello: string }) -> t2, name: "C" } ; t2 = { @metatable t1, { props: { hello: string } } }

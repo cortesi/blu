@@ -1,0 +1,3 @@
+
+        local m = ChildClass.StaticMethod()
+    

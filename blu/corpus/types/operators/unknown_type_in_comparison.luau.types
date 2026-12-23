@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-4:11 ({- read y: free@0 -}, {- read y: free@0 -}) -> ()
+1:17-1:22 ({- read y: free@0 -}, {- read y: free@0 -}) -> ()
+2:15-2:35 boolean
+2:15-2:22 free@0
+2:15-2:20 {- read y: free@0 -}
+2:26-2:35 free@0
+2:26-2:33 {- read y: free@0 -}

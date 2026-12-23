@@ -1,0 +1,17 @@
+mode strict
+errors
+13:8-13:14 type-mismatch Value of type 'number' cannot be used where 'x' is required
+types
+1:8-3:11 (free@0, free@0) -> number
+1:17-1:22 (free@0, free@0) -> number
+2:19-2:22 number
+5:19-7:9 mt
+6:20-6:25 (free@0, free@0) -> number
+9:18-9:38 x
+9:18-9:30 any
+9:31-9:33 {  }
+9:35-9:37 mt
+12:8-12:9 number
+12:13-12:14 x
+13:8-13:9 x
+13:13-13:14 number

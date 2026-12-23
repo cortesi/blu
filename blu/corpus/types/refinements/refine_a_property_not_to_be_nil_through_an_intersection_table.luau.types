@@ -1,0 +1,11 @@
+mode strict
+definitions instances
+errors
+types
+2:8-6:11 ({  } & { f: ((string) -> string)? }, string) -> ()
+3:15-3:18 ((string) -> string)?
+3:15-3:16 {  } & { f: ((string) -> string)? }
+4:16-4:22 string
+4:16-4:19 (string) -> string
+4:16-4:17 {  } & { f: (string) -> string }
+4:20-4:21 string

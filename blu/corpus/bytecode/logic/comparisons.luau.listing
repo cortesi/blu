@@ -1,0 +1,44 @@
+P0 "f" line 1, params 2, upvalues 0, stack 12
+  @0 2: JumpIfEq { lhs: R0, rhs: R1, target: @2 }
+  @1 2: LoadB { dst: R2, value: false, skip: true }
+  @2 2: LoadB { dst: R2, value: true, skip: false }
+  @3 2: JumpIfNotEq { lhs: R0, rhs: R1, target: @5 }
+  @4 2: LoadB { dst: R3, value: false, skip: true }
+  @5 2: LoadB { dst: R3, value: true, skip: false }
+  @6 3: JumpIfLt { lhs: R0, rhs: R1, target: @8 }
+  @7 3: LoadB { dst: R4, value: false, skip: true }
+  @8 3: LoadB { dst: R4, value: true, skip: false }
+  @9 3: JumpIfLe { lhs: R1, rhs: R0, target: @11 }
+  @10 3: LoadB { dst: R5, value: false, skip: true }
+  @11 3: LoadB { dst: R5, value: true, skip: false }
+  @12 4: JumpIfEqNil { lhs: R0, negate: true, target: @15 }
+  @13 4: LoadN { dst: R6, value: 1 }
+  @14 4: Return { from: R6, count: 1 }
+  @15 5: JumpIfEqB { lhs: R1, negate: false, value: true, target: @18 }
+  @16 5: LoadN { dst: R6, value: 2 }
+  @17 5: Return { from: R6, count: 1 }
+  @18 6: JumpIfEqN { lhs: R0, negate: true, value: K0, target: @21 }
+  @19 6: LoadN { dst: R6, value: 3 }
+  @20 6: Return { from: R6, count: 1 }
+  @21 7: JumpIfEqS { lhs: R1, negate: true, value: K1, target: @24 }
+  @22 7: LoadN { dst: R6, value: 4 }
+  @23 7: Return { from: R6, count: 1 }
+  @24 8: JumpIfLt { lhs: R1, rhs: R0, target: @27 }
+  @25 8: LoadN { dst: R6, value: 5 }
+  @26 8: Return { from: R6, count: 1 }
+  @27 9: Move { dst: R6, src: R2 }
+  @28 9: Move { dst: R7, src: R3 }
+  @29 9: Move { dst: R8, src: R4 }
+  @30 9: Move { dst: R9, src: R5 }
+  @31 9: LoadN { dst: R11, value: 10 }
+  @32 9: JumpIfLe { lhs: R0, rhs: R11, target: @34 }
+  @33 9: LoadB { dst: R10, value: false, skip: true }
+  @34 9: LoadB { dst: R10, value: true, skip: false }
+  @35 9: Return { from: R6, count: 5 }
+  K0 3
+  K1 "x"
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 11: Return { from: R0, count: 0 }
+  K0 closure P0

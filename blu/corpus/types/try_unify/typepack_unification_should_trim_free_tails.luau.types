@@ -1,0 +1,16 @@
+mode strict
+errors
+2:8-6:11 generic Function exits without returning the annotated values
+types
+2:8-6:11 (number) -> boolean
+3:15-3:25 boolean
+3:15-3:20 number
+3:15-3:16 number
+3:19-3:20 number
+3:24-3:25 number
+4:23-4:27 true
+8:15-10:11 () -> boolean
+9:19-9:25 boolean
+9:20-9:24 boolean
+9:20-9:21 (number) -> boolean
+9:22-9:23 number

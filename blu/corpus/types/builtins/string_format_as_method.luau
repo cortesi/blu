@@ -1,0 +1,1 @@
+local _ = ('%s'):format(5)

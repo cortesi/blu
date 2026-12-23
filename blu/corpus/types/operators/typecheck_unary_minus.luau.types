@@ -1,0 +1,29 @@
+mode strict
+errors
+20:18-20:22 operator Operator '-' could not be applied to operand of type bar; there is no corresponding overload for __unm
+types
+3:19-3:21 mt
+5:8-5:16 ({- read value: free@0 -}) -> string
+5:8-5:10 mt
+5:19-7:11 ({- read value: free@0 -}) -> string
+6:19-6:48 string
+6:19-6:38 string
+6:19-6:27 <T>(T) -> string
+6:28-6:37 free@0
+6:28-6:31 {- read value: free@0 -}
+6:42-6:48 "test"
+9:14-11:14 { @metatable mt, { value: number } }
+9:14-9:26 any
+9:27-11:9 { value: number }
+10:20-10:22 number
+11:11-11:13 mt
+13:18-13:22 string
+13:19-13:22 { @metatable mt, { value: number } }
+15:18-15:22 number
+15:18-15:19 number
+15:20-15:22 number
+15:21-15:22 number
+17:20-19:9 bar
+18:20-18:22 number
+20:18-20:22 number
+20:19-20:22 bar

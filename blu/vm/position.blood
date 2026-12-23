@@ -1,0 +1,193 @@
+/// Where code is running, for errors and tracebacks.
+namespace blu.vm
+
+/// How a chunk's name appears in an error: `=name` and `@file` without their first character, and anything else
+/// as the first line of a source.
+pub fn chunk_id(name: str) -> str {
+    let bytes = std.bytes.of_str(name)
+    if bytes.len() > 0 && bytes[0] == '=' { return cut(bytes[1..std.num.min(bytes.len(), 256)]) }
+    if bytes.len() > 0 && bytes[0] == '@' {
+        return if bytes.len() <= 256 { cut(bytes[1..]) } else { "...${cut(bytes[bytes.len() - 252..])}" }
+    }
+    let end: u64 = 0
+    while end < std.num.min(bytes.len(), 241) && bytes[end] != '\n' && bytes[end] != '\r' { end += 1 }
+    let more = if end < bytes.len() { "..." } else { "" }
+    "[string \"${cut(bytes[..end])}$more\"]"
+}
+
+priv fn cut(bytes: [u8]) -> str { std.text.from_utf8_lossy(bytes) }
+
+priv fn line_of(codes: [Code], frame: Frame) -> u32 {
+    let lines: [u32] = codes[frame.function.index()].lines
+    let at = running_at(frame)
+    if at < lines.len() { lines[at] } else { 0 }
+}
+
+/// The instruction that a function is at.
+priv fn running_at(frame: Frame) -> u64 { if frame.pc == 0 { 0 } else { frame.pc.to_u64() - 1 } }
+
+/// The `depth`th call around the place where a function is that turned into code of it, from the inside. Tracebacks
+/// show it as a function that's running.
+priv fn inlined_at(codes: [Code], frame: Frame, depth: u64) -> Option<blu.bytecode.Inlined> {
+    let left = depth
+    let at = running_at(frame)
+    let calls: [blu.bytecode.Inlined] = codes[frame.function.index()].inlined
+    for i in 0..calls.len() {
+        let call: blu.bytecode.Inlined = calls[i]
+        if call.from.index() > at || call.to.index() <= at { continue }
+        if left == 0 { return .Some(call) }
+        left -= 1
+    }
+    .None
+}
+
+/// The line that the `depth`th function in a frame is at: its own, or that of the call which it's in.
+priv fn line_at(codes: [Code], frame: Frame, depth: u64) -> u32 {
+    if depth == 0 { return line_of(codes, frame) }
+    if inlined_at(codes, frame, depth - 1) is .Some(call) { call.line } else { 0 }
+}
+
+/// Whether a script's author would know this function: not a mark for `pcall`, nor part of the library.
+priv fn is_script(codes: [Code], frame: Frame) -> bool { frame.role == .Luau && codes[frame.function.index()].origin == .Script }
+
+/// The position of the `level`th function from the inside, as `chunk:line: `, or nothing. The place of a `pcall`
+/// counts as a function with no position.
+priv fn position(codes: [Code], f: Flow, level: u64) -> str {
+    let left = level
+    let i = f.frames.len() + 1
+    while i > 1 && left > 0 {
+        i -= 1
+        let frame: Frame = frame_at(f, i)
+        if frame.role != .Luau { left -= 1; continue }
+        if !is_script(codes, frame) { continue }
+        let depth: u64 = 0
+        loop {
+            left -= 1
+            if left == 0 { return "${codes[frame.function.index()].source}:${line_at(codes, frame, depth)}: " }
+            if inlined_at(codes, frame, depth) is .None { break }
+            depth += 1
+        }
+    }
+    ""
+}
+
+/// The error as the value that a script catches.
+priv fn error_value(codes: [Code], f: Flow, mut heap: Heap, move e: Raise) -> Value {
+    match e {
+        .Thrown(v) => v
+        .Memory => .String(heap.name("memory limit exceeded"))
+        .Message(m) => .String(heap.name("${position(codes, f, 1)}$m"))
+        .Text { bytes, level } => {
+            let place = position(codes, f, level)
+            let out: Vec<u8> = std.bytes.of_str(place)
+            out.push_bytes(bytes)
+            .String(heap.own_text(out))
+        }
+    }
+}
+
+// Looking at functions
+
+/// What `debug.info` and tracebacks say about a function, and where it is.
+priv struct Info { source: str, line: i64, name: str, params: u32, is_vararg: bool, function: Value }
+
+priv fn function_info(codes: [Code], heap: Heap, id: ClosureId, running: Option<u32>) -> Info {
+    let function: Value = .Function(id)
+    let .Luau(at) = heap.closure(id).callee else {
+        return Info { source: "[C]", line: -1, name: heap.native_name(id), params: 0, is_vararg: true, function }
+    }
+    let code = codes[at.index()]
+    if code.origin == .Library { return Info { source: "[C]", line: -1, name: code.name.clone(), params: 0, is_vararg: true, function } }
+    let line: i64 = if running is .Some(n) { n.to_i64() } else if code.line > 0 { code.line.to_i64() } else { -1 }
+    Info { source: code.source.clone(), line, name: code.name.clone(), params: code.params, is_vararg: code.is_vararg, function }
+}
+
+/// The `level`th function that a script's author would know, from the inside.
+priv fn frame_info(codes: [Code], regs: [Value], f: Flow, heap: Heap, level: u64) -> Option<Info> {
+    let left = level
+    let i = f.frames.len() + 1
+    while i > 1 && left > 0 {
+        i -= 1
+        let frame: Frame = frame_at(f, i)
+        if !is_script(codes, frame) { continue }
+        let depth: u64 = 0
+        loop {
+            left -= 1
+            let call = inlined_at(codes, frame, depth)
+            if left == 0 { return .Some(info_in(codes, regs, heap, frame, depth, call)) }
+            if call is .None { break }
+            depth += 1
+        }
+    }
+    .None
+}
+
+/// The function that's `depth` calls into a frame, where `call` is the one that it came from, if it was inlined.
+priv fn info_in(codes: [Code], regs: [Value], heap: Heap, frame: Frame, depth: u64, call: Option<blu.bytecode.Inlined>) -> Info {
+    let id = if call is .Some(inner) { callee_of(regs, heap, frame, inner) } else { frame.closure }
+    function_info(codes, heap, id, .Some(line_at(codes, frame, depth)))
+}
+
+/// The function that a call would have run if it hadn't turned into code.
+priv fn callee_of(regs: [Value], heap: Heap, frame: Frame, call: blu.bytecode.Inlined) -> ClosureId {
+    let v: Value = match call.callee {
+        .Register(register) => regs[frame.base.to_u64() + register.index()]
+        .Upvalue(upvalue) => match heap.cells.items[heap.closure(frame.closure).cells[upvalue.index()].index()] {
+            .Closed(v) => v
+            // A closure has its own copy of a variable that never changes.
+            .Open { .. } => .Nil
+        }
+    }
+    if v is .Function(id) { id } else { frame.closure }
+}
+
+/// The chunk and the line of the script's code that called the host.
+pub fn Vm.caller_position(vm: Vm) -> Option<(str, u32)> {
+    let info = frame_info(vm.codes, vm.regs, vm.flow, vm.heap, 1) ?? return .None
+    if info.line > 0 { .Some((info.source, info.line.to_u32())) } else { .None }
+}
+
+/// The name of the global that holds a function without a name of its own: the first in order.
+priv fn global_name(mut heap: Heap, function: Value) -> str {
+    let best: Option<StringId> = .None
+    let table = heap.table(heap.known.globals)
+    for e in table.entries {
+        if raw_equal(e.value, function) && key_value(e.key) is .String(name) && e.key.bits & TAG_MASK == TAG_STRING {
+            if best is .Some(b) { if heap.bytes(name).cmp(heap.bytes(b)) == .Less { best = .Some(name) } } else { best = .Some(name) }
+        }
+    }
+    let count = table.entries.len()
+    heap.spend(count)
+    if best is .Some(b) { std.text.from_utf8_lossy(heap.bytes(b)) } else { "" }
+}
+
+/// One line for each function that's running, from the `level`th on. It goes down the stack once: looking up each level
+/// from the top would take time with the square of the depth.
+priv fn traceback(codes: [Code], regs: [Value], f: Flow, mut heap: Heap, level: u64) -> str {
+    let out = ""
+    if level == 0 { return out }
+    let skip = level - 1
+    let i = f.frames.len() + 1
+    while i > 1 {
+        i -= 1
+        let frame: Frame = frame_at(f, i)
+        if !is_script(codes, frame) { continue }
+        let depth: u64 = 0
+        loop {
+            let call = inlined_at(codes, frame, depth)
+            if skip > 0 { skip -= 1 } else { push_line(mut out, mut heap, info_in(codes, regs, heap, frame, depth, call)) }
+            if call is .None { break }
+            depth += 1
+        }
+    }
+    out
+}
+
+priv fn push_line(mut out: str, mut heap: Heap, info: Info) {
+    heap.work += 1
+    out.push(info.source)
+    if info.line > 0 { out.push(":${info.line}") }
+    let name = if info.name == "" { global_name(mut heap, info.function) } else { info.name.clone() }
+    if name != "" { out.push(" function $name") }
+    out.push("\n")
+}

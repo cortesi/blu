@@ -1,0 +1,2 @@
+import dom browser/dom
+  | local dom = require("browser/dom")

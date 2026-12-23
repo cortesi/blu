@@ -1,0 +1,11 @@
+mode strict
+errors
+5:28-5:31 unknown-symbol Unknown symbol 'Foo'
+types
+5:28-5:31 *error-type*
+8:14-8:22 any
+8:14-8:17 any
+8:17-8:22 { b: number }
+8:20-8:21 number
+9:22-9:27 any
+9:22-9:23 any

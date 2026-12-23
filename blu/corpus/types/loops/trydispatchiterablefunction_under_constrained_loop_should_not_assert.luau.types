@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:0-4:3 ({- read GetChildren: free@0 -}) -> ()
+2:20-2:24 any
+2:26-2:48 free@0
+2:26-2:46 free@0
+2:26-2:34 {- read GetChildren: free@0 -}

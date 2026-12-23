@@ -1,0 +1,10 @@
+P0 "f" line 2, params 1, upvalues 0, stack 2
+  @0 3: JumpIfNot { cond: R0, target: @3 }
+  @1 3: LoadN { dst: R1, value: 1 }
+  @2 3: Return { from: R1, count: 1 }
+  @3 4: Return { from: R0, count: 0 }
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: DupClosure { dst: R0, closure: K0 }
+  @2 5: Return { from: R0, count: 1 }
+  K0 closure P0

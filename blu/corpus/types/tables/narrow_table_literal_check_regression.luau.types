@@ -1,0 +1,7 @@
+mode strict
+errors
+5:41-5:43 type-mismatch Value of type '{ code1: boolean }' cannot be used where '{ [string]: number }' is required
+types
+2:39-4:9 { code1: boolean }
+3:20-3:24 true
+5:41-5:43 { code1: boolean }

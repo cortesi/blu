@@ -1,0 +1,13 @@
+mode strict
+errors
+9:34-9:43 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+2:8-4:11 <T>() -> T
+3:19-3:29 any
+3:19-3:22 nil
+6:24-6:35 () -> number
+6:24-6:25 <T>() -> T
+8:32-8:41 number
+8:32-8:39 () -> number
+9:34-9:43 number
+9:34-9:41 () -> number

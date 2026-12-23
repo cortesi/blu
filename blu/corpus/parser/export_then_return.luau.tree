@@ -1,0 +1,5 @@
+options declare export classes
+ {0:0-2:0 end
+  (let 0:0-0:18 export ['a'#0 0:13-0:14 0] [ (number 0:17-0:18 1)])
+  (return 1:0-1:8 [ (local 1:7-1:8 'a'#0)])}
+! MalformedSyntax 1:0-1:8 Exporting values is not compatible with top-level return (export/return conflict)

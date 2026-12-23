@@ -1,0 +1,6 @@
+mode strict
+errors
+17:26-17:47 type-mismatch Value of type '{ @metatable { ma: boolean }, { a: number } }' cannot be used where 'number' is required
+types
+17:26-17:47 { @metatable { ma: boolean }, { a: number } }
+17:26-17:28 {  }

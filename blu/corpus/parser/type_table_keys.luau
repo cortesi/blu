@@ -1,0 +1,9 @@
+type A = { ["a\0b"]: number }
+type B = { [number]: string, [string]: number }
+type C = { ["x"]: number, read y: string, write z: number, read [string]: any }
+type D = { read number }
+type E = { read: number, write: string }
+type F = { read {number} }
+type G = { x: number, 1 }
+type H = { x: number, y }
+type I = { ["a": number }

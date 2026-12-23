@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+3:4-3:14 any
+3:4-3:7 nil
+4:7-4:11 { apply: (string, {Edit}) -> () }

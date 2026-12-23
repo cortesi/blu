@@ -1,0 +1,26 @@
+mode strict
+errors
+3:8-3:12 parse expected 'else'
+3:13-3:15 parse expected 'else'
+3:16-3:17 parse Expected identifier when parsing expression, got ')'
+3:20-3:21 parse Expected identifier when parsing expression, got ')'
+3:21-3:24 parse Expected identifier when parsing expression, got '...'
+3:24-3:25 parse Expected identifier when parsing expression, got '>'
+3:26-3:27 parse Expected identifier when parsing expression, got '='
+3:30-3:36 parse Expected '(', '{' or <string> when parsing function call, got ','
+3:43-3:45 parse expected ',' after table constructor element
+3:43-3:49 parse Expected '(', '{' or <string> when parsing function call, got ','
+3:56-3:57 parse expected ',' after table constructor element
+3:68-3:69 parse expected '>'
+3:70-3:72 parse Expected '}' (to close '{' at column 30), got '->'
+3:72-3:76 parse Incomplete statement: expected assignment or a function call
+3:73-3:74 parse Expected identifier when parsing expression, got ')'
+3:75-3:76 parse Expected identifier when parsing expression, got ','
+3:76-3:81 parse Expected ')' (to close '(' at column 73), got 'write'
+3:88-3:90 parse Expected identifier when parsing method name, got ""
+3:108-3:127 parse Expected '(', '{' or <string> when parsing function call, got '0x000062900131369029001313690'
+3:126-3:127 parse Expected identifier when parsing method name, got '('
+3:127-3:156 parse Expected identifier when parsing expression, got '0x000062900131369029001313690'
+3:156-3:158 parse Expected identifier when parsing expression, got ""
+3:158-3:170 parse Expected identifier when parsing expression, got malformed string
+types

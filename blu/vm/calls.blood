@@ -1,0 +1,266 @@
+/// Calls and returns. A call never uses Blood's own stack, whoever makes it.
+namespace blu.vm
+
+/// What the loop does after something that may have called a function.
+@derive(Copy)
+priv enum After {
+    /// Goes on with the next instruction.
+    Next
+    /// Goes on wherever `Flow.frame` says.
+    Moved
+    Stop(Stop)
+}
+
+/// Why the loop stopped. `Flow.call` says which registers hold the arguments of a call.
+@derive(Copy)
+priv enum Stop {
+    /// The thread's function returned. Its results are in the registers from 0 up to `Flow.top`.
+    Done
+    Library(u16)
+    Host(HostFunction)
+    Control(Control)
+    OutOfSteps
+    /// The heap has grown enough to look for garbage.
+    Collect
+    /// The host has asked for the pending call.
+    Start
+    /// No script caught this error.
+    Failed(Value)
+}
+
+/// Calls the value in register `at` with the `args` registers after it.
+priv fn call(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, at: u32, given: u32, then: Then,
+) -> After fails { Raise } {
+    let args = given
+    let callee: Value = regs[at.to_u64()]
+    let .Some(id) = if callee is .Function(id) { Option.Some(id) } else { callable(heap, callee)? } else { return .Next }
+    if !(callee is .Function(_)) {
+        // The handler gets the value that was called as its first argument.
+        make_room(mut regs, mut heap, at.to_u64() + 2 + args.to_u64())?
+        let i = at.to_u64() + args.to_u64()
+        while i > at.to_u64() { let v: Value = regs[i]; regs[i + 1] = v; i -= 1 }
+        regs[at.to_u64() + 1] = callee
+        regs[at.to_u64()] = .Function(id)
+        args += 1
+    }
+    match heap.closure(id).callee {
+        .Luau(function) => enter(codes, mut regs, mut f, mut heap, id, function, at, args, then)?
+        .Library(which) => { f.call = Call { at, args, then }; .Stop(.Library(which)) }
+        .Host(which) => { f.call = Call { at, args, then }; .Stop(.Host(which)) }
+        .Control(.Pcall) => protect(codes, mut regs, mut f, mut heap, .Pcall, at, args, then)?
+        .Control(.Xpcall) => protect(codes, mut regs, mut f, mut heap, .Xpcall, at, args, then)?
+        .Control(which) => { f.call = Call { at, args, then }; .Stop(.Control(which)) }
+    }
+}
+
+priv fn callable(heap: Heap, v: Value) -> Option<ClosureId> fails { Raise } {
+    if heap.handler(v, .Call) is .Function(id) { return .Some(id) }
+    fail .Message("attempt to call a ${v.type_name()} value")
+}
+
+/// Calls a handler such as `__index`, above the registers in use.
+priv fn call_handler(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, handler: Value, args: [Value], then: Then,
+) -> After fails { Raise } {
+    let at = f.frame.limit.to_u64()
+    if takes_rest(codes, f.frame) {
+        // Values for the next call are up there, and the handler's own calls will change `top`.
+        at = std.num.max(at, f.top.to_u64())
+        f.frame.rest = f.top
+    }
+    make_room(mut regs, mut heap, at + 1 + args.len())?
+    regs[at] = handler
+    for i in 0..args.len() { regs[at + 1 + i] = args[i] }
+    call(codes, mut regs, mut f, mut heap, at.to_u32(), args.len().to_u32(), then)?
+}
+
+/// Whether the instructions after this one take all the values that an earlier one left. Between the two there
+/// may only be some that load the function to call.
+priv fn takes_rest(codes: [Code], frame: Frame) -> bool {
+    if frame.role != .Luau { return false }
+    let instrs: [blu.bytecode.Instr] = codes[frame.function.index()].instrs
+    for pc in frame.pc.to_u64()..std.num.min(frame.pc.to_u64() + 8, instrs.len()) {
+        match instrs[pc] {
+            .Call { args, .. } => return args is .Rest
+            .Return { count, .. } => return count is .Rest
+            .SetList { count, .. } => return count is .Rest
+            .Jump { .. } | .JumpBack { .. } | .JumpIf { .. } | .JumpIfNot { .. } => return false
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Makes sure that there are this many registers.
+@inline(always)
+priv fn make_room(mut regs: Vec<Value>, mut heap: Heap, count: u64) fails { Raise } {
+    if regs.len() < count { more_registers(mut regs, mut heap, count)? }
+}
+
+@inline(never)
+priv fn more_registers(mut regs: Vec<Value>, mut heap: Heap, count: u64) fails { Raise } {
+    let wanted = std.num.max(count, regs.len() + regs.len() / 2)
+    let bytes = (wanted - regs.len()) * VALUE_BYTES
+    heap.charge(bytes)?
+    grow(mut regs, wanted)
+}
+
+@inline
+priv fn push_frame(mut f: Flow, heap: Heap, frame: Frame) fails { Raise } {
+    if f.below + f.frames.len() >= heap.limits.max_call_depth + f.spare { fail .Message("stack overflow") }
+    f.frames.push(f.frame)
+    f.frame = frame
+}
+
+priv fn enter(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, closure: ClosureId, function: FunctionId, at: u32, args: u32, then: Then,
+) -> After fails { Raise } {
+    let params = codes[function.index()].params
+    let base = at + 1
+    let varargs: u32 = 0
+    if codes[function.index()].is_vararg {
+        // The registers start above the arguments. The extra ones stay right below, for `...`.
+        if args > params {
+            varargs = args - params
+            if varargs.to_u64() > heap.limits.max_varargs { fail .Message("too many arguments") }
+        }
+        base = at + 1 + args
+    }
+    let limit = base + codes[function.index()].registers
+    make_room(mut regs, mut heap, limit.to_u64())?
+    push_frame(mut f, heap, Frame { role: .Luau, closure, function, pc: 0, base, at, limit, varargs, then, rest: 0 })?
+    if base != at + 1 {
+        let first = (at + 1).to_u64()
+        for i in 0..std.num.min(args, params).to_u64() { let v: Value = regs[first + i]; regs[base.to_u64() + i] = v }
+        // `...` must be right below the registers, after the named arguments.
+    }
+    for i in args..params { regs[(base + i).to_u64()] = .Nil }
+    .Moved
+}
+
+/// `pcall` and `xpcall`: a frame that stands for the call, and then a call of the function to protect.
+priv fn protect(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, role: Role, at: u32, given: u32, then: Then,
+) -> After fails { Raise } {
+    let args = given
+    if role == .Pcall && args == 0 { fail .Message("missing value to 'pcall'") }
+    if role == .Xpcall {
+        let handler: Value = if args < 2 { .Nil } else { regs[at.to_u64() + 2] }
+        if !(handler is .Function(_)) { fail .Text { bytes: std.bytes.of_str(bad_handler(handler, args)), level: 0 } }
+        // The call's own register keeps the handler, and the other arguments move down over it.
+        regs[at.to_u64()] = handler
+        for i in at.to_u64() + 2..(at + args).to_u64() { let v: Value = regs[i + 1]; regs[i] = v }
+        args -= 1
+    }
+    push_frame(mut f, heap, Frame { role, closure: f.frame.closure, function: f.frame.function, pc: 0, base: at + 1, at, limit: at + 1 + args, varargs: 0, then, rest: 0 })?
+    let after: After = .Next
+    try { after = call(codes, mut regs, mut f, mut heap, at + 1, args - 1, .Protected)? } catch { e => { heap.refused = false; fail e } }
+    after
+}
+
+priv fn bad_handler(handler: Value, args: u32) -> str {
+    if args < 2 { "missing argument #2 to 'xpcall' (function expected)" } else { "invalid argument #2 to 'xpcall' (function expected, got ${handler.type_name()})" }
+}
+
+// Results
+
+/// Moves `count` results that start at register `from` to where the call was made, and fills up with nil.
+@inline
+priv fn place(mut regs: Vec<Value>, mut f: Flow, at: u64, from: u64, count: u64, want: i32) {
+    if want >= 0 {
+        let n = want.to_u64()
+        ensure(mut regs, at + n)
+        for i in 0..n { let v: Value = if i < count { regs[from + i] } else { .Nil }; regs[at + i] = v }
+    } else {
+        if from != at { for i in 0..count { let v: Value = regs[from + i]; regs[at + i] = v } }
+        f.top = (at + count).to_u32()
+    }
+}
+
+/// Does what the caller wanted with the results of a call. The frame of the function that returned is gone.
+///
+/// Memory that runs out here is an error at once. The instruction that made the call can't be tried again.
+priv fn deliver(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, then: Then, at: u32, from: u32, count: u32,
+) -> After fails { Raise } {
+    try { return deliver_to(codes, mut regs, mut f, mut heap, then, at, from, count)? } catch {
+        e => { heap.refused = false; fail e }
+    }
+}
+
+priv fn deliver_to(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, outcome: Then, made_at: u32, start: u32, results: u32,
+) -> After fails { Raise } {
+    let then = outcome
+    let at = made_at
+    let from = start
+    let count = results
+    // `pcall` returns as soon as the function that it protects does.
+    while then is .Protected {
+        let marker: Frame = f.frame
+        pop_frame(mut f)
+        if from != marker.at + 1 {
+            for i in 0..count.to_u64() { let v: Value = regs[from.to_u64() + i]; regs[marker.at.to_u64() + 1 + i] = v }
+        }
+        regs[marker.at.to_u64()] = .Bool(true)
+        then = marker.then
+        at = marker.at
+        from = marker.at
+        count += 1
+    }
+    let first: Value = if count == 0 { .Nil } else { regs[from.to_u64()] }
+    match then {
+        .Results(want) => place(mut regs, mut f, at.to_u64(), from.to_u64(), count.to_u64(), want)
+        .Store(dst) => { regs[dst.to_u64()] = first; restore_top(mut f) }
+        .Jump { when, target } => { if first.truthy() == when { f.frame.pc = target } }
+        .Method(dst) => {
+            regs[dst.to_u64()] = first
+            if first.is_nil() { fail missing_method(codes, regs, f, heap) }
+        }
+        .Length(dst) => {
+            if !(first is .Number(_)) { fail .Message("'__len' must return a number") }
+            regs[dst.to_u64()] = first
+        }
+        .Discard => {}
+        .Concat { dst, first: joined, last } => {
+            regs[last.to_u64() - 1] = first
+            return concat(codes, mut regs, mut f, mut heap, dst, joined, last - 1)?
+        }
+        .Import { dst, import, step } => {
+            restore_top(mut f)
+            return follow_import(codes, mut regs, mut f, mut heap, dst, import, step, first)?
+        }
+        .Loop { base, vars, target } => {
+            place(mut regs, mut f, base.to_u64() + 3, from.to_u64(), count.to_u64(), vars.to_i32())
+            regs[base.to_u64() + 2] = first
+            if !first.is_nil() { f.frame.pc = target }
+        }
+        .Handled { at: place, .. } => return catch_at(codes, mut regs, mut f, mut heap, place.to_u64(), first)?
+        .Finish => {
+            place(mut regs, mut f, 0, from.to_u64(), count.to_u64(), -1)
+            return .Stop(.Done)
+        }
+        .Protected => {}
+    }
+    .Moved
+}
+
+/// Puts `top` back to what it was before a handler ran.
+@inline
+priv fn restore_top(mut f: Flow) { if f.frame.rest != 0 { f.top = f.frame.rest; f.frame.rest = 0 } }
+
+/// Goes back to the `pcall` or `xpcall` at `place` in the list of frames, which returns false and `error`.
+priv fn catch_at(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, place: u64, error: Value,
+) -> After fails { Raise } {
+    let marker: Frame = frame_at(f, place)
+    f.spare = 0
+    close_cells(regs, mut f, mut heap, marker.at + 1)
+    if place < f.frames.len() { f.frames.truncate(place + 1); pop_frame(mut f) }
+    pop_frame(mut f)
+    regs[marker.at.to_u64()] = .Bool(false)
+    ensure(mut regs, marker.at.to_u64() + 2)
+    regs[marker.at.to_u64() + 1] = error
+    deliver(codes, mut regs, mut f, mut heap, marker.then, marker.at, marker.at, 2)?
+}

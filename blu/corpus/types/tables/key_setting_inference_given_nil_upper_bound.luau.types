@@ -1,0 +1,28 @@
+mode strict
+errors
+types
+1:8-4:11 ({ [string]: number }, number) -> ()
+2:12-2:17 number
+2:12-2:13 { [string]: number }
+2:20-2:21 number
+3:12-3:17 nil
+3:12-3:13 { [string]: number }
+3:20-3:23 nil
+5:8-8:11 ({ [string]: number }, number) -> ()
+6:12-6:20 number
+6:12-6:13 { [string]: number }
+6:14-6:19 string
+6:23-6:24 number
+7:12-7:20 nil
+7:12-7:13 { [string]: number }
+7:14-7:19 string
+7:23-7:26 nil
+9:8-12:11 ({ [string]: number }, string, number) -> ()
+10:12-10:16 number
+10:12-10:13 { [string]: number }
+10:14-10:15 string
+10:19-10:20 number
+11:12-11:16 nil
+11:12-11:13 { [string]: number }
+11:14-11:15 string
+11:19-11:22 nil

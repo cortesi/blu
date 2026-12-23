@@ -1,0 +1,28 @@
+mode strict
+errors
+16:20-16:21 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:8-3:11 () -> { a: string, [string]: number }
+1:17-1:18 () -> { a: string, [string]: number }
+2:12-2:22 never
+2:12-2:17 (any, nil | number) -> never
+2:18-2:21 "e"
+5:18-5:21 { a: string, [string]: number }
+5:18-5:19 () -> { a: string, [string]: number }
+7:19-7:22 string
+7:19-7:20 { a: string, [string]: number }
+8:19-8:25 string
+8:19-8:20 { a: string, [string]: number }
+8:21-8:24 "a"
+10:19-10:22 number
+10:19-10:20 { a: string, [string]: number }
+11:19-11:25 number
+11:19-11:20 { a: string, [string]: number }
+11:21-11:24 string
+13:42-13:47 "foo"
+14:18-14:46 number
+14:18-14:19 { a: string, [string]: number }
+14:20-14:45 string
+16:18-16:22 free@0
+16:18-16:19 { a: string, [string]: number }
+16:20-16:21 number

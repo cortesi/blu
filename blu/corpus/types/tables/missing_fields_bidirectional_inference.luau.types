@@ -1,0 +1,16 @@
+mode strict
+errors
+2:24-2:49 type-mismatch Type '{ title: string }' is missing property 'author'; its properties are 'title'
+6:12-6:33 type-mismatch Type '{ author: string }' is missing property 'title'; its properties are 'author'
+types
+2:24-2:49 { title: string }
+2:34-2:47 "The Odyssey"
+3:28-7:9 {Book}
+4:12-4:54 { author: string, title: string }
+4:22-4:34 "The Illiad"
+4:45-4:52 "Homer"
+5:12-5:52 { author: string, title: string }
+5:22-5:31 "Inferno"
+5:42-5:50 "Virgil"
+6:12-6:33 { author: string }
+6:23-6:31 "Virgil"

@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+5:18-5:109 { catfood: string, tag: "cat" } | { dogfood: string, tag: "dog" }
+5:21-5:25 true
+5:31-5:69 { catfood: string, tag: "cat" }
+5:39-5:44 "cat"
+5:56-5:67 "something"
+5:75-5:109 { dogfood: string, tag: "dog" }
+5:83-5:88 "dog"
+5:100-5:107 "other"

@@ -1,0 +1,12 @@
+mode strict
+errors
+2:22-2:23 type-mismatch Value of type 'function' cannot be used where '{  }' is required
+3:27-3:28 type-mismatch Value of type 'function' cannot be used where 'boolean' is required
+4:23-4:27 type-mismatch Value of type 'true' cannot be used where 'function' is required
+5:23-5:25 type-mismatch Value of type '{|  |}' cannot be used where 'function' is required
+types
+1:23-1:37 function
+2:22-2:23 function
+3:27-3:28 function
+4:23-4:27 true
+5:23-5:25 {  }

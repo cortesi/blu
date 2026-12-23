@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+2:20-2:39 <T>(T | {T}) -> T
+2:20-2:32 any
+2:21-2:31 any
+2:21-2:24 nil
+5:20-5:34 number
+5:20-5:23 <T>(T | {T}) -> T
+5:24-5:33 number | {number}
+5:24-5:25 number

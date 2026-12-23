@@ -1,0 +1,8 @@
+mode strict
+errors
+2:16-2:17 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:8-4:11 (string) -> number
+1:17-1:18 (string) -> number
+2:16-2:17 number
+3:19-3:20 number

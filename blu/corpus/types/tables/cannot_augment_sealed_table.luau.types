@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:8-3:11 () -> { foo: string, prop: number }
+1:17-1:20 () -> { foo: string, prop: number }
+2:19-2:29 { foo: string, prop: number }
+2:25-2:28 number
+5:18-5:23 { foo: string, prop: number }
+5:18-5:21 () -> { foo: string, prop: number }
+6:8-6:13 "bar"
+6:8-6:9 { foo: string, prop: number }
+6:16-6:21 "bar"

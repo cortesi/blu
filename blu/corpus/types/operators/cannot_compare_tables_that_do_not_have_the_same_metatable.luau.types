@@ -1,0 +1,27 @@
+mode strict
+errors
+10:18-10:23 operator Operator '<' could not be applied to operands of types { @metatable M, {|  |} } and b because their metatables differ
+11:18-11:23 operator Operator '<' could not be applied to operands of types b and { @metatable M, {|  |} } because their metatables differ
+types
+2:18-2:20 M
+3:8-5:11 () -> { @metatable M, {  } }
+3:17-3:22 () -> { @metatable M, {  } }
+3:17-3:18 M
+4:19-4:38 { @metatable M, {  } }
+4:19-4:31 any
+4:32-4:34 {  }
+4:36-4:37 M
+6:8-6:52 (free@0, free@0) -> boolean
+6:17-6:23 <a, b>(a, b) -> boolean
+6:17-6:18 M
+6:44-6:48 true
+8:18-8:25 { @metatable M, {  } }
+8:18-8:23 () -> { @metatable M, {  } }
+8:18-8:19 M
+9:18-9:20 b
+10:18-10:23 boolean
+10:18-10:19 { @metatable M, {  } }
+10:22-10:23 b
+11:18-11:23 boolean
+11:18-11:19 b
+11:22-11:23 { @metatable M, {  } }

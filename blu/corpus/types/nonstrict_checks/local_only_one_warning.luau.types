@@ -1,0 +1,9 @@
+mode nonstrict
+definitions checked
+errors
+2:6-2:7 call Function 'lower' requires 'string' as argument 1, so the 'number' value causes a runtime error
+types
+1:10-1:11 number
+2:0-2:8 string
+2:0-2:5 @checked (string) -> string
+2:6-2:7 number

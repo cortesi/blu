@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+10:8-12:11 () -> boolean
+10:17-10:23 () -> boolean
+11:19-11:23 true
+14:15-19:11 () -> Counter & Drawing
+15:19-18:13 { count: number, update: (() -> boolean)? }
+16:24-16:26 number
+17:25-17:31 () -> boolean

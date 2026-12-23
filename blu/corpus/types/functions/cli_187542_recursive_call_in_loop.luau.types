@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:8-8:11 (free@0) -> free@0
+1:17-1:18 (free@0) -> free@0
+2:15-2:19 true
+2:32-2:33 free@0
+3:18-3:23 false
+4:20-4:24 *error-type*
+4:20-4:21 (free@0) -> free@0
+4:22-4:23 free@0
+7:15-7:19 true
+7:32-7:33 free@0

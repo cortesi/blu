@@ -1,0 +1,7 @@
+mode strict
+errors
+1:8-1:10 parse Invalid attribute '@_'
+2:8-2:12 parse Expected 'function', 'local function', 'const function', 'declare function' or a function type declaration after attribute, but got 'type' instead
+5:12-5:15 parse expected 'else'
+9:4-9:4 parse Expected 'end' (to close 'function' at line 3), got <eof>
+types

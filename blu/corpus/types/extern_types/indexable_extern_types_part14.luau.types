@@ -1,0 +1,9 @@
+mode strict
+definitions classes
+errors
+2:12-2:20 type-mismatch Value of type '"key"' cannot be used where 'number' is required
+types
+2:12-2:20 number
+2:12-2:13 IndexableNumericKeyClass
+2:14-2:19 "key"
+2:23-2:24 number

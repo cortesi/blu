@@ -1,0 +1,12 @@
+mode strict
+errors
+3:57-3:58 type-mismatch Value of type '((nil | number, a...) -> (nil | number, b...)) & ((nil | string, a...) -> (nil | string, b...))' cannot be used where '(nil, a...) -> (nil, b...)' is required
+4:57-4:58 type-mismatch Value of type '((nil | number, a...) -> (nil | number, b...)) & ((nil | string, a...) -> (nil | string, b...))' cannot be used where '(nil, b...) -> (nil, a...)' is required
+types
+1:8-7:11 <a..., b...>() -> ()
+1:17-1:18 <a..., b...>() -> ()
+2:12-6:15 (((nil | number, a...) -> (nil | number, b...)) & ((nil | string, a...) -> (nil | string, b...))) -> ()
+2:21-2:22 (((nil | number, a...) -> (nil | number, b...)) & ((nil | string, a...) -> (nil | string, b...))) -> ()
+3:57-3:58 ((nil | number, a...) -> (nil | number, b...)) & ((nil | string, a...) -> (nil | string, b...))
+4:57-4:58 ((nil | number, a...) -> (nil | number, b...)) & ((nil | string, a...) -> (nil | string, b...))
+5:65-5:66 ((nil | number, a...) -> (nil | number, b...)) & ((nil | string, a...) -> (nil | string, b...))

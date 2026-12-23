@@ -1,0 +1,10 @@
+mode strict
+errors
+1:31-1:34 type-mismatch Value of type '"3"' cannot be used where 'number' is required
+types
+1:18-1:35 number
+1:18-1:26 @checked (number, ...number) -> number
+1:18-1:22 typeof(math)
+1:27-1:28 number
+1:29-1:30 number
+1:31-1:34 "3"

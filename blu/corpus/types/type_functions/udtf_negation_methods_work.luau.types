@@ -1,0 +1,6 @@
+mode strict
+errors
+11:60-11:63 type-mismatch Value of type 'getnegation<{}>' cannot be used where 'never' is required
+types
+11:8-11:67 (getnegation<{}>) -> never
+11:60-11:63 getnegation<{}>

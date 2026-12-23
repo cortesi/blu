@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+3:8-5:11 (boolean | nil | string) -> Record
+3:17-3:33 (boolean | nil | string) -> Record
+4:19-4:32 { prop: boolean | nil | string }
+4:27-4:31 boolean | nil | string

@@ -1,0 +1,6 @@
+P0 "" line 1, params 0 and ..., upvalues 0, stack 2
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: LoadK { dst: R0, value: K0 }
+  @2 2: LoadN { dst: R1, value: 2 }
+  @3 2: Return { from: R0, count: 2 }
+  K0 "\ff\fe"

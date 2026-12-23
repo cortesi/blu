@@ -1,0 +1,187 @@
+/// Writes `IntoLua` and `FromLua` for a host's types. The compiler runs this. What it writes is short: one call for each
+/// field, to a function in `convert.blood`.
+namespace blu.vm
+
+pub fn derive_into_lua(s: std.meta.Schema) -> std.meta.DerivePlan {
+    try {
+        std.meta.check_target_non_linear(s)?
+        let b = std.meta.builder(s)
+        let x = std.meta.param(mut b, 0)
+        let heap = std.meta.param(mut b, 1)
+        let body = match std.meta.def_info(s, s.target).shape {
+            .Struct { fields, .. } => struct_into_lua(mut b, s, fields, x, heap)?
+            .Enum { variants, .. } => {
+                let name_value = std.meta.declared_use(s, "blu.vm.name_value")?
+                let arms: Vec<std.meta.MatchArm> = []
+                check_variants(variants)?
+                for v in variants {
+                    let key = key_of_attrs(v.attrs, v.name)?
+                    let pat = std.meta.variant_bind_pat(mut b, s.target, v.name, "", [])
+                    arms.push(std.meta.arm(mut b, pat, quote { $(name_value)(mut $heap, $key)? }))
+                }
+                std.meta.match_expr(mut b, x, arms)
+            }
+            _ => fail std.meta.Refused { field: "", reason: "only a struct or an enum can become a Luau value" }
+        }
+        let described = describe_type(mut b, s, .Given)?
+        std.meta.emit(b, [std.meta.ImplFn { name: "into_lua", overflow: .Default, body }, std.meta.ImplFn { name: "given_type", overflow: .Default, body: described }])
+    } catch {
+        std.meta.Refused { field, reason } => .Refuse { field, reason }
+    }
+}
+
+priv fn struct_into_lua(
+    mut b: std.meta.Builder, s: std.meta.Schema, fields: Vec<std.meta.Field>, x: std.meta.Expr, heap: std.meta.Expr
+) -> std.meta.Expr fails { std.meta.Refused } {
+    let new_record = std.meta.declared_use(s, "blu.vm.new_record")?
+    let put_field = std.meta.declared_use(s, "blu.vm.put_field")?
+    let record_value = std.meta.declared_use(s, "blu.vm.record_value")?
+    let table_type = std.meta.named_ty(mut b, std.meta.declared_use(s, "blu.vm.TableId")?)
+    let keys = field_keys(fields)?
+    let count = fields.len()
+    let steps: Vec<std.meta.Step> = [.Let { name: "t", ty: table_type, value: quote { $(new_record)(mut $heap, $count)? } }]
+    let t = std.meta.local(mut b, "t")
+    for i in 0..fields.len() {
+        let key = keys[i]
+        let value = std.meta.field_expr(mut b, x, fields[i].name)
+        steps.push(.Do { expr: quote { $(put_field)(mut $heap, $t, $key, $value)? } })
+    }
+    std.meta.seq(mut b, steps, quote { $(record_value)($t) })
+}
+
+pub fn derive_from_lua(s: std.meta.Schema) -> std.meta.DerivePlan {
+    try {
+        std.meta.check_target_non_linear(s)?
+        let b = std.meta.builder(s)
+        let value = std.meta.param(mut b, 0)
+        let heap = std.meta.param(mut b, 1)
+        let target = s.target
+        let body = match std.meta.def_info(s, target).shape {
+            .Struct { fields, .. } => {
+                let record_of = std.meta.declared_use(s, "blu.vm.record_of")?
+                let read_field = std.meta.declared_use(s, "blu.vm.read_field")?
+                let table_type = std.meta.named_ty(mut b, std.meta.declared_use(s, "blu.vm.TableId")?)
+                let keys = field_keys(fields)?
+                let t = std.meta.local(mut b, "t")
+                let inits: Vec<std.meta.FieldInit> = []
+                for i in 0..fields.len() {
+                    let key = keys[i]
+                    inits.push(std.meta.FieldInit { name: fields[i].name.clone(), value: quote { $(read_field)($heap, $t, $key)? } })
+                }
+                std.meta.seq(mut b, [.Let { name: "t", ty: table_type, value: quote { $(record_of)($value)? } }], quote { $target { ..$inits } })
+            }
+            .Enum { variants, .. } => {
+                let is_name = std.meta.declared_use(s, "blu.vm.is_name")?
+                let unknown_name = std.meta.declared_use(s, "blu.vm.unknown_name")?
+                check_variants(variants)?
+                let names = ""
+                for v in variants {
+                    if names != "" { names.push(", ") }
+                    names.push("\"${key_of_attrs(v.attrs, v.name)?}\"")
+                }
+                let chain = quote { fail $(unknown_name)($value, $heap, $names) }
+                for i in 0..variants.len() {
+                    let v = variants[variants.len() - 1 - i]
+                    let key = key_of_attrs(v.attrs, v.name)?
+                    let made = std.meta.enum_unit(mut b, target, v.name)
+                    chain = quote { if $(is_name)($value, $heap, $key) { $made } else { $chain } }
+                }
+                chain
+            }
+            _ => fail std.meta.Refused { field: "", reason: "only a struct or an enum can be read from a Luau value" }
+        }
+        let described = describe_type(mut b, s, .Taken)?
+        std.meta.emit(b, [std.meta.ImplFn { name: "from_lua", overflow: .Default, body }, std.meta.ImplFn { name: "taken_type", overflow: .Default, body: described }])
+    } catch {
+        std.meta.Refused { field, reason } => .Refuse { field, reason }
+    }
+}
+
+priv fn key_of_attrs(attrs: Vec<std.meta.AttrArg>, name: str) -> str fails { std.meta.Refused } { std.meta.attr_str(attrs, "rename", name)? }
+
+/// The key of each field. Two fields with one key would overwrite each other.
+priv fn field_keys(fields: Vec<std.meta.Field>) -> Vec<str> fails { std.meta.Refused } {
+    let keys: Vec<str> = []
+    for f in fields {
+        let key = key_of_attrs(f.attrs, f.name)?
+        for other in keys { if other == key { fail std.meta.Refused { field: f.name.clone(), reason: "two fields have the Luau key `$key`" } } }
+        keys.push(key)
+    }
+    keys
+}
+
+/// Only variants that hold nothing, each with its own name.
+priv fn check_variants(variants: Vec<std.meta.Variant>) -> () fails { std.meta.Refused } {
+    let keys: Vec<str> = []
+    for v in variants {
+        if v.fields.len() > 0 { fail std.meta.Refused { field: v.name.clone(), reason: "a variant that holds something has no Luau value yet" } }
+        let key = key_of_attrs(v.attrs, v.name)?
+        for other in keys { if other == key { fail std.meta.Refused { field: v.name.clone(), reason: "two variants have the Luau name `$key`" } } }
+        keys.push(key)
+    }
+}
+
+/// Which way values go: to a script, or from one.
+@derive(Copy, Eq)
+priv enum Way { Given, Taken }
+
+/// The body of `given_type` or `taken_type`: one call for each field or variant, to a function in `declare.blood`.
+priv fn describe_type(mut b: std.meta.Builder, s: std.meta.Schema, way: Way) -> std.meta.Expr fails { std.meta.Refused } {
+    let info = std.meta.def_info(s, s.target)
+    let path = info.path.clone()
+    let name = info.name.clone()
+    let d = std.meta.param(mut b, 1)
+    let slot_ty = std.meta.named_ty(mut b, std.meta.declared_use(s, "blu.vm.TypeSlot")?)
+    let t = std.meta.local(mut b, "t")
+    let steps: Vec<std.meta.Step> = []
+    match info.shape {
+        .Struct { fields, .. } => {
+            let argument = std.meta.declared_use(s, if way == .Given { "blu.vm.given_argument" } else { "blu.vm.taken_argument" })?
+            let open = std.meta.declared_use(s, if way == .Given { "blu.vm.open_given" } else { "blu.vm.open_taken" })?
+            let add_field = std.meta.declared_use(s, if way == .Given { "blu.vm.given_field" } else { "blu.vm.taken_field" })?
+            let str_ty = std.meta.push_ty(mut b, .Str)
+            let before = std.meta.str_lit(mut b, "")
+            let params: Vec<std.meta.Ty> = []
+            for f in fields { find_params(s, f.ty, mut params) }
+            for i in 0..params.len() {
+                let value = typed_call(mut b, argument, params[i], [std.meta.inout_arg(d), std.meta.read_arg(before)])
+                steps.push(.Let { name: "a$i", ty: str_ty, value })
+                before = std.meta.local(mut b, "a$i")
+            }
+            steps.push(.Let { name: "t", ty: slot_ty, value: quote { $(open)(mut $d, $path, $before, $name) } })
+            let keys = field_keys(fields)?
+            for i in 0..fields.len() {
+                let key = std.meta.str_lit(mut b, keys[i])
+                steps.push(.Do { expr: typed_call(mut b, add_field, fields[i].ty, [std.meta.inout_arg(d), std.meta.read_arg(t), std.meta.read_arg(key)]) })
+            }
+        }
+        .Enum { variants, .. } => {
+            let open = std.meta.declared_use(s, "blu.vm.open_choice")?
+            let add_choice = std.meta.declared_use(s, "blu.vm.add_choice")?
+            steps.push(.Let { name: "t", ty: slot_ty, value: quote { $(open)(mut $d, $path, $name) } })
+            for v in variants {
+                let key = key_of_attrs(v.attrs, v.name)?
+                steps.push(.Do { expr: quote { $(add_choice)(mut $d, $t, $key) } })
+            }
+        }
+        _ => {}
+    }
+    let type_name = std.meta.declared_use(s, "blu.vm.type_name")?
+    std.meta.seq(mut b, steps, quote { $(type_name)($d, $t) })
+}
+
+/// The type parameters that a field uses. `Pair<str>` and `Pair<bool>` need a name each.
+priv fn find_params(s: std.meta.Schema, ty: std.meta.Ty, mut out: Vec<std.meta.Ty>) {
+    let inner: Vec<std.meta.Ty> = match std.meta.ty_node(s, ty) {
+        .Param { .. } => { if !out.any(|t| t.id == ty.id) { out.push(ty) }; return }
+        .Named { args, .. } => args
+        .Tuple { items } => items
+        _ => []
+    }
+    for t in inner { find_params(s, t, mut out) }
+}
+
+/// A call of a function with one type parameter.
+priv fn typed_call(mut b: std.meta.Builder, f: std.meta.Def, ty: std.meta.Ty, move args: Vec<std.meta.CallArg>) -> std.meta.Expr {
+    std.meta.push_expr(mut b, .Call { callee: f, type_args: [ty], has_member: false, member: "", args })
+}

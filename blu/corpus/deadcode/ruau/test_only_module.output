@@ -1,0 +1,3 @@
+prod_only_tested:1: production module `prod_only_tested` is reached only from test roots [test_only_module, 1]
+prod_only_tested:1: export `unused` is never referenced [unused_export, 1]
+tests/_helper:1: export `unused_helper_export` is never referenced [unused_export, 1]

@@ -1,0 +1,89 @@
+/// Runs whole scripts that check themselves and return "OK".
+namespace blu.corpus
+
+/// What a script returned as text, or the error that ended it. `harness` is `corpus/harness.luau`: it gets the table
+/// of globals, adds what the scripts expect of the program that runs them, and returns the metatable of vectors.
+pub fn script_result(name: str, source: [u8], harness: [u8], run: Run) -> str {
+    try {
+        let prepare = blu.bytecode.compile_bytes_with_config(harness, blu.bytecode.Config {})?
+        let script = blu.bytecode.compile_bytes_with_config(source, config_for(run.level))?
+        checked(name, prepare, script, run)
+    } catch { e => blu.vm.describe("=$name", e) }
+}
+
+priv fn checked(name: str, prepare: blu.bytecode.Chunk, script: blu.bytecode.Chunk, run: Run) -> str {
+    try {
+        let vm = blu.lib.new_vm(run.limits.clone(), blu.vm.Ambient { time: 1_700_000_000.0 })?
+        vm.load_config = config_for(run.level)
+        blu.lib.open_environments(mut vm)?
+        let harness = vm.load(prepare, "=harness")
+        vm.start(harness, [.Table(vm.globals())])
+        let made = first_value(mut vm, run)
+        if made is .Table(meta) { vm.heap.vector_metatable = .Some(meta) } else { return "the harness failed" }
+        let main = vm.load(script, "=$name")
+        vm.start(main, [])
+        let out: Vec<u8> = []
+        blu.vm.push_text(mut out, vm.heap, first_value(mut vm, run))
+        std.text.from_utf8_lossy(out)
+    } catch {
+        blu.vm.Raise.Message(m) => m
+        blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) => "the library doesn't open"
+        blu.vm.Raise.Memory => "no memory for the library"
+    }
+}
+
+/// Runs what was started until it returns or fails, and gives its first value or its error.
+priv fn first_value(mut vm: blu.vm.Vm, run: Run) -> blu.vm.Value {
+    let turn: u64 = 0
+    while turn < run.slices {
+        match vm.resume(run.slice + vm.steps_owed(), blu.lib.call) {
+            .Done(values) => return if values.len() > 0 { values[0] } else { .Nil }
+            .Failed(error) => return error
+            .HostCall { .. } => vm.answer([])
+            .OutOfSteps => {
+                turn += 1
+                // A large heap takes long to collect, so that's done less often.
+                let often: u64 = if vm.heap.bytes_used() < 4_000_000 { 1 } else { 50 }
+                if run.collect && (turn < 2_000 && turn % often == 0 || turn % 1_000 == 0) { vm.collect_garbage() }
+            }
+        }
+    }
+    .String(vm.heap.name("still running"))
+}
+
+/// What happens to a script while it runs: nothing, or many stops with a collection at each.
+@derive(Copy, Eq)
+pub enum Stops { None, Collecting }
+
+/// How a script wants to run, which its first lines may say.
+pub fn script_run(source: [u8], stops: Stops) -> Run {
+    let run = if stops == .Collecting { Run { slice: 1_000, slices: 1_000_000, collect: true } } else { Run {} }
+    let small = std.bytes.of_str("max memory bytes = 1 MiB")
+    let end = std.num.min(source.len(), 2_000)
+    if std.bytes.find(source, 0, end, small) < end { run.limits.max_memory_bytes = 1_048_576 }
+    run
+}
+
+/// Checks a script that returns "OK": in one go, and with many stops and collections.
+priv fn check_script(name: str, harness: [u8], source: [u8]) needs { std.test.Asserts } {
+    for level in LEVELS {
+        for stops in [Stops.None, Stops.Collecting] { check_script_run(name, harness, source, level, stops) }
+    }
+}
+
+priv fn check_script_run(name: str, harness: [u8], source: [u8], level: blu.bytecode.OptimizationLevel, stops: Stops) needs { std.test.Asserts } {
+    let run = script_run(source, stops)
+    run.level = level
+    let result = script_result("$name.luau", source, harness, run)
+    let how = if level == .Basic { "at the basic level" } else { "at the full level" }
+    if result != "OK" { std.test.fail_msg("$how${if stops == .Collecting { ", with collections" } else { "" }}: $result") }
+}
+
+priv fn check_small_steps(harness: [u8], source: [u8]) needs { std.test.Asserts } {
+    for slice in [1u64, 2, 3, 5, 8, 100] {
+        let run = script_run(source, .None)
+        run.slice = slice
+        run.slices = 1_000_000
+        std.test.assert_eq("steps at a time: $slice", script_result("oom", source, harness, run), "OK")
+    }
+}

@@ -1,0 +1,33 @@
+mode strict
+errors
+7:11-7:14 type-mismatch Value of type '{unknown}' cannot be used where '{string}' is required
+types
+2:0-8:3 ({  }) -> {string}
+3:16-3:18 {unknown}
+4:13-4:14 {  }
+4:18-4:38 nil
+4:18-4:30 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+4:18-4:23 typeof(table)
+4:31-4:34 {unknown}
+4:36-4:37 unknown
+5:16-5:24 any
+5:16-5:21 any
+5:22-5:23 {  }
+5:28-5:39 nil
+5:28-5:33 <T...>(T...) -> ()
+5:34-5:35 any
+5:37-5:38 any
+6:16-6:20 any
+6:22-6:23 {  }
+6:27-6:38 nil
+6:27-6:32 <T...>(T...) -> ()
+6:33-6:34 unknown
+6:36-6:37 unknown
+7:11-7:14 {unknown}
+9:0-9:22 nil
+9:0-9:5 <T...>(T...) -> ()
+9:6-9:21 number
+9:7-9:21 {string}
+9:7-9:12 ({  }) -> {string}
+9:13-9:20 { x: number }
+9:18-9:19 number

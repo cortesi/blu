@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+2:24-5:9 boolean
+2:24-2:30 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+3:12-3:41 () -> (number, boolean)
+3:30-3:31 number
+3:33-3:37 true
+4:12-4:43 (free@0) -> (number, boolean)
+4:31-4:32 number
+4:34-4:39 false

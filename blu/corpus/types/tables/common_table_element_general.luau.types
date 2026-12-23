@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+6:30-9:9 {Table}
+7:13-7:14 number
+7:18-7:27 { a: number }
+7:24-7:25 number
+8:13-8:14 number
+8:18-8:34 { a: number, b: nil | number }
+8:24-8:25 number
+8:31-8:32 number

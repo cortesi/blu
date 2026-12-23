@@ -1,0 +1,14 @@
+mode strict
+errors
+8:4-8:5 type-mismatch Value of type '{ x: number }' cannot be used where '{ x: number, y: nil | number | string }' is required
+types
+2:10-2:29 t
+2:16-2:17 number
+2:23-2:27 true
+3:25-3:26 t
+8:4-8:5 { x: number }
+10:0-10:3 number
+10:0-10:1 { x: number, y: nil | number | string }
+10:6-10:7 number
+11:21-11:24 boolean
+11:21-11:22 t

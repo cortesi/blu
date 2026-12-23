@@ -1,0 +1,5 @@
+options declare classes
+ {0:0-4:4 end
+  (class 1:8-3:8 ['Point'#0 1:14-1:19 0 const]
+   (typefunction 2:12-2:50 'getX'@2:21-2:25 (function 2:12-2:50 1 'getX' ['self'#1 2:26-2:30 1] {2:31-2:47 end
+    (return 2:32-2:46 [ (indexname 2:39-2:46 . '_x'@2:44-2:46 (local 2:39-2:43 'self'#1))])})))}

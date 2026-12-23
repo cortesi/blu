@@ -1,0 +1,7 @@
+options 
+ {0:0-7:4 end
+  (while 1:8-6:11 do (true 1:14-1:18) {1:21-6:8 end
+   (expr 2:12-2:22 (call 2:12-2:22 2:21-2:22 (global 2:12-2:20 'continue') []))
+   (assign 3:12-3:24 [ (global 3:12-3:20 'continue')] [ (number 3:23-3:24 5)])
+   (assign 4:12-4:41 [ (global 4:12-4:20 'continue') (global 4:22-4:30 'continue')] [ (global 4:33-4:41 'continue')])
+   (continue 5:12-5:20)})}

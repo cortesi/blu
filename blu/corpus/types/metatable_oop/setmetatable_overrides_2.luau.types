@@ -1,0 +1,8 @@
+mode strict
+errors
+7:21-7:31 type-mismatch Type '{ propB: string }' is missing property 'propA'; its properties are 'propB'
+types
+6:25-6:35 string
+6:25-6:29 { @metatable MT2, { Name: string } }
+7:21-7:31 any
+7:21-7:25 { @metatable MT2, { Name: string } }

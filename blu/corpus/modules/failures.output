@@ -1,0 +1,13 @@
+false	module 'missing' not found
+false	main:4: module 'missing' not found
+false	module '../../outside' not found
+false	bad argument #1 to 'require' (string expected)
+false	bad argument #1 to 'require' (string expected)
+false	module name is longer than 4096 bytes
+false	itself:1: circular require of module 'itself'
+false	ring/two:1: circular require of module 'ring/one'
+false	flaky:2: try 1
+false	flaky:2: try 2
+true	ready after 3
+42
+false	deep:1: attempt to perform arithmetic (add) on nil and number

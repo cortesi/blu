@@ -1,0 +1,3 @@
+
+        type AAA = B.AAA
+    

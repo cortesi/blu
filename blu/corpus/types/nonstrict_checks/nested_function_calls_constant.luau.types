@@ -1,0 +1,11 @@
+mode nonstrict
+definitions checked
+errors
+2:4-2:12 call Function 'abs' requires 'number' as argument 1, so the 'string' value causes a runtime error
+2:10-2:11 call Function 'lower' requires 'string' as argument 1, so the 'nil' value causes a runtime error
+types
+2:0-2:13 number
+2:0-2:3 @checked (number) -> number
+2:4-2:12 string
+2:4-2:9 @checked (string) -> string
+2:10-2:11 nil

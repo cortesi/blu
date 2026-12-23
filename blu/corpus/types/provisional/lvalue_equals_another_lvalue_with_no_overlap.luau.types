@@ -1,0 +1,12 @@
+mode strict
+errors
+2:15-2:21 operator Operator '==' could not be applied to operands of types string and boolean | nil; there is no corresponding overload for equality
+types
+1:8-7:11 (string, boolean | nil) -> ()
+2:15-2:21 boolean
+2:15-2:16 string
+2:20-2:21 boolean | nil
+3:33-3:34 string
+3:36-3:37 boolean | nil
+5:33-5:34 string
+5:36-5:37 boolean | nil

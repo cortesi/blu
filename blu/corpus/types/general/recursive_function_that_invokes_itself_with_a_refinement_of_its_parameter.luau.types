@@ -1,0 +1,16 @@
+mode strict
+errors
+3:8-7:11 generic Function exits without returning the annotated values
+types
+1:27-1:31 true
+3:8-7:11 (free@0, true) -> boolean
+4:15-4:20 free@0
+5:23-5:27 true
+9:8-13:11 (free@0) -> ()
+10:15-10:40 boolean
+10:15-10:22 (free@0, true) -> boolean
+10:23-10:33 free@0
+10:35-10:39 true
+11:16-11:37 free@0
+11:16-11:25 (free@0) -> ()
+11:26-11:36 free@0

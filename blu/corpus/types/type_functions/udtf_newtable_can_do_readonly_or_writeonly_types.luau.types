@@ -1,0 +1,6 @@
+mode strict
+errors
+6:57-6:60 type-mismatch Value of type '{ write bar: string, read foo: number }' cannot be used where 'never' is required
+types
+6:8-6:64 ({ write bar: string, read foo: number }) -> never
+6:57-6:60 { write bar: string, read foo: number }

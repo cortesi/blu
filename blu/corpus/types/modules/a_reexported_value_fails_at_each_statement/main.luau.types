@@ -1,0 +1,21 @@
+mode strict
+errors
+3:18-3:23 type-mismatch Value of type '{ x: number }' cannot be used where 'number' is required
+4:18-4:19 type-mismatch Value of type '{ x: number }' cannot be used where 'number' is required
+6:4-6:9 type-mismatch Value of type '{ x: number }' cannot be used where 'number' is required
+7:4-7:5 type-mismatch Value of type '{ x: number }' cannot be used where 'number' is required
+types
+1:10-1:22 { x: number }
+1:10-1:17 any
+1:18-1:21 "l"
+2:10-2:22 { obj: { x: number } }
+2:10-2:17 any
+2:18-2:21 "a"
+3:18-3:23 { x: number }
+3:18-3:19 { obj: { x: number } }
+4:18-4:19 { x: number }
+5:18-5:19 number
+6:4-6:9 { x: number }
+6:4-6:5 { obj: { x: number } }
+7:4-7:5 { x: number }
+8:7-8:10 nil

@@ -1,0 +1,45 @@
+namespace blu.syntax
+
+priv fn at(line: u32, column: u32) -> Position { Position.new(line, column) }
+
+test "a missing position has no value" {
+    assert !Position.missing().has_value()
+    assert at(0xffff_ffff, 0).has_value()
+}
+
+test "positions order by line, then column" {
+    assert at(1, 0) > at(0, 100)
+    assert at(1, 2) > at(1, 1)
+}
+
+test "a location ends before its end position" {
+    let outer = Location.new(at(1, 0), at(3, 5))
+    assert outer.encloses(Location.new(at(1, 2), at(2, 4)))
+    assert outer.contains(at(2, 0))
+    assert !outer.contains(at(3, 5))
+}
+
+test "columns count bytes" {
+    let source: str = "abé\nxyz"
+    let starts = source_line_starts(source)
+    assert at(0, 4).byte_offset(source, starts) == .Some(4)
+    assert at(1, 3).byte_offset(source, starts) == .Some(8)
+    assert at(0, 5).byte_offset(source, starts) == .None
+    assert at(2, 0).byte_offset(source, starts) == .None
+    assert Position.missing().byte_offset(source, starts) == .None
+}
+
+test "a byte range can span lines but not run backwards" {
+    let source: str = "abé\nxyz"
+    let starts = source_line_starts(source)
+    let range = Location.new(at(0, 2), at(1, 2)).byte_range(source, starts)
+    assert range == .Some(Span { begin: 2, end: 7 })
+    assert Span { begin: 2, end: 7 }.text(source) == "é\nxy"
+    assert Location.new(at(1, 1), at(0, 1)).byte_range(source, starts) == .None
+}
+
+test "extending keeps the earliest begin and the latest end" {
+    let l = Location.new(at(2, 5), at(2, 8))
+    l.extend(Location.new(at(1, 4), at(3, 0)))
+    assert l == Location.new(at(1, 4), at(3, 0))
+}

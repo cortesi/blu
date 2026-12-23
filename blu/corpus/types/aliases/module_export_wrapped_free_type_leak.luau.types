@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:0-3:3 () -> { a: number, b: (free@0) -> boolean }
+1:9-1:12 () -> { a: number, b: (free@0) -> boolean }
+2:11-2:53 { a: number, b: (free@0) -> boolean }
+2:16-2:17 number
+2:23-2:52 (free@0) -> boolean
+2:44-2:48 true

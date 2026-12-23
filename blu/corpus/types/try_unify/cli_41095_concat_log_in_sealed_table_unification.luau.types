@@ -1,0 +1,8 @@
+mode strict
+errors
+2:8-2:20 call Available overloads: <V>({V}, V) -> (); <V>({V}, number, V) -> ()
+2:8-2:20 call No overload matched the call after checking 0 candidates
+types
+2:8-2:22 free@0
+2:8-2:20 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+2:8-2:13 typeof(table)

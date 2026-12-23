@@ -1,0 +1,1 @@
+type BadCyclicUnion = { [number]: number }

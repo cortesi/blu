@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+3:18-3:23 "one"
+3:18-3:19 ((number) -> "one") & ((string) -> "two")
+3:20-3:22 number
+4:18-4:26 "two"
+4:18-4:19 ((number) -> "one") & ((string) -> "two")
+4:20-4:25 "huh"

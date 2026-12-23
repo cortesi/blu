@@ -1,0 +1,260 @@
+/// Statements, blocks and `return`.
+namespace blu.bytecode
+
+/// What runs after a statement: another one, or the `return` that ends the function.
+@derive(Copy, Eq)
+priv enum Next { Statement, Return }
+
+/// Compiles a block in a scope of its own.
+priv fn compile_block(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.BlockId, next: Next) {
+    c.code.line = ast.block(id).location.begin.line + 1
+    let scope = open_scope(c)
+    compile_body(mut c, ast, id, next)
+    leave_scope(mut c, move scope)
+}
+
+priv fn compile_body(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.BlockId, next: Next) {
+    let body = ast.block(id).body
+    for i in 0..body.len() {
+        if c.facts.omitted.contains(body[i]) { continue }
+        compile_stat(mut c, ast, body[i], if i + 1 == body.len() { next } else { .Statement })
+        if c.facts.stops.at(body[i]) { break }
+    }
+}
+
+priv fn compile_stat(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.StatId, next: Next) {
+    let stat = ast.stat(id)
+    count_code(mut c)
+    if !may_go_on(mut c) { return stop(mut c, stat.location) }
+    c.code.line = stat.location.begin.line + 1
+    match stat.kind {
+        .Block(body) => return compile_block(mut c, ast, body, next)
+        .Return(list) => return compile_return(mut c, ast, list)
+        .Expr(expr) => {
+            if ast.expr(expr).kind is .Call { .. } {
+                let target = c.next
+                compile_call(mut c, ast, expr, target, NONE)
+            }
+            return
+        }
+        .If { condition, then_body, else_body, .. } => return compile_if(mut c, ast, condition, then_body, else_body, next)
+        .Break => return compile_break(mut c)
+        .Continue => return compile_continue(mut c)
+        .Local { vars, values, exported } => compile_local(mut c, ast, vars, values, exported, next)
+        .LocalFunction { name, func, exported } => compile_local_function(mut c, ast, name, func, exported)
+        .Function { name, func } => compile_function_stat(mut c, ast, name, func)
+        .Assign { vars, values } => compile_assign(mut c, ast, vars, values)
+        .CompoundAssign { op, var, value } => compile_compound(mut c, ast, binary_of(op), var, value)
+        .While { condition, body, .. } => compile_while(mut c, ast, stat.location, condition, body, next)
+        .Repeat { condition, body } => compile_repeat(mut c, ast, condition, body, next)
+        .For { var, from, to, step, body, .. } => compile_for(mut c, ast, stat.location, var, [from, to], step, body)
+        .ForIn { vars, values, body, .. } => compile_for_in(mut c, ast, stat.location, vars, values, body)
+        .Class { .. } => refuse(mut c, stat.location, "class declarations are not supported")
+        // Types and declarations are for the type checker.
+        .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Error { .. } => return
+    }
+    c.code.line = stat.location.end.line + 1
+}
+
+priv fn compile_if(
+    mut c: Compiler, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, then_body: blu.syntax.BlockId, else_body: Option<blu.syntax.Else>, next: Next,
+) {
+    if truth_of(c, condition) is .Some(truth) {
+        if truth { compile_block(mut c, ast, then_body, next) } else { compile_else(mut c, ast, else_body, next) }
+        return
+    }
+    if ast.expr(condition).kind is .Binary { op: .And, left, right } && truth_of(c, right) == .Some(false) {
+        compile_effects(mut c, ast, left)
+        compile_else(mut c, ast, else_body, next)
+    } else if !compile_loop_control(mut c, ast, condition, then_body, else_body) {
+        compile_if_jumps(mut c, ast, condition, then_body, else_body, next)
+    }
+    if loop_control(c, then_body) is .None {
+        let last = match else_body {
+            .Some(body) => last_line_of_else(ast, body)
+            .None => last_line(ast, then_body)
+        }
+        if last is .Some(line) { c.code.line = line + 1 }
+    }
+}
+
+priv fn compile_else(mut c: Compiler, ast: blu.syntax.Ast, else_body: Option<blu.syntax.Else>, next: Next) {
+    match else_body {
+        .Some(.Block(body)) => compile_block(mut c, ast, body, next)
+        .Some(.If(elseif)) => compile_stat(mut c, ast, elseif, next)
+        .None => {}
+    }
+}
+
+/// Compiles an `if` whose condition isn't known. If the function ends after it, each branch returns by
+/// itself where that saves a jump.
+priv fn compile_if_jumps(
+    mut c: Compiler, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, then_body: blu.syntax.BlockId, else_body: Option<blu.syntax.Else>, next: Next,
+) {
+    let otherwise = new_label(mut c.code)
+    let scratch = c.next
+    jump_if(mut c, ast, condition, false, scratch, otherwise)
+    compile_block(mut c, ast, then_body, next)
+    let .Some(body) = else_body else {
+        place(mut c.code, otherwise)
+        if next == .Return && !ends_in_loop(ast, then_body) {
+            c.code.line = c.end_line
+            emit_return(mut c, 0, NONE)
+        }
+        return
+    }
+
+    let returns = next == .Return && !is_empty_else(ast, body)
+    let exit: Option<Label> = .None
+    if !ends(c.code) {
+        if returns && !shares_return(ast, then_body) {
+            if last_line(ast, then_body) is .Some(line) { c.code.line = line }
+            emit_return(mut c, 0, NONE)
+        } else {
+            if next == .Return && ends_in_loop(ast, then_body) && last_line(ast, then_body) is .Some(line) { c.code.line = line }
+            let done = new_label(mut c.code)
+            jump(mut c, done)
+            exit = .Some(done)
+        }
+    }
+    place(mut c.code, otherwise)
+    let start = here(c.code)
+    compile_else(mut c, ast, .Some(body), next)
+    let needs_return = returns && (here(c.code) == start || !ends(c.code) || (exit is .Some(_) && always_returns_else(ast, body)))
+    if exit is .Some(done) { place(mut c.code, done) }
+    if needs_return {
+        c.code.line = c.end_line
+        emit_return(mut c, 0, NONE)
+    }
+}
+
+/// Whether a branch jumps to the return after the `if` rather than having its own.
+priv fn shares_return(ast: blu.syntax.Ast, id: blu.syntax.BlockId) -> bool {
+    ends_in_loop(ast, id) || (only_stat(ast, id) is .Some(stat) && ast.stat(stat).kind is .Expr(_))
+}
+
+/// The statement that a block consists of.
+priv fn only_stat(ast: blu.syntax.Ast, id: blu.syntax.BlockId) -> Option<blu.syntax.StatId> {
+    let body = ast.block(id).body
+    if body.len() != 1 { return .None }
+    if ast.stat(body[0]).kind is .Block(inner) { only_stat(ast, inner) } else { .Some(body[0]) }
+}
+
+priv fn ends_in_loop(ast: blu.syntax.Ast, id: blu.syntax.BlockId) -> bool {
+    let body = ast.block(id).body
+    if body.len() == 0 { return false }
+    match ast.stat(body[body.len() - 1]).kind {
+        .Block(inner) => ends_in_loop(ast, inner)
+        .For { .. } => true
+        _ => false
+    }
+}
+
+priv fn is_empty_else(ast: blu.syntax.Ast, body: blu.syntax.Else) -> bool { body is .Block(id) && ast.block(id).body.len() == 0 }
+
+/// Whether the last statement of every way through returns.
+priv fn always_returns(ast: blu.syntax.Ast, id: blu.syntax.BlockId) -> bool {
+    let body = ast.block(id).body
+    body.len() > 0 && stat_always_returns(ast, body[body.len() - 1])
+}
+
+priv fn stat_always_returns(ast: blu.syntax.Ast, id: blu.syntax.StatId) -> bool {
+    match ast.stat(id).kind {
+        .Return(_) => true
+        .Block(body) => always_returns(ast, body)
+        .If { then_body, else_body: .Some(body), .. } => always_returns(ast, then_body) && always_returns_else(ast, body)
+        _ => false
+    }
+}
+
+priv fn always_returns_else(ast: blu.syntax.Ast, body: blu.syntax.Else) -> bool {
+    match body {
+        .Block(id) => always_returns(ast, id)
+        .If(id) => stat_always_returns(ast, id)
+    }
+}
+
+/// The line where the last statement of a block begins.
+priv fn last_line(ast: blu.syntax.Ast, id: blu.syntax.BlockId) -> Option<u32> {
+    let body = ast.block(id).body
+    if body.len() == 0 { .None } else { last_line_of_stat(ast, body[body.len() - 1]) }
+}
+
+priv fn last_line_of_stat(ast: blu.syntax.Ast, id: blu.syntax.StatId) -> Option<u32> {
+    let stat = ast.stat(id)
+    match stat.kind {
+        .Block(body) => last_line(ast, body)
+        .If { else_body: .Some(body), .. } => last_line_of_else(ast, body)
+        .If { then_body, .. } => last_line(ast, then_body)
+        _ => .Some(stat.location.begin.line + 1)
+    }
+}
+
+priv fn last_line_of_else(ast: blu.syntax.Ast, body: blu.syntax.Else) -> Option<u32> {
+    match body {
+        .Block(id) => last_line(ast, id)
+        .If(id) => last_line_of_stat(ast, id)
+    }
+}
+
+// Return
+
+/// Returns `count` values from `register` on.
+priv fn emit_return(mut c: Compiler, register: u32, count: Count) {
+    detach_locals(mut c, 0)
+    emit_code(mut c, .Return { from: r(register), count })
+}
+
+priv fn compile_return(mut c: Compiler, ast: blu.syntax.Ast, values: Vec<blu.syntax.ExprId>) {
+    if c.inlining.len() > 0 { return compile_inlined_return(mut c, ast, values, c.inlining[c.inlining.len() - 1]) }
+    let first = c.next
+    if values.len() == 0 { return emit_return(mut c, 0, NONE) }
+    if values.len() == 1 && compile_return_one(mut c, ast, values[0], first) { return }
+    if locals_in_a_row(c, values, 0) is .Some(start) { return emit_return(mut c, start, exactly(values.len())) }
+    // A local at the top of the stack stays where it is, if nothing here can change it.
+    if home_of(c, values[0]) is .Some(start) && start + 1 == first && all_locals(c, values) {
+        for i in 1..values.len() { compile_expr(mut c, ast, values[i], start + i.to_u32()) }
+        return emit_return(mut c, start, exactly(values.len()))
+    }
+    emit_return(mut c, first, compile_args(mut c, ast, values, first))
+}
+
+/// Handles a single value that can be built in place.
+priv fn compile_return_one(mut c: Compiler, ast: blu.syntax.Ast, value: blu.syntax.ExprId, first: u32) -> bool {
+    match ast.expr(value).kind {
+        .IfElse { condition, true_expr, false_expr, .. } => {
+            if as_logical(c, condition, true_expr, false_expr) is .Some(_) { return false }
+            compile_branches(mut c, ast, condition, true_expr, false_expr, first)
+        }
+        .Call { .. } => {
+            if !fills_list(c, value) { return false }
+            compile_call(mut c, ast, value, first, .Rest)
+            emit_return(mut c, first, .Rest)
+            return true
+        }
+        .InterpString { strings, expressions } => {
+            if value_of(c, value) is .Some(_) { return false }
+            let next: Next = if first > 0 && !all_locals(c, expressions) { .Return } else { .Statement }
+            compile_interpolation(mut c, ast, value, strings, expressions, first, next)
+        }
+        _ => return false
+    }
+    emit_return(mut c, first, ONE)
+    true
+}
+
+priv fn all_locals(c: Compiler, values: Vec<blu.syntax.ExprId>) -> bool {
+    for value in values {
+        if home_of(c, value) is .None { return false }
+    }
+    true
+}
+
+/// The first register of `values`, if they're locals in registers that follow each other.
+priv fn locals_in_a_row(c: Compiler, values: Vec<blu.syntax.ExprId>, from: u64) -> Option<u32> {
+    let .Some(start) = home_of(c, values[from]) else { return .None }
+    for i in from..values.len() {
+        if home_of(c, values[i]) != .Some(start + (i - from).to_u32()) { return .None }
+    }
+    .Some(start)
+}

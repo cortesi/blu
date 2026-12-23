@@ -1,0 +1,28 @@
+mode strict
+errors
+1:18-1:19 unknown-symbol Unknown symbol '_'
+3:17-3:18 type-mismatch Value of type '<a, b, A..., B...>({- [t1]: (number) -> (B...) -}) -> () where t1 = (t1) -> ({- [a]: b -}, A...)' cannot be used where '(t1) -> ({- [unknown]: unknown -}, ...unknown) where t1 = (t1) -> ({- [free]: free -}, free...)' is required
+6:12-6:22 type-mismatch Value of type 't1 where t1 = (t1) -> ({- [free]: free -}, free...)' cannot be used where 'number' is required
+6:12-6:18 type-pack This call needs a value, but the function returns nothing
+6:14-6:15 type-mismatch Value of type '<a, b, A..., B...>({- [t1]: (number) -> (B...) -}) -> () where t1 = (t1) -> ({- [a]: b -}, A...)' cannot be used where '() -> (...unknown)' is required
+9:10-9:11 type-mismatch Value of type '<a, b, A..., B...>({- [t1]: (number) -> (B...) -}) -> () where t1 = (t1) -> ({- [a]: b -}, A...)' cannot be used where '{- [t1]: (number) -> (...unknown) -} where t1 = (t1) -> ({- [unknown]: unknown -}, ...unknown)' is required
+types
+1:18-1:19 *error-type*
+2:8-8:11 <a, b, A..., B...>({- [t1]: (number) -> (B...) -}) -> () where t1 = (t1) -> ({- [a]: b -}, A...)
+2:17-2:18 <a, b, A..., B...>({- [t1]: (number) -> (B...) -}) -> () where t1 = (t1) -> ({- [a]: b -}, A...)
+3:17-3:21 any
+3:17-3:18 t1 where t1 = (t1) -> ({- [free]: free -}, free...)
+3:19-3:20 t1 where t1 = (t1) -> ({- [free]: free -}, free...)
+5:8-7:9 any
+5:8-5:13 (number) -> (free...)
+5:8-5:10 {- [t1]: (number) -> (free...) -} where t1 = (t1) -> ({- [free]: free -}, free...)
+5:11-5:12 t1 where t1 = (t1) -> ({- [free]: free -}, free...)
+6:12-6:22 number
+6:12-6:18 number
+6:12-6:13 t1 where t1 = (t1) -> ({- [free]: free -}, free...)
+6:14-6:17 any
+6:14-6:15 t1 where t1 = (t1) -> ({- [free]: free -}, free...)
+6:21-6:22 t1 where t1 = (t1) -> ({- [free]: free -}, free...)
+9:8-9:12 nil
+9:8-9:9 <a, b, A..., B...>({- [t1]: (number) -> (B...) -}) -> () where t1 = (t1) -> ({- [a]: b -}, A...)
+9:10-9:11 <a, b, A..., B...>({- [t1]: (number) -> (B...) -}) -> () where t1 = (t1) -> ({- [a]: b -}, A...)

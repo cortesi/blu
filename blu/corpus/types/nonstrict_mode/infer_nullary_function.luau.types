@@ -1,0 +1,5 @@
+mode nonstrict
+errors
+types
+2:8-2:30 (free@0, free@0) -> ()
+2:17-2:20 (free@0, free@0) -> ()

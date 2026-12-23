@@ -1,0 +1,193 @@
+/// Comments that keep something out of the report:
+///
+///     -- dead-code: allow
+///
+/// above or beside a statement or a field, and for a whole module, with or without the kinds that it's about,
+///
+///     -- dead-code: allow-file unused_export_type: other programs use these
+///
+/// `-- lint: allow dead-code` means the same as the first.
+namespace blu.deadcode
+
+struct Allowed {
+    /// The kinds that the whole module may have.
+    kinds: Vec<FindingKind> = []
+    everything: bool = false
+    /// Comments that have their lines to themselves, by their last line.
+    priv above: std.BTreeMap<u32, LineComment> = std.BTreeMap.new()
+    /// Lines that end in a comment that allows something.
+    priv beside: std.BTreeSet<u32> = std.BTreeSet.new()
+    /// Statements with such a comment. It counts for all that's inside them.
+    priv statements: Vec<blu.syntax.Location> = []
+}
+
+@derive(Copy)
+priv struct LineComment { first_line: u32, allows: bool }
+
+priv enum Directive {
+    Nothing
+    Item
+    /// No kinds stand for all of them.
+    File(Vec<FindingKind>)
+}
+
+priv fn read_allowed(ast: blu.syntax.Ast, source: [u8]) -> Allowed {
+    let out = Allowed {}
+    let text = std.text.from_utf8_lossy(source)
+    let bytes: [u8] = text
+    let starts = blu.syntax.source_line_starts(bytes)
+    let lx = blu.syntax.Lexer.new(text)
+    lx.skip_shebang()
+    loop {
+        let token = lx.next_token()
+        if token.kind is .Eof { break }
+        if !(token.kind is .Comment | .BlockComment) { continue }
+        let place = token.location
+        let directive = if token.kind is .Comment { read_directive((token.text(text) ?? "").to_owned()) } else { Directive.Nothing }
+        if directive is .File(kinds) {
+            if kinds.len() == 0 { out.everything = true }
+            for k in kinds { out.kinds.push(k) }
+        }
+        let allows = directive is .Item
+        let .Some(range) = place.byte_range(bytes, starts) else { continue }
+        if is_blank(bytes, starts[place.begin.line.to_u64()], range.begin) && is_blank(bytes, range.end, line_end(bytes, range.end)) {
+            out.above.insert(place.end.line, LineComment { first_line: place.begin.line, allows })
+        } else if allows { let _ = out.beside.insert(place.begin.line) }
+    }
+    for i in 0..ast.stat_count() {
+        let place = ast.stat(blu.syntax.StatId.of(i)).location
+        if out.allows_line(place.begin.line) { out.statements.push(place) }
+    }
+    out
+}
+
+fn Allowed.has(a: Allowed, kind: FindingKind, place: blu.syntax.Location) -> bool {
+    if a.has_kind(kind) || a.allows_line(place.begin.line) { return true }
+    for s in a.statements { if s.contains(place.begin) { return true } }
+    false
+}
+
+/// Whether the whole module may have findings of this kind.
+fn Allowed.has_kind(a: Allowed, kind: FindingKind) -> bool { a.everything || a.kinds.contains(kind) }
+
+priv fn Allowed.allows_line(a: Allowed, line: u32) -> bool {
+    if a.beside.contains(line) { return true }
+    let at = line
+    while at > 0 && a.above.get_cloned(at - 1) is .Some(c) {
+        if c.allows { return true }
+        at = c.first_line
+    }
+    false
+}
+
+priv fn line_end(text: [u8], from: u64) -> u64 { text.find_byte2(from, text.len(), '\n', '\r') }
+
+priv fn is_blank(text: [u8], from: u64, to: u64) -> bool {
+    for i in from..to { if !is_space(text[i]) { return false } }
+    true
+}
+
+priv fn is_space(b: u8) -> bool { b == ' ' || b >= '\t' && b <= '\r' }
+
+/// How many lines a part of the source takes, without empty ones and comments. It's at least one.
+priv fn count_lines(source: [u8], starts: [u64], place: blu.syntax.Location) -> u64 {
+    let count: u64 = 0
+    for line in place.begin.line..=place.end.line {
+        if line.to_u64() >= starts.len() { break }
+        let at = starts[line.to_u64()]
+        let end = line_end(source, at)
+        while at < end && is_space(source[at]) { at += 1 }
+        if at < end && !(at + 1 < end && source[at] == '-' && source[at + 1] == '-') { count += 1 }
+    }
+    std.num.max(count, 1)
+}
+
+/// What a comment asks for. `text` is what comes after its two dashes.
+priv fn read_directive(text: str) -> Directive {
+    if text.starts_with("!") { return .Nothing }
+    let words = words_of(text)
+    let first: u64 = 0
+    while first < words.len() && is_dashes(words[first]) { first += 1 }
+    if first + 1 >= words.len() { return .Nothing }
+    let rest = words[first + 2..]
+    match words[first] {
+        "dead-code:" => match without_mark(words[first + 1]) {
+            ("allow", _) => .Item
+            ("allow-file", .Ends) => .File([])
+            ("allow-file", .GoesOn) => .File(leading_kinds(rest))
+            _ => .Nothing
+        }
+        "lint:" => {
+            if words[first + 1] != "allow" { return .Nothing }
+            // Each part of the list starts with the name of a check, and a reason may follow it.
+            for item in std.text.join(rest.to_vec(), " ").split(",") {
+                let parts = words_of(item)
+                if parts.len() > 0 && parts[0] == "dead-code" { return .Item }
+            }
+            .Nothing
+        }
+        _ => .Nothing
+    }
+}
+
+/// The kinds before the reason, if there is one.
+priv fn leading_kinds(words: [str]) -> Vec<FindingKind> {
+    let out: Vec<FindingKind> = []
+    for word in words {
+        for part in word.split(",") {
+            if part == "" { continue }
+            let (name, after) = without_mark(part)
+            let .Some(kind) = kind_named(name) else { return out }
+            if !out.contains(kind) { out.push(kind) }
+            if after == .Ends { return out }
+        }
+    }
+    out
+}
+
+/// Whether a reason comes after a word, as after `allow-file:`.
+@derive(Copy, Eq)
+priv enum After { GoesOn, Ends }
+
+/// A word up to the first of the marks that start a reason.
+priv fn without_mark(word: str) -> (str, After) {
+    let bytes: [u8] = word
+    for i in 0..bytes.len() {
+        if bytes[i] == ':' || bytes[i] == ';' || bytes[i] == '(' { return (std.text.from_utf8_lossy(bytes[..i]), .Ends) }
+        if bytes[i] == ',' { return (std.text.from_utf8_lossy(bytes[..i]), .GoesOn) }
+    }
+    (word.clone(), .GoesOn)
+}
+
+priv fn is_dashes(word: str) -> bool {
+    for b in std.bytes.of_str(word) { if b != '-' { return false } }
+    true
+}
+
+priv fn words_of(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let bytes: [u8] = text
+    let start: u64 = 0
+    for i in 0..=bytes.len() {
+        if i < bytes.len() && !is_space(bytes[i]) { continue }
+        if i > start { out.push(std.text.from_utf8_lossy(bytes[start..i])) }
+        start = i + 1
+    }
+    out
+}
+
+test "comments say what they allow" {
+    for (text, want) in [(" dead-code: allow", "item"), ("- dead-code: allow(kept for later)", "item"), (" dead-code:  allow, please", "item"), (" dead-code: allowed", "")
+        (" lint: allow dead-code", "item"), (" lint: allow style, dead-code because", "item"), (" lint: allow style dead-code", ""), (" lint: deny dead-code", "")
+        (" dead-code: allow-file", "file"), (" dead-code: allow-file unused_export_type: a reason", "file unused_export_type")
+        (" dead-code: allow-file dead_local, dead_field(why) unused_type", "file dead_local dead_field"), (" dead-code: allow-file: dead_local", "file")
+        (" dead-code: allow-file for a reason", "file"), ("! dead-code: allow", ""), (" dead-code:", ""), ("", ""), (" allow", "")] {
+        let got = match read_directive(text) {
+            .Nothing => ""
+            .Item => "item"
+            .File(kinds) => std.text.join([k.text().to_owned() for k in kinds], " ")
+        }
+        if read_directive(text) is .File(kinds) { got = if kinds.len() == 0 { "file" } else { "file $got" } }
+        std.test.assert_eq(text, got, want)
+    }
+}

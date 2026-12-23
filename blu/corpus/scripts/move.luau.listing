@@ -1,0 +1,1052 @@
+P0 "checkerror" line 3, params 2 and ..., upvalues 0, stack 8
+  @0 3: PrepVarargs { params: 2 }
+  @1 4: Move { dst: R3, src: R1 }
+  @2 4: GetVarargs { dst: R4, count: rest }
+  @3 4: FastPcall { handler: false, args: 1, skip: 1 }
+  @4 4: GetImport { dst: R2, path: K1 }
+  @5 4: Call { func: R2, args: rest, results: 2 }
+  @6 5: Not { dst: R5, src: R2 }
+  @7 5: JumpIfNot { cond: R5, target: @12 }
+  @8 5: GetImport { dst: R5, path: K4 }
+  @9 5: Move { dst: R6, src: R3 }
+  @10 5: Move { dst: R7, src: R0 }
+  @11 5: Call { func: R5, args: 2, results: 1 }
+  @12 5: FastCall1 { builtin: Assert, arg: R5, skip: 1 }
+  @13 5: GetImport { dst: R4, path: K6 }
+  @14 5: Call { func: R4, args: 1, results: 0 }
+  @15 6: Return { from: R0, count: 0 }
+  K0 "pcall"
+  K1 import K0
+  K2 "string"
+  K3 "find"
+  K4 import K2 K3
+  K5 "assert"
+  K6 import K5
+P1 "eqT" line 19, params 2, upvalues 0, stack 10
+  @0 20: GetImport { dst: R2, path: K1 }
+  @1 20: Move { dst: R3, src: R0 }
+  @2 20: Call { func: R2, args: 1, results: 3 }
+  @3 20: ForGPrepNext { base: R2, target: @11 }
+  @4 20: GetTable { dst: R9, table: R1, key: R5 }
+  @5 20: JumpIfEq { lhs: R9, rhs: R6, target: @7 }
+  @6 20: LoadB { dst: R8, value: false, skip: true }
+  @7 20: LoadB { dst: R8, value: true, skip: false }
+  @8 20: FastCall1 { builtin: Assert, arg: R8, skip: 1 }
+  @9 20: GetImport { dst: R7, path: K3 }
+  @10 20: Call { func: R7, args: 1, results: 0 }
+  @11 20: ForGLoop { base: R2, vars: 2, inext: false, target: @4 }
+  @12 20: LoadNil { dst: R5 }
+  @13 20: LoadNil { dst: R6 }
+  @14 21: GetImport { dst: R2, path: K1 }
+  @15 21: Move { dst: R3, src: R1 }
+  @16 21: Call { func: R2, args: 1, results: 3 }
+  @17 21: ForGPrepNext { base: R2, target: @25 }
+  @18 21: GetTable { dst: R9, table: R0, key: R5 }
+  @19 21: JumpIfEq { lhs: R9, rhs: R6, target: @21 }
+  @20 21: LoadB { dst: R8, value: false, skip: true }
+  @21 21: LoadB { dst: R8, value: true, skip: false }
+  @22 21: FastCall1 { builtin: Assert, arg: R8, skip: 1 }
+  @23 21: GetImport { dst: R7, path: K3 }
+  @24 21: Call { func: R7, args: 1, results: 0 }
+  @25 21: ForGLoop { base: R2, vars: 2, inext: false, target: @18 }
+  @26 21: LoadNil { dst: R5 }
+  @27 21: LoadNil { dst: R6 }
+  @28 22: Return { from: R0, count: 0 }
+  K0 "pairs"
+  K1 import K0
+  K2 "assert"
+  K3 import K2
+P2 "" line 1, params 0 and ..., upvalues 0, stack 11
+  @0 1: PrepVarargs { params: 0 }
+  @1 3: DupClosure { dst: R0, closure: K0 }
+  @2 8: GetImport { dst: R1, path: K2 }
+  @3 8: LoadK { dst: R2, value: K3 }
+  @4 8: Call { func: R1, args: 1, results: 0 }
+  @5 16: Move { dst: R1, src: R0 }
+  @6 16: LoadK { dst: R2, value: K4 }
+  @7 16: GetImport { dst: R3, path: K7 }
+  @8 16: LoadN { dst: R4, value: 1 }
+  @9 16: LoadN { dst: R5, value: 2 }
+  @10 16: LoadN { dst: R6, value: 3 }
+  @11 16: LoadN { dst: R7, value: 4 }
+  @12 16: Call { func: R1, args: 6, results: 0 }
+  @13 17: Move { dst: R1, src: R0 }
+  @14 17: LoadK { dst: R2, value: K4 }
+  @15 17: GetImport { dst: R3, path: K7 }
+  @16 17: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @17 17: LoadN { dst: R5, value: 2 }
+  @18 17: LoadN { dst: R6, value: 3 }
+  @19 17: LoadN { dst: R7, value: 4 }
+  @20 17: LoadK { dst: R8, value: K8 }
+  @21 17: Call { func: R1, args: 7, results: 0 }
+  @22 19: DupClosure { dst: R1, closure: K9 }
+  @23 24: GetImport { dst: R2, path: K7 }
+  @24 24: NewTable { dst: R3, hash_size: 0, array_size: 3 }
+  @25 24: LoadN { dst: R4, value: 10 }
+  @26 24: LoadN { dst: R5, value: 20 }
+  @27 24: LoadN { dst: R6, value: 30 }
+  @28 24: SetList { table: R3, from: R4, count: 3, index: 1 }
+  @29 24: LoadN { dst: R4, value: 1 }
+  @30 24: LoadN { dst: R5, value: 3 }
+  @31 24: LoadN { dst: R6, value: 2 }
+  @32 24: Call { func: R2, args: 4, results: 1 }
+  @33 25: Move { dst: R3, src: R1 }
+  @34 25: Move { dst: R4, src: R2 }
+  @35 25: NewTable { dst: R5, hash_size: 0, array_size: 4 }
+  @36 25: LoadN { dst: R6, value: 10 }
+  @37 25: LoadN { dst: R7, value: 10 }
+  @38 25: LoadN { dst: R8, value: 20 }
+  @39 25: LoadN { dst: R9, value: 30 }
+  @40 25: SetList { table: R5, from: R6, count: 4, index: 1 }
+  @41 25: Call { func: R3, args: 2, results: 0 }
+  @42 28: GetImport { dst: R3, path: K7 }
+  @43 28: NewTable { dst: R4, hash_size: 0, array_size: 3 }
+  @44 28: LoadN { dst: R5, value: 10 }
+  @45 28: LoadN { dst: R6, value: 20 }
+  @46 28: LoadN { dst: R7, value: 30 }
+  @47 28: SetList { table: R4, from: R5, count: 3, index: 1 }
+  @48 28: LoadN { dst: R5, value: 1 }
+  @49 28: LoadN { dst: R6, value: 3 }
+  @50 28: LoadN { dst: R7, value: 3 }
+  @51 28: Call { func: R3, args: 4, results: 1 }
+  @52 28: Move { dst: R2, src: R3 }
+  @53 28: LoadNil { dst: R3 }
+  @54 29: Move { dst: R3, src: R1 }
+  @55 29: Move { dst: R4, src: R2 }
+  @56 29: NewTable { dst: R5, hash_size: 0, array_size: 5 }
+  @57 29: LoadN { dst: R6, value: 10 }
+  @58 29: LoadN { dst: R7, value: 20 }
+  @59 29: LoadN { dst: R8, value: 10 }
+  @60 29: LoadN { dst: R9, value: 20 }
+  @61 29: LoadN { dst: R10, value: 30 }
+  @62 29: SetList { table: R5, from: R6, count: 5, index: 1 }
+  @63 29: Call { func: R3, args: 2, results: 0 }
+  @64 32: NewTable { dst: R3, hash_size: 0, array_size: 4 }
+  @65 32: LoadN { dst: R4, value: 10 }
+  @66 32: LoadN { dst: R5, value: 20 }
+  @67 32: LoadN { dst: R6, value: 30 }
+  @68 32: LoadN { dst: R7, value: 40 }
+  @69 32: SetList { table: R3, from: R4, count: 4, index: 1 }
+  @70 32: Move { dst: R2, src: R3 }
+  @71 32: LoadNil { dst: R3 }
+  @72 33: GetImport { dst: R3, path: K7 }
+  @73 33: Move { dst: R4, src: R2 }
+  @74 33: LoadN { dst: R5, value: 1 }
+  @75 33: LoadN { dst: R6, value: 4 }
+  @76 33: LoadN { dst: R7, value: 2 }
+  @77 33: Move { dst: R8, src: R2 }
+  @78 33: Call { func: R3, args: 5, results: 0 }
+  @79 34: Move { dst: R3, src: R1 }
+  @80 34: Move { dst: R4, src: R2 }
+  @81 34: NewTable { dst: R5, hash_size: 0, array_size: 5 }
+  @82 34: LoadN { dst: R6, value: 10 }
+  @83 34: LoadN { dst: R7, value: 10 }
+  @84 34: LoadN { dst: R8, value: 20 }
+  @85 34: LoadN { dst: R9, value: 30 }
+  @86 34: LoadN { dst: R10, value: 40 }
+  @87 34: SetList { table: R5, from: R6, count: 5, index: 1 }
+  @88 34: Call { func: R3, args: 2, results: 0 }
+  @89 36: GetImport { dst: R3, path: K7 }
+  @90 36: NewTable { dst: R4, hash_size: 0, array_size: 3 }
+  @91 36: LoadN { dst: R5, value: 10 }
+  @92 36: LoadN { dst: R6, value: 20 }
+  @93 36: LoadN { dst: R7, value: 30 }
+  @94 36: SetList { table: R4, from: R5, count: 3, index: 1 }
+  @95 36: LoadN { dst: R5, value: 2 }
+  @96 36: LoadN { dst: R6, value: 3 }
+  @97 36: LoadN { dst: R7, value: 1 }
+  @98 36: Call { func: R3, args: 4, results: 1 }
+  @99 36: Move { dst: R2, src: R3 }
+  @100 36: LoadNil { dst: R3 }
+  @101 37: Move { dst: R3, src: R1 }
+  @102 37: Move { dst: R4, src: R2 }
+  @103 37: NewTable { dst: R5, hash_size: 0, array_size: 3 }
+  @104 37: LoadN { dst: R6, value: 20 }
+  @105 37: LoadN { dst: R7, value: 30 }
+  @106 37: LoadN { dst: R8, value: 30 }
+  @107 37: SetList { table: R5, from: R6, count: 3, index: 1 }
+  @108 37: Call { func: R3, args: 2, results: 0 }
+  @109 39: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @110 40: GetImport { dst: R5, path: K7 }
+  @111 40: NewTable { dst: R6, hash_size: 0, array_size: 3 }
+  @112 40: LoadN { dst: R7, value: 10 }
+  @113 40: LoadN { dst: R8, value: 20 }
+  @114 40: LoadN { dst: R9, value: 30 }
+  @115 40: SetList { table: R6, from: R7, count: 3, index: 1 }
+  @116 40: LoadN { dst: R7, value: 1 }
+  @117 40: LoadN { dst: R8, value: 3 }
+  @118 40: LoadN { dst: R9, value: 1 }
+  @119 40: Move { dst: R10, src: R2 }
+  @120 40: Call { func: R5, args: 5, results: 1 }
+  @121 40: JumpIfEq { lhs: R5, rhs: R2, target: @123 }
+  @122 40: LoadB { dst: R4, value: false, skip: true }
+  @123 40: LoadB { dst: R4, value: true, skip: false }
+  @124 40: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @125 40: GetImport { dst: R3, path: K11 }
+  @126 40: Call { func: R3, args: 1, results: 0 }
+  @127 41: Move { dst: R3, src: R1 }
+  @128 41: Move { dst: R4, src: R2 }
+  @129 41: NewTable { dst: R5, hash_size: 0, array_size: 3 }
+  @130 41: LoadN { dst: R6, value: 10 }
+  @131 41: LoadN { dst: R7, value: 20 }
+  @132 41: LoadN { dst: R8, value: 30 }
+  @133 41: SetList { table: R5, from: R6, count: 3, index: 1 }
+  @134 41: Call { func: R3, args: 2, results: 0 }
+  @135 43: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @136 44: GetImport { dst: R5, path: K7 }
+  @137 44: NewTable { dst: R6, hash_size: 0, array_size: 3 }
+  @138 44: LoadN { dst: R7, value: 10 }
+  @139 44: LoadN { dst: R8, value: 20 }
+  @140 44: LoadN { dst: R9, value: 30 }
+  @141 44: SetList { table: R6, from: R7, count: 3, index: 1 }
+  @142 44: LoadN { dst: R7, value: 1 }
+  @143 44: LoadN { dst: R8, value: 0 }
+  @144 44: LoadN { dst: R9, value: 3 }
+  @145 44: Move { dst: R10, src: R2 }
+  @146 44: Call { func: R5, args: 5, results: 1 }
+  @147 44: JumpIfEq { lhs: R5, rhs: R2, target: @149 }
+  @148 44: LoadB { dst: R4, value: false, skip: true }
+  @149 44: LoadB { dst: R4, value: true, skip: false }
+  @150 44: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @151 44: GetImport { dst: R3, path: K11 }
+  @152 44: Call { func: R3, args: 1, results: 0 }
+  @153 45: Move { dst: R3, src: R1 }
+  @154 45: Move { dst: R4, src: R2 }
+  @155 45: NewTable { dst: R5, hash_size: 0, array_size: 0 }
+  @156 45: Call { func: R3, args: 2, results: 0 }
+  @157 47: GetImport { dst: R3, path: K7 }
+  @158 47: NewTable { dst: R4, hash_size: 0, array_size: 3 }
+  @159 47: LoadN { dst: R5, value: 10 }
+  @160 47: LoadN { dst: R6, value: 20 }
+  @161 47: LoadN { dst: R7, value: 30 }
+  @162 47: SetList { table: R4, from: R5, count: 3, index: 1 }
+  @163 47: LoadN { dst: R5, value: 1 }
+  @164 47: LoadN { dst: R6, value: 10 }
+  @165 47: LoadN { dst: R7, value: 1 }
+  @166 47: Call { func: R3, args: 4, results: 1 }
+  @167 47: Move { dst: R2, src: R3 }
+  @168 47: LoadNil { dst: R3 }
+  @169 48: Move { dst: R3, src: R1 }
+  @170 48: Move { dst: R4, src: R2 }
+  @171 48: NewTable { dst: R5, hash_size: 0, array_size: 3 }
+  @172 48: LoadN { dst: R6, value: 10 }
+  @173 48: LoadN { dst: R7, value: 20 }
+  @174 48: LoadN { dst: R8, value: 30 }
+  @175 48: SetList { table: R5, from: R6, count: 3, index: 1 }
+  @176 48: Call { func: R3, args: 2, results: 0 }
+  @177 51: GetImport { dst: R3, path: K7 }
+  @178 51: NewTable { dst: R4, hash_size: 4, array_size: 0 }
+  @179 51: LoadK { dst: R5, value: K12 }
+  @180 51: LoadN { dst: R6, value: 1 }
+  @181 51: SetTable { src: R6, table: R4, key: R5 }
+  @182 51: LoadK { dst: R5, value: K13 }
+  @183 51: LoadN { dst: R6, value: 2 }
+  @184 51: SetTable { src: R6, table: R4, key: R5 }
+  @185 51: LoadK { dst: R5, value: K14 }
+  @186 51: LoadN { dst: R6, value: 3 }
+  @187 51: SetTable { src: R6, table: R4, key: R5 }
+  @188 52: LoadK { dst: R5, value: K12 }
+  @189 52: LoadK { dst: R6, value: K14 }
+  @190 52: LoadN { dst: R7, value: -10 }
+  @191 52: NewTable { dst: R8, hash_size: 0, array_size: 0 }
+  @192 51: Call { func: R3, args: 5, results: 1 }
+  @193 51: Move { dst: R2, src: R3 }
+  @194 51: LoadNil { dst: R3 }
+  @195 53: Move { dst: R3, src: R1 }
+  @196 53: Move { dst: R4, src: R2 }
+  @197 53: NewTable { dst: R5, hash_size: 4, array_size: 0 }
+  @198 53: LoadN { dst: R6, value: -10 }
+  @199 53: LoadN { dst: R7, value: 1 }
+  @200 53: SetTable { src: R7, table: R5, key: R6 }
+  @201 53: LoadN { dst: R6, value: -9 }
+  @202 53: LoadN { dst: R7, value: 2 }
+  @203 53: SetTable { src: R7, table: R5, key: R6 }
+  @204 53: LoadN { dst: R6, value: -8 }
+  @205 53: LoadN { dst: R7, value: 3 }
+  @206 53: SetTable { src: R7, table: R5, key: R6 }
+  @207 53: Call { func: R3, args: 2, results: 0 }
+  @208 55: GetImport { dst: R3, path: K7 }
+  @209 55: NewTable { dst: R4, hash_size: 4, array_size: 0 }
+  @210 55: LoadK { dst: R5, value: K15 }
+  @211 55: LoadN { dst: R6, value: 1 }
+  @212 55: SetTable { src: R6, table: R4, key: R5 }
+  @213 55: LoadK { dst: R5, value: K16 }
+  @214 55: LoadN { dst: R6, value: 2 }
+  @215 55: SetTable { src: R6, table: R4, key: R5 }
+  @216 55: LoadK { dst: R5, value: K17 }
+  @217 55: LoadN { dst: R6, value: 3 }
+  @218 55: SetTable { src: R6, table: R4, key: R5 }
+  @219 56: LoadK { dst: R5, value: K15 }
+  @220 56: LoadK { dst: R6, value: K17 }
+  @221 56: LoadN { dst: R7, value: -10 }
+  @222 56: NewTable { dst: R8, hash_size: 0, array_size: 0 }
+  @223 55: Call { func: R3, args: 5, results: 1 }
+  @224 55: Move { dst: R2, src: R3 }
+  @225 55: LoadNil { dst: R3 }
+  @226 57: Move { dst: R3, src: R1 }
+  @227 57: Move { dst: R4, src: R2 }
+  @228 57: NewTable { dst: R5, hash_size: 4, array_size: 0 }
+  @229 57: LoadN { dst: R6, value: -10 }
+  @230 57: LoadN { dst: R7, value: 1 }
+  @231 57: SetTable { src: R7, table: R5, key: R6 }
+  @232 57: LoadN { dst: R6, value: -9 }
+  @233 57: LoadN { dst: R7, value: 2 }
+  @234 57: SetTable { src: R7, table: R5, key: R6 }
+  @235 57: LoadN { dst: R6, value: -8 }
+  @236 57: LoadN { dst: R7, value: 3 }
+  @237 57: SetTable { src: R7, table: R5, key: R6 }
+  @238 57: Call { func: R3, args: 2, results: 0 }
+  @239 59: GetImport { dst: R3, path: K7 }
+  @240 59: NewTable { dst: R4, hash_size: 0, array_size: 1 }
+  @241 59: LoadN { dst: R5, value: 45 }
+  @242 59: SetList { table: R4, from: R5, count: 1, index: 1 }
+  @243 59: LoadN { dst: R5, value: 1 }
+  @244 59: LoadN { dst: R6, value: 1 }
+  @245 59: LoadK { dst: R7, value: K14 }
+  @246 59: Call { func: R3, args: 4, results: 1 }
+  @247 59: Move { dst: R2, src: R3 }
+  @248 59: LoadNil { dst: R3 }
+  @249 60: Move { dst: R3, src: R1 }
+  @250 60: Move { dst: R4, src: R2 }
+  @251 60: NewTable { dst: R5, hash_size: 1, array_size: 1 }
+  @252 60: LoadN { dst: R6, value: 45 }
+  @253 60: SetList { table: R5, from: R6, count: 1, index: 1 }
+  @254 60: LoadK { dst: R7, value: K14 }
+  @255 60: LoadN { dst: R8, value: 45 }
+  @256 60: SetTable { src: R8, table: R5, key: R7 }
+  @257 60: Call { func: R3, args: 2, results: 0 }
+  @258 62: GetImport { dst: R3, path: K7 }
+  @259 62: NewTable { dst: R4, hash_size: 1, array_size: 0 }
+  @260 62: LoadK { dst: R5, value: K14 }
+  @261 62: LoadN { dst: R6, value: 100 }
+  @262 62: SetTable { src: R6, table: R4, key: R5 }
+  @263 62: LoadK { dst: R5, value: K14 }
+  @264 62: LoadK { dst: R6, value: K14 }
+  @265 62: LoadK { dst: R7, value: K15 }
+  @266 62: Call { func: R3, args: 4, results: 1 }
+  @267 62: Move { dst: R2, src: R3 }
+  @268 62: LoadNil { dst: R3 }
+  @269 63: Move { dst: R3, src: R1 }
+  @270 63: Move { dst: R4, src: R2 }
+  @271 63: NewTable { dst: R5, hash_size: 2, array_size: 0 }
+  @272 63: LoadK { dst: R6, value: K15 }
+  @273 63: LoadN { dst: R7, value: 100 }
+  @274 63: SetTable { src: R7, table: R5, key: R6 }
+  @275 63: LoadK { dst: R6, value: K14 }
+  @276 63: LoadN { dst: R7, value: 100 }
+  @277 63: SetTable { src: R7, table: R5, key: R6 }
+  @278 63: Call { func: R3, args: 2, results: 0 }
+  @279 65: GetImport { dst: R3, path: K7 }
+  @280 65: NewTable { dst: R4, hash_size: 1, array_size: 0 }
+  @281 65: LoadK { dst: R5, value: K15 }
+  @282 65: LoadN { dst: R6, value: 100 }
+  @283 65: SetTable { src: R6, table: R4, key: R5 }
+  @284 65: LoadK { dst: R5, value: K15 }
+  @285 65: LoadK { dst: R6, value: K15 }
+  @286 65: LoadK { dst: R7, value: K14 }
+  @287 65: Call { func: R3, args: 4, results: 1 }
+  @288 65: Move { dst: R2, src: R3 }
+  @289 65: LoadNil { dst: R3 }
+  @290 66: Move { dst: R3, src: R1 }
+  @291 66: Move { dst: R4, src: R2 }
+  @292 66: NewTable { dst: R5, hash_size: 2, array_size: 0 }
+  @293 66: LoadK { dst: R6, value: K15 }
+  @294 66: LoadN { dst: R7, value: 100 }
+  @295 66: SetTable { src: R7, table: R5, key: R6 }
+  @296 66: LoadK { dst: R6, value: K14 }
+  @297 66: LoadN { dst: R7, value: 100 }
+  @298 66: SetTable { src: R7, table: R5, key: R6 }
+  @299 66: Call { func: R3, args: 2, results: 0 }
+  @300 69: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @301 70: GetImport { dst: R3, path: K7 }
+  @302 70: NewTable { dst: R4, hash_size: 0, array_size: 5 }
+  @303 70: LoadN { dst: R5, value: 1 }
+  @304 70: LoadN { dst: R6, value: 2 }
+  @305 70: LoadN { dst: R7, value: 3 }
+  @306 70: LoadN { dst: R8, value: 4 }
+  @307 70: LoadN { dst: R9, value: 5 }
+  @308 70: SetList { table: R4, from: R5, count: 5, index: 1 }
+  @309 70: LoadK { dst: R5, value: K18 }
+  @310 70: LoadK { dst: R6, value: K19 }
+  @311 70: LoadK { dst: R7, value: K18 }
+  @312 70: Move { dst: R8, src: R2 }
+  @313 70: Call { func: R3, args: 5, results: 0 }
+  @314 71: Move { dst: R3, src: R1 }
+  @315 71: Move { dst: R4, src: R2 }
+  @316 71: NewTable { dst: R5, hash_size: 0, array_size: 5 }
+  @317 71: LoadN { dst: R6, value: 1 }
+  @318 71: LoadN { dst: R7, value: 2 }
+  @319 71: LoadN { dst: R8, value: 3 }
+  @320 71: LoadN { dst: R9, value: 4 }
+  @321 71: LoadN { dst: R10, value: 5 }
+  @322 71: SetList { table: R5, from: R6, count: 5, index: 1 }
+  @323 71: Call { func: R3, args: 2, results: 0 }
+  @324 73: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @325 74: GetImport { dst: R3, path: K7 }
+  @326 74: NewTable { dst: R4, hash_size: 0, array_size: 2 }
+  @327 74: LoadN { dst: R5, value: 1 }
+  @328 74: LoadN { dst: R6, value: 2 }
+  @329 74: SetList { table: R4, from: R5, count: 2, index: 1 }
+  @330 74: LoadK { dst: R5, value: K18 }
+  @331 74: LoadK { dst: R6, value: K19 }
+  @332 74: LoadN { dst: R7, value: 0 }
+  @333 74: Move { dst: R8, src: R2 }
+  @334 74: Call { func: R3, args: 5, results: 0 }
+  @335 75: Move { dst: R3, src: R1 }
+  @336 75: Move { dst: R4, src: R2 }
+  @337 75: NewTable { dst: R5, hash_size: 2, array_size: 0 }
+  @338 75: LoadK { dst: R6, value: K20 }
+  @339 75: LoadN { dst: R7, value: 1 }
+  @340 75: SetTable { src: R7, table: R5, key: R6 }
+  @341 75: LoadK { dst: R6, value: K21 }
+  @342 75: LoadN { dst: R7, value: 2 }
+  @343 75: SetTable { src: R7, table: R5, key: R6 }
+  @344 75: Call { func: R3, args: 2, results: 0 }
+  @345 78: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @346 79: GetImport { dst: R3, path: K7 }
+  @347 79: NewTable { dst: R4, hash_size: 4, array_size: 0 }
+  @348 79: LoadK { dst: R5, value: K22 }
+  @349 79: LoadN { dst: R6, value: 1 }
+  @350 79: SetTable { src: R6, table: R4, key: R5 }
+  @351 79: LoadN { dst: R5, value: -100 }
+  @352 79: LoadN { dst: R6, value: 2 }
+  @353 79: SetTable { src: R6, table: R4, key: R5 }
+  @354 79: LoadN { dst: R5, value: 3 }
+  @355 79: SetTableN { src: R5, table: R4, index: 100 }
+  @356 79: LoadK { dst: R5, value: K23 }
+  @357 79: LoadN { dst: R6, value: 4 }
+  @358 79: SetTable { src: R6, table: R4, key: R5 }
+  @359 79: LoadK { dst: R5, value: K18 }
+  @360 79: LoadK { dst: R6, value: K19 }
+  @361 79: LoadN { dst: R7, value: 0 }
+  @362 79: Move { dst: R8, src: R2 }
+  @363 79: Call { func: R3, args: 5, results: 0 }
+  @364 80: Move { dst: R3, src: R1 }
+  @365 80: Move { dst: R4, src: R2 }
+  @366 80: NewTable { dst: R5, hash_size: 4, array_size: 0 }
+  @367 80: LoadK { dst: R6, value: K24 }
+  @368 80: LoadN { dst: R7, value: 1 }
+  @369 80: SetTable { src: R7, table: R5, key: R6 }
+  @370 80: LoadK { dst: R6, value: K25 }
+  @371 80: LoadN { dst: R7, value: 2 }
+  @372 80: SetTable { src: R7, table: R5, key: R6 }
+  @373 80: LoadK { dst: R6, value: K26 }
+  @374 80: LoadN { dst: R7, value: 3 }
+  @375 80: SetTable { src: R7, table: R5, key: R6 }
+  @376 80: LoadK { dst: R6, value: K27 }
+  @377 80: LoadN { dst: R7, value: 4 }
+  @378 80: SetTable { src: R7, table: R5, key: R6 }
+  @379 80: Call { func: R3, args: 2, results: 0 }
+  @380 83: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @381 84: GetImport { dst: R3, path: K7 }
+  @382 84: NewTable { dst: R4, hash_size: 8, array_size: 0 }
+  @383 84: LoadK { dst: R5, value: K28 }
+  @384 84: LoadN { dst: R6, value: -1 }
+  @385 84: SetTable { src: R6, table: R4, key: R5 }
+  @386 84: LoadK { dst: R5, value: K18 }
+  @387 84: LoadN { dst: R6, value: 1 }
+  @388 84: SetTable { src: R6, table: R4, key: R5 }
+  @389 84: LoadN { dst: R5, value: -100 }
+  @390 84: LoadN { dst: R6, value: 2 }
+  @391 84: SetTable { src: R6, table: R4, key: R5 }
+  @392 84: LoadN { dst: R5, value: 3 }
+  @393 84: SetTableN { src: R5, table: R4, index: 100 }
+  @394 84: LoadK { dst: R5, value: K19 }
+  @395 84: LoadN { dst: R6, value: 4 }
+  @396 84: SetTable { src: R6, table: R4, key: R5 }
+  @397 84: LoadK { dst: R5, value: K20 }
+  @398 84: LoadN { dst: R6, value: -1 }
+  @399 84: SetTable { src: R6, table: R4, key: R5 }
+  @400 84: LoadK { dst: R5, value: K18 }
+  @401 84: LoadK { dst: R6, value: K19 }
+  @402 84: LoadN { dst: R7, value: 0 }
+  @403 84: Move { dst: R8, src: R2 }
+  @404 84: Call { func: R3, args: 5, results: 0 }
+  @405 85: Move { dst: R3, src: R1 }
+  @406 85: Move { dst: R4, src: R2 }
+  @407 85: NewTable { dst: R5, hash_size: 4, array_size: 0 }
+  @408 85: LoadN { dst: R6, value: 0 }
+  @409 85: LoadN { dst: R7, value: 1 }
+  @410 85: SetTable { src: R7, table: R5, key: R6 }
+  @411 85: LoadK { dst: R6, value: K25 }
+  @412 85: LoadN { dst: R7, value: 2 }
+  @413 85: SetTable { src: R7, table: R5, key: R6 }
+  @414 85: LoadK { dst: R6, value: K26 }
+  @415 85: LoadN { dst: R7, value: 3 }
+  @416 85: SetTable { src: R7, table: R5, key: R6 }
+  @417 85: LoadK { dst: R6, value: K29 }
+  @418 85: LoadN { dst: R7, value: 4 }
+  @419 85: SetTable { src: R7, table: R5, key: R6 }
+  @420 85: Call { func: R3, args: 2, results: 0 }
+  @421 88: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @422 89: GetImport { dst: R3, path: K7 }
+  @423 89: NewTable { dst: R4, hash_size: 2, array_size: 0 }
+  @424 89: LoadK { dst: R5, value: K15 }
+  @425 89: LoadN { dst: R6, value: 100 }
+  @426 89: SetTable { src: R6, table: R4, key: R5 }
+  @427 89: LoadN { dst: R5, value: -100 }
+  @428 89: LoadN { dst: R6, value: 2 }
+  @429 89: SetTable { src: R6, table: R4, key: R5 }
+  @430 89: LoadK { dst: R5, value: K15 }
+  @431 89: LoadK { dst: R6, value: K30 }
+  @432 89: LoadK { dst: R7, value: K15 }
+  @433 89: Move { dst: R8, src: R2 }
+  @434 89: Call { func: R3, args: 5, results: 0 }
+  @435 90: Move { dst: R3, src: R1 }
+  @436 90: Move { dst: R4, src: R2 }
+  @437 90: NewTable { dst: R5, hash_size: 1, array_size: 0 }
+  @438 90: LoadK { dst: R6, value: K15 }
+  @439 90: LoadN { dst: R7, value: 100 }
+  @440 90: SetTable { src: R7, table: R5, key: R6 }
+  @441 90: Call { func: R3, args: 2, results: 0 }
+  @442 93: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @443 94: GetImport { dst: R3, path: K7 }
+  @444 94: NewTable { dst: R4, hash_size: 4, array_size: 0 }
+  @445 94: LoadN { dst: R5, value: -1 }
+  @446 94: LoadN { dst: R6, value: 1 }
+  @447 94: SetTable { src: R6, table: R4, key: R5 }
+  @448 94: LoadN { dst: R5, value: 0 }
+  @449 94: LoadN { dst: R6, value: 2 }
+  @450 94: SetTable { src: R6, table: R4, key: R5 }
+  @451 94: LoadN { dst: R5, value: 3 }
+  @452 94: SetTableN { src: R5, table: R4, index: 1 }
+  @453 94: LoadN { dst: R5, value: 4 }
+  @454 94: SetTableN { src: R5, table: R4, index: 2 }
+  @455 94: LoadN { dst: R5, value: -1 }
+  @456 94: LoadN { dst: R6, value: 3 }
+  @457 94: LoadN { dst: R7, value: 1 }
+  @458 94: Move { dst: R8, src: R2 }
+  @459 94: Call { func: R3, args: 5, results: 0 }
+  @460 95: Move { dst: R3, src: R1 }
+  @461 95: Move { dst: R4, src: R2 }
+  @462 95: NewTable { dst: R5, hash_size: 0, array_size: 4 }
+  @463 95: LoadN { dst: R6, value: 1 }
+  @464 95: SetTableN { src: R6, table: R5, index: 1 }
+  @465 95: LoadN { dst: R6, value: 2 }
+  @466 95: SetTableN { src: R6, table: R5, index: 2 }
+  @467 95: LoadN { dst: R6, value: 3 }
+  @468 95: SetTableN { src: R6, table: R5, index: 3 }
+  @469 95: LoadN { dst: R6, value: 4 }
+  @470 95: SetTableN { src: R6, table: R5, index: 4 }
+  @471 95: Call { func: R3, args: 2, results: 0 }
+  @472 97: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @473 98: GetImport { dst: R3, path: K7 }
+  @474 98: NewTable { dst: R4, hash_size: 8, array_size: 0 }
+  @475 98: LoadN { dst: R5, value: -1 }
+  @476 98: LoadN { dst: R6, value: 1 }
+  @477 98: SetTable { src: R6, table: R4, key: R5 }
+  @478 98: LoadN { dst: R5, value: 0 }
+  @479 98: LoadN { dst: R6, value: 2 }
+  @480 98: SetTable { src: R6, table: R4, key: R5 }
+  @481 98: LoadN { dst: R5, value: 3 }
+  @482 98: SetTableN { src: R5, table: R4, index: 1 }
+  @483 98: LoadN { dst: R5, value: 4 }
+  @484 98: SetTableN { src: R5, table: R4, index: 2 }
+  @485 98: LoadN { dst: R5, value: 5 }
+  @486 98: SetTableN { src: R5, table: R4, index: 10 }
+  @487 98: LoadN { dst: R5, value: 6 }
+  @488 98: SetTableN { src: R5, table: R4, index: 100 }
+  @489 98: LoadN { dst: R5, value: 1000 }
+  @490 98: LoadN { dst: R6, value: 7 }
+  @491 98: SetTable { src: R6, table: R4, key: R5 }
+  @492 98: LoadN { dst: R5, value: -1 }
+  @493 98: LoadN { dst: R6, value: 3 }
+  @494 98: LoadN { dst: R7, value: 1 }
+  @495 98: Move { dst: R8, src: R2 }
+  @496 98: Call { func: R3, args: 5, results: 0 }
+  @497 99: Move { dst: R3, src: R1 }
+  @498 99: Move { dst: R4, src: R2 }
+  @499 99: NewTable { dst: R5, hash_size: 0, array_size: 4 }
+  @500 99: LoadN { dst: R6, value: 1 }
+  @501 99: SetTableN { src: R6, table: R5, index: 1 }
+  @502 99: LoadN { dst: R6, value: 2 }
+  @503 99: SetTableN { src: R6, table: R5, index: 2 }
+  @504 99: LoadN { dst: R6, value: 3 }
+  @505 99: SetTableN { src: R6, table: R5, index: 3 }
+  @506 99: LoadN { dst: R6, value: 4 }
+  @507 99: SetTableN { src: R6, table: R5, index: 4 }
+  @508 99: Call { func: R3, args: 2, results: 0 }
+  @509 102: NewTable { dst: R3, hash_size: 0, array_size: 5 }
+  @510 102: LoadN { dst: R4, value: 1 }
+  @511 102: LoadN { dst: R5, value: 2 }
+  @512 102: LoadN { dst: R6, value: 3 }
+  @513 102: LoadN { dst: R7, value: 4 }
+  @514 102: LoadN { dst: R8, value: 5 }
+  @515 102: SetList { table: R3, from: R4, count: 5, index: 1 }
+  @516 102: Move { dst: R2, src: R3 }
+  @517 102: LoadNil { dst: R3 }
+  @518 103: GetImport { dst: R3, path: K7 }
+  @519 103: NewTable { dst: R4, hash_size: 0, array_size: 1 }
+  @520 103: LoadN { dst: R5, value: 10 }
+  @521 103: SetList { table: R4, from: R5, count: 1, index: 1 }
+  @522 103: LoadN { dst: R5, value: 1 }
+  @523 103: LoadN { dst: R6, value: 3 }
+  @524 103: LoadN { dst: R7, value: 2 }
+  @525 103: Move { dst: R8, src: R2 }
+  @526 103: Call { func: R3, args: 5, results: 0 }
+  @527 104: Move { dst: R3, src: R1 }
+  @528 104: Move { dst: R4, src: R2 }
+  @529 104: NewTable { dst: R5, hash_size: 0, array_size: 5 }
+  @530 104: LoadN { dst: R6, value: 1 }
+  @531 104: LoadN { dst: R7, value: 10 }
+  @532 104: LoadNil { dst: R8 }
+  @533 104: LoadNil { dst: R9 }
+  @534 104: LoadN { dst: R10, value: 5 }
+  @535 104: SetList { table: R5, from: R6, count: 5, index: 1 }
+  @536 104: Call { func: R3, args: 2, results: 0 }
+  @537 106: NewTable { dst: R3, hash_size: 0, array_size: 5 }
+  @538 106: LoadN { dst: R4, value: 1 }
+  @539 106: LoadN { dst: R5, value: 2 }
+  @540 106: LoadN { dst: R6, value: 3 }
+  @541 106: LoadN { dst: R7, value: 4 }
+  @542 106: LoadN { dst: R8, value: 5 }
+  @543 106: SetList { table: R3, from: R4, count: 5, index: 1 }
+  @544 106: Move { dst: R2, src: R3 }
+  @545 106: LoadNil { dst: R3 }
+  @546 107: GetImport { dst: R3, path: K7 }
+  @547 107: NewTable { dst: R4, hash_size: 0, array_size: 1 }
+  @548 107: LoadN { dst: R5, value: 10 }
+  @549 107: SetList { table: R4, from: R5, count: 1, index: 1 }
+  @550 107: LoadN { dst: R5, value: -1 }
+  @551 107: LoadN { dst: R6, value: 1 }
+  @552 107: LoadN { dst: R7, value: 2 }
+  @553 107: Move { dst: R8, src: R2 }
+  @554 107: Call { func: R3, args: 5, results: 0 }
+  @555 108: Move { dst: R3, src: R1 }
+  @556 108: Move { dst: R4, src: R2 }
+  @557 108: NewTable { dst: R5, hash_size: 0, array_size: 5 }
+  @558 108: LoadN { dst: R6, value: 1 }
+  @559 108: LoadNil { dst: R7 }
+  @560 108: LoadNil { dst: R8 }
+  @561 108: LoadN { dst: R9, value: 10 }
+  @562 108: LoadN { dst: R10, value: 5 }
+  @563 108: SetList { table: R5, from: R6, count: 5, index: 1 }
+  @564 108: Call { func: R3, args: 2, results: 0 }
+  @565 110: NewTable { dst: R3, hash_size: 4, array_size: 0 }
+  @566 110: LoadN { dst: R4, value: -1000 }
+  @567 110: LoadN { dst: R5, value: 1 }
+  @568 110: SetTable { src: R5, table: R3, key: R4 }
+  @569 110: LoadN { dst: R4, value: 1000 }
+  @570 110: LoadN { dst: R5, value: 2 }
+  @571 110: SetTable { src: R5, table: R3, key: R4 }
+  @572 110: LoadN { dst: R4, value: 3 }
+  @573 110: SetTableN { src: R4, table: R3, index: 1 }
+  @574 110: Move { dst: R2, src: R3 }
+  @575 110: LoadNil { dst: R3 }
+  @576 111: GetImport { dst: R3, path: K7 }
+  @577 111: NewTable { dst: R4, hash_size: 0, array_size: 1 }
+  @578 111: LoadN { dst: R5, value: 10 }
+  @579 111: SetList { table: R4, from: R5, count: 1, index: 1 }
+  @580 111: LoadN { dst: R5, value: -1000 }
+  @581 111: LoadN { dst: R6, value: 1000 }
+  @582 111: LoadN { dst: R7, value: -1000 }
+  @583 111: Move { dst: R8, src: R2 }
+  @584 111: Call { func: R3, args: 5, results: 0 }
+  @585 112: Move { dst: R3, src: R1 }
+  @586 112: Move { dst: R4, src: R2 }
+  @587 112: NewTable { dst: R5, hash_size: 0, array_size: 1 }
+  @588 112: LoadN { dst: R6, value: 10 }
+  @589 112: SetList { table: R5, from: R6, count: 1, index: 1 }
+  @590 112: Call { func: R3, args: 2, results: 0 }
+  @591 115: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @592 116: GetImport { dst: R3, path: K7 }
+  @593 116: NewTable { dst: R4, hash_size: 1, array_size: 0 }
+  @594 116: LoadK { dst: R5, value: K31 }
+  @595 116: SetTableKs { src: R5, table: R4, key: K32 }
+  @596 116: LoadN { dst: R5, value: -100 }
+  @597 116: LoadN { dst: R6, value: 100 }
+  @598 116: LoadN { dst: R7, value: -100 }
+  @599 116: Move { dst: R8, src: R2 }
+  @600 116: Call { func: R3, args: 5, results: 0 }
+  @601 117: Move { dst: R3, src: R1 }
+  @602 117: Move { dst: R4, src: R2 }
+  @603 117: NewTable { dst: R5, hash_size: 0, array_size: 0 }
+  @604 117: Call { func: R3, args: 2, results: 0 }
+  @605 119: NewTable { dst: R3, hash_size: 2, array_size: 0 }
+  @606 119: LoadK { dst: R4, value: K33 }
+  @607 119: SetTableKs { src: R4, table: R3, key: K32 }
+  @608 119: LoadN { dst: R4, value: 0 }
+  @609 119: LoadK { dst: R5, value: K34 }
+  @610 119: SetTable { src: R5, table: R3, key: R4 }
+  @611 119: Move { dst: R2, src: R3 }
+  @612 119: LoadNil { dst: R3 }
+  @613 120: GetImport { dst: R3, path: K7 }
+  @614 120: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @615 120: LoadN { dst: R5, value: -100 }
+  @616 120: LoadN { dst: R6, value: 100 }
+  @617 120: LoadN { dst: R7, value: -100 }
+  @618 120: Move { dst: R8, src: R2 }
+  @619 120: Call { func: R3, args: 5, results: 0 }
+  @620 121: Move { dst: R3, src: R1 }
+  @621 121: Move { dst: R4, src: R2 }
+  @622 121: NewTable { dst: R5, hash_size: 1, array_size: 0 }
+  @623 121: LoadK { dst: R6, value: K33 }
+  @624 121: SetTableKs { src: R6, table: R5, key: K32 }
+  @625 121: Call { func: R3, args: 2, results: 0 }
+  @626 124: NewTable { dst: R3, hash_size: 4, array_size: 0 }
+  @627 124: LoadN { dst: R4, value: -100 }
+  @628 124: LoadK { dst: R5, value: K35 }
+  @629 124: SetTable { src: R5, table: R3, key: R4 }
+  @630 124: LoadK { dst: R4, value: K36 }
+  @631 124: SetTableN { src: R4, table: R3, index: 20 }
+  @632 124: LoadK { dst: R4, value: K37 }
+  @633 124: SetTableN { src: R4, table: R3, index: 100 }
+  @634 124: LoadN { dst: R4, value: 500 }
+  @635 124: LoadK { dst: R5, value: K38 }
+  @636 124: SetTable { src: R5, table: R3, key: R4 }
+  @637 124: Move { dst: R2, src: R3 }
+  @638 124: LoadNil { dst: R3 }
+  @639 125: GetImport { dst: R3, path: K7 }
+  @640 125: Move { dst: R4, src: R2 }
+  @641 125: LoadN { dst: R5, value: -100 }
+  @642 125: LoadN { dst: R6, value: 100 }
+  @643 125: LoadN { dst: R7, value: -99 }
+  @644 125: Move { dst: R8, src: R2 }
+  @645 125: Call { func: R3, args: 5, results: 0 }
+  @646 126: Move { dst: R3, src: R1 }
+  @647 126: Move { dst: R4, src: R2 }
+  @648 126: NewTable { dst: R5, hash_size: 8, array_size: 0 }
+  @649 126: LoadN { dst: R6, value: -100 }
+  @650 126: LoadK { dst: R7, value: K35 }
+  @651 126: SetTable { src: R7, table: R5, key: R6 }
+  @652 126: LoadN { dst: R6, value: -99 }
+  @653 126: LoadK { dst: R7, value: K35 }
+  @654 126: SetTable { src: R7, table: R5, key: R6 }
+  @655 126: LoadK { dst: R6, value: K36 }
+  @656 126: SetTableN { src: R6, table: R5, index: 21 }
+  @657 126: LoadK { dst: R6, value: K37 }
+  @658 126: SetTableN { src: R6, table: R5, index: 101 }
+  @659 126: LoadN { dst: R6, value: 500 }
+  @660 126: LoadK { dst: R7, value: K38 }
+  @661 126: SetTable { src: R7, table: R5, key: R6 }
+  @662 126: Call { func: R3, args: 2, results: 0 }
+  @663 129: NewTable { dst: R3, hash_size: 0, array_size: 3 }
+  @664 129: LoadN { dst: R4, value: 1 }
+  @665 129: LoadN { dst: R5, value: 2 }
+  @666 129: LoadN { dst: R6, value: 3 }
+  @667 129: SetList { table: R3, from: R4, count: 3, index: 1 }
+  @668 129: Move { dst: R2, src: R3 }
+  @669 129: LoadNil { dst: R3 }
+  @670 130: GetImport { dst: R3, path: K7 }
+  @671 130: NewTable { dst: R4, hash_size: 2, array_size: 0 }
+  @672 130: LoadK { dst: R5, value: K39 }
+  @673 130: SetTableN { src: R5, table: R4, index: 1 }
+  @674 130: LoadK { dst: R5, value: K40 }
+  @675 130: LoadK { dst: R6, value: K41 }
+  @676 130: SetTable { src: R6, table: R4, key: R5 }
+  @677 130: LoadN { dst: R5, value: 1 }
+  @678 130: LoadK { dst: R6, value: K40 }
+  @679 130: LoadN { dst: R7, value: 2 }
+  @680 130: Move { dst: R8, src: R2 }
+  @681 130: Call { func: R3, args: 5, results: 0 }
+  @682 131: Move { dst: R3, src: R1 }
+  @683 131: Move { dst: R4, src: R2 }
+  @684 131: NewTable { dst: R5, hash_size: 1, array_size: 2 }
+  @685 131: LoadN { dst: R6, value: 1 }
+  @686 131: LoadK { dst: R7, value: K39 }
+  @687 131: SetList { table: R5, from: R6, count: 2, index: 1 }
+  @688 131: LoadK { dst: R8, value: K42 }
+  @689 131: LoadK { dst: R9, value: K41 }
+  @690 131: SetTable { src: R9, table: R5, key: R8 }
+  @691 131: Call { func: R3, args: 2, results: 0 }
+  @692 134: NewTable { dst: R2, hash_size: 0, array_size: 0 }
+  @693 135: GetImport { dst: R3, path: K7 }
+  @694 135: NewTable { dst: R4, hash_size: 2, array_size: 0 }
+  @695 135: LoadK { dst: R5, value: K39 }
+  @696 135: SetTableN { src: R5, table: R4, index: 1 }
+  @697 135: LoadK { dst: R5, value: K40 }
+  @698 135: LoadK { dst: R6, value: K41 }
+  @699 135: SetTable { src: R6, table: R4, key: R5 }
+  @700 135: LoadN { dst: R5, value: 1 }
+  @701 135: LoadK { dst: R6, value: K40 }
+  @702 135: LoadN { dst: R7, value: 1 }
+  @703 135: Move { dst: R8, src: R2 }
+  @704 135: Call { func: R3, args: 5, results: 0 }
+  @705 136: Move { dst: R3, src: R1 }
+  @706 136: Move { dst: R4, src: R2 }
+  @707 136: NewTable { dst: R5, hash_size: 2, array_size: 0 }
+  @708 136: LoadK { dst: R6, value: K39 }
+  @709 136: SetTableN { src: R6, table: R5, index: 1 }
+  @710 136: LoadK { dst: R6, value: K40 }
+  @711 136: LoadK { dst: R7, value: K41 }
+  @712 136: SetTable { src: R7, table: R5, key: R6 }
+  @713 136: Call { func: R3, args: 2, results: 0 }
+  @714 139: GetImport { dst: R3, path: K7 }
+  @715 139: NewTable { dst: R4, hash_size: 4, array_size: 0 }
+  @716 139: LoadK { dst: R5, value: K43 }
+  @717 139: LoadN { dst: R6, value: 1 }
+  @718 139: SetTable { src: R6, table: R4, key: R5 }
+  @719 139: LoadK { dst: R5, value: K44 }
+  @720 139: LoadN { dst: R6, value: 2 }
+  @721 139: SetTable { src: R6, table: R4, key: R5 }
+  @722 139: LoadK { dst: R5, value: K14 }
+  @723 139: LoadN { dst: R6, value: 3 }
+  @724 139: SetTable { src: R6, table: R4, key: R5 }
+  @725 140: LoadK { dst: R5, value: K43 }
+  @726 140: LoadK { dst: R6, value: K14 }
+  @727 140: LoadN { dst: R7, value: -100 }
+  @728 140: NewTable { dst: R8, hash_size: 0, array_size: 0 }
+  @729 139: Call { func: R3, args: 5, results: 1 }
+  @730 139: Move { dst: R2, src: R3 }
+  @731 139: LoadNil { dst: R3 }
+  @732 141: Move { dst: R3, src: R1 }
+  @733 141: Move { dst: R4, src: R2 }
+  @734 141: NewTable { dst: R5, hash_size: 4, array_size: 0 }
+  @735 141: LoadN { dst: R6, value: -100 }
+  @736 141: LoadN { dst: R7, value: 1 }
+  @737 141: SetTable { src: R7, table: R5, key: R6 }
+  @738 141: LoadN { dst: R6, value: -50 }
+  @739 141: LoadN { dst: R7, value: 2 }
+  @740 141: SetTable { src: R7, table: R5, key: R6 }
+  @741 141: LoadN { dst: R6, value: 0 }
+  @742 141: LoadN { dst: R7, value: 3 }
+  @743 141: SetTable { src: R7, table: R5, key: R6 }
+  @744 141: Call { func: R3, args: 2, results: 0 }
+  @745 143: GetImport { dst: R3, path: K7 }
+  @746 143: NewTable { dst: R4, hash_size: 4, array_size: 0 }
+  @747 143: LoadK { dst: R5, value: K15 }
+  @748 143: LoadN { dst: R6, value: 1 }
+  @749 143: SetTable { src: R6, table: R4, key: R5 }
+  @750 143: LoadK { dst: R5, value: K45 }
+  @751 143: LoadN { dst: R6, value: 2 }
+  @752 143: SetTable { src: R6, table: R4, key: R5 }
+  @753 143: LoadK { dst: R5, value: K46 }
+  @754 143: LoadN { dst: R6, value: 3 }
+  @755 143: SetTable { src: R6, table: R4, key: R5 }
+  @756 144: LoadK { dst: R5, value: K15 }
+  @757 144: LoadK { dst: R6, value: K46 }
+  @758 144: LoadN { dst: R7, value: -100 }
+  @759 144: NewTable { dst: R8, hash_size: 0, array_size: 0 }
+  @760 143: Call { func: R3, args: 5, results: 1 }
+  @761 143: Move { dst: R2, src: R3 }
+  @762 143: LoadNil { dst: R3 }
+  @763 145: Move { dst: R3, src: R1 }
+  @764 145: Move { dst: R4, src: R2 }
+  @765 145: NewTable { dst: R5, hash_size: 4, array_size: 0 }
+  @766 145: LoadN { dst: R6, value: -100 }
+  @767 145: LoadN { dst: R7, value: 1 }
+  @768 145: SetTable { src: R7, table: R5, key: R6 }
+  @769 145: LoadN { dst: R6, value: -50 }
+  @770 145: LoadN { dst: R7, value: 2 }
+  @771 145: SetTable { src: R7, table: R5, key: R6 }
+  @772 145: LoadN { dst: R6, value: 0 }
+  @773 145: LoadN { dst: R7, value: 3 }
+  @774 145: SetTable { src: R7, table: R5, key: R6 }
+  @775 145: Call { func: R3, args: 2, results: 0 }
+  @776 147: GetImport { dst: R3, path: K7 }
+  @777 147: NewTable { dst: R4, hash_size: 4, array_size: 0 }
+  @778 147: LoadN { dst: R5, value: -100 }
+  @779 147: LoadN { dst: R6, value: 1 }
+  @780 147: SetTable { src: R6, table: R4, key: R5 }
+  @781 147: LoadN { dst: R5, value: -50 }
+  @782 147: LoadN { dst: R6, value: 2 }
+  @783 147: SetTable { src: R6, table: R4, key: R5 }
+  @784 147: LoadN { dst: R5, value: 0 }
+  @785 147: LoadN { dst: R6, value: 3 }
+  @786 147: SetTable { src: R6, table: R4, key: R5 }
+  @787 148: LoadN { dst: R5, value: -100 }
+  @788 148: LoadN { dst: R6, value: 0 }
+  @789 148: LoadK { dst: R7, value: K43 }
+  @790 148: NewTable { dst: R8, hash_size: 0, array_size: 0 }
+  @791 147: Call { func: R3, args: 5, results: 1 }
+  @792 147: Move { dst: R2, src: R3 }
+  @793 147: LoadNil { dst: R3 }
+  @794 149: Move { dst: R3, src: R1 }
+  @795 149: Move { dst: R4, src: R2 }
+  @796 149: NewTable { dst: R5, hash_size: 4, array_size: 0 }
+  @797 149: LoadK { dst: R6, value: K43 }
+  @798 149: LoadN { dst: R7, value: 1 }
+  @799 149: SetTable { src: R7, table: R5, key: R6 }
+  @800 149: LoadK { dst: R6, value: K44 }
+  @801 149: LoadN { dst: R7, value: 2 }
+  @802 149: SetTable { src: R7, table: R5, key: R6 }
+  @803 149: LoadK { dst: R6, value: K14 }
+  @804 149: LoadN { dst: R7, value: 3 }
+  @805 149: SetTable { src: R7, table: R5, key: R6 }
+  @806 149: Call { func: R3, args: 2, results: 0 }
+  @807 151: GetImport { dst: R3, path: K7 }
+  @808 151: NewTable { dst: R4, hash_size: 4, array_size: 0 }
+  @809 151: LoadN { dst: R5, value: -100 }
+  @810 151: LoadN { dst: R6, value: 1 }
+  @811 151: SetTable { src: R6, table: R4, key: R5 }
+  @812 151: LoadN { dst: R5, value: -50 }
+  @813 151: LoadN { dst: R6, value: 2 }
+  @814 151: SetTable { src: R6, table: R4, key: R5 }
+  @815 151: LoadN { dst: R5, value: 0 }
+  @816 151: LoadN { dst: R6, value: 3 }
+  @817 151: SetTable { src: R6, table: R4, key: R5 }
+  @818 152: LoadN { dst: R5, value: -100 }
+  @819 152: LoadN { dst: R6, value: 0 }
+  @820 152: LoadK { dst: R7, value: K15 }
+  @821 152: NewTable { dst: R8, hash_size: 0, array_size: 0 }
+  @822 151: Call { func: R3, args: 5, results: 1 }
+  @823 151: Move { dst: R2, src: R3 }
+  @824 151: LoadNil { dst: R3 }
+  @825 153: Move { dst: R3, src: R1 }
+  @826 153: Move { dst: R4, src: R2 }
+  @827 153: NewTable { dst: R5, hash_size: 4, array_size: 0 }
+  @828 153: LoadK { dst: R6, value: K15 }
+  @829 153: LoadN { dst: R7, value: 1 }
+  @830 153: SetTable { src: R7, table: R5, key: R6 }
+  @831 153: LoadK { dst: R6, value: K45 }
+  @832 153: LoadN { dst: R7, value: 2 }
+  @833 153: SetTable { src: R7, table: R5, key: R6 }
+  @834 153: LoadK { dst: R6, value: K46 }
+  @835 153: LoadN { dst: R7, value: 3 }
+  @836 153: SetTable { src: R7, table: R5, key: R6 }
+  @837 153: Call { func: R3, args: 2, results: 0 }
+  @838 153: LoadNil { dst: R1 }
+  @839 153: LoadNil { dst: R2 }
+  @840 156: Move { dst: R1, src: R0 }
+  @841 156: LoadK { dst: R2, value: K47 }
+  @842 156: GetImport { dst: R3, path: K7 }
+  @843 156: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @844 156: LoadN { dst: R5, value: 0 }
+  @845 156: LoadK { dst: R6, value: K14 }
+  @846 156: LoadN { dst: R7, value: 1 }
+  @847 156: Call { func: R1, args: 6, results: 0 }
+  @848 157: Move { dst: R1, src: R0 }
+  @849 157: LoadK { dst: R2, value: K47 }
+  @850 157: GetImport { dst: R3, path: K7 }
+  @851 157: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @852 157: LoadN { dst: R5, value: -1 }
+  @853 157: LoadK { dst: R6, value: K13 }
+  @854 157: LoadN { dst: R7, value: 1 }
+  @855 157: Call { func: R1, args: 6, results: 0 }
+  @856 158: Move { dst: R1, src: R0 }
+  @857 158: LoadK { dst: R2, value: K47 }
+  @858 158: GetImport { dst: R3, path: K7 }
+  @859 158: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @860 158: LoadK { dst: R5, value: K15 }
+  @861 158: LoadN { dst: R6, value: -1 }
+  @862 158: LoadN { dst: R7, value: 1 }
+  @863 158: Call { func: R1, args: 6, results: 0 }
+  @864 159: Move { dst: R1, src: R0 }
+  @865 159: LoadK { dst: R2, value: K47 }
+  @866 159: GetImport { dst: R3, path: K7 }
+  @867 159: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @868 159: LoadK { dst: R5, value: K15 }
+  @869 159: LoadK { dst: R6, value: K14 }
+  @870 159: LoadN { dst: R7, value: 1 }
+  @871 159: Call { func: R1, args: 6, results: 0 }
+  @872 160: Move { dst: R1, src: R0 }
+  @873 160: LoadK { dst: R2, value: K48 }
+  @874 160: GetImport { dst: R3, path: K7 }
+  @875 160: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @876 160: LoadN { dst: R5, value: 1 }
+  @877 160: LoadK { dst: R6, value: K14 }
+  @878 160: LoadN { dst: R7, value: 2 }
+  @879 160: Call { func: R1, args: 6, results: 0 }
+  @880 161: Move { dst: R1, src: R0 }
+  @881 161: LoadK { dst: R2, value: K48 }
+  @882 161: GetImport { dst: R3, path: K7 }
+  @883 161: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @884 161: LoadN { dst: R5, value: 1 }
+  @885 161: LoadN { dst: R6, value: 2 }
+  @886 161: LoadK { dst: R7, value: K14 }
+  @887 161: Call { func: R1, args: 6, results: 0 }
+  @888 162: Move { dst: R1, src: R0 }
+  @889 162: LoadK { dst: R2, value: K48 }
+  @890 162: GetImport { dst: R3, path: K7 }
+  @891 162: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @892 162: LoadK { dst: R5, value: K15 }
+  @893 162: LoadN { dst: R6, value: -2 }
+  @894 162: LoadN { dst: R7, value: 2 }
+  @895 162: Call { func: R1, args: 6, results: 0 }
+  @896 163: Move { dst: R1, src: R0 }
+  @897 163: LoadK { dst: R2, value: K49 }
+  @898 163: GetImport { dst: R3, path: K7 }
+  @899 163: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @900 163: LoadN { dst: R5, value: 1 }
+  @901 163: LoadK { dst: R6, value: K14 }
+  @902 163: LoadN { dst: R7, value: 1 }
+  @903 163: Call { func: R1, args: 6, results: 0 }
+  @904 164: Move { dst: R1, src: R0 }
+  @905 164: LoadK { dst: R2, value: K49 }
+  @906 164: GetImport { dst: R3, path: K7 }
+  @907 164: NewTable { dst: R4, hash_size: 0, array_size: 1 }
+  @908 164: LoadN { dst: R5, value: 1 }
+  @909 164: SetList { table: R4, from: R5, count: 1, index: 1 }
+  @910 164: LoadN { dst: R5, value: 1 }
+  @911 164: LoadK { dst: R6, value: K14 }
+  @912 164: LoadN { dst: R7, value: 1 }
+  @913 164: NewTable { dst: R8, hash_size: 0, array_size: 0 }
+  @914 164: Call { func: R1, args: 7, results: 0 }
+  @915 165: Move { dst: R1, src: R0 }
+  @916 165: LoadK { dst: R2, value: K49 }
+  @917 165: GetImport { dst: R3, path: K7 }
+  @918 165: NewTable { dst: R4, hash_size: 0, array_size: 0 }
+  @919 165: LoadN { dst: R5, value: 1 }
+  @920 165: LoadK { dst: R6, value: K14 }
+  @921 165: LoadN { dst: R7, value: 1 }
+  @922 165: NewTable { dst: R8, hash_size: 1, array_size: 0 }
+  @923 165: LoadK { dst: R9, value: K15 }
+  @924 165: LoadN { dst: R10, value: 1 }
+  @925 165: SetTable { src: R10, table: R8, key: R9 }
+  @926 165: Call { func: R1, args: 7, results: 0 }
+  @927 167: Move { dst: R1, src: R0 }
+  @928 167: LoadK { dst: R2, value: K50 }
+  @929 167: GetImport { dst: R3, path: K7 }
+  @930 167: GetImport { dst: R4, path: K52 }
+  @931 167: NewTable { dst: R5, hash_size: 0, array_size: 0 }
+  @932 167: Call { func: R4, args: 1, results: 1 }
+  @933 167: LoadN { dst: R5, value: 1 }
+  @934 167: LoadN { dst: R6, value: 1 }
+  @935 167: LoadN { dst: R7, value: 1 }
+  @936 167: Call { func: R1, args: 6, results: 0 }
+  @937 169: LoadK { dst: R1, value: K53 }
+  @938 169: Return { from: R1, count: 1 }
+  K0 closure P0
+  K1 "print"
+  K2 import K1
+  K3 "testing move"
+  K4 "table expected"
+  K5 "table"
+  K6 "move"
+  K7 import K5 K6
+  K8 "foo"
+  K9 closure P1
+  K10 "assert"
+  K11 import K10
+  K12 2147483645
+  K13 2147483646
+  K14 2147483647
+  K15 -2147483648
+  K16 -2147483647
+  K17 -2147483646
+  K18 -100000000
+  K19 100000000
+  K20 100000001
+  K21 100000002
+  K22 -1000000
+  K23 100000
+  K24 99000000
+  K25 99999900
+  K26 100000100
+  K27 100100000
+  K28 -100000001
+  K29 200000000
+  K30 -2047483648
+  K31 "string key"
+  K32 "0"
+  K33 "keep"
+  K34 "clear"
+  K35 "left"
+  K36 "hole"
+  K37 "right"
+  K38 "outside"
+  K39 "first"
+  K40 10000000
+  K41 "last"
+  K42 10000001
+  K43 2147483547
+  K44 2147483597
+  K45 -2147483598
+  K46 -2147483548
+  K47 "too many"
+  K48 "wrap around"
+  K49 "table overflow"
+  K50 "readonly"
+  K51 "freeze"
+  K52 import K5 K51
+  K53 "OK"

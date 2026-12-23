@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+3:20-3:28 boolean | number | string
+3:20-3:23 { [number | string]: boolean | number } | { [number | string]: boolean | string }
+3:24-3:27 string

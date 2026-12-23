@@ -1,0 +1,45 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source session/blocked
+description Blocked API.
+require session/blocked
+availability blocked
+query blocked
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+limits 1024 1024 12 2
+source large
+description large API.
+require large
+declaration large.luau
+query large
+query large.value
+json {"filter":"large"}
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+limits 10 12 4096 2
+source large
+description large API.
+require large
+declaration large.luau
+query
+list
+query large
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+limits 0 1 1 1
+source large
+description large API.
+require large
+declaration large.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+limits 1 1 1 0
+source large
+description large API.
+require large
+declaration large.luau

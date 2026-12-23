@@ -1,0 +1,22 @@
+options declare export classes
+ {0:0-9:0 end
+  (declarefunction 0:0-1:7 'f'@0:17-0:18 [ (ref 0:22-0:28 'number'@0:22-0:28) ... (variadic 0:35-0:41 (ref 0:35-0:41 'string'@0:35-0:41))] 'a'@0:19-0:20 ...0:30-0:33 -> (pack 0:44-0:50 [ (ref 0:44-0:50 'number'@0:44-0:50)]))
+  (errorstat 1:0-2:0 [])
+  (errorstat 2:0-3:0 [])
+  (declarefunction 3:0-4:7 'i'@3:17-3:18 (generic 3:19-3:20 'T') [ (ref 3:25-3:26 'T'@3:25-3:26)] 'a'@3:22-3:23 -> (pack 3:29-3:38 [ (ref 3:30-3:31 'T'@3:30-3:31) ... (variadic 3:33-3:37 (ref 3:36-3:37 'T'@3:36-3:37))]))
+  (declarefunction 4:0-4:20 'j'@4:17-4:18 [] -> (pack 4:19-4:20 []))
+  (errorstat 4:19-4:20 [ (error 4:19-4:20 2)])
+  (errorstat 4:20-4:21 [ (error 4:20-4:21 3)])
+  (declarefunction 5:9-6:8 'k'@5:26-5:27 attribute 'checked'@5:0-5:8 [ (ref 5:31-5:37 'number'@5:31-5:37)] 'a'@5:28-5:29 -> (pack 5:40-5:46 [ (ref 5:40-5:46 'number'@5:40-5:46)]))
+  (errorstat 6:17-6:18 [])
+  (errorstat 6:17-6:26 [ (error 6:17-6:26 5 (indexname 6:17-6:26 : 'number'@6:20-6:26 (global 6:17-6:18 'x')))])
+  (declareglobal 7:0-7:21 'class'@7:8-7:13 (ref 7:15-7:21 'number'@7:15-7:21))
+  (declareglobal 8:0-8:16 'y'@8:8-8:9 (errortype 8:10-8:16 6))
+  (errorstat 8:10-8:16 [ (global 8:10-8:16 'number')])}
+! MalformedSyntax 1:0-2:0 all declaration parameters must be annotated
+! MalformedSyntax 2:0-3:0 all declaration parameters must be annotated
+! ExpectedToken 4:19-4:20 expected declaration parameter
+! ExpectedToken 4:20-4:21 Expected identifier when parsing expression, got ')'
+! ExpectedToken 6:17-6:18 Expected a function type declaration after attribute, but got 'x' instead
+! ExpectedToken 6:17-6:26 Expected function call arguments after '('
+! ExpectedToken 8:10-8:16 Expected ':' when parsing global variable declaration, got 'number'

@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-4:11 (boolean | nil | number) -> number | true
+2:12-2:21 number | true
+2:12-2:18 any
+2:19-2:20 boolean | nil | number
+3:19-3:20 number | true

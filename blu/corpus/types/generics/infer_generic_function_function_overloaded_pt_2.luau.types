@@ -1,0 +1,25 @@
+mode strict
+errors
+types
+3:18-3:61 { x: number }
+3:18-3:21 (<T>(T, (T) -> T) -> T) & (<T>(T, T, (T, T) -> T) -> T)
+3:22-3:27 { x: number }
+3:25-3:26 number
+3:29-3:60 ({- read x: free@0 -}) -> { x: number }
+3:48-3:56 { x: number }
+3:51-3:55 number
+3:52-3:55 free@0
+3:52-3:53 {- read x: free@0 -}
+4:18-4:76 { x: number }
+4:18-4:21 (<T>(T, (T) -> T) -> T) & (<T>(T, T, (T, T) -> T) -> T)
+4:22-4:27 { x: number }
+4:25-4:26 number
+4:29-4:34 { x: number }
+4:32-4:33 number
+4:36-4:75 ({- read x: free@0 -}, {- read x: free@0 -}) -> { x: number }
+4:58-4:71 { x: number }
+4:61-4:70 number
+4:61-4:64 free@0
+4:61-4:62 {- read x: free@0 -}
+4:67-4:70 free@0
+4:67-4:68 {- read x: free@0 -}

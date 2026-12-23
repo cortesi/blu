@@ -1,0 +1,63 @@
+item Class public Widget0
+  refs number
+  | declare class -- note  
+  | Widget0
+  |     read -- note  
+  | size: number
+  | end
+item Field public Widget0.size
+  refs number
+  | read -- note  
+  | size: number
+item Function public run0
+  | @[ -- note  
+  | native] declare function run0(): ()
+item Function public stop0
+  | declare function stop0() -- note  
+  | : ()
+item Class public Widget157
+  refs number
+  | declare class -- note 	
+  |  -- more  
+  | Widget157
+  |     read -- note 	
+  |  -- more  
+  | size: number
+  | end
+item Field public Widget157.size
+  refs number
+  | read -- note 	
+  |  -- more  
+  | size: number
+item Function public run157
+  | @[ -- note 	
+  |  -- more  
+  | native] declare function run157(): ()
+item Function public stop157
+  | declare function stop157() -- note 	
+  |  -- more  
+  | : ()
+item Class public Widget364
+  refs number
+  | declare classWidget364
+  |     readsize: number
+  | end
+item Field public Widget364.size
+  refs number
+  | readsize: number
+item Function public run364
+  | @[native] declare function run364(): ()
+item Function public stop364
+  | declare function stop364(): ()
+item Class public Widget487
+  refs number
+  | declare classWidget487
+  |     readsize: number
+  | end
+item Field public Widget487.size
+  refs number
+  | readsize: number
+item Function public run487
+  | @[native] declare function run487(): ()
+item Function public stop487
+  | declare function stop487(): ()

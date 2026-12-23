@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:24-1:36 Numbers
+1:33-1:34 number
+2:8-4:11 () -> { Value: nil | number }
+3:19-3:43 { Value: nil | number }
+3:29-3:41 number
+3:29-3:36 Numbers

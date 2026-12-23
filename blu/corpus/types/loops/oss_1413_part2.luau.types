@@ -1,0 +1,42 @@
+mode strict
+errors
+types
+1:8-13:11 ({number}) -> ()
+2:30-2:32 {  }
+3:21-3:40 {number}
+3:21-3:32 <T>(T) -> T
+3:21-3:26 typeof(table)
+3:33-3:39 {number}
+4:12-4:30 nil
+4:12-4:22 <V>({V}, ((V, V) -> boolean)?) -> ()
+4:12-4:17 typeof(table)
+4:23-4:29 {number}
+6:26-6:33 number
+6:27-6:33 {number}
+7:26-7:37 number
+7:27-7:36 number
+7:27-7:32 number
+7:35-7:36 number
+9:31-9:45 number
+9:31-9:41 number
+9:31-9:36 number
+9:40-9:41 number
+9:44-9:45 number
+10:18-10:64 boolean
+10:18-10:36 boolean
+10:18-10:28 number
+10:31-10:36 number
+10:41-10:64 boolean
+10:41-10:59 number
+10:41-10:47 {number}
+10:48-10:58 number
+10:63-10:64 number
+11:29-11:64 number
+11:29-11:34 number
+11:37-11:64 number
+11:38-11:63 number
+11:38-11:58 number
+11:39-11:57 number
+11:39-11:44 number
+11:47-11:57 number
+11:62-11:63 number

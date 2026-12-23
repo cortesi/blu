@@ -1,0 +1,32 @@
+mode strict
+errors
+types
+1:24-1:26 Counter
+2:8-2:23 Counter
+2:8-2:15 Counter
+2:26-2:33 Counter
+4:8-7:11 () -> { @metatable Counter, { count: number } }
+4:17-4:28 () -> { @metatable Counter, { count: number } }
+4:17-4:24 Counter
+5:25-5:57 { @metatable Counter, { count: number } }
+5:25-5:37 any
+5:38-5:47 { count: number }
+5:45-5:46 number
+5:49-5:56 Counter
+6:19-6:23 { @metatable Counter, { count: number } }
+9:8-12:11 ({ @metatable Counter, { count: number } }) -> number
+9:17-9:29 ({ @metatable Counter, { count: number } }) -> number
+9:17-9:24 Counter
+10:12-10:22 number
+10:12-10:16 { @metatable Counter, { count: number } }
+10:25-10:26 number
+11:19-11:29 number
+11:19-11:23 { @metatable Counter, { count: number } }
+14:21-14:34 { @metatable Counter, { count: number } }
+14:21-14:32 () -> { @metatable Counter, { count: number } }
+14:21-14:28 Counter
+15:8-15:26 nil
+15:8-15:13 <T...>(T...) -> ()
+15:14-15:25 number
+15:14-15:23 ({ @metatable Counter, { count: number } }) -> number
+15:14-15:18 { @metatable Counter, { count: number } }

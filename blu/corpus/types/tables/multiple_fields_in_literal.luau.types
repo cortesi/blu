@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+7:26-16:9 { [string]: { Max: number, Min: number } }
+8:13-8:18 "Foo"
+8:22-11:13 { Max: number, Min: number }
+9:22-9:24 number
+9:23-9:24 number
+10:22-10:23 number
+12:13-12:18 "Foo"
+12:22-15:13 { Max: number, Min: number }
+13:22-13:24 number
+13:23-13:24 number
+14:22-14:23 number

@@ -1,0 +1,27 @@
+mode strict
+errors
+2:18-2:21 type-pack This call needs a value, but the function returns nothing
+6:8-6:11 call Value of type 'nil' is not callable
+types
+1:8-4:11 <a, b, Y..., U..., M...>(any, a, b, ...any) -> ()
+1:17-1:18 <a, b, Y..., U..., M...>(any, a, b, ...any) -> ()
+2:12-2:32 any
+2:12-2:15 t1 where t1 = (() -> (t1, ...unknown), ...unknown) -> (...unknown)
+2:12-2:13 t1 where t1 = () -> ((t1, ...unknown) -> (...unknown), ...unknown)
+2:16-2:17 t1 where t1 = () -> ((t1, ...unknown) -> (...unknown), ...unknown)
+2:18-2:31 any
+2:18-2:21 (nil, t1) -> (...unknown) where t1 = () -> ((t1, ...unknown) -> (...unknown), ...unknown)
+2:18-2:19 t1 where t1 = () -> ((t1, ...unknown) -> (...unknown), ...unknown)
+2:22-2:28 nil
+2:22-2:23 t1 where t1 = () -> ((t1, ...unknown) -> (...unknown), ...unknown)
+2:24-2:27 any
+2:24-2:25 t1 where t1 = () -> ((t1, ...unknown) -> (...unknown), ...unknown)
+2:29-2:30 t1 where t1 = () -> ((t1, ...unknown) -> (...unknown), ...unknown)
+6:8-6:21 *error-type*
+6:8-6:11 nil
+6:8-6:9 <a, b, Y..., U..., M...>(any, a, b, ...any) -> ()
+6:12-6:17 nil
+6:12-6:13 <a, b, Y..., U..., M...>(any, a, b, ...any) -> ()
+6:14-6:16 ""
+6:18-6:20 {  }
+8:17-8:20 any

@@ -1,0 +1,4 @@
+options 
+ {0:0-2:8 end
+  (compound 1:12-1:20 Add (error 1:12-1:15 0 (group 1:12-1:15 (global 1:13-1:14 'a'))) (number 1:19-1:20 5))}
+! MalformedSyntax 1:12-1:15 Assigned expression must be a variable or a field

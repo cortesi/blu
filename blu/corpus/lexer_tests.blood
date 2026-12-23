@@ -1,0 +1,63 @@
+/// Compares blu's tokens with the ones saved beside each Luau file.
+namespace blu.corpus
+
+/// How a folder's tokens were saved.
+@derive(Copy, Eq)
+priv enum Saved { Full, WithoutComments, KindAndRange }
+
+/// One token as a line of a `.tokens` file.
+priv fn line_of(t: blu.syntax.Lexeme, source: str, saved: Saved) -> str {
+    let l = t.location
+    let kind: str = match t.kind {
+        .Char(c) => "Char($c)"
+        k => "$k".replace("TokenKind.", "")
+    }
+    let line: str = "$kind|${l.begin.line}:${l.begin.column}-${l.end.line}:${l.end.column}"
+    if saved is .KindAndRange { return line }
+    let depth: str = if t.payload is .Long { depth, .. } { "$depth" } else { "" }
+    let text: str = match t.text(source) {
+        .Some(s) => "=${escaped(s)}"
+        .None => ""
+    }
+    line.push("|$depth|${escaped(t.display(source))}|$text")
+    line
+}
+
+/// The first line where blu's tokens for `path` differ from the saved ones, if any.
+priv fn first_difference(path: str, how: Saved) -> Option<str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let source = std.sys.Fs.read_text(path)?
+    let saved = std.sys.Fs.read_text("$path.tokens")?
+    let lx = blu.syntax.Lexer.with_options(source, blu.syntax.LexerOptions { skip_comments: how is .WithoutComments })
+    let n: u64 = 0
+    for want in saved.trim_end().split("\n") {
+        n += 1
+        let got = line_of(lx.next_token(), source, how)
+        if got != want { return .Some("$path token $n:\n  want $want\n  got  $got") }
+    }
+    .None
+}
+
+/// Checks every Luau file of `dir` that has saved tokens.
+priv fn check_folder(dir: str, how: Saved, at_least: u64) needs { std.sys.Fs, std.test.Asserts } fails { std.sys.IoError, std.Malformed } {
+    let files: u64 = 0
+    for entry in std.sys.Fs.list(dir)? {
+        if !entry.name.ends_with(".tokens") { continue }
+        files += 1
+        let path = "$dir/${entry.name[0..entry.name.len() - 7]}"
+        if first_difference(path, how)? is .Some(difference) { std.test.fail_msg(difference) }
+    }
+    assert files >= at_least
+}
+
+test "tokens match the saved ones" {
+    provide { std.sys.Host } { check_folder("blu/corpus/lexer/keep", .Full, 29)? }
+}
+
+test "tokens match the saved ones without comments" {
+    provide { std.sys.Host } { check_folder("blu/corpus/lexer/skip", .WithoutComments, 3)? }
+}
+
+// `literals.luau` and `pm.luau` aren't UTF-8, so they have no saved tokens.
+test "tokens of whole scripts match the saved ones" {
+    provide { std.sys.Host } { check_folder("blu/corpus/scripts", .KindAndRange, 49)? }
+}

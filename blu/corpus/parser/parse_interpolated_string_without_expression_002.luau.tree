@@ -1,0 +1,10 @@
+options 
+ {0:0-2:8 end
+  (expr 1:12-1:23 (call 1:12-1:23 1:18-1:23 (global 1:12-1:17 'print') [ (interp 1:18-1:20 "" (error 1:18-1:20 0))]))
+  (errorstat 1:22-1:23 [ (error 1:22-1:23 1)])
+  (errorstat 1:23-1:25 [ (error 1:23-1:25 2)])
+  (errorstat 1:25-1:26 [ (error 1:25-1:26 3)])}
+! ExpectedToken 1:18-1:20 Malformed interpolated string, expected expression inside '{}'
+! ExpectedToken 1:22-1:23 Expected ')' (to close '(' at column 18), got '1'
+! ExpectedToken 1:23-1:25 Expected identifier when parsing expression, got }`
+! ExpectedToken 1:25-1:26 Expected identifier when parsing expression, got ')'

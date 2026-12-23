@@ -1,0 +1,10 @@
+mode strict
+errors
+1:27-1:31 generic Generic type parameter 'T' was used where a type pack was expected
+5:28-5:29 generic Generic type pack parameter 'T' was used where a type was expected
+types
+1:8-3:11 <T>(...*error-type*) -> (...*error-type*)
+1:17-1:18 <T>(...*error-type*) -> (...*error-type*)
+5:8-7:11 <T...>(*error-type*) -> *error-type*
+5:17-5:18 <T...>(*error-type*) -> *error-type*
+6:19-6:20 *error-type*

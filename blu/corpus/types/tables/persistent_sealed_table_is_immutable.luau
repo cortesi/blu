@@ -1,0 +1,3 @@
+
+        function os:bad() end
+    

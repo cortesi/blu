@@ -1,0 +1,10 @@
+mode strict
+errors
+5:16-5:22 type-mismatch Type 'string' is missing property 'uper'
+types
+3:32-7:9 {(string) -> ()}
+4:12-6:15 (string) -> ()
+5:16-5:31 free@0
+5:16-5:22 ("hello") -> (free-callee-returns...)
+5:16-5:17 string
+5:23-5:30 "hello"

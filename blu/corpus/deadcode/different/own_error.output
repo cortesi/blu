@@ -1,0 +1,2 @@
+helper:1: export `y` is never referenced [unused_export, 1]
+main:9: unreachable statement after `break` [unreachable_statement, 1]

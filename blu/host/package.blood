@@ -1,0 +1,6 @@
+/// What most programs use to run scripts.
+Package {
+    name: "blu"
+    deps: [Dep { name: "blu_bytecode" }, Dep { name: "blu_vm" }, Dep { name: "blu_lib" }, Dep { name: "blu_typecheck" }]
+    caps: []
+}

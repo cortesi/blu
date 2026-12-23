@@ -1,0 +1,27 @@
+mode strict
+errors
+types
+2:22-2:24 class
+3:8-3:21 class
+3:8-3:13 class
+3:24-3:29 class
+6:57-6:59 { [string]: number }
+8:8-12:11 () -> ()
+8:17-8:38 () -> ()
+8:17-8:22 class
+9:33-9:52 {string}
+9:33-9:50 () -> {string}
+9:33-9:38 class
+10:26-10:54 number
+10:26-10:48 { [string]: number }
+10:49-10:53 string
+14:8-16:11 () -> {string}
+14:17-14:34 () -> {string}
+14:17-14:22 class
+15:19-15:77 {string}
+15:21-15:30 "Citizen"
+15:32-15:39 "Mafia"
+15:41-15:52 "Detective"
+15:54-15:65 "Bodyguard"
+15:67-15:75 "Jester"
+18:15-18:20 class

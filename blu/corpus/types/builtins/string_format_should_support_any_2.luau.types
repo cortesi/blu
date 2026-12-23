@@ -1,0 +1,28 @@
+mode strict
+errors
+types
+1:20-1:39 any
+1:20-1:32 "Hello, %s!"
+2:18-2:32 any
+2:18-2:25 "world"
+3:8-3:36 nil
+3:8-3:13 <T...>(T...) -> ()
+3:14-3:35 string
+3:14-3:27 @checked (string, ...unknown) -> string
+3:14-3:20 typeof(string)
+3:28-3:31 any
+3:33-3:34 any
+4:8-4:42 nil
+4:8-4:13 <T...>(T...) -> ()
+4:14-4:41 string
+4:14-4:27 @checked (string, ...unknown) -> string
+4:14-4:20 typeof(string)
+4:28-4:31 any
+4:33-4:40 "hello"
+5:8-5:36 nil
+5:8-5:13 <T...>(T...) -> ()
+5:14-5:35 string
+5:14-5:27 @checked (string, ...unknown) -> string
+5:14-5:20 typeof(string)
+5:28-5:31 any
+5:33-5:34 number

@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-5:11 (() -> (nil | number, 'callback-result, free-callee-returns...)) -> ()
+2:25-2:28 nil | number
+2:25-2:26 () -> (nil | number, 'callback-result, free-callee-returns...)
+3:25-3:28 nil | number
+3:25-3:26 () -> (nil | number, 'callback-result, free-callee-returns...)
+4:31-4:34 nil | number
+4:31-4:32 () -> (nil | number, 'callback-result, free-callee-returns...)

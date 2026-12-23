@@ -1,0 +1,29 @@
+mode strict
+errors
+types
+11:23-11:35 Parent
+11:23-11:25 {  }
+12:22-12:33 Child
+12:22-12:24 {  }
+14:8-16:11 (Parent, boolean, ...any) -> Parent | nil
+14:17-14:29 <P...>(Parent, boolean, P...) -> Parent | nil
+14:17-14:23 Parent
+15:15-15:20 boolean
+15:33-15:37 Parent
+15:50-15:53 nil
+18:8-20:11 (Parent, boolean) -> Parent | nil
+18:17-18:29 (Parent, boolean) -> Parent | nil
+18:17-18:23 Parent
+19:15-19:20 boolean
+19:33-19:37 Parent
+19:50-19:53 nil
+22:8-24:11 (Child) -> Child | nil
+22:17-22:27 (Child) -> Child | nil
+22:17-22:22 Child
+23:15-23:34 boolean
+23:15-23:28 number
+23:15-23:26 @checked (nil | number, nil | number) -> number
+23:15-23:19 typeof(math)
+23:31-23:34 number
+23:47-23:51 Child
+23:64-23:67 nil

@@ -1,0 +1,28 @@
+mode strict
+errors
+types
+1:24-1:26 tooltip
+3:8-9:11 ({- read Gui: {- read DisplayOrder: free@0 -}, read Player: {- read FindFirstChild: free@0 -} -}) -> ()
+3:17-3:29 ({- read Gui: {- read DisplayOrder: free@0 -}, read Player: {- read FindFirstChild: free@0 -} -}) -> ()
+3:17-3:24 tooltip
+4:30-4:69 {- read GetChildren: free@0 -}
+4:30-4:56 free@0
+4:30-4:41 {- read FindFirstChild: free@0 -}
+4:30-4:34 {- read Gui: {- read DisplayOrder: free@0 -}, read Player: {- read FindFirstChild: free@0 -} -}
+4:57-4:68 "PlayerGui"
+5:23-5:54 free@0
+5:23-5:29 <V>({V}) -> (({V}, number) -> (nil | number, V), {V}, number)
+5:30-5:53 free@0
+5:30-5:51 free@0
+5:30-5:39 {- read GetChildren: free@0 -}
+6:19-6:80 boolean
+6:19-6:37 any
+6:19-6:24 any
+6:19-6:20 any
+6:25-6:36 "ScreenGui"
+6:42-6:80 boolean
+6:42-6:56 any
+6:42-6:43 any
+6:59-6:80 free@0
+6:59-6:67 {- read DisplayOrder: free@0 -}
+6:59-6:63 {- read Gui: {- read DisplayOrder: free@0 -}, read Player: {- read FindFirstChild: free@0 -} -}

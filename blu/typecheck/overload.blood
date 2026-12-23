@@ -1,0 +1,79 @@
+/// Choosing among the functions that can take the arguments of a call.
+namespace blu.typecheck
+
+fn Checker.select_overload(mut c: Checker, given: Arguments, matches: [FunctionId]) -> Option<FunctionId> {
+    if matches.len() == 1 { return .Some(matches[0]) }
+    if c.by_arity(given, matches) is .Some(f) { return .Some(f) }
+    // A free argument can still take the type of the first matching parameter.
+    // An argument of type `any` can be anything, so it can't justify a narrower choice.
+    for t in given.types { if t is .None || t is .Some(id) && c.s.get(id) is .Free(_) { return .Some(matches[0]) } }
+    if given.tail is .Some(p) && c.s.pack(p) is .Free { return .Some(matches[0]) }
+    if c.dynamic_arguments(given) { return .None }
+
+    // A unique narrowest signature must beat the current best when we reach it,
+    // and no later one can beat it. A second pass rules out incomparable matches.
+    let best: u64 = 0
+    for i in 1..matches.len() {
+        if c.narrower(matches[i], matches[best]) { best = i }
+    }
+    for i in 0..matches.len() {
+        if i != best && !c.narrower(matches[best], matches[i]) { return .None }
+    }
+    .Some(matches[best])
+}
+
+/// A fixed argument list prefers an exact fixed arity. A variadic tail can supply
+/// several lengths, so prefer the signature that needs the fewest extra values.
+priv fn Checker.by_arity(c: Checker, given: Arguments, matches: [FunctionId]) -> Option<FunctionId> {
+    let best: Option<FunctionId> = .None
+    let shortest = std.u64.MAX
+    for f in matches {
+        let args = c.s.flatten(c.s.function(f).args)
+        let n = args.types.len()
+        if given.tail is .None {
+            if args.tail.is_some() || n != given.len() { continue }
+        } else {
+            while n > given.len() && c.accepts_nothing(args.types[n - 1]) { n -= 1 }
+            n = std.num.max(n, given.len())
+        }
+        if n < shortest { best = .Some(f); shortest = n }
+        else if n == shortest { best = .None }
+    }
+    best
+}
+
+priv fn Checker.dynamic_arguments(mut c: Checker, given: Arguments) -> bool {
+    let walk = Walk {}
+    for t in given.types { if t is .Some(id) { walk.add(c.s, id) } }
+    if given.tail is .Some(p) { walk.add_pack(c.s, p) }
+    let dynamic = false
+    while walk.next() is .Some(step) {
+        match step {
+            .Type(t) => match c.s.get(t) {
+                .Any | .Error | .Blocked => { dynamic = true; break }
+                .Union(_) | .Intersection(_) => walk.add_parts(c.s, t)
+                _ => {}
+            }
+            .Pack(p) => {
+                if c.s.pack(p) is .Error { dynamic = true; break }
+                walk.add_pack_parts(c.s, p)
+            }
+        }
+    }
+    c.s.spend(walk.work())
+    dynamic
+}
+
+priv fn Checker.narrower(mut c: Checker, left: FunctionId, right: FunctionId) -> bool {
+    let a = c.s.function(left).args
+    let b = c.s.function(right).args
+    c.parameters_fit(a, b) && !c.parameters_fit(b, a)
+}
+
+priv fn Checker.parameters_fit(mut c: Checker, sub: PackId, sup: PackId) -> bool {
+    if c.too_much() { return false }
+    let trial = c.s.try_it()
+    let fits = c.fits_pack(sub, sup, .Parameters)
+    c.undo(trial)
+    fits
+}

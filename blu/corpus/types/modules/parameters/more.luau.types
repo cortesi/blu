@@ -1,0 +1,18 @@
+mode strict
+errors
+2:69-2:70 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+0:13-0:30 Tree<number>
+0:13-0:20 any
+0:21-0:29 "./main"
+1:18-1:28 number
+1:18-1:22 Tree<number>
+2:29-2:89 { kids: {More<string>}, value: {string} }
+2:39-2:46 {string}
+2:41-2:44 "a"
+2:55-2:87 {More<string>}
+2:57-2:85 { kids: {More<string>}, value: {string} }
+2:67-2:72 {string}
+2:69-2:70 number
+2:81-2:83 {More<string>}
+3:7-3:10 nil

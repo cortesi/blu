@@ -1,0 +1,12 @@
+mode strict
+errors
+2:14-2:19 type-mismatch Value of type 'buffer' cannot be used where '{  }' is required
+types
+1:18-1:36 buffer
+1:18-1:31 @checked (number) -> buffer
+1:18-1:24 typeof(buffer)
+1:32-1:35 number
+2:8-2:20 nil
+2:8-2:13 <T...>(T...) -> ()
+2:14-2:19 *error-type*
+2:14-2:15 buffer

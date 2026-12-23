@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:0-3:3 () -> (free@0) -> boolean
+1:9-1:12 () -> (free@0) -> boolean
+2:11-2:40 (free@0) -> boolean
+2:32-2:36 true

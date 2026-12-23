@@ -1,0 +1,4 @@
+options declare
+ {0:0-2:4 end
+  (func 1:0-1:19 (global 1:9-1:13 'func') (function 1:0-1:19 1 'func' -> (pack 1:16-1:16 [ (errortype 1:16-1:16 0)]) {1:16-1:16 end}))}
+! ExpectedToken 1:16-1:19 Expected type, got 'end'

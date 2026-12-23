@@ -1,0 +1,10 @@
+mode strict
+definitions classes
+errors
+5:13-5:14 type-mismatch Property 'x' has incompatible read and write types (expected 'BaseClass', got 'ChildClass'). Annotate the table literal or local with the expected type
+types
+4:13-4:37 { x: ChildClass }
+4:19-4:35 ChildClass
+4:19-4:33 () -> ChildClass
+4:19-4:29 typeof(ChildClass)
+5:13-5:14 A

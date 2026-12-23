@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+3:18-3:35 t
+3:27-3:34 "world"
+4:8-4:14 free@0
+4:8-4:11 <K, V>({ [K | number]: V | string }) -> V
+4:12-4:13 t
+6:21-6:28 "hello" | nil
+6:21-6:25 any
+6:26-6:27 t

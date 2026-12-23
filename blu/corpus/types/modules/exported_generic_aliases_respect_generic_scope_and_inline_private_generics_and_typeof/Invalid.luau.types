@@ -1,0 +1,21 @@
+mode strict
+errors
+3:8-3:11 type-mismatch Value of type 'number' cannot be used where 'string' is required
+9:9-9:19 type-mismatch Value of type '"not_bool"' cannot be used where 'boolean' is required
+10:6-10:15 type-mismatch Value of type '"not_num"' cannot be used where 'number' is required
+types
+1:12-1:26 {  }
+1:12-1:19 any
+1:20-1:25 "Dep"
+2:33-6:1 { fallback: string, id: <T>(T) -> T, value: string }
+3:8-3:11 number
+4:11-4:18 "world"
+5:5-5:38 <X>(X) -> X
+5:33-5:34 X
+7:38-11:1 { first: string, second: boolean, tag: number }
+8:8-8:15 "label"
+9:9-9:19 "not_bool"
+10:6-10:15 "not_num"
+12:7-12:51 { bad_box: Box<string, string>, bad_named: Named<boolean> }
+12:19-12:26 Box<string, string>
+12:40-12:49 Named<boolean>

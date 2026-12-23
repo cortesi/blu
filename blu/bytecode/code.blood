@@ -1,0 +1,171 @@
+/// The code of one function while it's being written.
+namespace blu.bytecode
+
+/// A place in the code to jump to. Make one, jump to it, and place it before or after the jumps.
+@derive(Copy, Eq, std.arena.Ordinal)
+priv struct Label { raw: u32 }
+
+priv struct LabelState {
+    place: Option<Pc> = .None
+    /// The jumps to here that were written before the place was known.
+    waiting: Vec<Pc> = []
+}
+
+priv struct Code {
+    instrs: Vec<Instr> = []
+    lines: Vec<u32> = []
+    /// The line that the next instruction comes from.
+    line: u32 = 1
+    /// How many registers the function needs. More than 255 is too many.
+    stack: u32 = 0
+    pool: std.BTreeMap<Pooled, ConstId> = std.BTreeMap.new()
+    pooled: std.arena.Arena<ConstId, Pooled> = std.arena.Arena.new()
+    labels: std.arena.Arena<Label, LabelState> = std.arena.Arena.new()
+    /// The jumps, in the order that their targets became known.
+    jumps: Vec<Pc> = []
+    /// The last place that something jumps forward to.
+    landing: Option<Pc> = .None
+    level: OptimizationLevel
+    inlined: Vec<Inlined> = []
+}
+
+/// A constant whose strings are still ids.
+@derive(Eq, Ord)
+priv enum Pooled {
+    Nil
+    Bool(bool)
+    Number(u64)
+    Text(TextId)
+    Import(Vec<ConstId>)
+    Template(Vec<TemplateField>)
+    Closure(ProtoId)
+}
+
+priv fn here(code: Code) -> Pc { Pc.of(code.instrs.len()) }
+
+/// Adds an instruction. The target of a jump is `goal(label)` until the function is finished.
+priv fn emit(mut code: Code, instr: Instr) {
+    let pc = here(code)
+    if instr.target() is .Some(target) {
+        let label = Label.of(target.index())
+        if code.labels.at_view(label).place is .Some(_) {
+            code.jumps.push(pc)
+        } else {
+            code.labels.update_at(label) { l => l.waiting.push(pc) }
+        }
+    }
+    code.stack = max_u32(code.stack, instr.registers_needed())
+    code.instrs.push(instr)
+    code.lines.push(code.line)
+}
+
+// Labels
+
+priv fn new_label(mut code: Code) -> Label { code.labels.alloc(LabelState {}) }
+
+priv fn goal(label: Label) -> Pc { Pc.of(label.index()) }
+
+/// Makes `label` the place of the next instruction.
+priv fn place(mut code: Code, label: Label) {
+    let pc = here(code)
+    let waiting: Vec<Pc> = []
+    code.labels.update_at(label) { l =>
+        assert l.place is .None
+        l.place = .Some(pc)
+        std.mem.swap(mut waiting, mut l.waiting)
+    }
+    if waiting.len() > 0 { code.landing = .Some(pc) }
+    code.jumps.append_copy(waiting)
+}
+
+/// Whether the code can't run past its last instruction. The basic level only looks for a return.
+priv fn ends(code: Code) -> bool {
+    let n = code.instrs.len()
+    if n == 0 || code.landing == .Some(here(code)) { return false }
+    match code.instrs[n - 1] {
+        .Return { .. } => true
+        .Jump { .. } | .JumpBack { .. } => code.level != .Basic
+        _ => false
+    }
+}
+
+/// Takes away a jump to `to` at the end of the code, where `to` will be. Says whether there was one, and
+/// nothing else gets there.
+priv fn drop_last_jump(mut code: Code, to: Label) -> bool {
+    let n = code.instrs.len()
+    if n == 0 || code.landing == .Some(here(code)) { return false }
+    let .Jump { target } = code.instrs[n - 1] else { return false }
+    if target != goal(to) { return false }
+    code.instrs.truncate(n - 1)
+    code.lines.truncate(n - 1)
+    code.labels.update_at(to) { l => l.waiting.truncate(l.waiting.len() - 1) }
+    true
+}
+
+/// Points every jump at its place. A jump to a jump goes straight to the end of the chain, and a plain
+/// jump to a return becomes that return.
+priv fn settle_jumps(mut code: Code) {
+    for pc in code.jumps {
+        let target = code.instrs[pc.index()].target() ?? pc
+        let place = code.labels.at_view(Label.of(target.index())).place ?? pc
+        code.instrs[pc.index()] = with_target(code.instrs[pc.index()], place)
+    }
+    for pc in code.jumps {
+        let instr = code.instrs[pc.index()]
+        let .Some(target) = instr.target() else { continue }
+        while target.index() < code.instrs.len() && code.instrs[target.index()] is .Jump { target: next } {
+            if next <= target { break }
+            target = next
+        }
+        let returns = target.index() < code.instrs.len() && code.instrs[target.index()] is .Return { .. }
+        code.instrs[pc.index()] = if instr is .Jump { .. } && returns { code.instrs[target.index()] } else { with_target(instr, target) }
+    }
+}
+
+// Constants
+
+priv fn pool(mut code: Code, move constant: Pooled) -> ConstId {
+    if code.pool.get_cloned(constant) is .Some(id) { return id }
+    let id = code.pooled.alloc(constant.clone())
+    code.pool.insert(constant, id)
+    id
+}
+
+priv fn pool_text(mut code: Code, text: TextId) -> ConstId { pool(mut code, .Text(text)) }
+
+priv fn pool_number(mut code: Code, n: f64) -> ConstId {
+    // Every NaN is the same constant.
+    pool(mut code, .Number(if n != n { 0x7ff8_0000_0000_0000 } else { n.to_bits() }))
+}
+
+priv fn pool_value(mut code: Code, value: Value) -> ConstId {
+    match value {
+        .Nil => pool(mut code, .Nil)
+        .Bool(b) => pool(mut code, .Bool(b))
+        .Number(n) => pool_number(mut code, n)
+        .Text(id) => pool_text(mut code, id)
+    }
+}
+
+/// The constants of a finished function. Their strings go in the chunk, where `shared` says what's there already.
+priv fn constants_of(code: Code, texts: Texts, mut shared: std.arena.Arena<TextId, Option<TextId>>, mut chunk: Chunk) -> std.arena.Arena<ConstId, Constant> {
+    let out: std.arena.Arena<ConstId, Constant> = std.arena.Arena.new()
+    for c in code.pooled.values_view() {
+        out.alloc(match c {
+            .Nil => .Nil
+            .Bool(b) => .Bool(b)
+            .Number(bits) => .Number(bits)
+            .Text(id) => {
+                // The compiler joins some strings itself, after the facts.
+                while shared.len() <= id.index() { shared.alloc(.None) }
+                let place = shared.at(id) ?? chunk.texts.alloc(texts.bytes.at_view(id).to_owned())
+                shared.set_at(id, .Some(place))
+                .String(place)
+            }
+            .Import(path) => .Import(path.clone())
+            .Template(fields) => .Template(fields.clone())
+            .Closure(id) => .Closure(id)
+        })
+    }
+    out
+}

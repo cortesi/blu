@@ -1,0 +1,9 @@
+mode strict
+errors
+5:21-5:22 type-mismatch Property has incompatible read and write types (expected 'string', got 'number'). Annotate the table literal or local with the expected type
+types
+4:21-4:32 {number}
+4:23-4:24 number
+4:26-4:27 number
+4:29-4:30 number
+5:21-5:22 A

@@ -1,0 +1,379 @@
+/// Statements, and how they change what's known.
+namespace blu.typecheck
+
+fn Checker.check_block(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.BlockId) {
+    let outer = c.open_block_scope(ast, id)
+    c.check_statements(ast, ast.block(id).body)
+    c.scope = outer
+}
+
+/// Opens a scope if the block gives names to types, or is the outermost. Scopes stay until the check is over, and the body of a
+/// loop inside others is checked often.
+fn Checker.open_block_scope(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.BlockId) -> ScopeId {
+    if c.scope == ScopeId.of(1) { return c.open_scope() }
+    for s in ast.block(id).body {
+        let has_names = match ast.stat(s).kind {
+            .TypeAlias { .. } | .TypeFunction(_) | .DeclareClass(_) | .Class(_) => true
+            .Local { values, .. } => c.required.len() > 0 && values.any(|v| ast.expr(v).kind is .Call { .. })
+            _ => false
+        }
+        if has_names { return c.open_scope() }
+    }
+    c.scope
+}
+
+fn Checker.check_statements(mut c: Checker, ast: blu.syntax.Ast, body: [blu.syntax.StatId]) {
+    c.declare_types(ast, body)
+    for id in body { c.check_statement(ast, id) }
+}
+
+fn Checker.declare_local(mut c: Checker, id: blu.syntax.LocalId, annotation: Option<TypeId>, ty: TypeId) {
+    let old = c.locals[id.index()]
+    let whole = annotation ?? if old.reassigned { c.widen(ty) } else { ty }
+    c.locals[id.index()] = Variable { annotation, whole, depth: c.frames.len(), reassigned: old.reassigned, is_declared: true }
+    if old.early is .Some(e) { c.s.bind(e, whole) }
+    c.set_place(c.places.id(.Local(id)), ty)
+}
+
+priv fn Checker.check_statement(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.StatId) {
+    let node = ast.stat(id)
+    if c.too_complex(node.location) { return }
+    let level = c.enter()
+    match node.kind {
+        .Block(b) => c.check_block(ast, b)
+        .Return(values) => c.check_return(ast, values, node.location)
+        .Expr(e) => {
+            if gives_many(ast, e) { let _ = c.infer_many(ast, e, .None) } else { let _ = c.infer(ast, e, .None) }
+            if c.s.get(c.recorded(e)) is .Never && ast.expr(e).kind is .Call { .. } { c.flow.dead = true }
+        }
+        .Local { vars, values, .. } => c.check_local(ast, vars, values)
+        .Assign { vars, values } => c.check_assign(ast, vars, values)
+        .CompoundAssign { op, var, value } => c.check_compound(ast, node.location, op, var, value)
+        .If { condition, then_body, else_body, .. } => c.check_if(ast, condition, then_body, else_body)
+        .Break => {
+            c.breaks.push(c.flow)
+            c.flow.dead = true
+        }
+        .Continue => {
+            c.continues.push(c.flow)
+            c.flow.dead = true
+        }
+        .While { .. } | .Repeat { .. } | .For { .. } | .ForIn { .. } => c.check_loop(ast, id)
+        .Function { name, func } => c.check_function(ast, name, func)
+        .LocalFunction { name, func, .. } => c.check_local_function(ast, name, func)
+        .TypeAlias { name, .. } => {
+            if c.find_type(c.name(name)) is .Some(.Alias(alias)) && c.aliases.at_view(alias).stat == id { c.read_alias(ast, alias) }
+        }
+        .TypeFunction(f) => {
+            if c.find_type(c.name(f.name)) is .Some(.Function(function)) { c.check_script_function(ast, id, function) }
+        }
+        .DeclareGlobal { name, declared_type, .. } => {
+            let ty = c.lower(ast, declared_type)
+            c.declare_global(c.name(name), ty)
+        }
+        .DeclareFunction(d) => {
+            let ty = c.lower_declared(ast, d.view())
+            c.globals.insert(c.name(d.view().name), ty)
+        }
+        .DeclareClass(d) => c.lower_class(ast, d.view(), node.location)
+        .Class(b) => c.check_class(ast, b.view())
+        .Error { expressions, statements } => {
+            for e in expressions { let _ = c.infer(ast, e, .None) }
+            for s in statements { c.check_statement(ast, s) }
+        }
+    }
+    c.leave(level)
+}
+
+priv fn Checker.lower_declared(mut c: Checker, ast: blu.syntax.Ast, d: blu.syntax.DeclaredFunction) -> TypeId {
+    let types_in_reach = c.type_params.len()
+    let packs_in_reach = c.pack_params.len()
+    let (generics, generic_packs) = c.declare_generics(d.generics)
+    let args = c.lower_list(ast, d.params)
+    let returns = c.lower_pack(ast, d.ret_types)
+    c.type_params.truncate(types_in_reach)
+    c.pack_params.truncate(packs_in_reach)
+    let is_checked = d.attributes.any(|a| ast.names.text(a.name) == "checked")
+    c.s.new_function(FunctionType { generics, generic_packs, args, returns, is_checked })
+}
+
+/// A library table is shown by its name, such as `typeof(math)`.
+priv fn Checker.declare_global(mut c: Checker, name: blu.syntax.Name, ty: TypeId) {
+    if c.s.get(ty) is .Table(t) && c.s.table(t).name is .None {
+        let shown = c.s.names.intern("typeof(${c.text(name)})")
+        c.s.name_table(t, shown, [], [])
+    }
+    c.globals.insert(name, ty)
+}
+
+/// The type of a function that says it all, before its body is checked.
+priv fn Checker.signature(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.FunctionId) -> Option<TypeId> {
+    let f = ast.function(id)
+    if f.return_annotation is .None || f.self_arg is .Some(_) || f.args.any(|l| ast.local(l).annotation is .None) { return .None }
+    c.quiet += 1
+    let types_in_reach = c.type_params.len()
+    let packs_in_reach = c.pack_params.len()
+    let (generics, generic_packs) = c.declare_own_generics(f.generics)
+    let args: Vec<TypeId> = []
+    for l in f.args { if ast.local(l).annotation is .Some(t) { args.push(c.lower(ast, t)) } }
+    let tail: Option<PackId> = if f.vararg is .Some(v) { .Some(if v.annotation is .Some(p) { c.lower_pack(ast, p) } else { ANY_PACK }) } else { .None }
+    let returns = if f.return_annotation is .Some(p) { c.lower_pack(ast, p) } else { EMPTY_PACK }
+    c.type_params.truncate(types_in_reach)
+    c.pack_params.truncate(packs_in_reach)
+    c.quiet -= 1
+    let pack = c.s.new_pack(args, tail)
+    .Some(c.s.new_function(FunctionType { generics, generic_packs, args: pack, returns }))
+}
+
+priv fn Checker.check_local_function(mut c: Checker, ast: blu.syntax.Ast, name: blu.syntax.LocalId, func: blu.syntax.FunctionId) {
+    // The function can call itself, so its name has a type before its body does.
+    let early = c.s.new_free(c.frames.len().to_u32() + 1)
+    c.declare_local(name, .None, c.signature(ast, func) ?? early)
+    c.early = .Some(early)
+    let made = c.infer_function(ast, func, .None, .None, c.text(c.name(ast.local(name).name)))
+    c.finish_early(early, made, ast.local(name).location)
+    c.declare_local(name, .None, made)
+}
+
+/// A class that the script declares. Its values are `any`.
+priv fn Checker.check_class(mut c: Checker, ast: blu.syntax.Ast, k: blu.syntax.Class) {
+    if k.class_local is .Some(l) { c.declare_local(l, .Some(ANY), ANY) }
+    if k.super_class is .Some(e) { let _ = c.infer(ast, e, .None) }
+    for m in k.members {
+        match m.kind {
+            .Property { declared_type: .Some(t), .. } => { let _ = c.lower(ast, t) }
+            .Property { .. } => {}
+            .Function(f) => { let _ = c.infer_function(ast, f.func, .None, .Some(ANY), "") }
+        }
+    }
+}
+
+priv fn Checker.check_return(mut c: Checker, ast: blu.syntax.Ast, values: [blu.syntax.ExprId], location: blu.syntax.Location) {
+    if c.frames.len() == 0 {
+        let given = c.infer_list(ast, values, [])
+        if c.quiet == 0 && !c.flow.dead { c.returned.push(given) }
+        c.flow.dead = true
+        return
+    }
+    let top = c.frames.len() - 1
+    if c.frames[top].returns is .Some(returns) {
+        c.check_returned(ast, values, returns, location)
+    } else {
+        let flat = c.s.flatten(c.infer_list(ast, values, []))
+        let types: Vec<TypeId> = []
+        for i in 0..flat.types.len() { types.push(if i < values.len() && ast.expr(values[i]).kind is .Bool(_) | .String(_) { c.widen(flat.types[i]) } else { flat.types[i] }) }
+        c.frames[top].inferred.push(c.s.new_pack(types, flat.tail))
+    }
+    c.flow.dead = true
+}
+
+priv fn Checker.check_returned(mut c: Checker, ast: blu.syntax.Ast, values: [blu.syntax.ExprId], returns: PackId, location: blu.syntax.Location) {
+    let flat = c.s.flatten(returns)
+    let many = values.len() > 0 && gives_many(ast, values[values.len() - 1])
+    let fixed = if many { values.len() - 1 } else { values.len() }
+    let bad_count = !many && (values.len() > flat.types.len() && flat.tail is .None || values.len() < flat.types.len())
+    for i in 0..fixed {
+        if bad_count { let _ = c.infer(ast, values[i], .None); continue }
+        if i < flat.types.len() { let _ = c.check_expr(ast, values[i], flat.types[i]); continue }
+        if flat.tail is .Some(t) && c.s.pack(t) is .Variadic(v) { let _ = c.check_expr(ast, values[i], v) } else { let _ = c.infer(ast, values[i], .None) }
+    }
+    if bad_count {
+        c.report(location, .ValueCount { expected: flat.types.len(), actual: values.len() })
+        return
+    }
+    if !many { return }
+    let left: Vec<TypeId> = if fixed < flat.types.len() { flat.types[fixed..].to_vec() } else { [] }
+    let rest = c.s.new_pack(left, flat.tail)
+    let last = values[values.len() - 1]
+    let given = c.infer_many(ast, last, if fixed < flat.types.len() { .Some(flat.types[fixed]) } else { .None })
+    let a = c.s.flatten(given)
+    let b = c.s.flatten(rest)
+    if a.tail is .None && b.tail is .None && a.types.len() != b.types.len() && c.mode == .Strict {
+        c.report(location, .ValueCount { expected: flat.types.len(), actual: fixed + a.types.len() })
+        return
+    }
+    if !c.fits_pack(given, rest, .Arguments) {
+        for i in 0..b.types.len() {
+            let ty = c.s.pack_item(given, i)
+            if !c.would_fit(ty, b.types[i]) { c.report(ast.expr(last).location, .Mismatch { expected: b.types[i], actual: ty }); return }
+        }
+        c.report(location, .PackMismatch)
+    }
+}
+
+// Variables
+
+priv fn Checker.check_local(mut c: Checker, ast: blu.syntax.Ast, vars: [blu.syntax.LocalId], values: [blu.syntax.ExprId]) {
+    let annotations: Vec<Option<TypeId>> = []
+    for l in vars { annotations.push(if ast.local(l).annotation is .Some(t) { .Some(c.lower(ast, t)) } else { .None }) }
+    let types: Vec<TypeId> = []
+    for i in 0..values.len() {
+        let want: Option<TypeId> = if i < annotations.len() { annotations[i] } else { .None }
+        if i + 1 == values.len() && gives_many(ast, values[i]) && vars.len() > i {
+            let pack = c.infer_many(ast, values[i], want)
+            let flat = c.s.flatten(pack)
+            let short = c.mode == .Strict && ast.expr(values[i]).kind is .Call { .. } && flat.tail is .None && i + flat.types.len() < vars.len()
+            if short { c.report(ast.expr(values[i]).location, .ValueCount { expected: vars.len(), actual: i + flat.types.len() }) }
+            for j in i..vars.len() {
+                let ty = c.item(pack, j - i)
+                types.push(ty)
+                if annotations[j] is .Some(a) { if !c.fits(ty, a) && !short { c.report(ast.expr(values[i]).location, .Mismatch { expected: a, actual: ty }) } }
+            }
+            break
+        }
+        types.push(if want is .Some(w) { c.check_expr(ast, values[i], w) } else { c.infer(ast, values[i], .None) })
+    }
+    for i in 0..vars.len() {
+        let ty = if i < types.len() { types[i] } else { NIL }
+        if annotations[i] is .Some(a) {
+            c.declare_local(vars[i], .Some(a), a)
+        } else {
+            c.declare_local(vars[i], .None, ty)
+            if i < values.len() && c.scope == ScopeId.of(1) && vars.len() == 1 { c.name_literal(ast, values[i], ty, c.name(ast.local(vars[i]).name)) }
+        }
+        if i < values.len() { c.note_frozen(ast, vars[i], values[i]) }
+    }
+}
+
+/// A table that's made for a variable of the main function is shown by the variable's name.
+priv fn Checker.name_literal(mut c: Checker, ast: blu.syntax.Ast, value: blu.syntax.ExprId, ty: TypeId, name: blu.syntax.Name) {
+    let made = match ast.expr(value).kind {
+        .Table(_) => true
+        .Call { func, .. } => library_name(ast, func) == "setmetatable"
+        _ => false
+    }
+    if !made { return }
+    match c.s.get(ty) {
+        .Table(t) if c.s.table(t).name is .None => c.s.name_table(t, name, [], [])
+        .Metatable { table, metatable, name: .None } => c.s.set(c.s.follow(ty), .Metatable { table, metatable, name: .Some(name) })
+        _ => {}
+    }
+}
+
+/// `function a.b:c()`.
+priv fn Checker.check_function(mut c: Checker, ast: blu.syntax.Ast, name: blu.syntax.ExprId, func: blu.syntax.FunctionId) {
+    match ast.expr(name).kind {
+        .Global(n) => {
+            let called = c.name(n)
+            let _ = c.later.remove(called)
+            let old = c.globals.get_cloned(called) ?? NEVER
+            // A function that says all its types can call itself as others would.
+            if c.signature(ast, func) is .Some(ty) { c.globals.insert(called, ty) }
+            let waits = c.s.get(old) is .Free(_)
+            if waits { c.early = .Some(old) }
+            let made = c.infer_function(ast, func, .None, .None, spoken_name(ast, name))
+            if waits { c.finish_early(old, made, ast.expr(name).location) }
+            c.globals.insert(called, made)
+            c.check_early_uses(called, made)
+            c.record(name, made)
+        }
+        .Local(l) => {
+            let v = c.locals[l.index()]
+            // Inside its body, the variable holds the function.
+            let early = c.s.new_free(c.frames.len().to_u32() + 1)
+            if v.annotation is .None { c.locals[l.index()].whole = c.signature(ast, func) ?? early }
+            c.early = .Some(early)
+            let made = c.infer_function(ast, func, v.annotation, .None, spoken_name(ast, name))
+            c.finish_early(early, made, ast.expr(name).location)
+            c.locals[l.index()].whole = v.whole
+            c.assign(ast, name, made, ast.function(func).location)
+            c.record(name, made)
+        }
+        .IndexName { expr, index, .. } => {
+            let base = c.infer(ast, expr, .None)
+            let called = c.name(index)
+            let refused = c.refuses_writes(ast, expr)
+            if refused { c.report(ast.expr(name).location, .ReadOnly(c.text(called))) }
+            let want: Option<TypeId> = if c.writable_member(base, called) is .Some(p) { .Some(p.ty()) } else { .None }
+            // The method can call itself, so the table gets it first.
+            let early = c.s.new_free(c.frames.len().to_u32() + 1)
+            let added = want is .None && c.add_member(base, called, c.signature(ast, func) ?? early)
+            c.early = .Some(early)
+            let made = c.infer_function(ast, func, want, .None, spoken_name(ast, name))
+            if added {
+                c.finish_early(early, made, ast.expr(name).location)
+                let _ = c.add_member(base, called, made)
+            } else if !refused {
+                c.assign_member(ast, ast.expr(name).location, expr, called, made, ast.function(func).location)
+            }
+            c.record(name, made)
+        }
+        _ => { let _ = c.infer_function(ast, func, .None, .None, spoken_name(ast, name)); let _ = c.infer(ast, name, .None) }
+    }
+}
+
+/// `early` stood for a function inside its own body. Now it's known what the calls there get.
+priv fn Checker.finish_early(mut c: Checker, early: TypeId, made: TypeId, location: blu.syntax.Location) {
+    // The body can have used it as something that a function isn't.
+    let misfit: Option<TypeId> = if c.s.get(early) is .Free(f) {
+        let upper = c.s.free(f).upper
+        c.s.bind(early, made)
+        if upper is .Some(u) && !c.try_fit(made, u) { .Some(u) } else { .None }
+    } else if !c.try_fit(made, early) { .Some(early) } else { .None }
+    let first: Option<FirstCall> = .None
+    for call in c.first_calls { if call.early == early { first = .Some(call) } }
+    c.first_calls.retain(|call| call.early != early)
+    let uses = c.own_uses.clone()
+    c.own_uses.retain(|u| u.early != early)
+    let refused: Vec<blu.syntax.Location> = []
+    for u in uses {
+        // A loop's body is checked twice.
+        if u.early != early || refused.any(|l| l == u.location) { continue }
+        if c.try_fit(made, u.needs) { continue }
+        refused.push(u.location)
+        if c.gives_nothing(made, u.needs) { c.report(u.call, no_value()) } else { c.report(u.location, .Mismatch { expected: u.needs, actual: made }) }
+    }
+    // A use says better where it went wrong.
+    let .Some(expected) = misfit else { return }
+    if refused.len() > 0 { return }
+    // If all that's wrong is that the first call wants a value, that call is the place.
+    if first is .Some(call) && c.s.flatten(call.results).types.len() > 0 && c.gives_nothing(made, expected) {
+        c.report(call.location, no_value())
+    } else {
+        c.report(location, .Mismatch { expected, actual: made })
+    }
+}
+
+priv fn no_value() -> Problem { .Other(.TypePack, "This call needs a value, but the function returns nothing") }
+
+/// Whether a function takes what's needed of it, but returns nothing where a value is.
+priv fn Checker.gives_nothing(mut c: Checker, made: TypeId, needs: TypeId) -> bool {
+    let .Function(f) = c.s.get(made) else { return false }
+    let .Function(g) = c.s.get(needs) else { return false }
+    let (has, wants) = (c.s.functions.at(f), c.s.functions.at(g))
+    let returned = c.s.flatten(has.returns)
+    if returned.types.len() > 0 || returned.tail is .Some(_) || c.s.flatten(wants.returns).types.len() == 0 { return false }
+    let trial = c.s.try_it()
+    let taken = c.fits_pack(wants.args, has.args, .Arguments)
+    c.undo(trial)
+    taken
+}
+
+/// Each use of a function before its definition is a use of its own, like those after it.
+priv fn Checker.check_early_uses(mut c: Checker, name: blu.syntax.Name, made: TypeId) {
+    let uses = c.early_uses.clone()
+    c.early_uses.retain(|u| u.name != name)
+    for u in uses {
+        if u.name == name && !c.fits(made, u.needs) { c.report(u.location, .Mismatch { expected: u.needs, actual: made }) }
+    }
+}
+
+// Branches
+
+priv fn Checker.check_if(
+    mut c: Checker, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, then_body: blu.syntax.BlockId, else_body: Option<blu.syntax.Else>
+) {
+    let was_dead = c.flow.dead
+    let Outcome { yes, no } = c.test_expr(ast, condition)
+    c.set_flow(yes)
+    c.check_block(ast, then_body)
+    let after = std.mem.replace(mut c.flow, no)
+    match else_body {
+        .Some(.Block(b)) => c.check_block(ast, b)
+        .Some(.If(s)) => c.check_statement(ast, s)
+        .None => {}
+    }
+    let rest = std.mem.take(mut c.flow)
+    c.flow = c.join(after, rest)
+    if was_dead { c.flow.dead = true }
+}

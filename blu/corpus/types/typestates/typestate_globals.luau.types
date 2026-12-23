@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-1:11 number | string
+1:14-1:17 "a"
+2:8-2:14 nil
+2:8-2:9 (string) -> ()
+2:10-2:13 string

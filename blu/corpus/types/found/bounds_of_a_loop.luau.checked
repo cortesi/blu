@@ -1,0 +1,27 @@
+mode strict
+errors
+7:15-7:19 type-mismatch Value of type 'number | string' cannot be used where 'number' is required
+types
+1:10-1:11 number
+2:8-2:9 number
+2:11-2:12 number
+2:20-2:23 "x"
+3:10-3:16 t
+3:11-3:12 number
+3:14-3:15 number
+4:12-4:13 t
+4:21-4:27 "done"
+4:28-4:40 nil
+4:28-4:33 <T...>(T...) -> ()
+4:34-4:39 number
+4:34-4:35 number
+4:38-4:39 number
+5:13-5:14 number
+6:6-6:25 boolean
+6:6-6:19 number
+6:6-6:17 @checked (nil | number, nil | number) -> number
+6:6-6:10 typeof(math)
+6:22-6:25 number
+7:12-7:13 number
+7:15-7:19 number | string
+7:30-7:33 "x"

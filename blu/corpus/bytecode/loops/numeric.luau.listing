@@ -1,0 +1,55 @@
+P0 "" line 7, params 0, upvalues 1, stack 2
+  @0 7: GetUpval { dst: R1, upvalue: U0 }
+  @1 7: AddK { dst: R0, lhs: R1, rhs: K0 }
+  @2 7: SetUpval { src: R0, upvalue: U0 }
+  @3 7: Return { from: R0, count: 0 }
+  K0 1
+P1 "f" line 1, params 1, upvalues 0, stack 7
+  @0 2: LoadN { dst: R3, value: 1 }
+  @1 2: Move { dst: R1, src: R0 }
+  @2 2: LoadN { dst: R2, value: 1 }
+  @3 2: ForNPrep { base: R1, target: @8 }
+  @4 2: GetImport { dst: R4, path: K1 }
+  @5 2: Move { dst: R5, src: R3 }
+  @6 2: Call { func: R4, args: 1, results: 0 }
+  @7 2: ForNLoop { base: R1, target: @4 }
+  @8 2: LoadNil { dst: R3 }
+  @9 3: Move { dst: R3, src: R0 }
+  @10 3: LoadN { dst: R1, value: 1 }
+  @11 3: LoadN { dst: R2, value: -1 }
+  @12 3: ForNPrep { base: R1, target: @19 }
+  @13 3: Move { dst: R4, src: R3 }
+  @14 4: AddK { dst: R4, lhs: R4, rhs: K2 }
+  @15 5: GetImport { dst: R5, path: K1 }
+  @16 5: Move { dst: R6, src: R4 }
+  @17 5: Call { func: R5, args: 1, results: 0 }
+  @18 3: ForNLoop { base: R1, target: @13 }
+  @19 3: LoadNil { dst: R4 }
+  @20 7: Move { dst: R5, src: R0 }
+  @21 7: Call { func: R5, args: 0, results: 1 }
+  @22 7: Move { dst: R3, src: R5 }
+  @23 7: Move { dst: R5, src: R0 }
+  @24 7: LoadN { dst: R6, value: 1 }
+  @25 7: Call { func: R5, args: 1, results: 1 }
+  @26 7: Move { dst: R1, src: R5 }
+  @27 7: Move { dst: R5, src: R0 }
+  @28 7: LoadN { dst: R6, value: 2 }
+  @29 7: Call { func: R5, args: 1, results: 1 }
+  @30 7: Move { dst: R2, src: R5 }
+  @31 7: ForNPrep { base: R1, target: @38 }
+  @32 7: Move { dst: R4, src: R3 }
+  @33 7: NewClosure { dst: R5, proto: P0 }
+  @34 7: CaptureRef { src: R4 }
+  @35 7: LoadNil { dst: R5 }
+  @36 7: CloseUpvals { from: R4 }
+  @37 7: ForNLoop { base: R1, target: @32 }
+  @38 7: LoadNil { dst: R4 }
+  @39 8: Return { from: R0, count: 0 }
+  K0 "print"
+  K1 import K0
+  K2 1
+P2 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 9: Return { from: R0, count: 0 }
+  K0 closure P1

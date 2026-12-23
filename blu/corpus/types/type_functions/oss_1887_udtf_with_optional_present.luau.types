@@ -1,0 +1,6 @@
+mode strict
+errors
+6:17-6:38 generic Type function 'create_table_with_key' must be applied before use
+types
+6:41-6:56 { key: nil | string }
+6:49-6:54 "123"

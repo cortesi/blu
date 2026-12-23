@@ -1,0 +1,27 @@
+mode strict
+errors
+3:0-3:4 type-mismatch Value of type '(number & ~(false?)) | {  }' is not always a table
+6:0-6:4 type-mismatch Value of type 'unknown' cannot be used where '{  }' is required
+types
+1:0-1:63 <a, b>(a, b) -> (a & ~(false?)) | b
+1:31-1:32 free
+1:45-1:46 free & ~(false?)
+1:58-1:59 free
+2:10-2:23 (number & ~(false?)) | {  }
+2:10-2:16 <a, b>(a, b) -> (a & ~(false?)) | b
+2:17-2:18 number
+2:20-2:22 {  }
+3:0-3:4 "a"
+3:0-3:1 (number & ~(false?)) | {  }
+3:2-3:3 number
+3:7-3:10 "a"
+4:19-4:20 number
+5:3-5:21 boolean
+5:3-5:10 string
+5:3-5:7 <T>(T) -> string
+5:8-5:9 unknown
+5:14-5:21 "table"
+6:0-6:4 number
+6:0-6:1 unknown
+6:2-6:3 number
+6:7-6:8 number

@@ -1,0 +1,36 @@
+> query app.run
+detail app.run
+  entry app.run (app) [ready] require app
+  entry app.A (app) [ready] require app
+  entry app.Z (app) [ready] require app
+| -- app.Z (app)
+| type Z = string
+| 
+| -- app.A (app)
+| type A = Z
+| 
+| -- app.run (app)
+| run: () -> A
+> query app
+detail app
+  entry app (app) [ready] require app
+| -- Source: app
+| -- Purpose: app API.
+| -- Load: require("app")
+| 
+| type Z = string
+| type A = Z
+| type AA = number
+| export type Module = { run: () -> A }
+| return {} :: Module
+| 
+> list
+list
+  entry app (app) [ready] require app
+  entry app.run (app) [ready] require app
+| app:
+| - app.run
+> query A
+error not_found: script API source or symbol was not found: A
+  candidate app
+  candidate app.run

@@ -1,0 +1,6 @@
+mode strict
+errors
+4:31-4:36 generic Type function failed: a type of the kind 'function' has no 'properties'
+types
+4:8-4:67 (*error-type*) -> nil
+4:60-4:63 *error-type*

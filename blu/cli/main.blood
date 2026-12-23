@@ -1,0 +1,104 @@
+/// The program. This is the only file of the package that reaches outside it: for its arguments, files and the terminal.
+namespace blu.cli
+
+/// The most that is read from standard input, or from a module.
+priv const MAX_INPUT_BYTES: u64 = 16_777_216
+
+priv const VERSION: str = "blu 0.1.0\n"
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let report = follow(std.os.args())
+        try {
+            std.sys.Stdio.write_out(std.bytes.of_str(report.out))?
+            std.sys.Stdio.write_err_bytes(std.bytes.of_str(report.err))?
+        } catch { std.sys.IoError { .. } => return USAGE_ERROR }
+        report.status
+    }
+}
+
+priv fn follow(args: [str]) -> Report needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.sys.Env } {
+    let request = try { request_of(args)? } catch {
+        e => return usage_failure(e)
+    }
+    match request {
+        .Help(command) => Report { out: help_of(command) }
+        .Version => Report { out: VERSION }
+        .Do { command, input } => try {
+            let source = source_of(input)?
+            let cwd = try { std.sys.Fs.resolve(".")? } catch { std.sys.IoError { kind, .. } => fail Usage { message: "the working folder: ${describe(kind)}" } }
+            // A script that printed something that couldn't be written hasn't done its work.
+            let lost = false
+            let report = provide { Files.Disk } {
+                perform(command, source, input, Outside { cwd, ambient: ambient_now(), terminal: terminal() }) { printed =>
+                    try { std.sys.Stdio.write_out(printed)? } catch { std.sys.IoError { .. } => lost = true }
+                }?
+            }
+            if lost { failure("standard output can't be written") } else { report }
+        } catch { e => failure(e.message) }
+    }
+}
+
+/// The file system of this computer.
+pub layer Files.Disk: Files needs { std.sys.Fs } {
+    fn find(path: str) -> Option<Entry> fails { FileError } {
+        let full = try { std.sys.Fs.resolve(path)? } catch {
+            std.sys.IoError { kind: .NotFound, .. } | std.sys.IoError { kind: .NotDir, .. } => return .None
+            std.sys.IoError { kind, .. } => fail FileError { message: describe(kind) }
+        }
+        // `resolve` also gives a path for what isn't there.
+        let stat = try { std.sys.Fs.lstat(full)? } catch {
+            std.sys.IoError { kind: .NotFound, .. } | std.sys.IoError { kind: .NotDir, .. } => return .None
+            std.sys.IoError { kind, .. } => fail FileError { message: describe(kind) }
+        }
+        .Some(Entry { path: full, is_file: stat.kind == .File })
+    }
+
+    fn read(path: str) -> Vec<u8> fails { FileError } {
+        try { std.sys.Fs.read_regular_bounded_nofollow(path, MAX_INPUT_BYTES)?.into_vec() } catch {
+            std.sys.IoError { kind, .. } => fail FileError { message: describe(kind) }
+        }
+    }
+}
+
+/// The time, which also seeds what a script draws by chance.
+priv fn ambient_now() -> blu.vm.Ambient needs { std.sys.Clock } {
+    let now = std.sys.Clock.wall().ns
+    let seed = if now > 0 { now.to_u64() } else { 0 }
+    blu.vm.Ambient { time: now.to_f64() / 1_000_000_000.0, hash_seed: seed, random_seed: seed }
+}
+
+/// Standard output, and what the environment says of color.
+priv fn terminal() -> Terminal needs { std.sys.Stdio, std.sys.Env } {
+    Terminal {
+        is_tty: std.sys.Stdio.is_tty(1)
+        no_color: std.sys.Env.var("NO_COLOR")
+        term: std.sys.Env.var("TERM")
+        color_term: std.sys.Env.var("COLORTERM")
+    }
+}
+
+priv fn source_of(input: Input) -> str needs { std.sys.Fs, std.sys.Stdio } fails { Usage } {
+    match input {
+        .Snippet(text) => text.clone()
+        .Stdin => try { std.sys.Stdio.read_all_bytes(MAX_INPUT_BYTES)?.to_str()? } catch {
+            std.sys.IoError { kind, .. } => fail Usage { message: "reading stdin: ${describe(kind)}" }
+            std.Malformed { .. } => fail Usage { message: "reading stdin: not UTF-8" }
+        }
+        .File(path) => try { std.sys.Fs.read_text(path)? } catch {
+            std.sys.IoError { kind, .. } => fail Usage { message: "reading $path: ${describe(kind)}" }
+            std.Malformed { .. } => fail Usage { message: "reading $path: not UTF-8" }
+        }
+    }
+}
+
+priv fn describe(kind: std.sys.IoKind) -> str {
+    match kind {
+        .NotFound => "no such file"
+        .Denied => "permission denied"
+        .IsDir => "is a directory"
+        .NotDir => "not a directory"
+        .Invalid => "not a file that can be read, or too large"
+        _ => "can't be read"
+    }
+}

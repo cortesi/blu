@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:13-1:33 {  }
+1:13-1:20 any
+1:21-1:32 "core/json"
+10:4-10:14 any
+10:4-10:7 nil
+12:7-12:12 { open: <T>((T) -> t1) -> TypedQueue<T> } where t1 = boolean | nil | number | string | {t1}

@@ -1,0 +1,5 @@
+mode strict
+errors
+1:25-1:30 type-mismatch Value of type '"bar"' cannot be used where '"foo"' is required
+types
+1:25-1:30 "bar"

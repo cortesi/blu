@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+2:8-4:11 () -> never
+3:12-3:25 never
+3:12-3:18 any
+3:19-3:24 false
+6:8-8:11 () -> never
+7:12-7:27 never
+7:12-7:20 any
+7:13-7:19 any
+7:21-7:26 false

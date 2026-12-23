@@ -1,0 +1,115 @@
+/// Finds what a program never uses: modules, exports, locals, types, fields, and code that can't run.
+namespace blu.deadcode
+
+/// The modules of a program, by the names that `require` gives them.
+pub struct Program {
+    /// What the host starts, or requires itself.
+    pub entries: Vec<Entry>
+    /// The tests. What only they use is reported too, as another kind.
+    pub tests: Vec<Entry> = []
+    /// All that the program has, so that modules that nothing requires are found. Those that others require needn't be here.
+    pub modules: Vec<str> = []
+    /// Modules that are there to help the tests. The program itself needn't use them.
+    pub test_modules: Vec<str> = []
+    /// Modules that belong to the host. Nothing is reported about them, and they may do anything with what they get.
+    pub outside: Vec<str> = []
+}
+
+pub struct Entry {
+    pub module: str
+    pub visible: Visible = .Everything
+}
+
+/// What the host can use of a module.
+pub enum Visible {
+    Everything
+    /// These exports and exported types. All others are only there for the program.
+    Only { values: Vec<str>, types: Vec<str> }
+}
+
+@derive(Copy, Eq, Ord, Show)
+pub enum FindingKind {
+    /// No entry and no test needs the module.
+    UnreachableModule
+    /// Only tests need the module.
+    TestOnlyModule
+    UnusedExport
+    TestOnlyExport
+    /// A local at the top of a module that no living code mentions.
+    DeadLocal
+    UnusedType
+    UnusedExportType
+    /// Code after a `return`, `break`, `continue` or `error(…)`.
+    UnreachableStatement
+    /// A function in a table that nothing calls or reads.
+    DeadMethod
+    /// A field that's written and never read.
+    DeadField
+    /// A branch that the types rule out.
+    UnreachableBranch
+}
+
+priv const KINDS: [FindingKind; 11] = [
+    .UnreachableModule, .TestOnlyModule, .UnusedExport, .TestOnlyExport, .DeadLocal, .UnusedType, .UnusedExportType, .UnreachableStatement, .DeadMethod
+    .DeadField, .UnreachableBranch
+]
+
+/// Ruau's name for a kind, which suppression comments use too.
+pub fn FindingKind.text(k: FindingKind) -> view str {
+    match k {
+        .UnreachableModule => "unreachable_module"
+        .TestOnlyModule => "test_only_module"
+        .UnusedExport => "unused_export"
+        .TestOnlyExport => "test_only_export"
+        .DeadLocal => "dead_local"
+        .UnusedType => "unused_type"
+        .UnusedExportType => "unused_export_type"
+        .UnreachableStatement => "unreachable_statement"
+        .DeadMethod => "dead_method"
+        .DeadField => "dead_field"
+        .UnreachableBranch => "unreachable_branch"
+    }
+}
+
+priv fn kind_named(text: str) -> Option<FindingKind> {
+    for k in KINDS { if k.text() == text { return .Some(k) } }
+    .None
+}
+
+/// Something that the program could do without.
+pub struct Finding {
+    pub kind: FindingKind
+    /// The key of the module.
+    pub module: str
+    /// What it's called, such as `helper` or `Handle.close`. It's empty for a module and for code.
+    pub name: str = ""
+    pub location: blu.syntax.Location
+    /// Other code that goes with it, such as `f = function() … end` for a `local f`, or where a type declares a field.
+    pub others: Vec<Place> = []
+    /// How many lines it takes, without empty ones and comments.
+    pub lines: u64
+    pub message: str
+}
+
+@derive(Eq)
+pub struct Place {
+    /// The key of the module.
+    pub module: str
+    pub location: blu.syntax.Location
+}
+
+/// The finding on one line, as in `shapes:3: export 'area' is never used`.
+pub fn Finding.text(f: Finding) -> str { "${f.module}:${f.location.begin.line + 1}: ${f.message}" }
+
+pub struct Report {
+    /// The largest come first.
+    pub findings: Vec<Finding> = []
+    /// Modules where it can't be told which exports are used, in the order of their names. Nothing is reported about those exports.
+    pub unclear: Vec<str> = []
+}
+
+pub enum Progress {
+    Done(Report)
+    /// These modules are needed first. For each, call `Checks.add` or `Checks.add_missing`.
+    Wants(Vec<str>)
+}

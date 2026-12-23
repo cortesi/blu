@@ -1,0 +1,13 @@
+mode strict
+definitions instances
+errors
+types
+2:35-2:38 nil
+4:8-7:11 () -> ()
+4:17-4:18 () -> ()
+5:15-5:16 nil | { name: string }
+6:25-6:53 string
+6:28-6:29 nil | { name: string }
+6:35-6:41 string
+6:35-6:36 { name: string }
+6:47-6:53 "name"

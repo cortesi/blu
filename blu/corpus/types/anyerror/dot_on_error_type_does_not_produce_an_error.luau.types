@@ -1,0 +1,11 @@
+mode strict
+errors
+1:20-1:28 type-mismatch Value of type 'true' cannot be used where '{  }' is required
+types
+1:20-1:28 *error-type*
+1:20-1:26 true
+1:21-1:25 true
+2:8-2:13 free@0
+2:8-2:11 *error-type*
+2:16-2:21 free@0
+2:16-2:19 *error-type*

@@ -1,0 +1,13 @@
+mode strict
+errors
+5:37-5:44 type-mismatch Value of type '"hello"' cannot be used where 'never' is required
+types
+1:8-7:11 (nil | string) -> ()
+2:16-2:19 nil
+4:15-4:36 boolean
+4:15-4:24 string
+4:15-4:21 <T>(T) -> string
+4:22-4:23 nil
+4:28-4:36 "string"
+5:32-5:33 never
+5:37-5:44 "hello"

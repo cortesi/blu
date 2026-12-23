@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:8-1:26 { clear: ({  }) -> (), clone: <T>(T) -> T, concat: <V>({V}, nil | string, nil | number, nil | number) -> string, create: <V>(number, V | nil) -> {V}, find: <V>({V}, V, nil | number) -> nil | number, foreach: <K, V>({ [K]: V }, (K, V) -> ()) -> (), foreachi: <V>({V}, (number, V) -> ()) -> (), freeze: <T>(T) -> T, getn: <V>({V}) -> number, insert: (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ()), isfrozen: ({  }) -> boolean, maxn: <V>({V}) -> number, move: <V>({V}, number, number, number, nil | {V}) -> {V}, pack: <V>(...V) -> { [number]: V, n: number }, remove: <V>({V}, nil | number) -> V | nil, sort: <V>({V}, ((V, V) -> boolean)?) -> (), unpack: <V>({V}, nil | number, nil | number) -> (...V) }
+1:8-1:19 <T>(T) -> T
+1:8-1:13 typeof(table)
+1:20-1:25 typeof(table)

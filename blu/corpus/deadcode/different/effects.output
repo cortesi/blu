@@ -1,0 +1,6 @@
+loud:2: export `x` is never referenced [unused_export, 1]
+main:1: local `quiet` is unreachable from live code [dead_local, 1]
+main:7: local `text` is unreachable from live code [dead_local, 1]
+main:9: local `class` is unreachable from live code [dead_local, 1]
+main:14: local `first` is unreachable from live code [dead_local, 1]
+quiet:1: module `quiet` is unreachable from all roots [unreachable_module, 1]

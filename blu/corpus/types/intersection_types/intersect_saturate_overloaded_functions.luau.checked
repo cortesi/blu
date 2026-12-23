@@ -1,0 +1,8 @@
+mode strict
+errors
+3:43-3:44 type-mismatch Value of type '((nil | number) -> nil | number) & ((nil | string) -> nil | string)' cannot be used where '(number) -> number' is required
+types
+1:8-4:11 (((nil | number) -> nil | number) & ((nil | string) -> nil | string)) -> ()
+1:17-1:20 (((nil | number) -> nil | number) & ((nil | string) -> nil | string)) -> ()
+2:37-2:38 ((nil | number) -> nil | number) & ((nil | string) -> nil | string)
+3:43-3:44 ((nil | number) -> nil | number) & ((nil | string) -> nil | string)

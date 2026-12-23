@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:30-1:45 number
+1:30-1:36 any
+1:37-1:40 "#"
+1:42-1:44 number
+2:33-2:51 "value"
+2:33-2:39 any
+2:40-2:41 number
+2:43-2:50 "value"

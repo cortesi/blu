@@ -1,0 +1,7 @@
+mode strict
+errors
+2:29-2:30 type-mismatch Value of type 'number' cannot be used where 'nil' is required
+types
+2:24-2:25 nil
+2:29-2:30 number
+4:12-4:17 "foo"

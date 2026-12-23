@@ -1,0 +1,7 @@
+mode strict
+errors
+7:0-7:52 generic Type function failed during evaluation: invalid-type-access
+7:23-7:26 generic Type function failed during evaluation: invalid-type-access
+types
+7:0-7:52 (never) -> number
+7:45-7:48 never

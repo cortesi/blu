@@ -1,0 +1,22 @@
+mode strict
+errors
+5:24-5:25 unknown-symbol Unknown symbol 'i'
+types
+1:18-1:20 T
+4:8-12:11 ({- read n: unknown, read p: unknown -}) -> ()
+4:17-4:20 ({- read n: unknown, read p: unknown -}) -> ()
+4:17-4:18 T
+5:22-5:26 any
+5:22-5:23 any
+5:24-5:25 *error-type*
+6:15-6:16 any
+7:16-7:24 free@0
+7:16-7:22 free@0
+7:16-7:20 {- read n: unknown, read p: unknown -}
+8:19-8:28 free@0
+8:19-8:25 free@0
+8:19-8:23 {- read n: unknown, read p: unknown -}
+8:26-8:27 any
+9:20-9:28 free@0
+9:20-9:26 free@0
+9:20-9:24 {- read n: unknown, read p: unknown -}

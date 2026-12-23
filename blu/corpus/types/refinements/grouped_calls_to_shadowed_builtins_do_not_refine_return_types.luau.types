@@ -1,0 +1,36 @@
+mode strict
+definitions instances
+errors
+types
+1:23-1:47 (nil | number) -> ()
+2:22-2:46 (nil | number) -> ()
+4:8-7:11 (nil | number) -> nil | number
+5:12-5:23 nil
+5:12-5:20 (nil | number) -> ()
+5:13-5:19 (nil | number) -> ()
+5:21-5:22 nil | number
+6:19-6:20 nil | number
+9:8-12:11 (nil | number) -> nil | number
+10:12-10:25 nil
+10:12-10:22 (nil | number) -> ()
+10:13-10:21 (nil | number) -> ()
+10:14-10:20 (nil | number) -> ()
+10:23-10:24 nil | number
+11:19-11:20 nil | number
+14:8-19:11 (nil | number) -> nil | number
+15:15-15:20 boolean
+15:19-15:20 nil | number
+16:16-16:26 nil
+16:16-16:23 (nil | number) -> ()
+16:17-16:22 (nil | number) -> ()
+16:24-16:25 nil
+18:19-18:20 nil | number
+21:8-26:11 (nil | number) -> nil | number
+22:15-22:20 boolean
+22:19-22:20 nil | number
+23:16-23:28 nil
+23:16-23:25 (nil | number) -> ()
+23:17-23:24 (nil | number) -> ()
+23:18-23:23 (nil | number) -> ()
+23:26-23:27 nil
+25:19-25:20 nil | number

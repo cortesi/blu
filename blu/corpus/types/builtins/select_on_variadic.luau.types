@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-3:11 () -> (number, ...boolean | number)
+2:19-2:22 number
+2:24-2:28 true
+2:30-2:31 number
+5:24-5:35 any
+5:24-5:30 any
+5:31-5:34 number
+5:31-5:32 () -> (number, ...boolean | number)

@@ -1,0 +1,6 @@
+mode strict
+errors
+4:31-4:35 generic Type function failed: a type of the kind 'number' has no '__eq'
+types
+4:8-4:66 (*error-type*) -> never
+4:59-4:62 *error-type*

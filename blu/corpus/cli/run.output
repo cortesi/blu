@@ -1,0 +1,74 @@
+$ blu run prints.luau
+area	9
+1	nil	true
+exit 0
+$ blu run fails.luau
+before
+! lib/bad:1: attempt to index nil with 'b'
+! lib/bad:1 function go
+! fails.luau:3
+exit 1
+$ blu run refused.luau
+! refused.luau:2:19 error type-mismatch Value of type '"a"' cannot be used where 'number' is required
+exit 1
+$ blu run deep.luau
+! deep.luau:2: stack overflow
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! ... 16365 more
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:2 function deeper
+! deep.luau:4
+exit 1
+$ blu run loops.luau --steps=300000
+starting
+! blu: the script ran out of its 300000 steps; --steps allows more
+exit 1
+$ blu run compile.luau --steps=10000
+starting
+! blu: the script ran out of its 10000 steps; --steps allows more
+exit 1
+$ blu run compile.luau --steps=200000
+starting
+compiled
+exit 0
+$ blu run hungry.luau --memory 1M
+! memory limit exceeded
+! hungry.luau:3
+exit 1
+$ blu run outside.luau
+false	module `../secret` escapes filesystem root
+exit 0
+$ blu run -e 'print(1) error("stop")'
+1
+! snippet:1: stop
+! snippet:1
+exit 1
+$ blu run -e 'return require("./lib/shapes")'
+! 1:8 error resolver module 'lib/shapes' not found
+exit 1
+$ blu run -e 'print('
+! snippet:1: Expected identifier when parsing expression, got <eof>
+exit 1
+$ blu run prints.luau --memory 1K
+! blu: there's no memory for the library
+exit 2
+$ blu run prints.luau --steps lots
+! blu: '--steps' can't be 'lots'
+! Try 'blu --help' for more.
+exit 2

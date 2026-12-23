@@ -1,0 +1,26 @@
+mode strict
+errors
+7:20-7:21 type-mismatch Type '{  }' is missing property 'p'
+8:27-8:28 type-mismatch Type '{  }' is missing property 'p'
+types
+2:8-2:73 ({ p: nil | number }, number) -> ()
+2:62-2:65 number
+2:62-2:63 { p: nil | number }
+2:68-2:69 number
+3:8-3:79 ({ p: nil | string }) -> string
+3:66-3:75 string
+3:66-3:69 nil | string
+3:66-3:67 { p: nil | string }
+3:73-3:75 ""
+5:8-9:11 (number) -> string
+6:24-6:26 {  }
+7:10-7:25 nil
+7:10-7:19 ({ p: nil | number }, number) -> ()
+7:20-7:21 {  }
+7:23-7:24 number
+8:17-8:29 string
+8:17-8:26 ({ p: nil | string }) -> string
+8:27-8:28 {  }
+10:26-10:32 string
+10:26-10:28 (number) -> string
+10:29-10:31 number

@@ -1,0 +1,3 @@
+
+        setmetatable({}, setmetatable({}, {}))
+    

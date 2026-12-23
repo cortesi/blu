@@ -1,0 +1,8 @@
+mode strict
+errors
+1:10-1:22 resolver Cyclic module dependency: B -> A
+types
+1:10-1:22 any
+1:10-1:17 any
+1:18-1:21 "B"
+3:7-3:8 any

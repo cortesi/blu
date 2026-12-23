@@ -1,0 +1,14 @@
+mode strict
+errors
+1:15-1:24 type-mismatch select expects a number or the string `#`
+4:19-4:24 type-mismatch select expects a number or the string `#`
+types
+1:8-1:29 any
+1:8-1:14 any
+1:15-1:24 "invalid"
+1:26-1:28 number
+3:8-5:11 (string) -> ()
+4:12-4:29 any
+4:12-4:18 any
+4:19-4:24 string
+4:26-4:28 number

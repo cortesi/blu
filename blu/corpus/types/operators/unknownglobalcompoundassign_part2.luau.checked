@@ -1,0 +1,9 @@
+mode strict
+errors
+2:12-2:13 unknown-symbol Unknown symbol 'a'
+types
+2:12-2:13 *error-type*
+2:17-2:18 number
+3:12-3:20 nil
+3:12-3:17 <T...>(T...) -> ()
+3:18-3:19 *error-type*

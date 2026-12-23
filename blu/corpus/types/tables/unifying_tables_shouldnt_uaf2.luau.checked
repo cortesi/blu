@@ -1,0 +1,36 @@
+mode strict
+errors
+4:0-4:3 type-mismatch Value of type 'nil' is not a table; guard the optional value before use
+4:8-4:35 type-mismatch Value of type 'nil' is not a table; guard the optional value before use
+4:14-4:32 type-mismatch Value of type 'nil' is not a table; guard the optional value before use
+5:5-5:9 type-mismatch Value of type 'nil' is not a table; guard the optional value before use
+types
+4:0-4:3 *error-type*
+4:0-4:1 nil
+4:7-4:39 *error-type*
+4:7-4:36 *error-type*
+4:8-4:35 *error-type*
+4:8-4:9 nil
+4:10-4:34 { n0: *error-type* }
+4:14-4:32 *error-type*
+4:14-4:15 nil
+4:16-4:31 { [{ [nil]: nil }]: nil }
+4:18-4:26 { [nil]: nil }
+4:20-4:21 nil
+4:23-4:24 nil
+4:28-4:29 nil
+4:37-4:38 nil
+5:4-5:10 *error-type*
+5:5-5:9 *error-type*
+5:5-5:6 nil
+7:0-7:3 *error-type*
+7:0-7:1 *error-type*
+7:7-7:20 *error-type*
+7:7-7:17 *error-type*
+7:8-7:16 *error-type*
+7:8-7:9 *error-type*
+7:10-7:15 false
+7:18-7:19 *error-type*
+8:4-8:11 *error-type*
+8:5-8:10 *error-type*
+8:5-8:6 *error-type*

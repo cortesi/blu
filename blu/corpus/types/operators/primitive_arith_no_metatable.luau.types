@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+1:8-3:11 (number, string) -> (number, string)
+1:17-1:20 (number, string) -> (number, string)
+2:19-2:46 number
+2:19-2:20 number
+2:23-2:46 number
+2:24-2:45 number
+2:24-2:35 nil | number
+2:24-2:32 <T>(T, nil | number) -> nil | number
+2:33-2:34 string
+2:48-2:64 string
+2:48-2:59 string
+2:48-2:56 <T>(T) -> string
+2:57-2:58 number
+2:63-2:64 string
+4:21-4:31 number
+4:21-4:24 (number, string) -> (number, string)
+4:25-4:26 number
+4:27-4:30 "3"

@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:8-3:11 ({ a: string, b: number }) -> { a: any, b: number }
+2:19-2:20 { a: string, b: number }

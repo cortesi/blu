@@ -1,0 +1,5 @@
+mode strict
+errors
+13:19-13:20 parse expected 'else'
+14:0-14:2 parse Expected ')' (to close '(' at line 14), got 'do'
+types

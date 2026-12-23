@@ -1,0 +1,7 @@
+options declare export classes comments noinline nolimit
+ {0:0-4:41 end
+  (expr 0:1-0:90 (call 0:1-0:90 0:8-0:90 (global 0:1-0:7 'assert') [ (binary 0:8-0:42 CompareEq (unary 0:8-0:37 Len (call 0:9-0:37 0:30-0:37 (global 0:9-0:29 'generateClearedTable') [ (number 0:30-0:32 10) (number 0:34-0:36 10)])) (number 0:41-0:42 0)) (string 0:44-0:89 "table array part should be empty (had both)")]))
+  (expr 2:1-2:85 (call 2:1-2:85 2:8-2:85 (global 2:1-2:7 'assert') [ (binary 2:8-2:47 CompareEq (call 2:8-2:40 2:13-2:40 (global 2:8-2:12 'next') [ (call 2:13-2:39 2:34-2:39 (global 2:13-2:33 'generateClearedTable') [ (number 2:34-2:35 0) (number 2:37-2:38 0)])]) (nil 2:44-2:47)) (string 2:49-2:84 "table hash part should stay empty")]))
+  (expr 3:1-3:96 (call 3:1-3:96 3:8-3:96 (global 3:1-3:7 'assert') [ (binary 3:8-3:48 CompareEq (call 3:8-3:41 3:13-3:41 (global 3:8-3:12 'next') [ (call 3:13-3:40 3:34-3:40 (global 3:13-3:33 'generateClearedTable') [ (number 3:34-3:36 10) (number 3:38-3:39 0)])]) (nil 3:45-3:48)) (string 3:50-3:95 "table hash part should be empty (had array)")]))
+  (expr 4:1-4:41 (call 4:1-4:41 4:8-4:41 (global 4:1-4:7 'assert') [ (call 4:8-4:41 4:13-4:41 (global 4:8-4:12 'next') [ (call 4:13-4:40 4:34-4:40 (global 4:13-4:33 'generateClearedTable') [ (number 4:34-4:35 0) (number 4:37-4:39 10)])])]))}
+! ExpectedToken 4:41-4:41 Expected ')' (to close '(' at column 8), got <eof>

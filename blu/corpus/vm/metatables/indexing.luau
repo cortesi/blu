@@ -1,0 +1,12 @@
+local log = {} local base = {x = 1} local t = setmetatable({}, {__index = base, __newindex = function(t, k, v) rawset(t, k, v * 2) end})
+print(t.x, t.y) t.y = 5 print(t.y) t.y = 6 print(t.y) print(rawget(t, "x"))
+local f = setmetatable({}, {__index = function(self, k) return k .. "!" end}) print(f.a, f[1], f["b c"])
+local chain = setmetatable({}, {__index = setmetatable({}, {__index = setmetatable({}, {__index = function(_, k) return "far " .. k end})})}) print(chain.q)
+local store = {} local p = setmetatable({}, {__newindex = store}) p.a = 1 print(rawget(p, "a"), store.a)
+local loop = {} setmetatable(loop, {__index = loop, __newindex = loop}) print(pcall(function() return loop.x end)) print(pcall(function() loop.x = 1 end))
+local C = {} C.__index = C function C.new(n) return setmetatable({n = n}, C) end function C:get() return self.n end function C:inc() self.n += 1 return self end
+local o = C.new(5) print(o:get(), o:inc():inc():get()) print(pcall(function() o:nope() end))
+local m = setmetatable({}, {__index = function(_, k) if k == "go" then return function(self, v) return v end end end}) print(m:go(3)) print(pcall(function() m:stop() end))
+print(getmetatable(setmetatable({}, {__metatable = "locked"}))) print(pcall(setmetatable, setmetatable({}, {__metatable = 1}), {}))
+local e = setmetatable({}, {__index = function() error("in index") end}) print(pcall(function() return e.x end))
+local multi = setmetatable({}, {__index = function() return 1, 2, 3 end}) print(multi.x, (multi.y)) local none = setmetatable({}, {__index = function() end}) print(none.x)

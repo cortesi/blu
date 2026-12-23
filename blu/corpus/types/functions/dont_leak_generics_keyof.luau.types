@@ -1,0 +1,39 @@
+mode strict
+errors
+types
+1:8-5:11 (free@0) -> { Stuff: free@0 }
+2:19-4:13 { Stuff: free@0 }
+3:24-3:32 free@0
+7:8-13:11 (free@0) -> { Input: { Stuff: free@0 }, Test: (keyof<free@0>) -> () }
+8:31-8:62 { Input: { Stuff: free@0 }, Test: (keyof<free@0>) -> () }
+8:41-8:60 { Stuff: free@0 }
+8:41-8:55 (free@0) -> { Stuff: free@0 }
+8:56-8:59 free@0
+10:12-10:84 (keyof<free@0>) -> ()
+10:21-10:36 (keyof<free@0>) -> ()
+10:21-10:31 { Input: { Stuff: free@0 }, Test: (keyof<free@0>) -> () }
+10:55-10:77 free@0
+10:55-10:71 { Stuff: free@0 }
+10:55-10:65 { Input: { Stuff: free@0 }, Test: (keyof<free@0>) -> () }
+12:19-12:29 { Input: { Stuff: free@0 }, Test: (keyof<free@0>) -> () }
+15:22-15:38 { Input: { Stuff: { a: number } }, Test: ("a") -> () }
+15:22-15:31 (free@0) -> { Input: { Stuff: free@0 }, Test: (keyof<free@0>) -> () }
+15:32-15:37 { a: number }
+15:35-15:36 number
+16:8-16:23 free@0
+16:8-16:18 ("a") -> ()
+16:8-16:13 { Input: { Stuff: { a: number } }, Test: ("a") -> () }
+16:19-16:22 "a"
+18:27-18:54 { Input: { Stuff: { b: number, c: number } }, Test: ("b" | "c") -> () }
+18:27-18:36 (free@0) -> { Input: { Stuff: free@0 }, Test: (keyof<free@0>) -> () }
+18:37-18:53 { b: number, c: number }
+18:42-18:44 number
+18:50-18:52 number
+19:8-19:28 free@0
+19:8-19:23 ("b" | "c") -> ()
+19:8-19:18 { Input: { Stuff: { b: number, c: number } }, Test: ("b" | "c") -> () }
+19:24-19:27 "b"
+20:8-20:28 free@0
+20:8-20:23 ("b" | "c") -> ()
+20:8-20:18 { Input: { Stuff: { b: number, c: number } }, Test: ("b" | "c") -> () }
+20:24-20:27 "c"

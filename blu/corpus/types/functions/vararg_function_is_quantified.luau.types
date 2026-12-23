@@ -1,0 +1,26 @@
+mode strict
+errors
+types
+1:18-1:20 T
+2:8-13:11 (...any) -> { [*error-type* | ~nil]: any }
+2:17-2:20 (...any) -> {  }
+2:17-2:18 T
+3:27-3:29 { [*error-type* | ~nil]: any }
+5:20-5:21 number
+5:23-5:39 number
+5:23-5:29 any
+5:30-5:33 "#"
+5:35-5:38 any
+6:35-6:49 any
+6:35-6:41 any
+6:42-6:43 number
+6:45-6:48 any
+7:34-7:51 any
+7:34-7:39 any
+7:40-7:50 any
+8:20-8:31 free@0
+8:20-8:26 { [*error-type* | ~nil]: any }
+8:27-8:30 *error-type* | ~nil
+8:34-8:39 any
+12:19-12:25 { [*error-type* | ~nil]: any }
+15:15-15:16 T

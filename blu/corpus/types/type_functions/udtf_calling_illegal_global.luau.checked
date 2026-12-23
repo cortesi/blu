@@ -1,0 +1,7 @@
+mode strict
+errors
+2:12-2:18 unknown-symbol Unknown symbol 'gcinfo'
+7:31-7:38 generic Type function failed: unknown global 'gcinfo'
+types
+7:8-7:67 (*error-type*) -> nil
+7:60-7:63 *error-type*

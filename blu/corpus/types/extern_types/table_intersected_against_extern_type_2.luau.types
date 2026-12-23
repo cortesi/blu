@@ -1,0 +1,12 @@
+mode strict
+definitions classes
+errors
+types
+3:8-7:11 (number) -> { PlayerData: { Settings: { Audio: Folder & {  } } } }
+4:30-4:39 { PlayerData: { Settings: { Audio: Folder & {  } } } }
+4:30-4:35 {{ PlayerData: { Settings: { Audio: Folder & {  } } } }}
+4:36-4:38 number
+5:12-5:29 { PlayerData: { Settings: { Audio: Folder & {  } } } }
+5:12-5:18 any
+5:19-5:28 { PlayerData: { Settings: { Audio: Folder & {  } } } }
+6:19-6:28 { PlayerData: { Settings: { Audio: Folder & {  } } } }

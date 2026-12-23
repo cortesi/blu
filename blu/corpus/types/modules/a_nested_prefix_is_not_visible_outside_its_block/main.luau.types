@@ -1,0 +1,25 @@
+mode strict
+errors
+5:9-5:17 unknown-symbol Unknown type 'fs.Entry'
+10:9-10:20 unknown-symbol Unknown type 'other.Entry'
+types
+2:15-2:28 {  }
+2:15-2:22 any
+2:23-2:27 "fs"
+3:4-3:13 nil
+3:4-3:9 <T...>(T...) -> ()
+3:10-3:12 {  }
+5:21-5:24 nil
+6:0-9:3 () -> ()
+7:18-7:34 {  }
+7:18-7:25 any
+7:26-7:33 "other"
+8:4-8:16 nil
+8:4-8:9 <T...>(T...) -> ()
+8:10-8:15 {  }
+10:24-10:27 nil
+11:0-11:3 nil
+11:0-11:1 () -> ()
+12:7-12:15 {*error-type* | nil}
+12:9-12:10 *error-type* | nil
+12:12-12:13 *error-type* | nil

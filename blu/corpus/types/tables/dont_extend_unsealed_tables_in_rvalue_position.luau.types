@@ -1,0 +1,13 @@
+mode strict
+errors
+9:29-9:31 type-mismatch Table type '{ [""]: free@0 }' has no field 'FruitColor', and its indexer accepts only '""' keys
+types
+1:31-5:9 testDictionary
+2:24-2:31 "Lemon"
+3:25-3:33 "Yellow"
+4:19-4:23 true
+9:8-9:33 any
+9:8-9:13 any
+9:14-9:32 free@0
+9:14-9:28 testDictionary
+9:29-9:31 ""

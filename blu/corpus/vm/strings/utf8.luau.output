@@ -1,0 +1,358 @@
+0	0
+true
+false	invalid argument #2 to 'len' (initial position out of string)
+false	invalid argument #3 to 'len' (final position out of string)
+true	
+true	nil
+true	nil
+true	nil
+true	nil
+true	1
+true	1
+true	nil
+true	nil
+true	nil
+
+3	3
+true	97	98	99
+true	2
+true	1
+true	1:97 2:98 3:99
+true	nil
+true	1
+true	2
+true	3
+true	1
+true	1
+true	2
+true	3
+true	4
+true	1
+true	1
+true	nil
+true	2
+true	2
+true	1
+true	3
+true	3
+true	2
+1,1,1
+6	5
+true	104	233	108	108	111
+true	4
+true	1
+true	1:104 2:233 4:108 5:108 6:111
+true	2
+true	4
+true	5
+true	6
+true	1
+true	1
+true	2
+true	4
+true	5
+true	1
+true	1
+true	nil
+true	2
+true	2
+true	1
+true	2
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	4
+true	4
+true	2
+true	5
+true	5
+true	4
+true	6
+true	6
+true	5
+1,2,1,1,1
+9	3
+true	26085	26412	35486
+true	nil	2
+true	1
+true	1:26085 4:26412 7:35486
+true	nil
+true	1
+true	4
+true	7
+true	1
+true	1
+true	4
+true	7
+true	10
+true	1
+true	1
+true	nil
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	4
+true	4
+true	1
+true	4
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	4
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	7
+true	7
+true	4
+true	7
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	7
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+3,3,3
+5	2
+true	128512	120
+true	nil	2
+true	1
+true	1:128512 5:120
+true	nil
+true	nil
+true	1
+true	5
+true	1
+true	1
+true	5
+true	6
+true	nil
+true	1
+true	1
+true	nil
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	5
+true	5
+true	1
+4,1
+4	1
+true	1114111
+true	nil	2
+true	1
+true	1:1114111
+true	nil
+true	nil
+true	nil
+true	1
+true	1
+true	1
+true	5
+true	nil
+true	nil
+true	1
+true	1
+true	nil
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+4
+3	nil	2
+false	invalid UTF-8 code
+true	nil	2
+true	1
+false	utf8:6: invalid UTF-8 code
+true	nil
+true	nil
+true	1
+true	3
+true	1
+true	1
+true	3
+true	4
+true	nil
+true	1
+true	1
+true	nil
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	3
+true	3
+true	1
+2,1
+2	nil	1
+false	invalid UTF-8 code
+true	nil	2
+true	nil	1
+false	utf8:6: invalid UTF-8 code
+true	nil
+true	nil
+true	nil
+true	1
+true	1
+true	1
+true	3
+true	nil
+true	nil
+true	1
+true	1
+true	nil
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+
+3	nil	1
+false	invalid UTF-8 code
+true	nil	2
+true	nil	1
+false	utf8:6: invalid UTF-8 code
+true	nil
+true	nil
+true	nil
+true	1
+true	1
+true	1
+true	4
+true	nil
+true	nil
+true	1
+true	1
+true	nil
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+3
+4	nil	1
+false	invalid UTF-8 code
+true	nil	2
+true	nil	1
+false	utf8:6: invalid UTF-8 code
+true	nil
+true	nil
+true	nil
+true	1
+true	1
+true	1
+true	5
+true	nil
+true	nil
+true	1
+true	1
+true	nil
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+4
+2	nil	1
+false	invalid UTF-8 code
+true	nil	2
+true	nil	1
+false	utf8:6: invalid UTF-8 code
+true	nil
+true	nil
+true	nil
+true	1
+true	1
+true	1
+true	3
+true	nil
+true	nil
+true	1
+true	1
+true	nil
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+2
+1	nil	1
+false	invalid UTF-8 code
+true	0
+true	nil	1
+false	utf8:6: invalid UTF-8 code
+true	nil
+true	nil
+true	nil
+true	1
+true	1
+true	1
+true	2
+true	nil
+true	nil
+true	1
+true	1
+true	nil
+
+4	2
+true	233	769
+true	nil	2
+true	1
+true	1:233 3:769
+true	nil
+true	nil
+true	1
+true	3
+true	1
+true	1
+true	3
+true	5
+true	nil
+true	1
+true	1
+true	nil
+true	1
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+true	3
+true	3
+true	1
+true	3
+false	initial position is a continuation byte
+false	initial position is a continuation byte
+2,2
+	Hä日😀	1	3	A
+14	91	0	45	127	194	45	244	93	91	128	45	191	93	42
+false	invalid argument #1 to 'char' (value out of range)
+false	invalid argument #1 to 'char' (value out of range)
+false	invalid argument #1 to 'char' (number expected, got string)
+false	invalid argument #2 to 'char' (number expected, got table)
+false	missing argument #1 to 'len' (string expected)
+false	invalid argument #2 to 'len' (initial position out of string)
+true	0
+false	invalid argument #2 to 'len' (initial position out of string)
+false	invalid argument #3 to 'len' (final position out of string)
+true	0
+true	1
+false	missing argument #1 to 'codepoint' (string expected)
+false	invalid argument #2 to 'codepoint' (out of range)
+false	invalid argument #3 to 'codepoint' (out of range)
+false	invalid argument #3 to 'codepoint' (out of range)
+true
+false	missing argument #2 to 'offset' (number expected)
+false	invalid argument #3 to 'offset' (position out of range)
+true	4
+true	2
+false	missing argument #1 to 'codes' (string expected)
+false	invalid argument #1 to 'codes' (string expected, got table)
+3	3

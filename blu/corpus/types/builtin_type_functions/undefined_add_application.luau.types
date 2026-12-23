@@ -1,0 +1,13 @@
+mode strict
+errors
+5:18-5:21 type-function Type function instance add<number, "hello"> is uninhabited
+types
+1:8-3:11 <A, B>(A, B) -> add<A, B>
+1:17-1:20 <A, B>(A, B) -> add<A, B>
+2:19-2:24 add<A, B>
+2:19-2:20 A
+2:23-2:24 B
+5:18-5:33 add<number, "hello">
+5:18-5:21 <A, B>(A, B) -> add<A, B>
+5:22-5:23 number
+5:25-5:32 "hello"

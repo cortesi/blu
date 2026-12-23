@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+3:8-5:11 <T>(A<T>) -> ()
+7:8-7:33 nil
+7:8-7:9 <T>(A<T>) -> ()
+7:10-7:32 { n: nil | number, s: string }
+7:16-7:23 "hello"
+7:29-7:30 number

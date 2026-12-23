@@ -1,0 +1,1044 @@
+/// Type annotations.
+namespace blu.syntax
+
+/// Parses `: Type`, if there is one.
+priv fn parse_optional_annotation(mut p: Parser) -> Option<TypeId> {
+    let .Some(colon) = consume_char(mut p, ':') else { return .None }
+    if p.current.kind != .Eof { return .Some(parse_type_expression(mut p)) }
+    let location = Location.new(colon.location.end, p.current.location.end)
+    let message = expected(mut p, location, missing_type(p, p.current))
+    .Some(error_type(mut p, location, message))
+}
+
+priv fn parse_type_expression(mut p: Parser) -> TypeId {
+    let level = enter(mut p)
+    let id = if too_deep(p) { give_up_type(mut p) } else { parse_type_inner(mut p) }
+    leave(mut p, move level)
+    id
+}
+
+priv fn parse_type_inner(mut p: Parser) -> TypeId {
+    let id = match p.current.kind {
+        .Char('<') => parse_generic_function_type(mut p)
+        .Char('|') => {
+            let start = p.current.location.begin
+            parse_type_sequence_tail(mut p, start, [], .Union)
+        }
+        _ => {
+            let left = parse_intersection(mut p)
+            parse_type_sequence(mut p, left, .Union)
+        }
+    }
+    reject_pack_suffix(mut p, id)
+    id
+}
+
+/// Reports a `...` after a type that can't be a pack.
+priv fn reject_pack_suffix(mut p: Parser, id: TypeId) {
+    if p.current.kind != .Dot3 { return }
+    let dots = p.current.location
+    let message = if p.ast.type_node(id).kind is .Group(_) {
+        "Unexpected '...' after type annotation"
+    } else {
+        "Unexpected '...' after type name; type pack is not allowed in this context"
+    }
+    expected(mut p, dots, message)
+    advance(mut p)
+    // The type covers the dots, and so does the last part of a union.
+    let at = id
+    loop {
+        let last = match p.ast.type_node(at).kind {
+            .Reference { .. } => at
+            .Union(types) | .Intersection(types) => if types.len() > 0 { types[types.len() - 1] } else { at }
+            _ => { return }
+        }
+        p.ast.types.update_at(at) { node => node.location.end = dots.end }
+        if last == at { return }
+        at = last
+    }
+}
+
+// Unions and intersections
+
+priv fn parse_intersection(mut p: Parser) -> TypeId {
+    if p.current.kind == .Char('&') {
+        let start = p.current.location.begin
+        return parse_type_sequence_tail(mut p, start, [], .Intersection)
+    }
+    let left = parse_primary_or_optional(mut p)
+    parse_type_sequence(mut p, left, .Intersection)
+}
+
+@derive(Copy, Eq)
+priv enum Joined { Union, Intersection }
+
+/// Parses `| T | U` (or the same with `&`) after `first`.
+priv fn parse_type_sequence(mut p: Parser, first: TypeId, joined: Joined) -> TypeId {
+    if p.current.kind != sequence_separator(joined) { return first }
+    let start = type_location(p, first).begin
+    let types = sequence_parts(p, first, joined)
+    parse_type_sequence_tail(mut p, start, move types, joined)
+}
+
+priv fn sequence_separator(joined: Joined) -> TokenKind { .Char(if joined == .Union { '|' } else { '&' }) }
+
+/// The parts of a union (or intersection), or `id` alone when it isn't one.
+priv fn sequence_parts(p: Parser, id: TypeId, joined: Joined) -> Vec<TypeId> {
+    match p.ast.type_node(id).kind {
+        .Union(types) if joined == .Union => types.clone()
+        .Intersection(types) if joined == .Intersection => types.clone()
+        _ => [id]
+    }
+}
+
+priv fn parse_type_sequence_tail(mut p: Parser, start: Position, move types: Vec<TypeId>, joined: Joined) -> TypeId {
+    while consume(mut p, sequence_separator(joined)) is .Some(_) {
+        let item = if joined == .Union { parse_intersection(mut p) } else { parse_primary_or_optional(mut p) }
+        types.append_copy(sequence_parts(p, item, joined))
+    }
+    let end = if types.len() == 0 { start } else { type_location(p, types[types.len() - 1]).end }
+    let location = Location.new(start, end)
+    for id in types {
+        let mixed = match p.ast.type_node(id).kind {
+            .Intersection(_) => joined == .Union
+            .Union(_) => joined == .Intersection
+            _ => false
+        }
+        if mixed {
+            let message = report_once(mut p, .MalformedSyntax, location, "Mixing union and intersection types is not allowed; consider wrapping in parentheses.")
+            let parts: Vec<TypeId> = []
+            for t in types { push_leaves(p, t, mut parts) }
+            return add_type(mut p.ast, location, .Error { types: parts, message })
+        }
+    }
+    add_type(mut p.ast, location, if joined == .Union { .Union(types) } else { .Intersection(types) })
+}
+
+/// Pushes what's inside nested unions and intersections.
+priv fn push_leaves(p: Parser, id: TypeId, mut out: Vec<TypeId>) {
+    match p.ast.type_node(id).kind {
+        .Union(types) | .Intersection(types) => {
+            for t in types { push_leaves(p, t, mut out) }
+        }
+        _ => out.push(id)
+    }
+}
+
+priv fn parse_primary_or_optional(mut p: Parser) -> TypeId {
+    let primary = parse_primary_type(mut p)
+    parse_optional_suffix(mut p, primary)
+}
+
+/// Parses any `?` after `primary`.
+priv fn parse_optional_suffix(mut p: Parser, primary: TypeId) -> TypeId {
+    if p.current.kind != .Char('?') { return primary }
+    let start = type_location(p, primary).begin
+    let inside: Option<TypeId> = match p.ast.type_node(primary).kind {
+        .Group(inner) => .Some(inner)
+        _ => .None
+    }
+    // As in Ruau, the group of `(() -> T)?` covers only the function.
+    if inside is .Some(inner) && p.ast.type_node(inner).kind is .Function(_) {
+        let location = type_location(p, inner)
+        p.ast.types.update_at(primary) { node => node.location = location }
+    }
+    let types = sequence_parts(p, primary, .Union)
+    let end = start
+    while consume_char(mut p, '?') is .Some(question) {
+        end = question.location.end
+        types.push(add_type(mut p.ast, question.location, .Optional))
+    }
+    add_type(mut p.ast, Location.new(start, end), .Union(types))
+}
+
+// Primary types
+
+priv fn parse_primary_type(mut p: Parser) -> TypeId {
+    let token = p.current
+    match token.kind {
+        .Attribute | .AttributeOpen => {
+            if attributes_mark_function_type(p) {
+                let attributes = parse_attributes(mut p)
+                return parse_parenthesized_type(mut p, move attributes)
+            }
+            malformed_type(mut p, token.location, "attributes are not allowed in declaration context")
+        }
+        .Char('<') => parse_generic_function_type(mut p)
+        .Char('(') => parse_parenthesized_type(mut p, [])
+        .Char('{') => parse_table_type(mut p)
+        .Name if is_word(p, token, "typeof") => parse_typeof(mut p)
+        .QuotedString | .RawString => {
+            advance(mut p)
+            match string_value(p, token) {
+                .Some(value) => add_type(mut p.ast, token.location, .SingletonString(value.clone()))
+                .None => {
+                    let at = zero_escape_location(p, token) ?? token.location
+                    let message = malformed(mut p, at, "string literal contains malformed escape sequence")
+                    error_type(mut p, token.location, message)
+                }
+            }
+        }
+        .InterpStringBegin | .InterpStringMid | .InterpStringEnd | .InterpStringSimple => {
+            let message = malformed(mut p, token.location, "interpolated string literals cannot be used as types")
+            skip_interpolation(mut p)
+            error_type(mut p, token.location, message)
+        }
+        .BrokenString => {
+            advance(mut p)
+            malformed_type(mut p, token.location, "Malformed string; did you forget to finish it?")
+        }
+        .ReservedTrue | .ReservedFalse => {
+            advance(mut p)
+            add_type(mut p.ast, token.location, .SingletonBool(token.kind == .ReservedTrue))
+        }
+        _ => parse_type_reference(mut p)
+    }
+}
+
+priv fn malformed_type(mut p: Parser, location: Location, message: view str) -> TypeId {
+    let index = malformed(mut p, location, message.to_owned())
+    error_type(mut p, location, index)
+}
+
+/// Whether the attributes here are in front of a `(`, so that they belong to a function type.
+priv fn attributes_mark_function_type(p: Parser) -> bool {
+    let kind = p.current.kind
+    let ahead: u64 = 0
+    let brackets: u32 = 0
+    loop {
+        match kind {
+            .AttributeOpen => { brackets += 1 }
+            .Eof => { return false }
+            .Attribute | .Comment | .BlockComment | .BrokenComment => {}
+            _ => {
+                if brackets == 0 { return kind == .Char('(') }
+                if kind == .Char('[') { brackets += 1 } else if kind == .Char(']') { brackets -= 1 }
+            }
+        }
+        kind = raw_token(p, ahead).kind
+        ahead += 1
+    }
+}
+
+/// Moves past an interpolated string and the expressions in it.
+priv fn skip_interpolation(mut p: Parser) {
+    let inside = false
+    loop {
+        match p.current.kind {
+            .InterpStringSimple | .InterpStringEnd => {
+                let _ = advance(mut p)
+                return
+            }
+            .InterpStringBegin | .InterpStringMid => { inside = true }
+            .Eof | .BrokenString => { return }
+            _ => if !inside { return }
+        }
+        let _ = advance(mut p)
+    }
+}
+
+priv fn parse_typeof(mut p: Parser) -> TypeId {
+    let start = advance(mut p).location.begin
+    expect_char(mut p, '(')
+    let expr = parse_expression(mut p)
+    let end = match expect_char(mut p, ')') {
+        .Some(close) => close.location.end
+        .None => expr_end(p, expr)
+    }
+    add_type(mut p.ast, Location.new(start, end), .Typeof(expr))
+}
+
+/// Parses `name`, `prefix.name` and any `<arguments>`.
+priv fn parse_type_reference(mut p: Parser) -> TypeId {
+    let first = p.current
+    if first.kind == .ReservedFunction {
+        advance(mut p)
+        return malformed_type(mut p, first.location, "Using 'function' as a type annotation is not supported, consider replacing with a function type annotation e.g. '(...any) -> ...any'")
+    }
+    if !is_type_name(first.kind) { return missing_type_error(mut p, first) }
+    advance(mut p)
+    let start = first.location.begin
+    let token = first
+    let prefix: Option<TypePrefix> = .None
+    if consume_char(mut p, '.') is .Some(_) {
+        token = p.current
+        let prefix_name = token_name(mut p, first)
+        if !is_type_name(token.kind) { expected(mut p, token.location, missing_identifier(p, token, "field name")) }
+        if !is_type_name(token.kind) && reserved_word(display_name(p, token)) is .None {
+            let name_location = Location.new(token.location.begin, token.location.begin)
+            let name = p.ast.names.intern(MISSING_NAME)
+            prefix = .Some(TypePrefix { name: prefix_name, location: first.location, local: .None })
+            return add_type(mut p.ast, Location.new(start, name_location.end), .Reference { prefix, name, name_location, parameters: [] })
+        }
+        advance(mut p)
+        prefix = .Some(TypePrefix { name: prefix_name, location: first.location, local: resolve(p, prefix_name) })
+    }
+    let end = token.location.end
+    let parameters: Vec<TypeArgument> = []
+    if consume_char(mut p, '<') is .Some(open) {
+        if p.current.kind != .Char('>') { parse_type_arguments(mut p, mut parameters) }
+        end = match expect_close(mut p, '>', "'<'", open.location.begin) {
+            .Some(close) => close.location.end
+            .None => type_arguments_end(p, parameters) ?? end
+        }
+    }
+    let name = token_name(mut p, token)
+    add_type(mut p.ast, Location.new(start, end), .Reference { prefix, name, name_location: token.location, parameters })
+}
+
+priv fn is_type_name(kind: TokenKind) -> bool { kind is .Name | .ReservedNil | .ReservedTrue | .ReservedFalse }
+
+/// A token as messages show it, without quotes.
+priv fn display_name(p: Parser, token: Lexeme) -> str { token.display(p.source).trim_bytes { b => b == '\'' } }
+
+/// Reports that `token` isn't a type. Some tokens move the message, or the error node.
+priv fn missing_type_error(mut p: Parser, token: Lexeme) -> TypeId {
+    let (shown, node) = missing_type_locations(p, token)
+    if token.kind == .Eof { p.type_statement_end = .Some(p.previous_end) }
+    let message = expected(mut p, shown, missing_type(p, token))
+    error_type(mut p, node, message)
+}
+
+/// Where the message about a missing type goes, and where its error node does.
+priv fn missing_type_locations(p: Parser, token: Lexeme) -> (Location, Location) {
+    let begin = token.location.begin
+    match token.kind {
+        .Eof => (Location.new(p.previous_end, token.location.end), Location.new(p.previous_end, p.previous_end))
+        .ReservedEnd | .Char('=') => (token.location, Location.new(begin, begin))
+        .Number | .SkinnyArrow => {
+            let before = column_before(begin)
+            (Location.new(before, token.location.end), Location.new(before, begin))
+        }
+        _ => (token.location, token.location)
+    }
+}
+
+priv fn column_before(at: Position) -> Position {
+    Position.new(at.line, if at.column > 0 { at.column - 1 } else { 0 })
+}
+
+/// Parses type arguments separated by commas.
+priv fn parse_type_arguments(mut p: Parser, mut arguments: Vec<TypeArgument>) {
+    loop {
+        if starts_pack(p) || starts_pack_argument(mut p) {
+            arguments.push(.Pack(parse_generic_pack_default(mut p)))
+        } else {
+            arguments.push(.Type(parse_type_expression(mut p)))
+        }
+        if consume_char(mut p, ',') is .None { return }
+    }
+}
+
+priv fn type_arguments_end(p: Parser, arguments: Vec<TypeArgument>) -> Option<Position> {
+    if arguments.len() == 0 { return .None }
+    .Some(match arguments[arguments.len() - 1] {
+        .Type(id) => type_location(p, id).end
+        .Pack(id) => pack_location(p, id).end
+    })
+}
+
+// Tables
+
+priv struct TableTypeParts {
+    props: Vec<TableProp> = []
+    indexer: Option<TableIndexer> = .None
+    /// Where the last field ends.
+    end: Position
+}
+
+priv fn TableTypeParts.is_empty(t: TableTypeParts) -> bool { t.props.len() == 0 && t.indexer is .None }
+
+priv fn later(a: Position, b: Position) -> Position { if b > a { b } else { a } }
+
+priv fn parse_table_type(mut p: Parser) -> TypeId {
+    let start = advance(mut p).location.begin
+    let table = TableTypeParts { end: start }
+    let bad_field_end: Option<Position> = .None
+    let field_missing = false
+    while !(p.current.kind is .Char('}') | .Eof) {
+        skip_comments(mut p)
+        if p.current.kind is .Char('}') | .Eof { break }
+        let access = parse_table_access(mut p, table.is_empty())
+        let is_array = false
+        if p.current.kind == .Char('[') {
+            parse_bracket_field(mut p, mut table, access)
+        } else if p.current.kind == .Name && peek_kind(p) == .Char(':') {
+            let token = advance(mut p)
+            advance(mut p)
+            let prop_type = parse_type_expression(mut p)
+            table.end = later(table.end, type_deep_end(mut p, prop_type))
+            let name = token_name(mut p, token)
+            table.props.push(TableProp { location: token.location, name, prop_type, access })
+        } else if table.is_empty() {
+            // `{T}` is an array.
+            let result_type = parse_type_expression(mut p)
+            let location = type_location(p, result_type)
+            table.end = later(table.end, location.end)
+            let index_type = number_type(mut p, Location.new(start, start))
+            table.indexer = .Some(TableIndexer { location, index_type, result_type, read_only: access is .ReadOnly })
+            is_array = true
+        } else if p.current.kind == .Name {
+            let token = advance(mut p)
+            let here = p.current.location
+            let message = expected(mut p, here, "Expected ':' when parsing table field, got ${got(p)}")
+            let prop_type = error_type(mut p, Location.new(here.begin, here.begin), message)
+            table.end = later(table.end, token.location.end)
+            let name = token_name(mut p, token)
+            table.props.push(TableProp { location: token.location, name, prop_type, access })
+        } else {
+            expected(mut p, p.current.location, missing_identifier(p, p.current, "table field"))
+            bad_field_end = .Some(p.current.location.end)
+            break
+        }
+        if is_array || !(p.current.kind is .Char(',') | .Char(';')) { break }
+        table.end = advance(mut p).location.end
+        if p.current.kind == .Eof {
+            expected(mut p, p.current.location, missing_identifier(p, p.current, "table field"))
+            field_missing = true
+            break
+        }
+    }
+    let end = parse_table_type_end(mut p, start, table.end, bad_field_end, field_missing)
+    let TableTypeParts { props, indexer, .. } = move table
+    add_type(mut p.ast, Location.new(start, end), .Table { props, indexer })
+}
+
+/// Parses the `read` or `write` in front of a field.
+priv fn parse_table_access(mut p: Parser, is_first: bool) -> Access {
+    let access: Access = if at_word(p, "read") { .ReadOnly } else if at_word(p, "write") { .WriteOnly } else { .ReadWrite }
+    if access is .ReadWrite { return access }
+    let next = peek_kind(p)
+    let before_array = is_first && next is .Char('<') | .Char('|') | .Char('&') | .Char('(') | .Char('{') | .Attribute | .AttributeOpen | .QuotedString | .RawString | .ReservedNil | .ReservedTrue | .ReservedFalse
+    if !(next is .Name | .Char('[')) && !before_array { return .ReadWrite }
+    advance(mut p)
+    access
+}
+
+/// The `number` that an array's index has without the source saying so.
+priv fn number_type(mut p: Parser, location: Location) -> TypeId {
+    let name = p.ast.names.intern("number")
+    add_type(mut p.ast, location, .Reference { prefix: .None, name, name_location: location, parameters: [] })
+}
+
+/// Parses the `}` of a table type, and returns where the type ends.
+priv fn parse_table_type_end(mut p: Parser, start: Position, last_field_end: Position, bad_field_end: Option<Position>, field_missing: bool) -> Position {
+    if consume_char(mut p, '}') is .Some(close) {
+        if bad_field_end is .Some(end) {
+            p.type_recovery_end = .Some(close.location.end)
+            return end
+        }
+        return close.location.end
+    }
+    let token = p.current
+    if !field_missing { expected(mut p, token.location, missing_close(p, '}', "'{'", start)) }
+    if recover_to_close(mut p, '}') is .Some(close) { p.type_recovery_end = .Some(close.location.end) }
+    if token.kind == .Char(')') || token.location.begin.line != start.line { return last_field_end }
+    if token.location.begin != token.location.end { return token.location.end }
+    match byte_before(mut p, token.location.begin, "\r\n\t ") {
+        .Some(location) => location.end
+        .None => last_field_end
+    }
+}
+
+/// Parses `[key]: Type`.
+priv fn parse_bracket_field(mut p: Parser, mut table: TableTypeParts, access: Access) {
+    let open = advance(mut p).location
+    let index_type = parse_type_expression(mut p)
+    let close = expect_close(mut p, ']', "'['", open.begin)
+    if consume_char(mut p, ':') is .None {
+        expected(mut p, p.current.location, "Expected ':' when parsing table field, got ${got(p)}")
+    }
+    let result_type = parse_type_expression(mut p)
+    add_bracket_field(mut p, mut table, access, open, index_type, close is .Some(_), result_type)
+    if table.props.len() > 0 { table.end = later(table.end, type_deep_end(mut p, table.props[table.props.len() - 1].prop_type)) }
+    if table.indexer is .Some(indexer) { table.end = later(table.end, indexer.location.end) }
+}
+
+priv fn add_bracket_field(mut p: Parser, mut table: TableTypeParts, access: Access, open: Location, index_type: TypeId, closed: bool, result_type: TypeId) {
+    if p.ast.type_node(index_type).kind is .Error { .. } { return }
+    let key: Option<Vec<u8>> = match p.ast.type_node(index_type).kind {
+        .SingletonString(bytes) => .Some(bytes.clone())
+        _ => .None
+    }
+    if key is .Some(bytes) {
+        if bytes.contains(0) {
+            malformed(mut p, open, "String literal contains malformed escape sequence or \\0")
+            return
+        }
+        if closed {
+            let name = p.ast.names.intern(key_name(bytes))
+            table.props.push(TableProp { location: open, name, prop_type: result_type, access })
+            return
+        }
+    }
+    let location = Location.new(open.begin, type_location(p, result_type).end)
+    if table.indexer is .Some(_) {
+        let _ = malformed(mut p, location, "cannot have more than one table indexer")
+    } else {
+        table.indexer = .Some(TableIndexer { location, index_type, result_type, read_only: access is .ReadOnly })
+    }
+}
+
+/// The name of the field that `["…"]` spells. Bytes that aren't UTF-8 are spelled out as Ruau does, so
+/// that different keys keep different names.
+priv fn key_name(bytes: [u8]) -> str {
+    let name: str = ""
+    let at: u64 = 0
+    while at < bytes.len() {
+        let width = utf8_width(bytes, at)
+        if width == 0 {
+            name.push("\u{ffff}ff")
+            name.push_hex_u64(bytes[at].to_u64(), 2)
+            at += 1
+        } else {
+            name.push(std.text.from_utf8_lossy(bytes[at..at + width]))
+            at += width
+        }
+    }
+    name
+}
+
+// Function types
+
+/// A function type up to its `)`.
+priv struct FunctionTypeHead {
+    start: Position
+    attributes: Vec<Attribute> = []
+    generics: Generics = Generics {}
+    arg_types: TypeList = TypeList {}
+    arg_names: Vec<Option<ArgumentName>> = []
+}
+
+priv fn finish_function_type(mut p: Parser, move head: FunctionTypeHead, return_types: PackId) -> TypeId {
+    let location = Location.new(head.start, pack_location(p, return_types).end)
+    let FunctionTypeHead { attributes, generics, arg_types, arg_names, .. } = move head
+    add_type(mut p.ast, location, .Function(Box.new(FunctionType { attributes, generics, arg_types, arg_names, return_types })))
+}
+
+/// Finishes a function type whose return type is missing.
+priv fn finish_with_error(mut p: Parser, move head: FunctionTypeHead, location: Location, message: ErrorIndex) -> TypeId {
+    let error = error_type(mut p, location, message)
+    let pack = add_pack(mut p.ast, location, .Explicit(TypeList { types: [error] }))
+    finish_function_type(mut p, move head, pack)
+}
+
+/// Parses `(T)` or `(T) -> U`.
+priv fn parse_parenthesized_type(mut p: Parser, move attributes: Vec<Attribute>) -> TypeId {
+    let open = p.current
+    let start = open.location.begin
+    let is_function = parens_start_function_type(mut p)
+    let has_attributes = attributes.len() > 0
+    let head = FunctionTypeHead { start, attributes }
+    advance(mut p)
+    if is_function {
+        parse_argument_types(mut p, mut head)
+        let close = expect_argument_types_close(mut p, start)
+        if recover_argument_types_close(mut p, close) is .Some((location, message)) {
+            return finish_with_error(mut p, move head, location, message)
+        }
+        return parse_function_type_return(mut p, move head)
+    }
+
+    head.arg_types = parse_type_list(mut p)
+    let close = expect_close(mut p, ')', "'('", start)
+    let end = if close is .Some(t) {
+        t.location.end
+    } else if p.current.kind == .Eof {
+        type_list_end(p, head.arg_types) ?? start
+    } else {
+        p.current.location.end
+    }
+
+    if p.current.kind == .SkinnyArrow { return parse_function_type_return(mut p, move head) }
+    if p.current.kind == .Char(':') {
+        malformed(mut p, p.current.location, "Return types in function type annotations are written after '->' instead of ':'")
+        advance(mut p)
+        let return_types = parse_return_pack(mut p)
+        return finish_function_type(mut p, move head, return_types)
+    }
+    if !has_attributes && head.arg_types.types.len() == 0 {
+        expected(mut p, Location.new(start, end), "Expected '->' after '()' when parsing function type; did you mean 'nil'?")
+        let name = p.ast.names.intern("nil")
+        return add_type(mut p.ast, open.location, .Reference { prefix: .None, name, name_location: open.location, parameters: [] })
+    }
+    if head.arg_types.types.len() == 1 && head.arg_types.tail_type is .None {
+        return add_type(mut p.ast, Location.new(start, end), .Group(head.arg_types.types[0]))
+    }
+
+    if peek_kind(p) == .SkinnyArrow { return parse_function_type_return(mut p, move head) }
+    let args_end = if close is .Some(t) { t.location.end } else { type_list_end(p, head.arg_types) ?? start }
+    let here = p.current.location
+    if close is .Some(_) { expected(mut p, here, missing_arrow(p)) }
+    if p.current.kind != .Eof {
+        return finish_with_error(mut p, move head, Location.new(here.begin, here.begin), last_error(p))
+    }
+    let location = Location.new(args_end, here.end)
+    let message = expected_at(mut p, location, missing_type(p, p.current))
+    p.type_statement_end = .Some(args_end)
+    finish_with_error(mut p, move head, location, message)
+}
+
+/// What parentheses in a type hold.
+@derive(Copy)
+priv struct Parens {
+    /// The place of the token after the `(`.
+    key: u64 = 0
+    /// Whether these are the arguments of a function type.
+    is_function: bool = false
+    /// Whether they're empty, or hold a `,` or `...`.
+    is_pack: bool = false
+}
+
+/// Parentheses that `read_parens` is inside.
+@derive(Copy)
+priv struct OpenParens {
+    /// The place of the token after the `(`.
+    key: u64
+    braces: u32 = 0
+    brackets: u32 = 0
+    after_name: bool = false
+    has_name: bool = false
+    is_empty: bool = true
+    has_comma: bool = false
+    /// How deep in `<` the parentheses start, or the lowest that a `>` has gone since. The commas of `(Map<K, V>)` belong to the
+    /// inner arguments.
+    angles: i64
+}
+
+/// Whether the parentheses here hold the arguments of a function type.
+priv fn parens_start_function_type(mut p: Parser) -> bool { p.current.kind == .Char('(') && read_parens(mut p).is_function }
+
+/// Whether the parentheses here hold a pack.
+priv fn starts_pack_argument(mut p: Parser) -> bool {
+    if p.current.kind != .Char('(') { return false }
+    let parens = read_parens(mut p)
+    parens.is_pack && !parens.is_function
+}
+
+/// Looks ahead from the `(` here to its `)`. What it learns about others on the way is kept, so that each is read only once.
+priv fn read_parens(mut p: Parser) -> Parens {
+    let key = p.next
+    if p.last_parens.key == key { return p.last_parens }
+    if p.parens.len() > 0 && p.parens.get_cloned(key) is .Some(known) { return known }
+    let open: Vec<OpenParens> = [OpenParens { key, angles: 0 }]
+    let angles: i64 = 0
+    let ahead: u64 = 0
+    while open.len() > 0 {
+        let kind = raw_token(p, ahead).kind
+        ahead += 1
+        let top = open.len() - 1
+        match kind {
+            .Eof => break
+            .Char(')') => {
+                let o = open[top]
+                let is_function = o.has_name || arrow_follows(p, ahead)
+                keep_parens(mut p, key, Parens { key: o.key, is_function, is_pack: o.has_comma || o.is_empty })
+                open.truncate(top)
+                if top > 0 { open[top - 1].angles = std.num.min(open[top - 1].angles, o.angles) }
+            }
+            .Char('(') => {
+                open[top].is_empty = false
+                open.push(OpenParens { key: key + ahead, angles })
+            }
+            .Comment | .BlockComment | .BrokenComment => { open[top].is_empty = false }
+            _ => {
+                if kind == .Char('<') { angles += 1 }
+                if kind == .Char('>') { angles -= 1; open[top].angles = std.num.min(open[top].angles, angles) }
+                open[top].read(kind, angles)
+            }
+        }
+    }
+    for o in open { keep_parens(mut p, key, Parens { key: o.key, is_function: o.has_name, is_pack: o.has_comma }) }
+    p.last_parens
+}
+
+/// Keeps what's known of some parentheses. The ones that `read_parens` was asked for are at `asked`.
+priv fn keep_parens(mut p: Parser, asked: u64, parens: Parens) {
+    if parens.key == asked { p.last_parens = parens } else { p.parens.insert(parens.key, parens) }
+}
+
+/// Looks at a token that isn't inside other parentheses.
+priv fn OpenParens.read(mut o: OpenParens, kind: TokenKind, angles: i64) {
+    o.is_empty = false
+    if kind is .Char(',') | .Dot3 && angles == o.angles { o.has_comma = true }
+    let was_after_name = o.after_name
+    o.after_name = false
+    match kind {
+        .Char('{') => { o.braces += 1 }
+        .Char('}') if o.braces > 0 => { o.braces -= 1 }
+        .Char('[') => { o.brackets += 1 }
+        .Char(']') if o.brackets > 0 => { o.brackets -= 1 }
+        _ if o.braces == 0 && o.brackets == 0 => {
+            if kind == .Char(':') && was_after_name { o.has_name = true }
+            o.after_name = kind == .Name
+        }
+        // What's in braces says nothing.
+        _ => { o.after_name = was_after_name }
+    }
+}
+
+priv fn arrow_follows(p: Parser, ahead: u64) -> bool {
+    let at = ahead
+    while raw_token(p, at).kind is .Comment | .BlockComment | .BrokenComment { at += 1 }
+    raw_token(p, at).kind == .SkinnyArrow
+}
+
+/// Parses `<T>(…) -> U`.
+priv fn parse_generic_function_type(mut p: Parser) -> TypeId {
+    let start = p.current.location.begin
+    let head = FunctionTypeHead { start, generics: parse_generics(mut p) }
+    let token = p.current
+    let close: Option<Lexeme> = .None
+    if token.kind == .Char('(') {
+        advance(mut p)
+        parse_argument_types(mut p, mut head)
+        close = expect_argument_types_close(mut p, token.location.begin)
+    } else {
+        expected(mut p, token.location, "Expected '(' when parsing function parameters, got ${got(p)}")
+        if token.kind == .SkinnyArrow {
+            let (shown, node) = missing_type_locations(p, token)
+            let message = expected(mut p, shown, missing_type(p, token))
+            head.arg_types.types.push(error_type(mut p, node, message))
+            expected(mut p, token.location, "Expected ')' (to close '->' at ${opening_place(token.location.begin)}), got ${got(p)}")
+        } else {
+            parse_argument_types(mut p, mut head)
+            close = expect_close(mut p, ')', "identifier", token.location.begin)
+        }
+    }
+    if recover_argument_types_close(mut p, close) is .Some((location, message)) {
+        return finish_with_error(mut p, move head, location, message)
+    }
+    parse_function_type_return(mut p, move head)
+}
+
+/// Parses the arguments of a function type, up to its `)`.
+priv fn parse_argument_types(mut p: Parser, mut head: FunctionTypeHead) {
+    if p.current.kind == .Char(')') { return }
+    let names: Vec<Option<ArgumentName>> = []
+    let has_names = false
+    loop {
+        if starts_pack(p) {
+            head.arg_types.tail_type = .Some(parse_return_pack(mut p))
+            break
+        }
+        let name: Option<ArgumentName> = .None
+        if p.current.kind == .Name && peek_kind(p) == .Char(':') {
+            let token = advance(mut p)
+            advance(mut p)
+            name = .Some(ArgumentName { name: token_name(mut p, token), location: token.location })
+            has_names = true
+        }
+        head.arg_types.types.push(parse_type_expression(mut p))
+        names.push(name)
+        if consume_char(mut p, ',') is .None { break }
+        if p.current.kind == .Char(')') {
+            expected(mut p, p.current.location, missing_after_comma(p, "type"))
+            break
+        }
+    }
+    if has_names { head.arg_names = names }
+}
+
+priv fn expect_argument_types_close(mut p: Parser, open: Position) -> Option<Lexeme> {
+    if consume_char(mut p, ')') is .Some(token) { return .Some(token) }
+    expected_here(mut p, missing_close(p, ')', "'('", open))
+    .None
+}
+
+/// Looks further for the `)` of a function type's arguments when `close` is `.None`. When the source
+/// ends first, gives the place and message of the missing return type.
+priv fn recover_argument_types_close(mut p: Parser, close: Option<Lexeme>) -> Option<(Location, ErrorIndex)> {
+    if close is .Some(_) { return .None }
+    let line = p.previous_end.line
+    if has_char_on_line(mut p, ')', line) && recover_on_line(mut p, ')', line) is .Some(_) { return .None }
+    let at_string = consume(mut p, .BrokenString) is .Some(_)
+    if p.current.kind != .Eof { return .None }
+    let end = p.current.location.begin
+    let point = Location.new(end, end)
+    if at_string { expected_at(mut p, point, missing_arrow(p)) }
+    if p.previous_end == end && error_at(p, point) is .Some(message) { return .Some((point, message)) }
+    let location = Location.new(p.previous_end, p.current.location.end)
+    let message = expected_at(mut p, location, missing_type(p, p.current))
+    .Some((location, message))
+}
+
+/// Parses `-> U`.
+priv fn parse_function_type_return(mut p: Parser, move head: FunctionTypeHead) -> TypeId {
+    if consume(mut p, .SkinnyArrow) is .None {
+        let message = expected_here(mut p, missing_arrow(p))
+        if peek_kind(p) == .SkinnyArrow {
+            advance(mut p)
+            advance(mut p)
+        } else if p.current.kind is .Eof | .Char('>') {
+            let begin = p.current.location.begin
+            return finish_with_error(mut p, move head, Location.new(begin, begin), message)
+        }
+    }
+    let return_types = parse_return_pack(mut p)
+    p.type_recovery_end = .None
+    finish_function_type(mut p, move head, return_types)
+}
+
+// Packs
+
+/// Whether a `...T` or `T...` starts here.
+priv fn starts_pack(p: Parser) -> bool { p.current.kind == .Dot3 || starts_generic_pack(p) }
+
+priv fn starts_generic_pack(p: Parser) -> bool { p.current.kind == .Name && peek_kind(p) == .Dot3 }
+
+/// Parses `T...`.
+priv fn parse_generic_pack(mut p: Parser) -> PackId {
+    let token = advance(mut p)
+    let dots = advance(mut p)
+    let name = token_name(mut p, token)
+    add_pack(mut p.ast, Location.new(token.location.begin, dots.location.end), .Generic(name))
+}
+
+/// Parses types separated by commas, up to a `)`. A pack can only be the last.
+priv fn parse_type_list(mut p: Parser) -> TypeList {
+    let list = TypeList {}
+    while p.current.kind != .Char(')') {
+        if starts_pack(p) {
+            list.tail_type = .Some(parse_return_pack(mut p))
+            break
+        }
+        list.types.push(parse_type_expression(mut p))
+        if consume_char(mut p, ',') is .None { break }
+    }
+    list
+}
+
+priv fn type_list_end(p: Parser, list: TypeList) -> Option<Position> {
+    if list.tail_type is .Some(tail) { return .Some(pack_location(p, tail).end) }
+    if list.types.len() == 0 { return .None }
+    .Some(type_location(p, list.types[list.types.len() - 1]).end)
+}
+
+/// Parses what a function returns: one type, a pack, or types in parentheses.
+priv fn parse_return_pack(mut p: Parser) -> PackId {
+    let level = enter(mut p)
+    let pack = if too_deep(p) {
+        let error = give_up_type(mut p)
+        pack_of(mut p, type_location(p, error), error)
+    } else {
+        parse_return_pack_inner(mut p)
+    }
+    leave(mut p, move level)
+    pack
+}
+
+priv fn pack_of(mut p: Parser, location: Location, id: TypeId) -> PackId {
+    add_pack(mut p.ast, location, .Explicit(TypeList { types: [id] }))
+}
+
+priv fn parse_return_pack_inner(mut p: Parser) -> PackId {
+    if p.current.kind == .Dot3 {
+        let start = advance(mut p).location.begin
+        let variadic = parse_type_expression(mut p)
+        let end = type_location(p, variadic).end
+        return add_pack(mut p.ast, Location.new(start, end), .Variadic(variadic))
+    }
+    if starts_generic_pack(p) { return parse_generic_pack(mut p) }
+    if p.current.kind != .Char('(') || parens_start_function_type(mut p) {
+        let id = parse_type_expression(mut p)
+        return pack_of(mut p, type_location(p, id), id)
+    }
+
+    let start = advance(mut p).location.begin
+    let list = parse_type_list(mut p)
+    let close = expect_close(mut p, ')', "'('", start)
+    let end = if close is .Some(t) { t.location.end } else { start }
+    if close is .None {
+        if p.current.kind == .Char(';') {
+            if recover_on_this_line(mut p, ')') is .Some(t) {
+                close = .Some(t)
+                end = t.location.end
+            }
+        }
+        if p.current.kind == .SkinnyArrow {
+            advance(mut p)
+            let return_types = parse_return_pack(mut p)
+            let id = finish_function_type(mut p, FunctionTypeHead { start, arg_types: list }, return_types)
+            return pack_of(mut p, type_location(p, id), id)
+        }
+        if p.current.kind == .ReservedReturn {
+            let return_end = advance(mut p).location.end
+            let recovered = return_end
+            if !(p.current.kind is .ReservedEnd | .Eof) {
+                let value = parse_expression(mut p)
+                recovered = expr_end(p, value)
+            }
+            p.type_recovery_end = .Some(recovered)
+            return add_pack(mut p.ast, Location.new(start, return_end), .Explicit(list))
+        }
+        if close is .None { end = unclosed_pack_end(mut p, start, list) }
+    }
+
+    if list.types.len() == 1 {
+        let first = list.types[0]
+        if list.tail_type is .None {
+            // `(T)?` and `(T) | U` are one type, not a pack.
+            if p.current.kind is .Char('&') | .Char('|') | .Char('?') {
+                first = add_type(mut p.ast, Location.new(start, end), .Group(first))
+            }
+            first = parse_optional_suffix(mut p, first)
+        }
+        if p.current.kind is .Char('|') | .Char('&') {
+            first = parse_type_sequence(mut p, first, .Intersection)
+            first = parse_type_sequence(mut p, first, .Union)
+            if p.ast.type_node(first).kind is .Union(_) | .Intersection(_) | .Error { .. } {
+                p.ast.types.update_at(first) { node => node.location.begin = start }
+            }
+        }
+        list.types[0] = first
+    }
+    add_pack(mut p.ast, Location.new(start, end), .Explicit(list))
+}
+
+/// Where a pack ends that has no `)` after `list`.
+priv fn unclosed_pack_end(mut p: Parser, start: Position, list: TypeList) -> Position {
+    if p.current.kind == .Char(',') {
+        let comma_end = p.current.location.end
+        if recover_on_this_line(mut p, ')') is .Some(close) {
+            p.type_recovery_end = .Some(close.location.end)
+            return comma_end
+        }
+    }
+    if p.current.kind == .Eof { p.type_statement_end = .Some(type_list_end(p, list) ?? start) }
+    p.current.location.end
+}
+
+/// Skips past `char` if it comes later on this line.
+priv fn recover_on_this_line(mut p: Parser, char: u8) -> Option<Lexeme> {
+    let line = p.current.location.begin.line
+    if has_char_on_line(mut p, char, line) { recover_on_line(mut p, char, line) } else { .None }
+}
+
+// Type parameters
+
+priv fn parse_optional_generics(mut p: Parser) -> Generics {
+    if p.current.kind == .Char('<') { parse_generics(mut p) } else { Generics {} }
+}
+
+/// Parses `<T, U = V, W...>`.
+priv fn parse_generics(mut p: Parser) -> Generics {
+    let open = p.current.location.begin
+    expect_char(mut p, '<')
+    let generics = Generics {}
+    let in_packs = false
+    let default_type_seen = false
+    let default_pack_seen = false
+    while p.current.kind != .Char('>') || generics.types.len() + generics.packs.len() > 0 {
+        let token = p.current
+        if token.kind != .Name {
+            let message = if token.kind == .Char('>') { missing_after_comma(p, "type") } else { "Expected identifier, got ${got(p)}" }
+            expected(mut p, token.location, message)
+            if token.kind == .Eof {
+                let name = p.ast.names.intern(MISSING_NAME)
+                let nowhere = Location.new(Position.missing(), Position.missing())
+                generics.types.push(GenericType { name, location: nowhere, default_type: .None })
+            }
+            break
+        }
+        advance(mut p)
+        let name = token_name(mut p, token)
+        if p.current.kind == .Dot3 || in_packs {
+            in_packs = true
+            if consume(mut p, .Dot3) is .None {
+                malformed(mut p, p.current.location, "generic types come before generic type packs")
+            }
+            let default_type: Option<PackId> = .None
+            if consume_char(mut p, '=') is .Some(equals) {
+                default_pack_seen = true
+                default_type = parse_pack_default(mut p, equals.location)
+            } else if default_pack_seen {
+                expected(mut p, p.current.location, "expected default type pack after type pack name")
+            }
+            generics.packs.push(GenericTypePack { name, location: token.location, default_type })
+        } else {
+            let default_type: Option<TypeId> = .None
+            if consume_char(mut p, '=') is .Some(_) {
+                default_type_seen = true
+                default_type = .Some(parse_type_expression(mut p))
+            } else if default_type_seen {
+                expected(mut p, p.current.location, "expected default type after type name")
+            }
+            generics.types.push(GenericType { name, location: token.location, default_type })
+        }
+        if consume_char(mut p, ',') is .None { break }
+    }
+    expect_close(mut p, '>', "'<'", open)
+    generics
+}
+
+/// Parses the default of a pack parameter from after its `=`, which is at `equals`.
+priv fn parse_pack_default(mut p: Parser, equals: Location) -> Option<PackId> {
+    let here = p.current.location
+    if p.current.kind == .Char('>') {
+        expected(mut p, Location.new(column_before(here.begin), here.end), missing_type(p, p.current))
+        expected(mut p, Location.new(equals.end, here.begin), "expected type pack after '=', got type")
+        return .None
+    }
+    let pack = parse_generic_pack_default(mut p)
+    let only: Option<TypeId> = match p.ast.pack(pack).kind {
+        .Explicit(list) => if list.tail_type is .None && list.types.len() == 1 { .Some(list.types[0]) } else { .None }
+        _ => .None
+    }
+    if only is .Some(id) && p.ast.type_node(id).kind is .Function(_) {
+        let location = Location.new(pack_location(p, pack).begin, p.current.location.begin)
+        expected(mut p, location, "expected type pack after '=', got type")
+        return .None
+    }
+    .Some(pack)
+}
+
+/// Parses a pack where a type could be too. As in Ruau, one in parentheses covers only its `(`.
+priv fn parse_generic_pack_default(mut p: Parser) -> PackId {
+    if p.current.kind != .Char('(') || parens_start_function_type(mut p) { return parse_return_pack(mut p) }
+    let open = advance(mut p).location
+    let list = parse_type_list(mut p)
+    expect_close(mut p, ')', "'('", open.begin)
+    add_pack(mut p.ast, open, .Explicit(list))
+}
+
+// Ends
+
+/// The furthest place that any part of a type reaches. Recovery can leave a part past its parent's end.
+priv fn type_deep_end(mut p: Parser, id: TypeId) -> Position {
+    if p.deep_ends.get_cloned(id) is .Some(known) { return known }
+    let node = p.ast.type_node(id)
+    let end = node.location.end
+    let inside: Vec<TypeId> = []
+    match node.kind {
+        .Typeof(expr) => { end = later(end, expr_end(p, expr)) }
+        .Group(inner) => inside.push(inner)
+        .Union(types) | .Intersection(types) | .Error { types, .. } => { inside = types.clone() }
+        .Function(f) => {
+            let function = f.view()
+            let args = type_list_end(p, function.arg_types) ?? end
+            end = later(later(end, args), pack_deep_end(p, function.return_types))
+        }
+        .Table { props, indexer } => {
+            for prop in props { end = later(end, prop.location.end); inside.push(prop.prop_type) }
+            if indexer is .Some(i) {
+                end = later(end, i.location.end)
+                inside.push(i.index_type)
+                inside.push(i.result_type)
+            }
+        }
+        .Reference { .. } | .Optional | .SingletonString(_) | .SingletonBool(_) => { return end }
+    }
+    for t in inside { end = later(end, type_deep_end(mut p, t)) }
+    if inside.len() > 0 { p.deep_ends.insert(id, end) }
+    end
+}
+
+priv fn pack_deep_end(p: Parser, id: PackId) -> Position {
+    let node = p.ast.pack(id)
+    let end = node.location.end
+    if node.kind is .Explicit(list) {
+        if list.types.len() > 0 { end = later(end, type_location(p, list.types[list.types.len() - 1]).end) }
+        if list.tail_type is .Some(tail) { end = later(end, pack_deep_end(p, tail)) }
+    }
+    end
+}

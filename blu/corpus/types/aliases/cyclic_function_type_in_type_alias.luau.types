@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+2:8-4:11 t1 where t1 = () -> t1
+3:19-3:20 t1 where t1 = () -> t1
+6:21-6:22 t1 where t1 = () -> t1

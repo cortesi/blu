@@ -1,0 +1,7 @@
+mode strict
+errors
+2:8-2:11 parse expected 'else'
+2:12-2:14 parse Incomplete statement: expected assignment or a function call
+2:15-2:17 parse Expected identifier when parsing expression, got 'in'
+2:18-2:21 parse Expected identifier when parsing expression, got '...'
+types

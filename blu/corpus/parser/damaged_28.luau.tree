@@ -1,0 +1,10 @@
+options export comments
+ {0:0-2:8 end
+  (typealias 1:8-2:1 'A' (ref 1:17-2:1 'C'@1:17-1:18 < (functype 1:19-2:0 (generic 1:20-1:21 'B') [ (functype 1:21-2:0 [ (functype 1:22-1:32 (generic 1:23-1:24 'T') [ (errortype 1:25-1:26 2)] -> (pack 1:31-1:32 [ (ref 1:31-1:32 'T'@1:31-1:32)]))] -> (pack 2:0-2:0 [ (errortype 2:0-2:0 3)]))] -> (pack 2:0-2:0 [ (errortype 2:0-2:0 3)]))>))
+  (errorstat 2:1-2:2 [ (error 2:1-2:2 4)])
+  (return 2:2-2:8 [])}
+! ExpectedToken 1:21-1:22 Expected '>' (to close '<' at column 20), got '<'
+! ExpectedToken 1:22-1:23 Expected identifier, got '<'
+! ExpectedToken 1:25-1:26 Expected '(' when parsing function parameters, got '>'
+! ExpectedToken 2:0-2:1 Expected ')' (to close identifier at line 2), got '>'
+! ExpectedToken 2:1-2:2 Expected identifier when parsing expression, got '>'

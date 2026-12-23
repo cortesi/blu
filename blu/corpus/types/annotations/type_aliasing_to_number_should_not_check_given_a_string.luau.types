@@ -1,0 +1,5 @@
+mode strict
+errors
+2:21-2:27 type-mismatch Value of type '"fail"' cannot be used where 'number' is required
+types
+2:21-2:27 "fail"

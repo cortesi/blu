@@ -1,0 +1,4 @@
+mode strict
+errors
+2:14-2:20 generic Recursive type alias 'Bar' cannot be resolved
+types

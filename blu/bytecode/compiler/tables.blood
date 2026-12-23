@@ -1,0 +1,230 @@
+/// Table constructors.
+namespace blu.bytecode
+
+/// How many list items one `SetList` stores.
+priv const LIST_CHUNK: u32 = 16
+
+/// The largest number of fields that a new table is given room for.
+priv const MAX_FIELD_HINT: u32 = 255
+
+priv fn compile_table(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, items: Vec<blu.syntax.TableItem>, target: u32) {
+    if items.len() == 0 {
+        let shape = c.facts.shapes.get_cloned(id) ?? TableShape {}
+        new_table(mut c, target, shape.fields.to_u32(), shape.items)
+        return
+    }
+    c.budget.spend(items.len() / 4)
+    // The table comes first and its items go in the registers above, so they can't read the target.
+    let keyed: u32 = 0
+    for item in items {
+        if !(item is .Item(_)) { keyed = 2 }
+    }
+    let span = max_u32(if items.len() < 255 { items.len().to_u32() } else { 255 }, list_span(items) + keyed)
+    let end = target + 1 + span
+    // Nobody knows how many values a call or `...` at the end adds.
+    if items[items.len() - 1] is .Item(last) && fills_list(c, last) { end = max_u32(c.next, end) }
+    if must_build_on_top(c, target, end) {
+        let saved = c.next
+        let top = reserve(mut c, 1)
+        fill_table(mut c, ast, items, top)
+        move_to(mut c, target, top)
+        c.next = saved
+    } else {
+        fill_table(mut c, ast, items, target)
+    }
+}
+
+/// Whether `id`, at the end of a list, adds any number of values to it.
+priv fn fills_list(c: Compiler, id: blu.syntax.ExprId) -> bool { value_of(c, id) is .None && is_multi(c.ast, id) && !gives_one(c, id) }
+
+/// How many registers the list items of a constructor take at once.
+priv fn list_span(items: Vec<blu.syntax.TableItem>) -> u32 {
+    let count: u32 = 0
+    for item in items {
+        if item is .Item(_) && count < LIST_CHUNK { count += 1 }
+    }
+    count
+}
+
+/// Room for fields comes in powers of two.
+priv fn new_table(mut c: Compiler, target: u32, fields: u32, array_size: u32) {
+    let hash_size: u32 = if fields == 0 { 0 } else { 1 }
+    while hash_size < fields && hash_size <= MAX_FIELD_HINT { hash_size *= 2 }
+    emit_code(mut c, .NewTable { dst: r(target), hash_size: hash_size.to_u16(), array_size })
+}
+
+priv fn fill_table(mut c: Compiler, ast: blu.syntax.Ast, items: Vec<blu.syntax.TableItem>, table: u32) {
+    let all_records = true
+    for item in items {
+        if !(item is .Record { .. }) { all_records = false }
+    }
+    if all_records {
+        fill_record(mut c, ast, items, table)
+        return
+    }
+
+    let (fields, array_size) = literal_size(c, items)
+    new_table(mut c, table, fields, array_size)
+    let first = max_u32(table + 1, c.next)
+    let scratch = first + list_span(items)
+    let index: u32 = 1
+    let waiting: u32 = 0
+    for i in 0..items.len() {
+        // What's waiting is stored on the line of the item that makes it so.
+        let item = items[i]
+        set_line(mut c, ast, value_in(item))
+        let .Item(value) = item else {
+            store_list(mut c, table, first, waiting, mut index)
+            waiting = 0
+            store_field(mut c, ast, item, table, scratch)
+            continue
+        }
+        if waiting == LIST_CHUNK {
+            store_list(mut c, table, first, waiting, mut index)
+            waiting = 0
+        }
+        let register = first + waiting
+        if i + 1 < items.len() {
+            compile_expr(mut c, ast, value, register)
+        } else if fills_list(c, value) {
+            compile_multi(mut c, ast, value, register, .Rest)
+            emit_code(mut c, .SetList { table: r(table), from: r(first), count: .Rest, index })
+            return
+        } else {
+            // What the last item needs goes above the list.
+            let saved = c.next
+            c.next = max_u32(saved, scratch)
+            compile_expr(mut c, ast, value, register)
+            c.next = saved
+        }
+        waiting += 1
+    }
+    store_list(mut c, table, first, waiting, mut index)
+}
+
+priv fn value_in(item: blu.syntax.TableItem) -> blu.syntax.ExprId {
+    match item {
+        .Item(value) => value
+        .Record { value, .. } => value
+        .General { value, .. } => value
+    }
+}
+
+priv fn store_list(mut c: Compiler, table: u32, first: u32, count: u32, mut index: u32) {
+    if count == 0 { return }
+    emit_code(mut c, .SetList { table: r(table), from: r(first), count: exactly(count.to_u64()), index })
+    index += count
+}
+
+/// How many fields and list items a constructor names. Keys that count up from 1 make a list.
+priv fn literal_size(c: Compiler, items: Vec<blu.syntax.TableItem>) -> (u32, u32) {
+    let listed: u32 = 0
+    let fields: u32 = 0
+    let numbered: Vec<u16> = []
+    let only_numbers = true
+    for item in items {
+        match item {
+            .Item(value) => if !(c.ast.expr(value).kind is .Varargs) { listed += 1 }
+            .Record { .. } => fields += 1
+            .General { key, .. } => {
+                if number_value(c, key) is .Some(n) && small_index(n) is .Some(i) {
+                    numbered.push(i)
+                } else {
+                    fields += 1
+                    only_numbers = false
+                }
+            }
+        }
+    }
+    let count = numbered.len().to_u32()
+    numbered.sort()
+    let counts_up = listed == 0 && only_numbers && count > 0
+    for i in 0..numbered.len() {
+        if numbered[i].to_u64() != i + 1 { counts_up = false }
+    }
+    let total = if counts_up { fields } else { fields + count }
+    (if total < MAX_FIELD_HINT { total } else { MAX_FIELD_HINT }, if counts_up { count } else { listed })
+}
+
+/// Stores `[key] = value` or `key = value`.
+priv fn store_field(mut c: Compiler, ast: blu.syntax.Ast, item: blu.syntax.TableItem, table: u32, scratch: u32) {
+    match item {
+        .Item(_) => {}
+        .Record { key, key_location, value } => {
+            let line = key_location.begin.line + 1
+            let src = r(compile_field(mut c, ast, value, line, scratch))
+            let key = pool_text(mut c.code, name_text(key))
+            emit_code(mut c, .SetTableKs { src, table: r(table), key })
+        }
+        .General { key, value } => store_general(mut c, ast, key, value, table, scratch)
+    }
+}
+
+/// Computes a field's value on its own line, then goes back to the line of its key.
+priv fn compile_field(mut c: Compiler, ast: blu.syntax.Ast, value: blu.syntax.ExprId, key_line: u32, scratch: u32) -> u32 {
+    set_line(mut c, ast, value)
+    let register = local_or_compile(mut c, ast, value, scratch)
+    c.code.line = key_line
+    register
+}
+
+priv fn store_general(mut c: Compiler, ast: blu.syntax.Ast, key: blu.syntax.ExprId, value: blu.syntax.ExprId, table: u32, scratch: u32) {
+    let line = ast.expr(key).location.begin.line + 1
+    c.code.line = line
+    match value_of(c, key) {
+        .Some(.Text(text)) => {
+            let src = r(compile_field(mut c, ast, value, line, scratch))
+            let name = pool_text(mut c.code, text)
+            emit_code(mut c, .SetTableKs { src, table: r(table), key: name })
+            return
+        }
+        .Some(.Number(n)) => if small_index(n) is .Some(index) {
+            let src = r(compile_field(mut c, ast, value, line, scratch))
+            emit_code(mut c, .SetTableN { src, table: r(table), index })
+            return
+        }
+        _ => {}
+    }
+    if home_of(c, key) is .Some(register) {
+        let src = r(compile_field(mut c, ast, value, line, if register == scratch { scratch + 1 } else { scratch }))
+        emit_code(mut c, .SetTable { src, table: r(table), key: r(register) })
+        return
+    }
+    compile_expr(mut c, ast, key, scratch)
+    let src = r(compile_field(mut c, ast, value, line, scratch + 1))
+    emit_code(mut c, .SetTable { src, table: r(table), key: r(scratch) })
+}
+
+/// Fills a table whose keys are all names. It starts as a copy of a template, which already holds the
+/// values that are known.
+priv fn fill_record(mut c: Compiler, ast: blu.syntax.Ast, items: Vec<blu.syntax.TableItem>, table: u32) {
+    let fields: Vec<TemplateField> = []
+    let places: std.BTreeMap<ConstId, u64> = std.BTreeMap.new()
+    let place_of: Vec<u64> = []
+    for item in items {
+        let .Record { key, value, .. } = item else { continue }
+        let name = pool_text(mut c.code, name_text(key))
+        let known: Option<ConstId> = if value_of(c, value) is .Some(v) { .Some(pool_value(mut c.code, v)) } else { .None }
+        if places.get_cloned(name) is .Some(at) {
+            // Once a value has to be computed, so do the later ones, which overwrite it.
+            if fields[at].value is .Some(_) { fields[at].value = known }
+            place_of.push(at)
+        } else {
+            places.insert(name, fields.len())
+            place_of.push(fields.len())
+            fields.push(TemplateField { key: name, value: known })
+        }
+    }
+    let template = pool(mut c.code, .Template(fields.clone()))
+    emit_code(mut c, .DupTable { dst: r(table), template })
+
+    for i in 0..items.len() {
+        let .Record { key_location, value, .. } = items[i] else { continue }
+        let field = fields[place_of[i]]
+        if field.value is .Some(_) { continue }
+        set_line(mut c, ast, value)
+        let src = r(local_or_compile(mut c, ast, value, table + 1))
+        c.code.line = key_location.begin.line + 1
+        emit_code(mut c, .SetTableKs { src, table: r(table), key: field.key })
+    }
+}

@@ -1,0 +1,18 @@
+mode strict
+errors
+types
+13:14-13:16 Entry
+14:0-14:13 Entry
+14:0-14:5 Entry
+14:16-14:21 Entry
+16:0-19:3 ({- read middle: unknown -}) -> ()
+16:9-16:22 ({- read middle: unknown -}) -> ()
+16:9-16:14 Entry
+17:4-17:17 free@0
+17:4-17:15 free@0
+17:4-17:8 {- read middle: unknown -}
+18:4-18:24 free@0
+18:4-18:18 (AnyEntry) -> ()
+18:19-18:23 {- read middle: unknown -}
+21:0-22:3 (AnyEntry) -> ()
+21:9-21:23 (AnyEntry) -> ()

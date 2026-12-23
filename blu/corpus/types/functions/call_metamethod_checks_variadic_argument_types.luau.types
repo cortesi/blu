@@ -1,0 +1,17 @@
+mode strict
+errors
+5:8-5:9 call No overload matched the call after checking 1 candidate
+types
+2:18-2:42 Callable
+2:18-2:30 any
+2:19-2:29 any
+2:19-2:22 nil
+4:8-4:18 free@0
+4:8-4:9 Callable
+4:10-4:11 number
+4:13-4:14 number
+4:16-4:17 number
+5:8-5:21 free@0
+5:8-5:9 Callable
+5:10-5:11 number
+5:13-5:20 "wrong"

@@ -1,0 +1,12 @@
+mode strict
+errors
+2:18-2:21 type-mismatch Value of type '{ x: nil | number }?' could be nil when reading 'x'
+types
+1:33-1:42 { x: nil | number }
+1:38-1:41 nil
+2:18-2:32 number | { x: number }
+2:18-2:27 nil | { x: number }
+2:18-2:21 nil | number
+2:18-2:19 nil | { x: nil | number }
+2:26-2:27 { x: number }
+2:31-2:32 number

@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+3:8-3:14 free@0
+3:8-3:11 ((number) -> number) & ((string) -> string)
+3:12-3:13 number

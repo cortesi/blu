@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:8-3:11 (any | nil, number) -> ()
+1:17-1:18 (any | nil, number) -> ()
+2:18-2:21 number

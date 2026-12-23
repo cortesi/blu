@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:15-1:31 { sign: @checked (number) -> number }
+1:21-1:30 @checked (number) -> number
+1:21-1:25 typeof(math)

@@ -1,0 +1,29 @@
+mode strict
+definitions instances
+errors
+types
+1:8-8:11 (any, unknown) -> ()
+2:15-2:57 boolean
+2:15-2:34 boolean
+2:15-2:22 string
+2:15-2:19 <T>(T) -> string
+2:20-2:21 any
+2:26-2:34 "number"
+2:38-2:57 boolean
+2:38-2:45 string
+2:38-2:42 <T>(T) -> string
+2:43-2:44 *error-type* | ~number
+2:49-2:57 "string"
+3:28-3:29 *error-type* | number | string
+5:15-5:57 boolean
+5:15-5:34 boolean
+5:15-5:22 string
+5:15-5:19 <T>(T) -> string
+5:20-5:21 unknown
+5:26-5:34 "number"
+5:38-5:57 boolean
+5:38-5:45 string
+5:38-5:42 <T>(T) -> string
+5:43-5:44 ~number
+5:49-5:57 "string"
+6:28-6:29 number | string

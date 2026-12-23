@@ -1,0 +1,5 @@
+mode strict
+errors
+4:17-4:20 generic Type function 'foo' must be applied before use
+types
+4:23-4:28 "123"

@@ -1,0 +1,8 @@
+mode strict
+errors
+3:19-3:25 unknown-symbol Unknown symbol 'fourth'
+16:12-16:63 generic Type function failed during evaluation: unknown-global
+16:35-16:40 generic Type function failed during evaluation: unknown-global
+types
+16:12-16:63 (never) -> nil
+16:56-16:59 never

@@ -1,0 +1,10 @@
+mode strict
+errors
+4:17-4:22 call for..in loop iterator resolved to nil
+types
+1:8-1:36 (nil) -> nil
+1:17-1:20 (nil) -> nil
+1:31-1:32 nil
+4:17-4:22 nil
+4:17-4:20 (nil) -> nil
+5:16-5:17 *error-type*

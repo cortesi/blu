@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:21-1:22 number
+3:8-5:11 () -> ()
+3:17-3:18 () -> ()
+4:19-4:33 number
+4:19-4:29 number
+4:20-4:28 number
+4:20-4:24 number
+4:27-4:28 number
+4:32-4:33 number

@@ -1,0 +1,28 @@
+> list
+list
+  entry zeta (first) [ready] require zeta
+  entry zeta.x (first) [ready] require zeta
+  entry zeta.y (first) [ready] require zeta
+  entry alpha (second) [ready] require alpha
+  entry alpha.a (second) [ready] require alpha
+  entry alpha.b (second) [ready] require alpha
+| zeta:
+| - zeta.x
+| - zeta.y
+| alpha:
+| - alpha.a
+| - alpha.b
+> query
+overview
+  entry zeta (first) [ready] require zeta
+  entry alpha (second) [ready] require alpha
+| Discover the checked API before you write a script.
+| 
+| Tasks:
+| - Network: Request network.capture, then load browser/network.
+| 
+| Sources:
+| - zeta [ready]: first API. Load: require("zeta")
+| - alpha [ready]: second API. Load: require("alpha")
+> json {"list":true}
+{"mode":"list","query":null,"complete":true,"content":"zeta:\n- zeta.x\n- zeta.y\nalpha:\n- alpha.a\n- alpha.b","entries":[{"path":"zeta","source":"first","load":{"require":{"path":"zeta"}},"availability":"ready"},{"path":"zeta.x","source":"first","load":{"require":{"path":"zeta"}},"availability":"ready"},{"path":"zeta.y","source":"first","load":{"require":{"path":"zeta"}},"availability":"ready"},{"path":"alpha","source":"second","load":{"require":{"path":"alpha"}},"availability":"ready"},{"path":"alpha.a","source":"second","load":{"require":{"path":"alpha"}},"availability":"ready"},{"path":"alpha.b","source":"second","load":{"require":{"path":"alpha"}},"availability":"ready"}],"candidates":[]}

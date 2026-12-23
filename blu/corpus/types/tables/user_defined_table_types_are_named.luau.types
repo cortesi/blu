@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+3:27-3:41 { x: number, y: number }
+3:32-3:33 number
+3:39-3:40 number

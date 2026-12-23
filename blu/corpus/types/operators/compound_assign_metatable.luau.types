@@ -1,0 +1,38 @@
+mode strict
+errors
+types
+3:25-3:41 { x: number, y: number }
+3:31-3:32 number
+3:38-3:39 number
+4:20-4:22 VMT
+6:8-6:17 (V2, V2) -> V2
+6:8-6:11 VMT
+6:20-8:11 (V2, V2) -> V2
+7:19-7:70 { @metatable VMT, { x: number, y: number } }
+7:19-7:31 any
+7:32-7:64 { x: number, y: number }
+7:38-7:47 number
+7:38-7:41 number
+7:38-7:39 V2
+7:44-7:47 number
+7:44-7:45 V2
+7:53-7:62 number
+7:53-7:56 number
+7:53-7:54 V2
+7:59-7:62 number
+7:59-7:60 V2
+7:66-7:69 VMT
+12:23-12:58 { @metatable VMT, { x: number, y: number } }
+12:23-12:35 any
+12:36-12:52 { x: number, y: number }
+12:42-12:43 number
+12:49-12:50 number
+12:54-12:57 VMT
+13:23-13:58 { @metatable VMT, { x: number, y: number } }
+13:23-13:35 any
+13:36-13:52 { x: number, y: number }
+13:42-13:43 number
+13:49-13:50 number
+13:54-13:57 VMT
+14:8-14:10 V2
+14:14-14:16 V2

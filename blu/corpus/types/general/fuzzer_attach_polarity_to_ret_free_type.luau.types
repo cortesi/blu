@@ -1,0 +1,15 @@
+mode strict
+errors
+1:8-1:11 unknown-symbol Unknown symbol 'FOO'
+3:39-3:42 unknown-symbol Unknown symbol 'FOO'
+types
+1:8-1:11 { __idiv: (free@0, free@0, ...any) -> (...any), [any]: number }
+2:12-5:13 { __idiv: (free@0, free@0, ...any) -> (...any), [any]: number }
+3:17-3:43 any
+3:17-3:18 number
+3:22-3:43 { @metatable *error-type*, {  } }
+3:22-3:34 any
+3:35-3:37 {  }
+3:39-3:42 *error-type*
+3:47-3:48 number
+4:25-4:63 (free@0, free@0, ...any) -> (...any)

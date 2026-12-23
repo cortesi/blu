@@ -1,0 +1,277 @@
+i8	0	000000000000000000000000	0
+i8	1	000000010000000000000000	1
+i8	-1	000000ff0000000000000000	-1
+i8	127	0000007f0000000000000000	127
+i8	200	000000c80000000000000000	-56
+i8	-300	000000d40000000000000000	-44
+i8	65535	000000ff0000000000000000	-1
+i8	2147483648	000000000000000000000000	0
+i8	4294967301	000000050000000000000000	5
+i8	-1099511627776	000000000000000000000000	0
+i8	3.99	000000030000000000000000	3
+i8	-3.99	000000fd0000000000000000	-3
+i8	1e+300	000000000000000000000000	0
+i8	inf	000000000000000000000000	0
+i8	nan	000000000000000000000000	0
+i8	12	0000000c0000000000000000	12
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	missing argument #3 to 'writei8' (number expected)
+false	missing argument #1 to 'readi8' (buffer expected)
+false	missing argument #2 to 'readi8' (number expected)
+u8	0	000000000000000000000000	0
+u8	1	000000010000000000000000	1
+u8	-1	000000ff0000000000000000	255
+u8	127	0000007f0000000000000000	127
+u8	200	000000c80000000000000000	200
+u8	-300	000000d40000000000000000	212
+u8	65535	000000ff0000000000000000	255
+u8	2147483648	000000000000000000000000	0
+u8	4294967301	000000050000000000000000	5
+u8	-1099511627776	000000000000000000000000	0
+u8	3.99	000000030000000000000000	3
+u8	-3.99	000000fd0000000000000000	253
+u8	1e+300	000000000000000000000000	0
+u8	inf	000000000000000000000000	0
+u8	nan	000000000000000000000000	0
+u8	12	0000000c0000000000000000	12
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	missing argument #3 to 'writeu8' (number expected)
+false	missing argument #1 to 'readu8' (buffer expected)
+false	missing argument #2 to 'readu8' (number expected)
+i16	0	000000000000000000000000	0
+i16	1	000000010000000000000000	1
+i16	-1	000000ffff00000000000000	-1
+i16	127	0000007f0000000000000000	127
+i16	200	000000c80000000000000000	200
+i16	-300	000000d4fe00000000000000	-300
+i16	65535	000000ffff00000000000000	-1
+i16	2147483648	000000000000000000000000	0
+i16	4294967301	000000050000000000000000	5
+i16	-1099511627776	000000000000000000000000	0
+i16	3.99	000000030000000000000000	3
+i16	-3.99	000000fdff00000000000000	-3
+i16	1e+300	000000000000000000000000	0
+i16	inf	000000000000000000000000	0
+i16	nan	000000000000000000000000	0
+i16	12	0000000c0000000000000000	12
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	missing argument #3 to 'writei16' (number expected)
+false	missing argument #1 to 'readi16' (buffer expected)
+false	missing argument #2 to 'readi16' (number expected)
+u16	0	000000000000000000000000	0
+u16	1	000000010000000000000000	1
+u16	-1	000000ffff00000000000000	65535
+u16	127	0000007f0000000000000000	127
+u16	200	000000c80000000000000000	200
+u16	-300	000000d4fe00000000000000	65236
+u16	65535	000000ffff00000000000000	65535
+u16	2147483648	000000000000000000000000	0
+u16	4294967301	000000050000000000000000	5
+u16	-1099511627776	000000000000000000000000	0
+u16	3.99	000000030000000000000000	3
+u16	-3.99	000000fdff00000000000000	65533
+u16	1e+300	000000000000000000000000	0
+u16	inf	000000000000000000000000	0
+u16	nan	000000000000000000000000	0
+u16	12	0000000c0000000000000000	12
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	missing argument #3 to 'writeu16' (number expected)
+false	missing argument #1 to 'readu16' (buffer expected)
+false	missing argument #2 to 'readu16' (number expected)
+i32	0	000000000000000000000000	0
+i32	1	000000010000000000000000	1
+i32	-1	000000ffffffff0000000000	-1
+i32	127	0000007f0000000000000000	127
+i32	200	000000c80000000000000000	200
+i32	-300	000000d4feffff0000000000	-300
+i32	65535	000000ffff00000000000000	65535
+i32	2147483648	000000000000800000000000	-2147483648
+i32	4294967301	000000050000000000000000	5
+i32	-1099511627776	000000000000000000000000	0
+i32	3.99	000000030000000000000000	3
+i32	-3.99	000000fdffffff0000000000	-3
+i32	1e+300	000000000000000000000000	0
+i32	inf	000000000000000000000000	0
+i32	nan	000000000000000000000000	0
+i32	12	0000000c0000000000000000	12
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	missing argument #3 to 'writei32' (number expected)
+false	missing argument #1 to 'readi32' (buffer expected)
+false	missing argument #2 to 'readi32' (number expected)
+u32	0	000000000000000000000000	0
+u32	1	000000010000000000000000	1
+u32	-1	000000ffffffff0000000000	4294967295
+u32	127	0000007f0000000000000000	127
+u32	200	000000c80000000000000000	200
+u32	-300	000000d4feffff0000000000	4294966996
+u32	65535	000000ffff00000000000000	65535
+u32	2147483648	000000000000800000000000	2147483648
+u32	4294967301	000000050000000000000000	5
+u32	-1099511627776	000000000000000000000000	0
+u32	3.99	000000030000000000000000	3
+u32	-3.99	000000fdffffff0000000000	4294967293
+u32	1e+300	000000000000000000000000	0
+u32	inf	000000000000000000000000	0
+u32	nan	000000000000000000000000	0
+u32	12	0000000c0000000000000000	12
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	missing argument #3 to 'writeu32' (number expected)
+false	missing argument #1 to 'readu32' (buffer expected)
+false	missing argument #2 to 'readu32' (number expected)
+f32	0	000000000000000000000000	0
+f32	1	0000000000803f0000000000	1
+f32	-1	000000000080bf0000000000	-1
+f32	127	0000000000fe420000000000	127
+f32	200	000000000048430000000000	200
+f32	-300	000000000096c30000000000	-300
+f32	65535	00000000ff7f470000000000	65535
+f32	2147483648	0000000000004f0000000000	2147483648
+f32	4294967301	0000000000804f0000000000	4294967296
+f32	-1099511627776	000000000080d30000000000	-1099511627776
+f32	3.99	000000295c7f400000000000	3.990000009536743
+f32	-3.99	000000295c7fc00000000000	-3.990000009536743
+f32	1e+300	0000000000807f0000000000	inf
+f32	inf	0000000000807f0000000000	inf
+f32	nan	0000000000c07f0000000000	nan
+f32	12	000000000040410000000000	12
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	missing argument #3 to 'writef32' (number expected)
+false	missing argument #1 to 'readf32' (buffer expected)
+false	missing argument #2 to 'readf32' (number expected)
+f64	0	000000000000000000000000	0
+f64	1	000000000000000000f03f00	1
+f64	-1	000000000000000000f0bf00	-1
+f64	127	0000000000000000c05f4000	127
+f64	200	000000000000000000694000	200
+f64	-300	0000000000000000c072c000	-300
+f64	65535	00000000000000e0ffef4000	65535
+f64	2147483648	000000000000000000e04100	2147483648
+f64	4294967301	000000000050000000f04100	4294967301
+f64	-1099511627776	00000000000000000070c200	-1099511627776
+f64	3.99	000000ec51b81e85eb0f4000	3.99
+f64	-3.99	000000ec51b81e85eb0fc000	-3.99
+f64	1e+300	0000009c7500883ce4377e00	1e+300
+f64	inf	000000000000000000f07f00	inf
+f64	nan	000000000000000000f87f00	nan
+f64	12	000000000000000000284000	12
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	missing argument #3 to 'writef64' (number expected)
+false	missing argument #1 to 'readf64' (buffer expected)
+false	missing argument #2 to 'readf64' (number expected)
+00112233445566778899aabbccddeeff	16	buffer	buffer	true	false
+445566778899aabb8899aabbccddeeff
+44556677889966778899aabb8899eeff
+0099eeff
+ff99eeff
+ff99eeff
+4455ffffff9966778899aabb8899eeff
+4455ffffff9966778899010101010101
+4455ffffff9966778899010101010101
+0255ffffff9966778899010101010101
+hello	5	ell	
+hEYlo
+JEYlo
+12Ylo
+0	0	true	0
+0	1	true	0
+0	5	true	2
+0	8	true	2
+0	17	true	87298
+0	28	true	268391682
+0	32	true	4294923522
+1	0	true	0
+1	1	true	1
+1	5	true	1
+1	8	true	129
+1	17	true	109185
+1	28	true	268413569
+1	32	true	4294945409
+7	0	true	0
+7	1	true	0
+7	5	true	10
+7	8	true	170
+7	17	true	130730
+7	28	true	268435114
+7	32	true	4294966954
+8	0	true	0
+8	1	true	1
+8	5	true	21
+8	8	true	85
+8	17	true	130901
+8	28	true	268435285
+8	32	true	4294967125
+13	0	true	0
+13	1	true	0
+13	5	true	26
+13	8	true	250
+13	17	true	131066
+13	28	true	268435450
+13	32	true	3489660922
+100	0	true	0
+100	1	true	0
+100	5	true	16
+100	8	true	16
+100	17	true	4112
+100	28	true	1052688
+100	32	false	buffer access out of bounds
+f80000000000
+f877df566f00	3735928559
+f877df566fff
+f871df566fff
+0000803f000020c000004040000010410000004100000000	1, -2.5, 3	9, 8, 0	9, 8, 0
+false	missing argument #1 to 'create' (number expected)
+false	invalid argument #1 to 'create' (size)
+false	invalid argument #1 to 'create' (size)
+false	invalid argument #1 to 'create' (number expected, got string)
+false	invalid argument #1 to 'create' (number expected, got string)
+0	3
+false	missing argument #1 to 'fromstring' (string expected)
+false	invalid argument #1 to 'tostring' (buffer expected, got string)
+false	invalid argument #1 to 'len' (buffer expected, got nil)
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	invalid argument #3 to 'copy' (buffer expected, got number)
+false	missing argument #3 to 'fill' (number expected)
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	invalid argument #3 to 'readstring' (size)
+false	missing argument #3 to 'readstring' (number expected)
+false	buffer access out of bounds
+false	string length overflow
+false	invalid argument #4 to 'writestring' (count)
+false	missing argument #3 to 'writestring' (string expected)
+false	invalid argument #3 to 'writestring' (string expected, got table)
+false	buffer access out of bounds
+false	bit count is out of range of [0; 32]
+false	bit count is out of range of [0; 32]
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	bit count is out of range of [0; 32]
+false	missing argument #4 to 'writebits' (number expected)
+false	buffer access out of bounds
+false	invalid argument #3 to 'writevectorf32x3' (vector expected, got number)
+false	buffer access out of bounds
+false	buffer access out of bounds
+false	buffers:24: attempt to index buffer with number
+false	buffers:24: attempt to index buffer with 'x'
+false	buffers:24: attempt to get length of a non-table value

@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:18-1:43 () -> number
+1:37-1:39 number
+2:14-2:18 true
+3:16-3:19 number
+3:16-3:17 () -> number

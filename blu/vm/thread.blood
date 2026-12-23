@@ -1,0 +1,191 @@
+/// Coroutines: registers, and the functions that are running or waiting.
+namespace blu.vm
+
+pub struct Thread {
+    pub status: Status = Status.Suspended
+    /// The coroutine that waits for this one.
+    priv resumer: Option<ThreadId> = Option.None
+    /// The function that a new coroutine will run.
+    priv entry: Option<Value> = Option.None
+    /// The error that ended the coroutine, until `coroutine.close` reports it.
+    pub death: Option<Value> = Option.None
+    /// What `setfenv(0, …)` made the globals of functions that are loaded here.
+    priv globals: Option<TableId> = Option.None
+    /// Empty and unused while the thread runs: the VM has them.
+    priv regs: Vec<Value> = []
+    priv flow: Flow
+}
+
+@derive(Copy, Eq)
+pub enum Status { Suspended, Running, Normal, Dead }
+
+/// Where a coroutine is.
+priv struct Flow {
+    id: ThreadId
+    /// The waiting functions, from the outside in. The running one is in `frame`.
+    frames: Vec<Frame> = []
+    frame: Frame
+    /// Where the values end that an instruction with `Count.Rest` left or takes.
+    top: u32 = 0
+    /// The captured variables that are still in registers, ordered by register.
+    open: Vec<OpenCell> = []
+    /// The call that made the loop stop, or that a suspended coroutine waits in.
+    call: Call
+    /// How many more instructions may run.
+    steps: u64 = 0
+    /// How deep the coroutines that wait for this one are, in frames.
+    below: u64 = 0
+    /// Frames beyond the limit, for the handler of an error that says the stack is full.
+    spare: u64 = 0
+}
+
+@derive(Copy)
+priv struct OpenCell { at: u32, cell: CellId }
+
+/// What a frame stands for.
+@derive(Copy, Eq)
+priv enum Role {
+    Luau
+    /// Holds the place of `pcall` or `xpcall` while the function that it protects runs. For `xpcall`, the
+    /// register of the call itself holds the handler.
+    Pcall
+    Xpcall
+    /// Below everything else in a thread.
+    Bottom
+}
+
+@derive(Copy)
+priv struct Frame {
+    role: Role
+    closure: ClosureId
+    function: FunctionId
+    /// The next instruction.
+    pc: u32
+    /// Register 0 of the function.
+    base: u32
+    /// Where the call was made. Its results go from here on.
+    at: u32
+    /// The first register above the ones it uses.
+    limit: u32
+    /// How many extra arguments there are, right below `base`.
+    varargs: u32
+    then: Then
+    /// `Flow.top` when an instruction called a handler, if values up to there are still needed. Otherwise 0.
+    rest: u32
+}
+
+/// What to do with the results of a call.
+@derive(Copy)
+priv enum Then {
+    /// Leave this many where the call was made, or all of them if it's -1.
+    Results(i32)
+    /// Put the first in a register.
+    Store(u32)
+    /// Jump if the first is true, or if it's false.
+    Jump { when: bool, target: u32 }
+    /// A method, which mustn't be nil.
+    Method(u32)
+    /// A length, which must be a number.
+    Length(u32)
+    Discard
+    /// Use the first in place of the last two values of a concatenation, and go on with the rest.
+    Concat { dst: u32, first: u32, last: u32 }
+    /// Go on following the path of an import from its `step`th name.
+    Import { dst: u32, import: u32, step: u32 }
+    /// Set the variables of a loop, and jump if there's another round.
+    Loop { base: u32, vars: u8, target: u32 }
+    /// The function that `pcall` or `xpcall` protects has returned.
+    Protected
+    /// The handler of the `xpcall` at this place in the list of frames has returned.
+    Handled { at: u32, ran_out: bool }
+    /// The thread's own function has returned.
+    Finish
+}
+
+@derive(Copy)
+priv struct Call { at: u32, args: u32, then: Then }
+
+/// Functions that change which code runs, or look at it.
+@derive(Copy, Eq)
+pub enum Control {
+    Pcall, Xpcall, Resume, Yield, Close, Running, IsYieldable, CollectGarbage, Load, GetFenv, SetFenv, Info, Traceback
+}
+
+priv fn bottom(limit: u32) -> Frame {
+    Frame {
+        role: .Bottom, closure: ClosureId { raw: 0 }, function: FunctionId { raw: 0 }
+        pc: 0, base: 0, at: 0, limit, varargs: 0, then: .Finish, rest: 0
+    }
+}
+
+/// A coroutine that will run `entry`.
+pub fn Heap.new_thread(mut h: Heap, entry: Value) -> ThreadId fails { Raise } {
+    h.charge(THREAD_BYTES)?
+    h.add_thread(.Some(entry))
+}
+
+fn Heap.add_thread(mut h: Heap, entry: Option<Value>) -> ThreadId {
+    let at = pool_put(mut h.threads, Thread { entry, flow: new_flow(ThreadId { raw: 0 }) })
+    let id = ThreadId.of(at)
+    h.threads.items[at].flow.id = id
+    id
+}
+
+pub fn Heap.thread(h: Heap, id: ThreadId) -> view Thread { h.threads.items[id.index()] }
+
+priv const THREAD_BYTES: u64 = 256
+
+priv fn new_flow(id: ThreadId) -> Flow { Flow { id, frame: bottom(0), call: Call { at: 0, args: 0, then: .Finish } } }
+
+priv fn depth(f: Flow) -> u64 { f.below + f.frames.len() }
+
+/// The frame at a place in the list, where the last is the running one.
+priv fn frame_at(f: Flow, i: u64) -> Frame { if i == f.frames.len() { f.frame } else { f.frames[i] } }
+
+/// Goes back to the function that waits for the running one.
+@inline(always)
+priv fn pop_frame(mut f: Flow) {
+    let last = f.frames.len() - 1
+    f.frame = f.frames[last]
+    f.frames.truncate(last)
+}
+
+@inline(always)
+priv fn ensure(mut regs: Vec<Value>, count: u64) {
+    if regs.len() < count { grow(mut regs, count) }
+}
+
+@inline(never)
+priv fn grow(mut regs: Vec<Value>, count: u64) {
+    regs.reserve(count - regs.len())
+    while regs.len() < count { regs.push(.Nil) }
+}
+
+// Captured variables
+
+/// The cell for a register, shared by every closure that captures it.
+priv fn open_cell(mut f: Flow, mut heap: Heap, at: u32) -> CellId fails { Raise } {
+    let i = f.open.len()
+    while i > 0 && f.open[i - 1].at >= at {
+        if f.open[i - 1].at == at { return f.open[i - 1].cell }
+        i -= 1
+    }
+    heap.charge(CELL_BYTES)?
+    let cell = CellId.of(pool_put(mut heap.cells, Cell.Open { thread: f.id, at }))
+    f.open.push(OpenCell { at, cell })
+    let j = f.open.len() - 1
+    while j > i { f.open.swap(j, j - 1); j -= 1 }
+    cell
+}
+
+/// Moves captured variables out of the registers from `from` on.
+@inline(never)
+priv fn close_cells(regs: [Value], mut f: Flow, mut heap: Heap, from: u32) {
+    while f.open.len() > 0 {
+        let last: OpenCell = f.open[f.open.len() - 1]
+        if last.at < from { return }
+        let v: Value = regs[last.at.to_u64()]
+        heap.cells.items[last.cell.index()] = .Closed(v)
+        f.open.truncate(f.open.len() - 1)
+    }
+}

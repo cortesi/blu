@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+5:8-5:28 { @metatable AMT, A }
+5:8-5:20 any
+5:21-5:22 A
+5:24-5:27 AMT
+11:8-11:28 { @metatable BMT, B }
+11:8-11:20 any
+11:21-11:22 B
+11:24-11:27 BMT
+13:12-13:13 { @metatable BMT, B }

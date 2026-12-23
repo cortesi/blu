@@ -1,0 +1,7 @@
+mode strict
+errors
+15:0-15:8 call Expected 1 value, got 0
+types
+15:0-15:10 free@0
+15:0-15:8 <state>(state) -> <actions>(actions) -> actions & { get: (() -> state) & (<T>((state) -> T) -> T) }
+15:0-15:1 interface

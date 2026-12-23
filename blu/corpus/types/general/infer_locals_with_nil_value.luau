@@ -1,0 +1,1 @@
+local f = nil; f = 'hello world'

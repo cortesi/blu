@@ -1,0 +1,28 @@
+mode strict
+errors
+6:22-6:41 type-mismatch Type '{ type: "body" }' is missing property 'body'; its properties are 'type'
+7:26-7:45 type-mismatch Type '{ type: "body" }' is missing property 'body'; its properties are 'type'
+types
+3:8-11:11 ({ type: "body" } | { type: "error" }) -> *error-type*
+4:12-4:82 true
+4:12-4:18 any
+4:19-4:48 boolean
+4:19-4:38 "body" | "error"
+4:19-4:33 { type: "body" } | { type: "error" }
+4:42-4:48 "body"
+4:50-4:81 "Mocked response is not a body"
+6:15-6:54 boolean
+6:15-6:42 string
+6:15-6:21 <T>(T) -> string
+6:22-6:41 any
+6:22-6:36 { type: "body" }
+6:46-6:54 "string"
+7:19-7:57 boolean
+7:19-7:46 string
+7:19-7:25 <T>(T) -> string
+7:26-7:45 any
+7:26-7:40 { type: "body" }
+7:50-7:57 "table"
+9:23-9:67 free@0
+9:23-9:51 ({ type: "body" } | { type: "error" }) -> *error-type*
+9:52-9:66 { type: "body" }

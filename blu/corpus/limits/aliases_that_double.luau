@@ -1,0 +1,34 @@
+--!strict
+-- Each alias uses the one before twice, with different types.
+type A0<T> = { a: T, b: T }
+type A1<T> = { l: A0<T>, r: A0<{T}> }
+type A2<T> = { l: A1<T>, r: A1<{T}> }
+type A3<T> = { l: A2<T>, r: A2<{T}> }
+type A4<T> = { l: A3<T>, r: A3<{T}> }
+type A5<T> = { l: A4<T>, r: A4<{T}> }
+type A6<T> = { l: A5<T>, r: A5<{T}> }
+type A7<T> = { l: A6<T>, r: A6<{T}> }
+type A8<T> = { l: A7<T>, r: A7<{T}> }
+type A9<T> = { l: A8<T>, r: A8<{T}> }
+type A10<T> = { l: A9<T>, r: A9<{T}> }
+type A11<T> = { l: A10<T>, r: A10<{T}> }
+type A12<T> = { l: A11<T>, r: A11<{T}> }
+type A13<T> = { l: A12<T>, r: A12<{T}> }
+type A14<T> = { l: A13<T>, r: A13<{T}> }
+type A15<T> = { l: A14<T>, r: A14<{T}> }
+type A16<T> = { l: A15<T>, r: A15<{T}> }
+type A17<T> = { l: A16<T>, r: A16<{T}> }
+type A18<T> = { l: A17<T>, r: A17<{T}> }
+type A19<T> = { l: A18<T>, r: A18<{T}> }
+type A20<T> = { l: A19<T>, r: A19<{T}> }
+type A21<T> = { l: A20<T>, r: A20<{T}> }
+type A22<T> = { l: A21<T>, r: A21<{T}> }
+type A23<T> = { l: A22<T>, r: A22<{T}> }
+type A24<T> = { l: A23<T>, r: A23<{T}> }
+type A25<T> = { l: A24<T>, r: A24<{T}> }
+type A26<T> = { l: A25<T>, r: A25<{T}> }
+type A27<T> = { l: A26<T>, r: A26<{T}> }
+type A28<T> = { l: A27<T>, r: A27<{T}> }
+type A29<T> = { l: A28<T>, r: A28<{T}> }
+type A30<T> = { l: A29<T>, r: A29<{T}> }
+local x: A30<number> = nil :: any

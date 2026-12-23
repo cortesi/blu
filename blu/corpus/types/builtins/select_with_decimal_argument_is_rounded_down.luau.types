@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:38-1:65 number
+1:38-1:44 any
+1:45-1:48 number
+1:50-1:55 "foo"
+1:57-1:58 number
+1:60-1:64 true

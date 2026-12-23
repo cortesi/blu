@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+1:8-3:11 (free@0) -> (any, free@0, nil)
+2:19-2:23 any
+2:25-2:26 free@0
+2:28-2:31 nil
+5:8-9:11 (free@0) -> ()
+6:22-6:36 any
+6:22-6:28 any
+6:29-6:32 free@0
+6:34-6:35 number
+7:21-7:34 free@0
+7:21-7:29 (free@0) -> (any, free@0, nil)
+7:30-7:33 free@0

@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:20-1:32 never
+1:21-1:31 never
+1:21-1:22 number

@@ -1,0 +1,34 @@
+mode strict
+errors
+1:24-1:25 unknown-symbol Unknown symbol '_'
+1:32-1:33 unknown-symbol Unknown symbol '_'
+1:35-1:36 unknown-symbol Unknown symbol '_'
+2:8-2:17 type-mismatch Value of type 'any' cannot be used where '{  }' is required
+3:8-3:17 type-mismatch Value of type '{  }' cannot be used where 'number' is required
+types
+1:18-1:29 { n0: *error-type* }
+1:24-1:28 *error-type*
+1:24-1:25 *error-type*
+1:31-1:33 any
+1:32-1:33 *error-type*
+1:35-1:36 *error-type*
+2:8-2:9 { n0: *error-type* }
+2:13-2:17 *error-type*
+2:13-2:14 { n0: *error-type* }
+3:8-3:9 { n0: *error-type* }
+3:13-3:17 free@0
+3:13-3:14 { n0: *error-type* }
+3:15-3:16 { n0: *error-type* }
+4:14-4:20 *error-type*
+4:14-4:15 { n0: *error-type* }
+5:18-5:21 *error-type*
+5:18-5:19 { n0: *error-type* }
+6:22-6:23 { n0: *error-type* }
+7:26-7:27 { n0: *error-type* }
+8:28-8:29 { n0: *error-type* }
+11:22-11:26 free@0
+11:22-11:23 { n0: *error-type* }
+11:24-11:25 { n0: *error-type* }
+12:20-13:23 () -> ()
+12:29-12:30 { n0: *error-type* }
+16:18-16:21 any

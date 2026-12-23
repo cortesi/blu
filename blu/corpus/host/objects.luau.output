@@ -1,0 +1,18 @@
+Door 1	Door 2	userdata	Door	Door
+door 1 knocked 1	door 1 knocked 3	1	2	nil
+false	true	true	true	false
+Key	true	nil
+first	second	nil
+false	method 'knock' must be called on a Door, got string; use ':' to call it
+false	method 'knock' must be called on a Door, got nothing; use ':' to call it
+false	method 'knock' must be called on a Door, got Key; use ':' to call it
+false	objects:14: invalid argument #1 to 'knock': expected integer, got string
+false	objects:15: too many arguments to 'knock' (expected 1, got 2)
+false	objects:16: invalid argument #1 to 'fits': expected Key, got Door
+false	objects:17: attempt to index userdata with 'number'
+false	objects:18: attempt to call missing method 'slam' of userdata
+false	objects:19: attempt to perform arithmetic (add) on userdata and number
+false	objects:20: attempt to get length of a non-table value
+false	invalid argument #1 to 'setmetatable' (table expected, got userdata)
+false	objects:22: attempt to modify a readonly table
+dropped: [2, 3, 4, 5], held: [1]

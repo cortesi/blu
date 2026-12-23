@@ -1,0 +1,11 @@
+mode nonstrict
+errors
+types
+3:8-5:11 () -> nil | number
+3:17-3:31 () -> nil | number
+4:19-4:21 number
+7:18-7:53 boolean
+7:18-7:34 nil | number
+7:18-7:32 () -> nil | number
+7:37-7:53 nil | number
+7:37-7:51 () -> nil | number

@@ -1,0 +1,189 @@
+/// What operators do with anything but two numbers.
+namespace blu.vm
+
+@derive(Copy, Eq)
+priv enum Arith { Add, Sub, Mul, Div, IDiv, Mod, Pow }
+
+@inline(always)
+priv fn modulo(a: f64, b: f64) -> f64 { a - (a / b).floor() * b }
+
+@inline
+priv fn arith(op: Arith, a: f64, b: f64) -> f64 {
+    match op {
+        .Add => a + b
+        .Sub => a - b
+        .Mul => a * b
+        .Div => a / b
+        .IDiv => (a / b).floor()
+        .Mod => modulo(a, b)
+        .Pow => a.pow(b)
+    }
+}
+
+/// A number, or what a string says as one.
+pub fn Heap.to_number(mut heap: Heap, v: Value) -> Option<f64> {
+    match v {
+        .Number(n) => .Some(n)
+        .String(id) => { heap.spend(heap.bytes(id).len()); parse_number(heap.bytes(id)) }
+        _ => .None
+    }
+}
+
+@inline(never)
+priv fn arith_slow(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, op: Arith, dst: u32, a: Value, b: Value,
+) -> After fails { Raise } {
+    if heap.to_number(a) is .Some(x) && heap.to_number(b) is .Some(y) {
+        regs[dst.to_u64()] = .Number(arith(op, x, y))
+        return .Next
+    }
+    if vector_arith(mut heap, op, a, b) is .Some(v) { regs[dst.to_u64()] = v; return .Next }
+    let event: Event = match op { .Add => .Add, .Sub => .Sub, .Mul => .Mul, .Div => .Div, .IDiv => .IDiv, .Mod => .Mod, .Pow => .Pow }
+    let handler = heap.handler(a, event)
+    if handler.is_nil() { handler = heap.handler(b, event) }
+    if handler.is_nil() {
+        let name = match op { .Add => "add", .Sub => "sub", .Mul => "mul", .Div => "div", .IDiv => "idiv", .Mod => "mod", .Pow => "pow" }
+        fail arith_error(name, a, b)
+    }
+    call_handler(codes, mut regs, mut f, mut heap, handler, [a, b], .Store(dst))?
+}
+
+priv fn arith_error(name: str, a: Value, b: Value) -> Raise {
+    let left = a.type_name()
+    let right = b.type_name()
+    .Message(if left == right { "attempt to perform arithmetic ($name) on $left" } else { "attempt to perform arithmetic ($name) on $left and $right" })
+}
+
+/// Two vectors, or for the operators that scale, a vector and a number.
+priv fn vector_arith(mut heap: Heap, op: Arith, a: Value, b: Value) -> Option<Value> {
+    if op == .Mod || op == .Pow { return .None }
+    let scales = op != .Add && op != .Sub
+    if a is .Vector { x, y, z } {
+        if b is .Vector { x: x2, y: y2, z: z2 } { return .Some(.Vector { x: arith32(op, x, x2), y: arith32(op, y, y2), z: arith32(op, z, z2) }) }
+        if scales && heap.to_number(b) is .Some(n) {
+            let s = n.to_f32()
+            return .Some(.Vector { x: arith32(op, x, s), y: arith32(op, y, s), z: arith32(op, z, s) })
+        }
+    } else if b is .Vector { x, y, z } && scales && heap.to_number(a) is .Some(n) {
+        let s = n.to_f32()
+        return .Some(.Vector { x: arith32(op, s, x), y: arith32(op, s, y), z: arith32(op, s, z) })
+    }
+    .None
+}
+
+priv fn arith32(op: Arith, a: f32, b: f32) -> f32 {
+    match op {
+        .Add => a + b
+        .Sub => a - b
+        .Mul => a * b
+        .Div => a / b
+        _ => (a / b).floor()
+    }
+}
+
+@inline(never)
+priv fn negate_slow(codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, dst: u32, v: Value) -> After fails { Raise } {
+    if v is .Vector { x, y, z } { regs[dst.to_u64()] = .Vector { x: -x, y: -y, z: -z }; return .Next }
+    if heap.to_number(v) is .Some(n) { regs[dst.to_u64()] = .Number(-n); return .Next }
+    let handler = heap.handler(v, .Unm)
+    if handler.is_nil() { fail arith_error("unm", v, v) }
+    call_handler(codes, mut regs, mut f, mut heap, handler, [v, v], .Store(dst))?
+}
+
+@inline(never)
+priv fn length_slow(codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, dst: u32, v: Value) -> After fails { Raise } {
+    if v is .String(id) { regs[dst.to_u64()] = .Number(heap.bytes(id).len().to_f64()); return .Next }
+    let handler = heap.handler(v, .Len)
+    if !handler.is_nil() { return call_handler(codes, mut regs, mut f, mut heap, handler, [v], .Length(dst))? }
+    let .Table(id) = v else { fail .Message("attempt to get length of a non-table value") }
+    regs[dst.to_u64()] = .Number(heap.length(id).to_f64())
+    .Next
+}
+
+// Comparison
+
+@derive(Copy, Eq)
+priv enum Compare { Eq, Lt, Le }
+
+/// Jumps to `target` if comparing `a` and `b` gives `when`.
+@inline(never)
+priv fn compare_slow(
+    codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, op: Compare, a: Value, b: Value, when: bool, target: u32,
+) -> After fails { Raise } {
+    let plain: Option<bool> = match (a, b) {
+        (.Table(_), .Table(_)) => .None
+        (.String(x), .String(y)) => if op == .Eq { .Some(x == y) } else {
+            let order = heap.bytes(x).cmp(heap.bytes(y))
+            .Some(if op == .Lt { order == .Less } else { order != .Greater })
+        }
+        (.Number(x), .Number(y)) => .Some(match op { .Eq => x == y, .Lt => x < y, .Le => x <= y })
+        _ => if op == .Eq { .Some(raw_equal(a, b)) } else { .None }
+    }
+    if plain is .Some(result) {
+        if result == when { f.frame.pc = target }
+        return .Moved
+    }
+    if op != .Eq && a.type_name() != b.type_name() { fail order_error(op, a, b) }
+    let event: Event = match op { .Eq => .Eq, .Lt => .Lt, .Le => .Le }
+    let handler = shared_handler(heap, a, b, event)
+    if !handler.is_nil() { return call_handler(codes, mut regs, mut f, mut heap, handler, [a, b], .Jump { when, target })? }
+    match op {
+        .Eq => { if raw_equal(a, b) == when { f.frame.pc = target }; .Moved }
+        .Lt => fail order_error(op, a, b)
+        .Le => {
+            // Without `__le`, `a <= b` is `not (b < a)`.
+            let less = shared_handler(heap, b, a, .Lt)
+            if less.is_nil() { fail order_error(op, a, b) }
+            call_handler(codes, mut regs, mut f, mut heap, less, [b, a], .Jump { when: !when, target })?
+        }
+    }
+}
+
+/// Comparing two values only asks a handler that both have.
+priv fn shared_handler(heap: Heap, a: Value, b: Value, event: Event) -> Value {
+    let handler = heap.handler(a, event)
+    if raw_equal(handler, heap.handler(b, event)) { handler } else { .Nil }
+}
+
+priv fn order_error(op: Compare, a: Value, b: Value) -> Raise {
+    .Message("attempt to compare ${a.type_name()} ${if op == .Lt { "<" } else { "<=" }} ${b.type_name()}")
+}
+
+// Joining
+
+priv fn is_text(v: Value) -> bool { v is .String(_) | .Number(_) }
+
+/// Adds the text of a string or number.
+pub fn push_text(mut out: Vec<u8>, heap: Heap, v: Value) {
+    if v is .String(id) { out.push_bytes(heap.bytes(id)) }
+    if v is .Number(n) { out.push_str(number_text(n)) }
+}
+
+/// Joins the registers from `first` to `end`, starting on the right, as `..` does.
+@inline(never)
+priv fn concat(codes: [Code], mut regs: Vec<Value>, mut f: Flow, mut heap: Heap, dst: u32, first: u32, end: u32) -> After fails { Raise } {
+    let last = end
+    loop {
+        let start = last
+        while start >= first && is_text(regs[start.to_u64()]) { if start == first { break }; start -= 1 }
+        if !is_text(regs[start.to_u64()]) { start += 1 }
+        if start < last {
+            let joined: Vec<u8> = []
+            for i in start..=last { push_text(mut joined, heap, regs[i.to_u64()]) }
+            if joined.len() > heap.limits.max_string_bytes { fail .Message("string concatenation result too large") }
+            heap.spend(joined.len())
+            regs[start.to_u64()] = .String(heap.text(joined)?)
+            last = start
+        }
+        if last == first { break }
+        let a: Value = regs[last.to_u64() - 1]
+        let b: Value = regs[last.to_u64()]
+        let handler = heap.handler(a, .Concat)
+        if handler.is_nil() { handler = heap.handler(b, .Concat) }
+        if handler.is_nil() { fail .Message("attempt to concatenate ${a.type_name()} with ${b.type_name()}") }
+        return call_handler(codes, mut regs, mut f, mut heap, handler, [a, b], .Concat { dst, first, last })?
+    }
+    let v: Value = regs[first.to_u64()]
+    regs[dst.to_u64()] = v
+    .Moved
+}

@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+4:8-10:11 (number) -> MyTypeA | MyTypeB
+5:15-5:25 boolean
+5:15-5:20 number
+5:24-5:25 number
+6:23-6:37 { Value: true }
+6:32-6:36 true
+8:23-8:38 { Value: false }
+8:32-8:37 false

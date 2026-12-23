@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+1:26-1:30 "hi"
+2:11-2:34 boolean
+2:11-2:20 boolean
+2:11-2:12 string
+2:16-2:20 "hi"
+2:24-2:34 boolean
+2:24-2:25 string & ~"hi"
+2:29-2:34 "bye"
+3:22-3:30 number
+3:22-3:28 @checked (string, nil | number, nil | number) -> (...number)
+3:22-3:23 "bye" | "hi"

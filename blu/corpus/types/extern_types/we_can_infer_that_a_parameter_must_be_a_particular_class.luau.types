@@ -1,0 +1,15 @@
+mode strict
+definitions classes
+errors
+types
+1:8-3:11 (BaseClass) -> BaseClass
+1:17-1:26 (BaseClass) -> BaseClass
+2:19-2:37 BaseClass
+2:19-2:34 (BaseClass) -> BaseClass
+2:19-2:28 typeof(BaseClass)
+2:35-2:36 BaseClass
+5:18-5:45 BaseClass
+5:18-5:27 (BaseClass) -> BaseClass
+5:28-5:44 ChildClass
+5:28-5:42 () -> ChildClass
+5:28-5:38 typeof(ChildClass)

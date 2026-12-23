@@ -1,0 +1,4 @@
+mode strict
+errors
+2:8-2:10 parse Assigned expression must be a variable or a field
+types

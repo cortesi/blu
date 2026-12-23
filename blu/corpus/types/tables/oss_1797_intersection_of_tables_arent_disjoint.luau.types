@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+11:8-17:11 ({ bar: (Foo & { copy: (...any) -> any })? }) -> ()
+12:24-12:30 (Foo & { copy: (...any) -> any })?
+12:24-12:26 { bar: (Foo & { copy: (...any) -> any })? }
+13:15-13:22 boolean
+13:19-13:22 (Foo & { copy: (...any) -> any })?
+16:12-16:22 nil
+16:12-16:17 <T...>(T...) -> ()
+16:18-16:21 Foo & { copy: (...any) -> any }

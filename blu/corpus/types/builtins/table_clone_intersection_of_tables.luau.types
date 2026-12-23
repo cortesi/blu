@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+11:18-11:32 { some: string } & { thing: string }
+11:18-11:29 <T>(T) -> T
+11:18-11:23 typeof(table)
+11:30-11:31 FIRST & { thing: string }

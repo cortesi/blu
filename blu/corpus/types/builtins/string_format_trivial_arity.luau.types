@@ -1,0 +1,7 @@
+mode strict
+errors
+1:8-1:23 call Invalid call
+types
+1:8-1:23 string
+1:8-1:21 @checked (string, ...unknown) -> string
+1:8-1:14 typeof(string)

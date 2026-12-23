@@ -1,0 +1,9 @@
+mode strict
+errors
+3:22-3:24 operator Invalid operator use
+3:22-3:24 type-mismatch Expected type 'A', got 'A | nil'; guard the optional value before use
+types
+2:8-4:11 (A | nil) -> ()
+2:17-2:18 (A | nil) -> ()
+3:22-3:24 number
+3:23-3:24 A | nil

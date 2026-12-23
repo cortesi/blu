@@ -1,0 +1,19 @@
+mode strict
+errors
+types
+10:34-10:36 { [string]: any }
+12:29-12:31 CacheManager
+14:8-18:11 (free@0, string, string) -> boolean
+14:17-14:33 (free@0, string, string) -> boolean
+14:17-14:29 CacheManager
+15:26-15:44 any
+15:26-15:33 CacheMap
+15:34-15:43 string
+16:26-16:45 any
+16:26-16:31 any
+16:36-16:45 any
+16:36-16:41 any
+16:42-16:44 string
+17:19-17:31 boolean
+17:19-17:24 any
+17:28-17:31 nil

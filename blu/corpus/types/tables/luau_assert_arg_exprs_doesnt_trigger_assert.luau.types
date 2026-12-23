@@ -1,0 +1,25 @@
+mode strict
+errors
+10:22-10:25 type-mismatch Value of type 'nil' cannot be used where '() -> (free-callee-returns...)' is required; guard the optional value before use
+types
+1:18-1:20 FadeValue
+2:0-6:3 (free@0) -> { @metatable FadeValue, { finalCallback: free@0 } }
+2:9-2:22 (free@0) -> { @metatable FadeValue, { finalCallback: free@0 } }
+2:9-2:18 FadeValue
+3:14-3:41 { @metatable FadeValue, { finalCallback: free@0 } }
+3:14-3:26 any
+3:27-3:29 { finalCallback: free@0 }
+3:31-3:40 FadeValue
+4:1-4:19 free@0
+4:1-4:5 { @metatable FadeValue, { finalCallback: free@0 } }
+4:22-4:35 free@0
+5:8-5:12 { @metatable FadeValue, { finalCallback: free@0 } }
+8:0-11:3 ({ finalCallback: nil }) -> ()
+8:9-8:26 ({ finalCallback: nil }) -> ()
+8:9-8:18 FadeValue
+9:1-9:21 free@0
+9:1-9:19 () -> (free-callee-returns...)
+9:1-9:5 { finalCallback: nil }
+10:1-10:19 nil
+10:1-10:5 { finalCallback: nil }
+10:22-10:25 nil

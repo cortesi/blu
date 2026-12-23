@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+2:8-4:11 <T>() -> T
+3:19-3:29 any
+3:19-3:22 nil
+6:26-6:39 number
+6:26-6:37 () -> number
+6:26-6:27 <T>() -> T
+7:26-7:39 string
+7:26-7:37 () -> string
+7:26-7:27 <T>() -> T

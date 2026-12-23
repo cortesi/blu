@@ -1,0 +1,7 @@
+mode strict
+errors
+3:24-3:27 type-mismatch Value of type '"t"' cannot be used where '"s"' is required
+types
+1:37-4:9 { [string]: "s" }
+2:18-2:21 "s"
+3:24-3:27 "t"

@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+2:18-2:20 T
+4:8-4:14 free@0
+4:8-4:9 T
+4:17-4:20 any
+4:17-4:18 any
+6:15-6:16 T

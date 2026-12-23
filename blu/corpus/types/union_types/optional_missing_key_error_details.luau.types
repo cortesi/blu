@@ -1,0 +1,17 @@
+mode strict
+errors
+7:22-7:25 type-mismatch Key 'y' is missing from 'C', 'D' in type 'A | B | C | D'
+8:22-8:25 type-mismatch Type 'A | B | C | D' does not have key 'z'; its options have the properties 'x', 'y'
+12:22-12:25 type-mismatch Key 'y' is missing from 'C', 'D' in type 'A | B | C | D'
+12:22-12:25 type-mismatch Value of type '(A | B | C | D)?' could be nil when reading 'y'
+types
+6:8-9:11 (A | B | C | D) -> ()
+6:17-6:18 (A | B | C | D) -> ()
+7:22-7:25 number
+7:22-7:23 A | B | C | D
+8:22-8:25 any
+8:22-8:23 A | B | C | D
+11:8-13:11 (A | B | C | D | nil) -> ()
+11:17-11:18 (A | B | C | D | nil) -> ()
+12:22-12:25 number
+12:22-12:23 A | B | C | D | nil

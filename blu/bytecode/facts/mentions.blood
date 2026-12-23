@@ -1,0 +1,106 @@
+/// Which locals an expression reads, with the functions and calls inside it.
+namespace blu.bytecode
+
+/// Adds to `found` each local of `wanted` that `id` mentions.
+priv fn find_reads(
+    ast: blu.syntax.Ast, id: blu.syntax.ExprId, wanted: std.BTreeSet<blu.syntax.LocalId>, mut found: std.BTreeSet<blu.syntax.LocalId>,
+) {
+    match ast.expr(id).kind {
+        .Local(local) => {
+            if wanted.contains(local) { let _ = found.insert(local) }
+        }
+        .Group(expr) => find_reads(ast, expr, wanted, mut found)
+        .TypeAssertion { expr, .. } => find_reads(ast, expr, wanted, mut found)
+        .Instantiate { expr, .. } => find_reads(ast, expr, wanted, mut found)
+        .Unary { expr, .. } => find_reads(ast, expr, wanted, mut found)
+        .IndexName { expr, .. } => find_reads(ast, expr, wanted, mut found)
+        .Binary { left, right, .. } => find_all(ast, [left, right], wanted, mut found)
+        .IndexExpr { expr, index } => find_all(ast, [expr, index], wanted, mut found)
+        .IfElse { condition, true_expr, false_expr, .. } => find_all(ast, [condition, true_expr, false_expr], wanted, mut found)
+        .Call { func, args, .. } => {
+            find_reads(ast, func, wanted, mut found)
+            find_all(ast, args, wanted, mut found)
+        }
+        .InterpString { expressions, .. } => find_all(ast, expressions, wanted, mut found)
+        .Table(items) => for item in items {
+            if item is .General { key, .. } { find_reads(ast, key, wanted, mut found) }
+            find_reads(ast, value_in(item), wanted, mut found)
+        }
+        .Function(function) => find_in_block(ast, ast.function(function).body, wanted, mut found)
+        // `refusal` runs only on a script without errors.
+        .Nil | .Bool(_) | .Number(_) | .String(_) | .Varargs | .Global(_) | .Error { .. } => {}
+    }
+}
+
+priv fn find_all(
+    ast: blu.syntax.Ast, list: Vec<blu.syntax.ExprId>, wanted: std.BTreeSet<blu.syntax.LocalId>, mut found: std.BTreeSet<blu.syntax.LocalId>,
+) {
+    for id in list { find_reads(ast, id, wanted, mut found) }
+}
+
+priv fn find_in_block(
+    ast: blu.syntax.Ast, body: blu.syntax.BlockId, wanted: std.BTreeSet<blu.syntax.LocalId>, mut found: std.BTreeSet<blu.syntax.LocalId>,
+) {
+    for stat in ast.block(body).body { find_in_stat(ast, stat, wanted, mut found) }
+}
+
+priv fn find_in_stat(
+    ast: blu.syntax.Ast, id: blu.syntax.StatId, wanted: std.BTreeSet<blu.syntax.LocalId>, mut found: std.BTreeSet<blu.syntax.LocalId>,
+) {
+    match ast.stat(id).kind {
+        .Block(body) => find_in_block(ast, body, wanted, mut found)
+        .Return(list) => find_all(ast, list, wanted, mut found)
+        .Expr(expr) => find_reads(ast, expr, wanted, mut found)
+        .Local { values, .. } => find_all(ast, values, wanted, mut found)
+        .Assign { vars, values } => {
+            find_all(ast, vars, wanted, mut found)
+            find_all(ast, values, wanted, mut found)
+        }
+        .CompoundAssign { var, value, .. } => find_all(ast, [var, value], wanted, mut found)
+        .If { condition, then_body, else_body, .. } => {
+            find_reads(ast, condition, wanted, mut found)
+            find_in_block(ast, then_body, wanted, mut found)
+            match else_body {
+                .Some(.Block(body)) => find_in_block(ast, body, wanted, mut found)
+                .Some(.If(next)) => find_in_stat(ast, next, wanted, mut found)
+                .None => {}
+            }
+        }
+        .While { condition, body, .. } => {
+            find_reads(ast, condition, wanted, mut found)
+            find_in_block(ast, body, wanted, mut found)
+        }
+        .Repeat { condition, body } => {
+            find_reads(ast, condition, wanted, mut found)
+            find_in_block(ast, body, wanted, mut found)
+        }
+        .For { from, to, step, body, .. } => {
+            find_all(ast, [from, to], wanted, mut found)
+            if step is .Some(expr) { find_reads(ast, expr, wanted, mut found) }
+            find_in_block(ast, body, wanted, mut found)
+        }
+        .ForIn { values, body, .. } => {
+            find_all(ast, values, wanted, mut found)
+            find_in_block(ast, body, wanted, mut found)
+        }
+        .Function { name, func } => {
+            find_reads(ast, name, wanted, mut found)
+            find_in_block(ast, ast.function(func).body, wanted, mut found)
+        }
+        .LocalFunction { func, .. } => find_in_block(ast, ast.function(func).body, wanted, mut found)
+        .Break | .Continue | .TypeAlias { .. } | .TypeFunction(_) | .DeclareGlobal { .. } | .DeclareFunction(_) | .DeclareClass(_) | .Class(_) | .Error { .. } => {}
+    }
+}
+
+/// Whether `id` mentions any of `locals`.
+priv fn mentions_any(ast: blu.syntax.Ast, id: blu.syntax.ExprId, locals: std.BTreeSet<blu.syntax.LocalId>) -> bool {
+    let found: std.BTreeSet<blu.syntax.LocalId> = std.BTreeSet.new()
+    find_reads(ast, id, locals, mut found)
+    !found.is_empty()
+}
+
+priv fn only(local: blu.syntax.LocalId) -> std.BTreeSet<blu.syntax.LocalId> {
+    let set: std.BTreeSet<blu.syntax.LocalId> = std.BTreeSet.new()
+    set.insert(local)
+    set
+}

@@ -1,0 +1,4 @@
+options 
+ {0:0-0:14 end
+  (assign 0:0-0:14 [ (global 0:0-0:1 '_')] [ (interp 0:10-0:14 "" (global 0:12-0:13 'a'))])}
+! MalformedSyntax 0:13-0:14 Malformed interpolated string; did you forget to add a '}'?

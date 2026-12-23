@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:8-1:57 <a...>(a...) -> any
+1:17-1:18 <a...>(a...) -> any
+1:48-1:53 any
+1:49-1:52 any

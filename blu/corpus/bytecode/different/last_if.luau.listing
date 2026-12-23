@@ -1,0 +1,28 @@
+P0 "" line 4, params 0, upvalues 1, stack 1
+  @0 4: GetUpval { dst: R0, upvalue: U0 }
+  @1 4: AddK { dst: R0, lhs: R0, rhs: K0 }
+  @2 4: SetUpval { src: R0, upvalue: U0 }
+  @3 4: LoadNil { dst: R0 }
+  @4 4: Return { from: R0, count: 0 }
+  K0 1
+P1 "f" line 2, params 1, upvalues 0, stack 4
+  @0 3: LoadN { dst: R1, value: 1 }
+  @1 4: GetImport { dst: R2, path: K1 }
+  @2 4: NewClosure { dst: R3, proto: P0 }
+  @3 4: CaptureRef { src: R1 }
+  @4 4: Call { func: R2, args: 1, results: 0 }
+  @5 5: JumpIfNot { cond: R0, target: @9 }
+  @6 5: GetImport { dst: R2, path: K3 }
+  @7 5: Move { dst: R3, src: R1 }
+  @8 5: Call { func: R2, args: 1, results: 0 }
+  @9 6: CloseUpvals { from: R1 }
+  @10 6: Return { from: R0, count: 0 }
+  K0 "keep"
+  K1 import K0
+  K2 "print"
+  K3 import K2
+P2 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: DupClosure { dst: R0, closure: K0 }
+  @2 7: Return { from: R0, count: 0 }
+  K0 closure P1

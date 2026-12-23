@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+3:21-3:23 number

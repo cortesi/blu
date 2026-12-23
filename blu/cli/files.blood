@@ -1,0 +1,19 @@
+/// What the tool asks of a file system, so that all that decides which files to read can be tested without one.
+namespace blu.cli
+
+/// Where a path leads once every link in it is followed.
+pub struct Entry {
+    /// Absolute, without `.`, `..` or links.
+    pub path: str
+    /// Whether it's a regular file, and not a folder, a pipe or a device.
+    pub is_file: bool
+}
+
+pub struct FileError { pub message: str }
+
+pub service Files {
+    /// `.None` when nothing is there.
+    fn find(path: str) -> Option<Entry> fails { FileError }
+    /// Reads a file that `find` gave. It refuses a link, which would be one made since.
+    fn read(path: str) -> Vec<u8> fails { FileError }
+}

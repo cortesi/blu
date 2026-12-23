@@ -1,0 +1,353 @@
+/// Compares what blu says of a script's types with a saved answer. A case is `types/TOPIC/NAME.luau`, with
+/// `NAME.d.luau` when it declares things of its own. `NAME.luau.types` beside it is Ruau's answer. A case that blu gets
+/// right in its own way has `NAME.luau.checked` too, or instead: blu's answer, in the same form.
+namespace blu.corpus
+
+/// Where blu and Ruau differ about one script.
+pub struct TypeReport {
+    /// Places and kinds of errors that only one of them has.
+    pub errors: Vec<str> = []
+    /// Expressions with another type.
+    pub types: Vec<str> = []
+}
+
+/// What a saved case holds.
+priv struct SavedTypes {
+    mode: blu.typecheck.Mode = .Strict
+    type_only_requires: bool = false
+    errors: Vec<str> = []
+    types: Vec<str> = []
+}
+
+/// The names of the shared definitions that a case asks for.
+pub fn definitions_of(saved: str) -> Vec<str> {
+    for line in std.text.lines(saved) {
+        let words = line.split(" ")
+        if words[0] == "definitions" { return words[1..].to_vec() }
+        if line == "errors" { break }
+    }
+    []
+}
+
+priv fn read_saved(saved: str) -> SavedTypes {
+    let out = SavedTypes {}
+    let part: u64 = 0
+    for line in saved.lines() {
+        match line {
+            "mode nonstrict" => out.mode = .Nonstrict
+            "mode strict" => out.mode = .Strict
+            "types only" => out.type_only_requires = true
+            "errors" => part = 1
+            "types" => part = 2
+            _ => if part == 1 { out.errors.push("$line") } else if part == 2 { out.types.push("$line") }
+        }
+    }
+    out
+}
+
+pub fn compare_types(source: [u8], definitions: [str], saved: str) -> TypeReport {
+    let want = read_saved(saved)
+    let config = type_config(want)
+    config.definitions = definitions.to_vec()
+    let parsed = blu.syntax.parse_bytes_with_config(source, blu.syntax.Config { syntax: config.syntax })
+    let report = TypeReport {}
+    compare_checked(mut report, parsed, blu.typecheck.check_parsed(parsed, source, config), want)
+    report
+}
+
+priv fn type_config(saved: SavedTypes) -> blu.typecheck.Config {
+    let syntax = blu.syntax.SyntaxFlags { export_values: true, classes: true, debug_no_inline: true }
+    blu.typecheck.Config { mode: saved.mode, syntax, type_only_requires: saved.type_only_requires }
+}
+
+priv fn compare_checked(mut report: TypeReport, parsed: blu.syntax.Parsed, checked: blu.typecheck.Checked, want: SavedTypes) {
+    compare_errors(mut report, checked, want.errors)
+    if checked.audit() is .Some(problem) { report.errors.push("audit: $problem") }
+    // A script that doesn't parse has only those errors.
+    if parsed.is_ok() { compare_expressions(mut report, parsed.ast, checked, want) }
+}
+
+/// An error is the same when its place and its kind are. The text may differ.
+priv fn compare_errors(mut report: TypeReport, checked: blu.typecheck.Checked, want: Vec<str>) {
+    let missing: Vec<str> = want.clone()
+    missing.retain(|line| !want.any(|other| is_echo(line, other)))
+    for e in checked.errors {
+        let start = "${place_of(e.location)} ${e.category().text()} "
+        if missing.find_index(|line| line.starts_with(start)) is .Some(at) {
+            missing[at] = ""; missing.retain(|line| line != "")
+        } else {
+            report.errors.push("only blu:  $start${checked.message(e)}")
+        }
+    }
+    for line in missing { report.errors.push("only Ruau: $line") }
+}
+
+/// Ruau reports what's wrong with a function's annotation twice: there, and for the whole function.
+priv fn is_echo(line: str, other: str) -> bool {
+    let a = line.find(" ") ?? return false
+    let b = other.find(" ") ?? return false
+    line[a..] == other[b..] && line[a..].starts_with(" generic Type function failed") && begins_before(line[..a], other[..b])
+}
+
+/// Whether a place starts on the same line as another, but earlier.
+priv fn begins_before(a: str, b: str) -> bool {
+    let x = a.split("-")[0].split(":")
+    let y = b.split("-")[0].split(":")
+    x[0] == y[0] && (std.num.parse_u64(x[1]) ?? 0) < (std.num.parse_u64(y[1]) ?? 0)
+}
+
+priv fn compare_expressions(mut report: TypeReport, ast: blu.syntax.Ast, checked: blu.typecheck.Checked, saved: SavedTypes) {
+    // Several expressions can have one place, such as the two sides of `a += 1` with its sum.
+    let at: std.BTreeMap<str, Vec<str>> = std.BTreeMap.new()
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        if checked.expr_type(id) is .Some(ty) {
+            let where_ = place_of(ast.expr(id).location)
+            let all = at.get_cloned(where_) ?? []
+            all.push(on_one_line(checked.store.show(ty)))
+            // Of a literal, Ruau sometimes says only which kind it is.
+            if ast.expr(id).kind is .String(_) && all[all.len() - 1].starts_with("\"") { all.push("string") }
+            at.insert(where_, all)
+        }
+    }
+    for i in 0..ast.function_count() {
+        let id = blu.syntax.FunctionId.of(i)
+        if checked.function_type(id) is .Some(ty) {
+            let where_ = place_of(ast.function(id).location)
+            let all = at.get_cloned(where_) ?? []
+            all.push(on_one_line(checked.store.show(ty)))
+            at.insert(where_, all)
+        }
+    }
+    for line in saved.types {
+        let split = line.find(" ") ?? 0
+        let where_ = line[0..split]
+        let text = line[split + 1..].clone()
+        if text == "(long)" { continue }
+        let got = at.get_cloned(where_) ?? []
+        if got.any(|g| same_type(text, g)) { continue }
+        // Once something is wrong, `any` and an error say the same: nothing more to report here.
+        let plain = without_errors(text)
+        if saved.errors.len() > 0 && got.any(|g| same_type(plain, without_errors(g))) { continue }
+        report.types.push("$where_\n  want $text\n  got  ${if got.len() == 0 { "nothing" } else { std.text.join(got, "  or  ") }}")
+    }
+}
+
+priv fn without_errors(text: str) -> str { std.text.replace(text, "*error-type*", "any") }
+
+/// A saved answer has one line for each type.
+priv fn on_one_line(text: str) -> str { std.text.replace(std.text.replace(text, "\\", "\\\\"), "\n", "\\n") }
+
+priv fn place_of(l: blu.syntax.Location) -> str { "${l.begin.line}:${l.begin.column}-${l.end.line}:${l.end.column}" }
+
+/// Whether a type is the one that Ruau printed. How Ruau prints a type that it never found out, such as `free@0`
+/// or `'a`, says nothing about the script, so any type can stand there.
+pub fn same_type(saved: str, got: str) -> bool {
+    let want = plainly(saved)
+    if saved == got || want == got { return true }
+    let pieces = fixed_pieces(without_bounds(want))
+    if pieces.len() == 1 { return false }
+    matches(pieces, got) || matches(pieces, without_names(want, unfolded(want, got)))
+}
+
+/// Some of Ruau's spellings say the same as a shorter one.
+priv fn plainly(text: str) -> str {
+    // What a loop gets from `any` can still be anything.
+    let out = std.text.replace(std.text.replace(text, "*error-type* | ~nil", "any"), "false | true", "boolean")
+    // An intersection of just one type.
+    if out.starts_with("(") && out.ends_with(")") {
+        let depth: i64 = 0
+        let bytes = std.bytes.of_str(out)
+        for i in 0..bytes.len() {
+            if bytes[i] == '(' { depth += 1 } else if bytes[i] == ')' { depth -= 1 }
+            if depth == 0 { return if i + 1 == bytes.len() { out[1..i].clone() } else { out } }
+        }
+    }
+    out
+}
+
+/// blu names the types that a function leaves open, as in `<a>(a) -> a`, also where Ruau prints `(free@0) -> free@0`.
+/// This takes out the names that Ruau doesn't have.
+priv fn without_names(want: str, text: str) -> str {
+    let known: Vec<str> = []
+    let from: u64 = 0
+    while generics_after(want, from) is .Some((start, close)) {
+        let list = want[start + 1..close].clone()
+        for n in list.split(", ") { known.push(n.clone()) }
+        from = close
+    }
+    let out = text.clone()
+    from = 0
+    while generics_after(out, from) is .Some((start, close)) {
+        let inside = out[start + 1..close].clone()
+        let names = inside.split(", ")
+        names.retain(|n| known.contains(n) || !(n.len() == 1 || n.len() == 4 && n.ends_with("...")))
+        let left = if names.len() == 0 { "" } else { "<${std.text.join(names, ", ")}>" }
+        out = "${out[..start]}$left${out[close + 1..]}"
+        from = start + 1
+    }
+    out
+}
+
+/// Where the next list of type parameters is.
+priv fn generics_after(text: str, from: u64) -> Option<(u64, u64)> {
+    let at = from
+    loop {
+        let start = text.find_from("<", at) ?? return .None
+        let close = text.find_from(">", start) ?? return .None
+        if text[close + 1..].starts_with("(") { return .Some((start, close)) }
+        at = start + 1
+    }
+}
+
+/// `({ f: t1 }) -> ()` for `(t1) -> () where t1 = { f: t1 }`. What Ruau never found out can hide that a type contains itself.
+priv fn unfolded(want: str, got: str) -> str {
+    let split = got.find(" where ") ?? return got.clone()
+    if std.text.contains(want, " where ") { return got.clone() }
+    let out = got[..split].clone()
+    let rest = got[split + 7..].clone()
+    for definition in rest.split(" ; ") {
+        let sign = definition.find(" = ") ?? continue
+        out = std.text.replace(out, definition[..sign], definition[sign + 3..])
+    }
+    out
+}
+
+/// Whether the pieces are all there, in this order.
+priv fn matches(pieces: [str], got: str) -> bool {
+    let at: u64 = 0
+    for i in 0..pieces.len() {
+        let piece = pieces[i]
+        if i == 0 {
+            if !got.starts_with(piece) { return false }
+            at = piece.len()
+        } else if i + 1 == pieces.len() {
+            return got.len() >= at + piece.len() && got.ends_with(piece)
+        } else {
+            at = (got.find_from(piece, at) ?? return false) + piece.len()
+        }
+    }
+    true
+}
+
+/// Ruau prints a parameter that it only knows a bound of as `(free@0 <: number)`. In blu the bound is its type.
+priv fn without_bounds(text: str) -> str {
+    let out = text.clone()
+    while std.text.contains(out, "(free@") {
+        let start = out.find("(free@") ?? break
+        let sign = out.find_from(" <: ", start) ?? break
+        let close = out.find_from(")", start) ?? break
+        if close < sign { break }
+        out = "${out[0..start]}${out[sign + 4..close]}${out[close + 1..]}"
+    }
+    out
+}
+
+/// The text between the types that Ruau never found out.
+priv fn fixed_pieces(text: str) -> Vec<str> {
+    let bytes = std.bytes.of_str(text)
+    let pieces: Vec<str> = []
+    let start: u64 = 0
+    let i: u64 = 0
+    while i < bytes.len() {
+        let rest = bytes[i..]
+        let free = std.bytes.starts_with(rest, std.bytes.of_str("free@")) || std.bytes.starts_with(rest, std.bytes.of_str("free-")) || std.bytes.starts_with(rest, std.bytes.of_str("freepack@"))
+        if !free && bytes[i] != '\'' { i += 1; continue }
+        pieces.push(std.text.from_utf8_lossy(bytes[start..i]))
+        i += 1
+        while i < bytes.len() && (is_word(bytes[i]) || bytes[i] == '@' || bytes[i] == '-') { i += 1 }
+        start = i
+    }
+    pieces.push(std.text.from_utf8_lossy(bytes[start..]))
+    pieces
+}
+
+priv fn is_word(b: u8) -> bool { std.text.is_ascii_alnum(b) || b == '_' }
+
+/// What blu says of a case, as `NAME.luau.checked` holds it. `saved` is any saved answer of the case, for its settings.
+pub fn own_answer(source: [u8], definitions: [str], saved: str) -> str {
+    let config = type_config(read_saved(saved))
+    config.definitions = definitions.to_vec()
+    let parsed = blu.syntax.parse_bytes_with_config(source, blu.syntax.Config { syntax: config.syntax })
+    answer_text(parsed, blu.typecheck.check_parsed(parsed, source, config), saved)
+}
+
+/// The settings, the errors, and the types of expressions and functions in the order of their places.
+priv fn answer_text(parsed: blu.syntax.Parsed, checked: blu.typecheck.Checked, saved: str) -> str {
+    let out: str = ""
+    for line in saved.lines() { if line == "errors" { break }; out.push("$line\n") }
+    out.push("errors\n")
+    for e in checked.errors { out.push("${place_of(e.location)} ${e.category().text()} ${on_one_line(checked.message(e))}\n") }
+    out.push("types\n")
+    if !parsed.is_ok() { return out }
+    let lines: Vec<PlacedType> = []
+    for i in 0..parsed.ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        if checked.expr_type(id) is .Some(ty) { lines.push(PlacedType { at: parsed.ast.expr(id).location, text: checked.store.show(ty) }) }
+    }
+    for i in 0..parsed.ast.function_count() {
+        let id = blu.syntax.FunctionId.of(i)
+        if checked.function_type(id) is .Some(ty) { lines.push(PlacedType { at: parsed.ast.function(id).location, text: checked.store.show(ty) }) }
+    }
+    lines.sort_by(|a, b| a.cmp_place(b))
+    let last: str = ""
+    for l in lines {
+        let line = "${place_of(l.at)} ${on_one_line(l.text)}\n"
+        if line != last { out.push(line) }
+        last = line
+    }
+    out
+}
+
+priv struct PlacedType {
+    at: blu.syntax.Location
+    text: str
+}
+
+/// What begins first comes first, and the whole before its parts.
+priv fn PlacedType.cmp_place(a: PlacedType, b: PlacedType) -> std.Ordering {
+    let begins = a.at.begin.line.cmp(b.at.begin.line).then(a.at.begin.column.cmp(b.at.begin.column))
+    let ends = b.at.end.line.cmp(a.at.end.line).then(b.at.end.column.cmp(a.at.end.column))
+    begins.then(ends).then(a.text.cmp(b.text))
+}
+
+/// Checks a case that has an answer of its own.
+priv fn check_own_types(name: str, source: [u8], definitions: [str], saved: str) needs { std.test.Asserts } {
+    compare_output("$name.luau.checked", saved, own_answer(source, definitions, saved))
+}
+
+/// Which part of a case is known to be wrong, as `types/pending.txt` says.
+@derive(Copy, Eq, Show)
+pub enum Pending { Nothing, Types, Errors }
+
+/// Checks a case. One that's still pending must fail, so that the list gets shorter as blu gets better.
+priv fn check_types(name: str, source: [u8], definitions: [str], pending: Pending, saved: str) needs { std.test.Asserts } {
+    expect_report(name, compare_types(source, definitions, saved), pending)
+}
+
+priv fn expect_report(name: str, report: TypeReport, pending: Pending) needs { std.test.Asserts } {
+    let found = report.pending()
+    if found == pending { return }
+    if report.pending().rank() < pending.rank() {
+        std.test.fail_msg("$name is better than types/pending.txt says: run blu/corpus/pending.py")
+    } else {
+        std.test.fail_msg("$name\n${std.text.join(report.errors, "\n")}\n${std.text.join(report.types, "\n")}")
+    }
+}
+
+pub fn TypeReport.pending(r: TypeReport) -> Pending {
+    if r.errors.len() > 0 { .Errors } else if r.types.len() > 0 { .Types } else { .Nothing }
+}
+
+priv fn Pending.rank(p: Pending) -> u64 { match p { .Nothing => 0, .Types => 1, .Errors => 2 } }
+
+test "a type that Ruau never found out matches any type" {
+    assert same_type("(free@0) -> free@0", "(number) -> string")
+    assert same_type("{ x: 'a }", "{ x: {number} }")
+    assert !same_type("(free@0) -> number", "(string) -> string")
+    assert !same_type("number", "string")
+    assert same_type("(free@0) -> free@0", "<a>(a) -> a")
+    assert !same_type("(free@0) -> string", "<a>(a) -> number")
+    assert same_type("<T>(free@0) -> T", "<T, a>(a) -> T")
+    assert same_type("({ read f: free@0 }) -> ()", "(t1) -> () where t1 = { read f: (t1) -> () }")
+}

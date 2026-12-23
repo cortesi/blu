@@ -1,0 +1,49 @@
+error invalid_input: require script API source has an empty path: pkg/sub
+error invalid_input: require script API path has no final segment
+error invalid_input: require script API source has an empty path: pkg/sub
+error invalid_input: require script API source has an empty path: pkg/sub
+error invalid_input: require script API path has no final segment
+error invalid_input: require script API source has an empty path: pkg/sub
+error invalid_input: global script API source has no valid roots: pkg/sub
+error invalid_input: global script API source has no valid roots: pkg/sub
+error invalid_input: global script API source has no valid roots: pkg/sub
+error invalid_input: global script API source has no valid roots: pkg/sub
+error invalid_input: script API source id and description must not be empty
+error invalid_input: script API source id and description must not be empty
+error invalid_input: script API source id and description must not be empty
+error invalid_input: script API source id and description must not be empty
+error invalid_input: script API source id and description must not be empty
+error invalid_input: script API source example must not be empty: pkg/sub
+error invalid_input: ready script API source has no declaration: pkg/sub
+error invalid_input: non-ready script API source carries a declaration: pkg/sub
+error invalid_input: non-ready script API source carries a declaration: pkg/sub
+error invalid_input: duplicate script API source: pkg/sub
+error invalid_input: script API catalog must contain at least one source
+error invalid_input: script API guide introduction must not be empty
+error invalid_input: script API task fields must not be empty
+error invalid_input: script API task fields must not be empty
+error invalid_input: pkg/sub declaration is invalid: 2:7: Expected identifier when parsing variable name, got '='
+error invalid_input: pkg/sub declaration is invalid: 2:1: declaration source cannot contain NUL bytes
+> query
+overview
+  entry sub (pkg/sub) [ready] require pkg/sub
+| Trimmed.
+| 
+| Two lines.
+| 
+| Sources:
+| - sub [ready]: pkg API. Load: require("pkg/sub")
+> query sub
+detail sub
+  entry sub (pkg/sub) [ready] require pkg/sub
+| -- Source: pkg/sub
+| -- Purpose: pkg API.
+| -- Load: require("pkg/sub")
+| 
+| export type Module = { ok: boolean }
+| return {} :: Module
+| 
+| 
+| -- Example
+| local sub = require("pkg/sub")
+| print(sub.ok)

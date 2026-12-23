@@ -1,0 +1,7 @@
+mode strict
+errors
+3:19-3:25 unknown-symbol Unknown symbol 'fourth'
+16:35-16:40 generic Type function failed: second:7: unknown global 'fourth'
+types
+16:12-16:63 (*error-type*) -> nil
+16:56-16:59 *error-type*

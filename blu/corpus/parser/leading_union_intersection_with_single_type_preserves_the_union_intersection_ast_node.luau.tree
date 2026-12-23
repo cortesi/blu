@@ -1,0 +1,4 @@
+options 
+ {0:0-3:4 end
+  (typealias 1:8-1:27 'Foo' (union 1:19-1:27 (ref 1:21-1:27 'string'@1:21-1:27)))
+  (typealias 2:8-2:27 'Bar' (intersection 2:19-2:27 (ref 2:21-2:27 'number'@2:21-2:27)))}

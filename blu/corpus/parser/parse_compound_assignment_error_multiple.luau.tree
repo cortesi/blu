@@ -1,0 +1,5 @@
+options 
+ {0:0-2:8 end
+  (assign 1:12-1:19 [ (global 1:12-1:13 'a') (global 1:15-1:16 'b')] [ (error 1:17-1:19 0)])
+  (compound 1:17-1:21 Add (error 1:17-1:19 0 (error 1:17-1:19 0)) (number 1:20-1:21 5))}
+! ExpectedToken 1:17-1:19 Expected '=' when parsing assignment, got '+='

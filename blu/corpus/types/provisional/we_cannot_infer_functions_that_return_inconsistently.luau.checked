@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-8:11 <T, a>({T}, a) -> nil | number
+1:17-1:27 <T, a>({T}, a) -> nil | number
+2:24-2:27 {T}
+3:19-3:26 boolean
+3:19-3:20 T
+3:24-3:26 free
+4:27-4:28 number
+7:19-7:22 nil

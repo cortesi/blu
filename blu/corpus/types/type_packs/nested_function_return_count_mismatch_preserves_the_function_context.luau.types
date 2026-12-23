@@ -1,0 +1,5 @@
+mode strict
+errors
+2:43-2:44 type-mismatch Value of type '() -> () -> number' cannot be used where '() -> () -> (string, boolean)' is required
+types
+2:43-2:44 () -> () -> number

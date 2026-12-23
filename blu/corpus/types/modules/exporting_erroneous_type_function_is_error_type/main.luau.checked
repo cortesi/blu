@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:21-1:38 { get: (string, unknown) -> string }
+1:21-1:28 any
+1:29-1:37 "game/A"
+2:18-2:44 string
+2:18-2:26 (string, unknown) -> string
+2:18-2:22 { get: (string, unknown) -> string }
+2:27-2:34 "hello"
+2:36-2:43 "world"

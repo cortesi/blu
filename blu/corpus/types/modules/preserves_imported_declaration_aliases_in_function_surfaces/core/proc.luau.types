@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+18:4-18:14 any
+18:4-18:7 nil
+19:7-19:11 { get: (string | { name: string }) -> nil | { id: string, name: nil | string, state: "ok", value: nil | unknown } | { id: string, name: nil | string, state: "running" } }

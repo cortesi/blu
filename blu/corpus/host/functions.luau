@@ -1,0 +1,22 @@
+-- Arguments and results of every kind.
+print(halve(9))
+print(select("#", nothing()), (nothing()))
+local stock = stockOf({tea = 4, cup = 12})
+print(stock.tea, stock.cup)
+print(stockOf({cup = 12}, 20).cup, next(stockOf({})))
+print(reverse("a", 1, nil, "three", true))
+print(select("#", reverse("a")))
+print(#many(3), many(3)[3])
+
+print(pcall(halve, 1, 2))
+print(pcall(halve))
+print(pcall(halve, -1))
+print(pcall(stockOf, {tea = "dear"}))
+print(pcall(stockOf, {[true] = 1}))
+print(pcall(stockOf, {}, "x"))
+print(pcall(refuse, "no"))
+print(pcall(reverse, 5))
+-- A host function can be stored, passed and called from a coroutine.
+local co = coroutine.wrap(function() coroutine.yield(halve(4)) refuse("later") end)
+print(co())
+print(pcall(co))

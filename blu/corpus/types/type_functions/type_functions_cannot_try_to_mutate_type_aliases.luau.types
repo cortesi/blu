@@ -1,0 +1,7 @@
+mode strict
+errors
+7:22-7:43 generic Type function failed during evaluation: invalid-type-access
+7:48-7:61 type-mismatch Value of type '{ key: string }' cannot be used where 'never' is required
+types
+7:48-7:61 { key: string }
+7:55-7:60 "123"

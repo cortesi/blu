@@ -1,0 +1,8 @@
+mode strict
+errors
+2:11-2:15 unknown-symbol Unknown type 'Typo'
+types
+1:8-1:33 <T>() -> ()
+2:8-2:19 nil
+2:8-2:17 () -> ()
+2:8-2:9 <T>() -> ()

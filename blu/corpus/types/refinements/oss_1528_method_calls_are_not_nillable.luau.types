@@ -1,0 +1,15 @@
+mode strict
+definitions instances
+errors
+types
+7:8-13:11 (Game) -> RunService
+8:28-8:45 RunService
+8:28-8:43 (Game) -> RunService
+8:28-8:29 Game
+9:15-9:34 boolean
+9:15-9:32 (RunService) -> boolean
+9:15-9:22 RunService
+10:23-10:30 RunService
+12:12-12:54 never
+12:12-12:17 (any, nil | number) -> never
+12:18-12:53 "Oh no! The service isn't running!"

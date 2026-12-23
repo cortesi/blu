@@ -1,0 +1,7 @@
+mode strict
+errors
+10:0-10:51 generic Type function failed during evaluation: invalid-newfunction
+10:23-10:26 generic Type function failed during evaluation: invalid-newfunction
+types
+10:0-10:51 (never) -> false
+10:44-10:47 never

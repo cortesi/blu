@@ -1,0 +1,3 @@
+options 
+ {0:0-2:4 end
+  (typealias 1:8-1:27 'Foo' (grouptype 1:19-1:27 (ref 1:20-1:26 'string'@1:20-1:26)))}

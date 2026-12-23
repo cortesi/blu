@@ -1,0 +1,4 @@
+mode strict
+errors
+3:4-3:5 type-mismatch Value of type '~table' cannot be used where 'table' is required
+types

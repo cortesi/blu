@@ -1,0 +1,20 @@
+namespace sandbox.wasm
+
+test "the byte interface rejects malformed UTF-8 and consumes each response once" {
+    let handle = open()
+    defer close(handle)
+    assert request(handle, [0xff]) == 0
+    let n = request(handle, b"{}")
+    assert n > 0
+    let out = std.bytes.Bytes.zeroed(n.to_u64())
+    assert read(handle, mut out.slice_mut(0, n.to_u64() - 1)) == 0
+    assert read(handle, mut out.slice_mut(0, n.to_u64())) == n
+    assert !out.to_str()?.is_empty()
+    assert read(handle, mut out.slice_mut(0, n.to_u64())) == 0
+}
+
+test "closed sessions reject stale handles" {
+    let handle = open()
+    close(handle)
+    assert request(handle, b"{}") == 0
+}

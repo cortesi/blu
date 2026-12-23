@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+2:8-2:39 (string) -> ()
+4:32-4:34 { [any]: any }
+6:17-6:18 { [any]: any }
+7:12-7:16 free@0
+7:12-7:13 (string) -> ()
+7:14-7:15 any

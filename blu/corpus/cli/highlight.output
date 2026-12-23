@@ -1,0 +1,10 @@
+$ blu highlight a.luau
+local x = 1 -- one
+print(x)
+exit 0
+$ blu highlight -e 'return 1'
+return 1
+exit 0
+$ blu highlight nothing.luau
+! blu: reading nothing.luau: no such file
+exit 2

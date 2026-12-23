@@ -1,0 +1,38 @@
+P0 "f" line 3, params 0, upvalues 0, stack 2
+  @0 3: LoadK { dst: R1, value: K0 }
+  @1 3: FastCall1 { builtin: MathFloor, arg: R1, skip: 1 }
+  @2 3: GetImport { dst: R0, path: K3 }
+  @3 3: Call { func: R0, args: 1, results: rest }
+  @4 3: Return { from: R0, count: rest }
+  K0 0x3ff8000000000000
+  K1 "math"
+  K2 "floor"
+  K3 import K1 K2
+P1 "" line 1, params 0 and ..., upvalues 0, stack 9
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: GetImport { dst: R0, path: K1 }
+  @2 1: Call { func: R0, args: 0, results: 1 }
+  @3 2: GetImport { dst: R1, path: K3 }
+  @4 2: LoadN { dst: R2, value: 1 }
+  @5 2: Move { dst: R3, src: R0 }
+  @6 2: Call { func: R1, args: 2, results: 0 }
+  @7 3: NewClosure { dst: R1, proto: P0 }
+  @8 4: GetImport { dst: R2, path: K5 }
+  @9 4: Move { dst: R3, src: R0 }
+  @10 4: LoadNil { dst: R4 }
+  @11 4: ForGPrep { base: R2, target: @15 }
+  @12 4: GetImport { dst: R7, path: K7 }
+  @13 4: Move { dst: R8, src: R5 }
+  @14 4: Call { func: R7, args: 1, results: 0 }
+  @15 4: ForGLoop { base: R2, vars: 2, inext: false, target: @12 }
+  @16 4: LoadNil { dst: R5 }
+  @17 4: LoadNil { dst: R6 }
+  @18 5: Return { from: R1, count: 1 }
+  K0 "getfenv"
+  K1 import K0
+  K2 "setfenv"
+  K3 import K2
+  K4 "next"
+  K5 import K4
+  K6 "print"
+  K7 import K6

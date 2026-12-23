@@ -1,0 +1,11 @@
+mode strict
+definitions classes
+errors
+2:25-2:29 type-mismatch Indexer key type is incompatible
+types
+1:8-3:11 (BaseClass, string) -> ()
+2:12-2:31 nil
+2:12-2:17 <T...>(T...) -> ()
+2:18-2:30 free@0
+2:18-2:24 BaseClass
+2:25-2:29 string

@@ -1,0 +1,118 @@
+P0 "" line 7, params 0, upvalues 0, stack 1
+  @0 7: LoadK { dst: R0, value: K0 }
+  @1 7: Return { from: R0, count: 1 }
+  K0 "nope"
+P1 "" line 8, params 0, upvalues 0, stack 1
+  @0 8: LoadK { dst: R0, value: K0 }
+  @1 8: Return { from: R0, count: 1 }
+  K0 "nope"
+P2 "" line 11, params 0, upvalues 0, stack 5
+  @0 11: GetImport { dst: R0, path: K1 }
+  @1 11: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @2 11: Call { func: R0, args: 1, results: 3 }
+  @3 11: ForGPrepNext { base: R0, target: @4 }
+  @4 11: ForGLoop { base: R0, vars: 2, inext: false, target: @4 }
+  @5 11: LoadNil { dst: R3 }
+  @6 11: LoadNil { dst: R4 }
+  @7 11: Return { from: R0, count: 0 }
+  K0 "pairs"
+  K1 import K0
+P3 "" line 14, params 0, upvalues 0, stack 5
+  @0 14: GetImport { dst: R0, path: K1 }
+  @1 14: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @2 14: Call { func: R0, args: 1, results: 3 }
+  @3 14: ForGPrepInext { base: R0, target: @4 }
+  @4 14: ForGLoop { base: R0, vars: 2, inext: true, target: @4 }
+  @5 14: LoadNil { dst: R3 }
+  @6 14: LoadNil { dst: R4 }
+  @7 14: Return { from: R0, count: 0 }
+  K0 "ipairs"
+  K1 import K0
+P4 "" line 17, params 0, upvalues 0, stack 5
+  @0 17: GetImport { dst: R0, path: K1 }
+  @1 17: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @2 17: LoadNil { dst: R2 }
+  @3 17: ForGPrep { base: R0, target: @4 }
+  @4 17: ForGLoop { base: R0, vars: 2, inext: false, target: @4 }
+  @5 17: LoadNil { dst: R3 }
+  @6 17: LoadNil { dst: R4 }
+  @7 17: Return { from: R0, count: 0 }
+  K0 "next"
+  K1 import K0
+P5 "testgetfenv" line 5, params 0, upvalues 0, stack 11
+  @0 6: GetImport { dst: R0, path: K1 }
+  @1 6: LoadN { dst: R1, value: 1 }
+  @2 6: Call { func: R0, args: 1, results: 1 }
+  @3 7: DupClosure { dst: R1, closure: K2 }
+  @4 7: SetTableKs { src: R1, table: R0, key: K3 }
+  @5 7: LoadNil { dst: R1 }
+  @6 8: DupClosure { dst: R1, closure: K4 }
+  @7 8: SetTableKs { src: R1, table: R0, key: K5 }
+  @8 8: LoadNil { dst: R1 }
+  @9 9: LoadK { dst: R1, value: K6 }
+  @10 9: SetTableKs { src: R1, table: R0, key: K6 }
+  @11 9: LoadNil { dst: R1 }
+  @12 11: DupClosure { dst: R2, closure: K7 }
+  @13 11: FastPcall { handler: false, args: 1, skip: 1 }
+  @14 11: GetImport { dst: R1, path: K9 }
+  @15 11: Call { func: R1, args: 1, results: 2 }
+  @16 12: Not { dst: R4, src: R1 }
+  @17 12: JumpIfNot { cond: R4, target: @21 }
+  @18 12: LoadK { dst: R6, value: K10 }
+  @19 12: NameCall { dst: R4, object: R2, key: K11 }
+  @20 12: Call { func: R4, args: 2, results: 1 }
+  @21 12: FastCall1 { builtin: Assert, arg: R4, skip: 1 }
+  @22 12: GetImport { dst: R3, path: K13 }
+  @23 12: Call { func: R3, args: 1, results: 0 }
+  @24 14: DupClosure { dst: R4, closure: K14 }
+  @25 14: FastPcall { handler: false, args: 1, skip: 1 }
+  @26 14: GetImport { dst: R3, path: K9 }
+  @27 14: Call { func: R3, args: 1, results: 2 }
+  @28 15: Not { dst: R6, src: R3 }
+  @29 15: JumpIfNot { cond: R6, target: @33 }
+  @30 15: LoadK { dst: R8, value: K10 }
+  @31 15: NameCall { dst: R6, object: R4, key: K11 }
+  @32 15: Call { func: R6, args: 2, results: 1 }
+  @33 15: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @34 15: GetImport { dst: R5, path: K13 }
+  @35 15: Call { func: R5, args: 1, results: 0 }
+  @36 17: DupClosure { dst: R6, closure: K15 }
+  @37 17: FastPcall { handler: false, args: 1, skip: 1 }
+  @38 17: GetImport { dst: R5, path: K9 }
+  @39 17: Call { func: R5, args: 1, results: 2 }
+  @40 18: Not { dst: R8, src: R5 }
+  @41 18: JumpIfNot { cond: R8, target: @45 }
+  @42 18: LoadK { dst: R10, value: K10 }
+  @43 18: NameCall { dst: R8, object: R6, key: K11 }
+  @44 18: Call { func: R8, args: 2, results: 1 }
+  @45 18: FastCall1 { builtin: Assert, arg: R8, skip: 1 }
+  @46 18: GetImport { dst: R7, path: K13 }
+  @47 18: Call { func: R7, args: 1, results: 0 }
+  @48 19: Return { from: R0, count: 0 }
+  K0 "getfenv"
+  K1 import K0
+  K2 closure P0
+  K3 "pairs"
+  K4 closure P1
+  K5 "ipairs"
+  K6 "next"
+  K7 closure P2
+  K8 "pcall"
+  K9 import K8
+  K10 "attempt to iterate over a string value"
+  K11 "match"
+  K12 "assert"
+  K13 import K12
+  K14 closure P3
+  K15 closure P4
+P6 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 5: DupClosure { dst: R0, closure: K0 }
+  @2 5: SetGlobal { src: R0, name: K1 }
+  @3 21: GetGlobal { dst: R0, name: K1 }
+  @4 21: Call { func: R0, args: 0, results: 0 }
+  @5 23: LoadK { dst: R0, value: K2 }
+  @6 23: Return { from: R0, count: 1 }
+  K0 closure P5
+  K1 "testgetfenv"
+  K2 "OK"

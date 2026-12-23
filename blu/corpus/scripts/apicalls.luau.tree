@@ -1,0 +1,23 @@
+options export
+ {0:0-37:0 end
+  (expr 1:0-1:43 (call 1:0-1:43 1:6-1:43 (global 1:0-1:5 'print') [ (string 1:6-1:42 "testing function calls through API")]))
+  (func 3:0-5:3 (global 3:9-3:12 'add') (function 3:0-5:3 1 'add' ['a'#0 3:13-3:14 1] ['b'#1 3:16-3:17 1] {3:18-5:0 end
+   (return 4:2-4:14 [ (binary 4:9-4:14 Add (local 4:9-4:10 'a'#0) (local 4:13-4:14 'b'#1))])}))
+  (let 7:0-7:57 ['m'#2 7:6-7:7 0] [ (table 7:10-7:57 (record '__eq'@7:12-7:16 (function 7:19-7:55 1 '__eq' ['a'#3 7:28-7:29 1] ['b'#4 7:31-7:32 1] {7:33-7:52 end
+   (return 7:34-7:51 [ (binary 7:41-7:51 CompareEq (indexname 7:41-7:44 . 'a'@7:43-7:44 (local 7:41-7:42 'a'#3)) (indexname 7:48-7:51 . 'a'@7:50-7:51 (local 7:48-7:49 'b'#4)))])})))])
+  (func 9:0-11:3 (global 9:9-9:23 'create_with_tm') (function 9:0-11:3 1 'create_with_tm' ['x'#5 9:24-9:25 1] {9:26-11:0 end
+   (return 10:2-10:35 [ (call 10:9-10:35 10:22-10:35 (global 10:9-10:21 'setmetatable') [ (table 10:22-10:31 (record 'a'@10:24-10:25 (local 10:28-10:29 'x'#5))) (local 10:33-10:34 'm'#2)])])}))
+  (let 13:0-13:13 ['gen'#6 13:6-13:9 0] [ (number 13:12-13:13 0)])
+  (func 14:0-17:3 (global 14:9-14:14 'incuv') (function 14:0-17:3 1 'incuv' {14:16-17:0 end
+   (compound 15:2-15:10 Add (local 15:2-15:5 'gen'#6) (number 15:9-15:10 1))
+   (return 16:2-16:12 [ (local 16:9-16:12 'gen'#6)])}))
+  (assign 19:0-19:14 [ (global 19:0-19:2 'pi')] [ (number 19:5-19:14 #400921fb4d12d84a)])
+  (func 20:0-22:3 (global 20:9-20:14 'getpi') (function 20:0-22:3 1 'getpi' {20:16-22:0 end
+   (return 21:2-21:11 [ (global 21:9-21:11 'pi')])}))
+  (func 24:0-26:3 (global 24:9-24:19 'largealloc') (function 24:0-26:3 1 'largealloc' {24:21-26:0 end
+   (expr 25:2-25:23 (call 25:2-25:23 25:15-25:23 (indexname 25:2-25:14 . 'create'@25:8-25:14 (global 25:2-25:7 'table')) [ (number 25:15-25:22 1000000)]))}))
+  (func 28:0-30:3 (global 28:9-28:13 'oops') (function 28:0-30:3 1 'oops' {28:15-30:0 end
+   (return 29:2-29:15 [ (string 29:9-29:15 "oops")])}))
+  (func 32:0-34:3 (global 32:9-32:20 'getnresults') (function 32:0-34:3 1 'getnresults' ['n'#7 32:21-32:22 1] {32:23-34:0 end
+   (return 33:2-33:41 [ (call 33:9-33:41 33:22-33:41 (indexname 33:9-33:21 . 'unpack'@33:15-33:21 (global 33:9-33:14 'table')) [ (call 33:22-33:40 33:35-33:40 (indexname 33:22-33:34 . 'create'@33:28-33:34 (global 33:22-33:27 'table')) [ (local 33:35-33:36 'n'#7) (number 33:38-33:39 1)])])])}))
+  (return 36:0-36:12 [ (group 36:6-36:12 (string 36:7-36:11 "OK"))])}

@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+1:43-1:45 { read [string]: number }

@@ -1,0 +1,4 @@
+mode strict
+errors
+2:17-2:23 generic Generic alias 'Packed' expected 1 type argument and 0 type-pack arguments, got 0 and 0
+types

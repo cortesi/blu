@@ -1,0 +1,4 @@
+mode strict
+errors
+0:9-0:10 parse Expected identifier when parsing function name, got '+'
+types

@@ -1,0 +1,20 @@
+mode strict
+errors
+types
+1:22-1:24 lexer
+2:35-2:37 ""
+3:8-8:11 (string) -> ({  }, nil, nil)
+3:17-3:27 (string) -> ({  }, nil, nil)
+3:17-3:22 lexer
+4:44-4:66 free@0
+4:44-4:54 (string) -> ({  }, nil, nil)
+4:44-4:49 lexer
+4:55-4:65 string
+5:16-5:54 free@0
+5:16-5:28 (<V>({V}, V) -> ()) & (<V>({V}, number, V) -> ())
+5:16-5:21 typeof(table)
+5:29-5:39 {free@0}
+5:41-5:53 free@0
+7:19-7:21 {  }
+7:23-7:26 nil
+7:28-7:31 nil

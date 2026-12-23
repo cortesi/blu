@@ -1,0 +1,123 @@
+/// What needs what. Everything that can be used is a node, and an edge says that when the first is alive, so is the second.
+namespace blu.deadcode
+
+@derive(Copy, Eq, Ord, Hash, Show, std.arena.Ordinal)
+priv struct NodeId { priv raw: u32 }
+
+struct Graph {
+    priv count: u64 = 0
+    priv edges: Vec<(NodeId, NodeId)> = []
+    /// Nodes that need both of their edges.
+    priv both: Vec<NodeId> = []
+}
+
+fn Graph.add(mut g: Graph) -> NodeId {
+    g.count += 1
+    NodeId.of(g.count - 1)
+}
+
+fn Graph.link(mut g: Graph, from: NodeId, to: NodeId) { g.edges.push((from, to)) }
+
+/// Says that `to` is alive when both others are. It can't have other edges.
+fn Graph.link_both(mut g: Graph, a: NodeId, b: NodeId, to: NodeId) {
+    g.link(a, to)
+    g.link(b, to)
+    if a != b { g.both.push(to) }
+}
+
+struct Alive { priv marks: Vec<bool> }
+
+fn Alive.has(a: Alive, n: NodeId) -> bool { a.marks[n.index()] }
+
+/// All that can be reached from `starts`.
+fn Graph.reach(g: Graph, starts: [NodeId]) -> Alive {
+    // The edges from node `n` are those from `first[n]` up to `first[n + 1]`.
+    let first: Vec<u64> = [0 for _ in 0..g.count + 2]
+    for (from, _) in g.edges { first[from.index() + 2] += 1 }
+    for i in 1..first.len() { first[i] += first[i - 1] }
+    let targets: Vec<NodeId> = [NodeId.of(0) for _ in g.edges]
+    for (from, to) in g.edges {
+        targets[first[from.index() + 1]] = to
+        first[from.index() + 1] += 1
+    }
+    let marks: Vec<bool> = [false for _ in 0..g.count]
+    // Each edge is met once, when its first node comes alive.
+    let missing: Vec<u8> = [1 for _ in 0..g.count]
+    for n in g.both { missing[n.index()] = 2 }
+    let waiting: Vec<NodeId> = starts.to_vec()
+    while waiting.len() > 0 {
+        let n = waiting[waiting.len() - 1]
+        waiting.truncate(waiting.len() - 1)
+        if marks[n.index()] { continue }
+        missing[n.index()] -= 1
+        if missing[n.index()] > 0 { continue }
+        marks[n.index()] = true
+        for i in first[n.index()]..first[n.index() + 1] { waiting.push(targets[i]) }
+    }
+    Alive { marks }
+}
+
+/// The parts of a source that belong to something, such as a function to its name. What's used there only counts if that's
+/// alive. Two parts are either apart, or one is inside the other.
+@derive(Default)
+struct Parts {
+    priv list: Vec<Part> = []
+}
+
+@derive(Copy)
+priv struct Part {
+    place: blu.syntax.Location
+    owner: NodeId
+    number: u64
+    /// The next larger one around it.
+    around: Option<u64> = .None
+}
+
+fn Parts.add(mut p: Parts, place: blu.syntax.Location, owner: NodeId) { p.list.push(Part { place, owner, number: p.list.len() }) }
+
+/// Puts the parts in order. `owner_at` needs that.
+fn Parts.sort(mut p: Parts) {
+    // Of two parts at the same place, the one that was added first is around the other.
+    p.list.sort_by { a, b => a.place.begin.cmp(b.place.begin).then(b.place.end.cmp(a.place.end)).then(a.number.cmp(b.number)) }
+    for i in 1..p.list.len() {
+        let at: Option<u64> = .Some(i - 1)
+        while at is .Some(j) && !p.list[j].place.encloses(p.list[i].place) { at = p.list[j].around }
+        p.list[i].around = at
+    }
+}
+
+/// What each part's owner is directly inside of. Only for owners with one part.
+fn Parts.owners_around(p: Parts) -> std.BTreeMap<NodeId, NodeId> {
+    let out: std.BTreeMap<NodeId, NodeId> = std.BTreeMap.new()
+    for part in p.list { if part.around is .Some(i) { out.insert(part.owner, p.list[i].owner) } }
+    out
+}
+
+/// What the code at a position belongs to.
+fn Parts.owner_at(p: Parts, position: blu.syntax.Position) -> Option<NodeId> {
+    let (low, high) = (0u64, p.list.len())
+    while low < high {
+        let middle = (low + high) / 2
+        if p.list[middle].place.begin <= position { low = middle + 1 } else { high = middle }
+    }
+    if low == 0 { return .None }
+    let at: Option<u64> = .Some(low - 1)
+    while at is .Some(i) {
+        if p.list[i].place.contains(position) { return .Some(p.list[i].owner) }
+        at = p.list[i].around
+    }
+    .None
+}
+
+test "what's alive follows the edges" {
+    let g = Graph {}
+    let nodes = [g.add() for _ in 0..5u64]
+    for (a, b) in [(0u64, 1u64), (1, 2), (2, 0), (3, 4)] { g.link(nodes[a], nodes[b]) }
+    let alive = g.reach([nodes[1]])
+    let (one, two) = (g.add(), g.add())
+    g.link_both(nodes[1], nodes[4], one)
+    g.link_both(nodes[1], nodes[0], two)
+    let some = g.reach([nodes[1]])
+    std.test.assert_eq("both", [some.has(one), some.has(two)], [false, true])
+    std.test.assert_eq("alive", [alive.has(n) for n in nodes], [true, true, true, false, false])
+}

@@ -1,0 +1,7 @@
+mode strict
+definitions classes
+errors
+8:64-8:67 type-mismatch Value of type 'getclass<BaseClass>' cannot be used where 'nil' is required
+types
+8:8-8:71 (getclass<BaseClass>) -> nil
+8:64-8:67 getclass<BaseClass>

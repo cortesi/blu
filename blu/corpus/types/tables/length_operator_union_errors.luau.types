@@ -1,0 +1,7 @@
+mode strict
+errors
+2:10-2:12 operator Operator '#' could not be applied to operand of type number | string | {number}; there is no corresponding overload for __len
+2:10-2:12 operator Operator '#' could not be applied to operand of type number; there is no corresponding overload for __len
+types
+2:10-2:12 number
+2:11-2:12 number | string | {number}

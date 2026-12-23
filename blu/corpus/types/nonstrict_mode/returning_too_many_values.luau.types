@@ -1,0 +1,9 @@
+mode nonstrict
+errors
+types
+3:8-9:11 () -> boolean
+3:17-3:20 () -> boolean
+4:15-4:19 true
+5:23-5:27 true
+5:29-5:36 "hello"
+7:23-7:28 false

@@ -1,0 +1,18 @@
+1	nil
+10
+6
+nil
+a!	1!	b c!
+far q
+nil	1
+false	indexing:6: '__index' chain is too long (metatable loop)
+false	indexing:6: '__newindex' chain is too long (metatable loop)
+5	7
+false	indexing:8: attempt to call missing method 'nope' of table
+3
+false	indexing:9: attempt to call missing method 'stop' of table
+locked
+false	cannot change a protected metatable
+false	indexing:11: in index
+1	1
+nil

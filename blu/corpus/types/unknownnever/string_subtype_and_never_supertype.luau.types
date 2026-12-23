@@ -1,0 +1,6 @@
+mode strict
+errors
+2:31-2:32 type-mismatch Value of type 'string' cannot be used where 'never' is required
+types
+1:8-3:11 (string) -> ()
+2:31-2:32 string

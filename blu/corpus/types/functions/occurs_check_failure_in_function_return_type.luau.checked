@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:8-3:11 () -> (number, number, ...unknown)
+1:17-1:18 () -> (number, number, ...unknown)
+2:19-2:20 number
+2:22-2:25 any
+2:22-2:23 () -> (number, ...unknown)

@@ -1,0 +1,322 @@
+/// Assignments, and what they change about the variables, members and elements that they write.
+namespace blu.typecheck
+
+fn Checker.assign_local(mut c: Checker, id: blu.syntax.LocalId, ty: TypeId) {
+    let v = c.locals[id.index()]
+    if v.annotation is .None {
+        v.whole = if c.s.follow(v.whole) == c.s.follow(ty) { ty } else { c.union_of([v.whole, c.widen(ty)]) }
+        c.locals[id.index()] = v
+    }
+    c.set_place(c.places.id(.Local(id)), ty)
+}
+
+fn Checker.check_assign(mut c: Checker, ast: blu.syntax.Ast, vars: [blu.syntax.ExprId], values: [blu.syntax.ExprId]) {
+    let wants: Vec<Option<TypeId>> = []
+    for v in vars { wants.push(c.target_type(ast, v)) }
+    let types: Vec<TypeId> = []
+    for i in 0..values.len() {
+        let want: Option<TypeId> = if i < wants.len() { wants[i] } else { .None }
+        if i + 1 == values.len() && gives_many(ast, values[i]) && vars.len() > i {
+            let pack = c.infer_many(ast, values[i], want)
+            for j in i..vars.len() { types.push(c.item(pack, j - i)) }
+            break
+        }
+        types.push(c.infer(ast, values[i], want))
+    }
+    for i in 0..vars.len() {
+        let ty = if i < types.len() { types[i] } else { NIL }
+        let from = if values.len() == 0 { ast.expr(vars[i]).location } else { ast.expr(values[std.num.min(i, values.len() - 1)]).location }
+        c.assign(ast, vars[i], ty, from)
+    }
+}
+
+/// What a target accepts, if that's fixed.
+priv fn Checker.target_type(mut c: Checker, ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> Option<TypeId> {
+    match ast.expr(id).kind {
+        .Local(l) => c.locals[l.index()].annotation
+        .IndexName { expr, index, .. } => {
+            let base = c.infer(ast, expr, .None)
+            if c.writable_member(base, c.name(index)) is .Some(p) { p.write } else { .None }
+        }
+        .IndexExpr { expr, index } => {
+            let base = c.infer(ast, expr, .None)
+            let _ = c.infer(ast, index, .None)
+            if c.s.get(base) is .Table(t) && c.s.table(t).indexer is .Some(i) { .Some(i.value) } else { .None }
+        }
+        .Group(e) => c.target_type(ast, e)
+        _ => .None
+    }
+}
+
+/// Puts a value of this type into a variable or a field.
+fn Checker.assign(mut c: Checker, ast: blu.syntax.Ast, target: blu.syntax.ExprId, ty: TypeId, from: blu.syntax.Location) {
+    c.assign_to(ast, target, ty, from)
+    if c.expr_types[target.index()] is .None && !(ast.expr(target).kind is .Local(_)) { c.record(target, ty) }
+}
+
+priv fn Checker.assign_to(mut c: Checker, ast: blu.syntax.Ast, target: blu.syntax.ExprId, ty: TypeId, from: blu.syntax.Location) {
+    let node = ast.expr(target)
+    match node.kind {
+        .Local(l) => {
+            if c.locals[l.index()].depth < c.frames.len() { if !c.escaping.contains(l) { c.escaping.push(l) } }
+            if c.locals[l.index()].annotation is .Some(a) {
+                if !c.fits(ty, a) { c.report(from, .Mismatch { expected: a, actual: ty }); c.set_place(c.places.id(.Local(l)), a); return }
+                // The variable now holds this, which can be less than what it may hold.
+                let held = if c.s.get(ty) is .Any | .Error | .Free(_) { a } else if c.s.may_be_nil(a) || c.s.get(a) is .Union(_) { c.held(ty, a) } else { a }
+                c.set_place(c.places.id(.Local(l)), held)
+                return
+            }
+            c.assign_local(l, c.widen(ty))
+        }
+        .Global(name) => {
+            let called = c.name(name)
+            if c.frames.len() == 0 && c.later.remove(called) {
+                if c.quiet > 0 { c.added.push(AddedGlobal { name: called, before: c.globals.get_cloned(called), was_later: true }) }
+                if c.mode != .Nonstrict { c.report(node.location, .UnknownSymbol(c.text(called))) }
+                c.globals.insert(called, c.widen(ty))
+            } else if c.globals.get_cloned(called) is .Some(old) {
+                if !c.fits(ty, old) { c.report(from, .Mismatch { expected: old, actual: ty }); return }
+                if c.s.get(old) is .Union(_) && !(c.s.get(ty) is .Any | .Error | .Free(_)) { c.set_place(c.places.id(.Global(called)), c.held(ty, old)) }
+            } else {
+                if c.mode != .Nonstrict { c.report(node.location, .UnknownSymbol(c.text(called))) }
+                if c.quiet > 0 { c.added.push(AddedGlobal { name: called, before: .None, was_later: false }) }
+                c.globals.insert(called, c.widen(ty))
+            }
+        }
+        .IndexName { expr, index, .. } => c.assign_member(ast, node.location, expr, c.name(index), ty, from)
+        .IndexExpr { expr, index } => {
+            let key = c.recorded(index)
+            if c.refuses_writes(ast, expr) { c.report(node.location, .ReadOnly(if c.s.get(key) is .Text(name) { c.text(name) } else { "[]" })); return }
+            if c.s.get(key) is .Text(name) { c.assign_member(ast, node.location, expr, name, ty, from); return }
+            if c.assign_one_of(ast, node.location, expr, c.names_in(key), ty, from) { return }
+            c.assign_element(c.recorded(expr), key, ty, node.location, from)
+        }
+        .Group(e) => c.assign(ast, e, ty, from)
+        _ => { let _ = c.infer(ast, target, .None) }
+    }
+}
+
+/// What an annotated variable is known to hold after getting a value.
+priv fn Checker.held(mut c: Checker, ty: TypeId, annotation: TypeId) -> TypeId {
+    let .Union(types) = c.s.get(annotation) else { return annotation }
+    let fitting: Vec<TypeId> = []
+    let options = c.s.options(ty)
+    for m in c.s.items(types) { if options.any(|o| c.would_fit(o, m)) { fitting.push(m) } }
+    if fitting.len() == 0 { annotation } else { c.union_of(fitting) }
+}
+
+fn Checker.assign_member(
+    mut c: Checker, ast: blu.syntax.Ast, location: blu.syntax.Location, expr: blu.syntax.ExprId, name: blu.syntax.Name, ty: TypeId, from: blu.syntax.Location
+) {
+    if c.refuses_writes(ast, expr) { c.report(location, .ReadOnly(c.text(name))); return }
+    let base = c.known_shape(c.recorded(expr))
+    let place: Option<PlaceId> = if c.place_of(ast, expr) is .Some(p) { .Some(c.places.id(.Field(p, name))) } else { .None }
+    if c.s.get(base) is .Any | .Error | .Never | .Generic(_) | .Free(_) | .Reduction { .. } { return }
+    if c.s.get(base) is .Table(t) && c.s.table(t).state != .Sealed && c.s.table(t).props.get_cloned(name) is .Some(p) {
+        // The script is still making this table, so the field's type can grow.
+        let old = p.ty()
+        if c.s.table(t).state == .Free {
+            if !c.fits(ty, old) { c.report(from, .Mismatch { expected: old, actual: ty }) }
+            c.s.set_property(t, name, Property.of(old))
+        } else if !c.try_fit(ty, old) {
+            // A field that started as `nil` gets its type now.
+            if c.s.follow(old) != NIL && !c.s.may_be_nil(old) { c.report(from, .Mismatch { expected: old, actual: ty }); return }
+            c.s.set_property(t, name, Property.of(c.union_of([old, c.widen(ty)])))
+        }
+        if place is .Some(p) { c.set_place(p, c.widen(ty)) }
+        return
+    }
+    if c.writable_member(base, name) is .Some(p) {
+        // Putting `nil` takes an element out.
+        if c.s.follow(ty) == NIL && c.is_element(base, name) { return }
+        let .Some(want) = p.write else {
+            c.report(location, .ReadOnly(c.text(name)))
+            return
+        }
+        if !c.fits(ty, want) { c.report(from, .Mismatch { expected: want, actual: ty }); return }
+        if p.read is .None { return }
+        if c.place_of(ast, expr) is .Some(owner) { c.rewrite_member(owner, base, name) }
+        if place is .Some(p) { c.set_place(p, if c.s.may_be_nil(want) && !(c.s.get(ty) is .Any | .Error) { c.held(ty, want) } else { want }) }
+        return
+    }
+    if c.add_member(base, name, c.widen(ty)) { return }
+    if c.s.get(base) is .Primitive(.Nil) || c.s.may_be_nil(base) {
+        c.report(location, .Mismatch { expected: c.s.new_table(TableType {}), actual: base })
+        return
+    }
+    c.report(location, .MissingProperty { owner: base, name: c.text(name) })
+}
+
+/// Puts a value into the field that has one of these names, if all are fields. Any of them may have got it, so each must accept it, and
+/// each now holds what it did before or the new value.
+priv fn Checker.assign_one_of(
+    mut c: Checker, ast: blu.syntax.Ast, location: blu.syntax.Location, expr: blu.syntax.ExprId, names: [blu.syntax.Name], ty: TypeId, from: blu.syntax.Location
+) -> bool {
+    let base = c.known_shape(c.recorded(expr))
+    let fields: Vec<Property> = []
+    for name in names { fields.push(c.writable_member(base, name) ?? return false) }
+    if fields.len() == 0 { return false }
+    // A table that the script is still making can take other values too.
+    if c.is_growing(base) && !fields.all(|p| p.write is .Some(want) && c.would_fit(ty, want)) { return false }
+    let owner = c.place_of(ast, expr)
+    let before: Vec<TypeId> = []
+    for i in 0..names.len() {
+        let known: Option<TypeId> = if owner is .Some(place) { c.known(c.places.id(.Field(place, names[i]))) } else { .None }
+        before.push(known ?? fields[i].read ?? NEVER)
+    }
+    // A test of one of these fields may have told which table this is.
+    if owner is .Some(place) && c.s.get(base) is .Table(t) && c.s.table(t).origin is .Some(whole) { c.learn(place, whole) }
+    for i in 0..names.len() {
+        // Putting `nil` takes an element out.
+        if c.s.follow(ty) == NIL && c.is_element(base, names[i]) { continue }
+        let .Some(want) = fields[i].write else { c.report(location, .ReadOnly(c.text(names[i]))); return true }
+        if !c.fits(ty, want) { c.report(from, .Mismatch { expected: want, actual: ty }); return true }
+        let .Some(place) = owner else { continue }
+        let new = if c.s.get(ty) is .Any | .Error | .Free(_) { want } else { c.held(ty, want) }
+        c.set_place(c.places.id(.Field(place, names[i])), c.union_of([before[i], new]))
+    }
+    true
+}
+
+/// A field got a new value, so what a test had said of it no longer tells what its table is.
+priv fn Checker.rewrite_member(mut c: Checker, owner: PlaceId, id: TypeId, name: blu.syntax.Name) {
+    let .Table(t) = c.s.get(id) else { return }
+    let origin = c.s.table(t).origin ?? return
+    let .Table(whole) = c.s.get(origin) else { return }
+    let .Some(old) = c.s.table(whole).props.get_cloned(name) else { return }
+    let table = c.s.tables.at(t)
+    table.props.insert(name, old)
+    let is_whole = true
+    for (n, p) in table.props.entries_cloned() { if !(c.s.table(whole).props.get_cloned(n) is .Some(q) && q.read == p.read) { is_whole = false } }
+    c.learn(owner, if is_whole { origin } else { c.s.new_table(table) })
+}
+
+/// Whether a name isn't a field, but a key that an indexer takes.
+priv fn Checker.is_element(c: Checker, id: TypeId, name: blu.syntax.Name) -> bool {
+    match c.s.get(id) {
+        .Table(t) => !c.s.table(t).props.contains(name) && c.s.table(t).indexer is .Some(_)
+        .Metatable { table, .. } => c.is_element(table, name)
+        .Class(k) => {
+            let class = c.s.class(k)
+            if class.props.contains(name) { return false }
+            class.indexer is .Some(_) || class.parent is .Some(p) && c.is_element(p, name)
+        }
+        .Intersection(types) | .Union(types) => c.s.items(types).all(|t| c.is_element(t, name))
+        _ => false
+    }
+}
+
+/// Whether nothing says that a type has no elements.
+priv fn Checker.may_have_elements(c: Checker, id: TypeId) -> bool {
+    match c.s.get(id) {
+        .Unknown | .Negation(_) => false
+        // One part that has none rules them out, but a test's `~nil` says nothing either way.
+        .Intersection(types) => {
+            let parts = c.s.items(types)
+            parts.any(|t| c.may_have_elements(t)) && parts.all(|t| c.s.get(t) is .Unknown | .Negation(_) || c.may_have_elements(t))
+        }
+        .Union(types) => c.s.items(types).all(|t| c.may_have_elements(t))
+        t => kind_of(t) is .Table | .Class | .Other
+    }
+}
+
+priv fn Checker.assign_element(mut c: Checker, base: TypeId, key: TypeId, ty: TypeId, location: blu.syntax.Location, from: blu.syntax.Location) {
+    let id = c.known_shape(base)
+    match c.s.get(id) {
+        .Table(t) => {
+            if c.s.table(t).indexer is .Some(i) {
+                if i.read_only { c.report(location, .ReadOnly("[]")); return }
+                if !c.fits(key, i.key) {
+                    if c.s.table(t).state != .Sealed { c.s.set_indexer(t, Indexer { key: c.union_of([i.key, c.widen(key)]), value: i.value }) } else { c.report(location, .Mismatch { expected: i.key, actual: key }) }
+                }
+                // Putting `nil` takes an element out.
+                if c.s.get(ty) is .Primitive(.Nil) { return }
+                if !c.fits(ty, i.value) { c.report(from, .Mismatch { expected: i.value, actual: ty }) }
+                return
+            }
+            if c.s.table(t).state == .Sealed {
+                if !(c.s.get(key) is .Any | .Error) { c.report(location, .NoIndexer { owner: id, key }) }
+                return
+            }
+            c.s.set_indexer(t, Indexer { key: c.widen(key), value: c.widen(ty) })
+        }
+        .Metatable { table, .. } => c.assign_element(table, key, ty, location, from)
+        .Class(_) => {
+            let want = c.index_with(id, key, location, location)
+            // Putting `nil` takes an element out.
+            if c.s.get(ty) is .Primitive(.Nil) && !(c.s.get(key) is .Text(_)) { return }
+            if !c.fits(ty, want) { c.report(from, .Mismatch { expected: want, actual: ty }) }
+        }
+        .Any | .Error | .Never | .Generic(_) | .Free(_) | .Reduction { .. } | .Blocked => {}
+        .Intersection(_) if c.may_have_elements(id) => {}
+        .Union(types) => {
+            for t in c.s.items(types) {
+                // A type that was filled in for a call can leave an option that no value has.
+                if c.may_have_elements(t) || c.s.get(c.intersection_of([t])) is .Never { continue }
+                c.report(location, .Mismatch { expected: c.s.new_table(TableType {}), actual: id })
+                return
+            }
+        }
+        _ => c.report(location, .Mismatch { expected: c.s.new_table(TableType {}), actual: id })
+    }
+}
+
+fn Checker.check_compound(
+    mut c: Checker, ast: blu.syntax.Ast, location: blu.syntax.Location, op: blu.syntax.CompoundAssignOp, var: blu.syntax.ExprId, value: blu.syntax.ExprId
+) {
+    let before = c.errors.len()
+    let a = c.infer(ast, var, .None)
+    let unreached = c.errors.len() > before && c.errors[before..].any(|e| is_at_target(ast, var, e.location))
+    let b = c.infer(ast, value, .None)
+    let binary: blu.syntax.BinaryOp = match op {
+        .Add => .Add
+        .Sub => .Sub
+        .Mul => .Mul
+        .Div => .Div
+        .FloorDiv => .FloorDiv
+        .Mod => .Mod
+        .Pow => .Pow
+        .Concat => .Concat
+    }
+    // With just one side wrong, say which. With both, it's one mistake, as in `a + b`.
+    let both_wrong = !c.would_fit(a, NUMBER) && !c.would_fit(b, NUMBER)
+    let sound = c.errors.len()
+    let result = if both_wrong && c.refuses_text(binary, a, b, location) { ERROR }
+        else { c.apply_operator(binary, a, b, location, ast.expr(var).location, ast.expr(value).location) }
+    let told = c.errors.len()
+    c.assign(ast, var, result, location)
+    // What a refused operator gives is a guess, so writing it says nothing new.
+    if told > sound { c.drop_mismatches(told, location) }
+    if unreached { c.drop_unreached(told, ast.expr(var).location) }
+}
+
+/// Whether an error is about getting to what a target names: the target itself, or its key.
+priv fn is_at_target(ast: blu.syntax.Ast, target: blu.syntax.ExprId, location: blu.syntax.Location) -> bool {
+    if ast.expr(target).location == location { return true }
+    match ast.expr(target).kind {
+        .IndexExpr { index, .. } => ast.expr(index).location == location
+        .Group(e) => is_at_target(ast, e, location)
+        _ => false
+    }
+}
+
+/// Drops the mismatches at a place that came after the first `from` errors.
+priv fn Checker.drop_mismatches(mut c: Checker, from: u64, location: blu.syntax.Location) {
+    let later = c.errors[from..].to_vec()
+    c.errors.truncate(from)
+    for e in later {
+        if e.location == location && e.problem is .Mismatch { .. } { continue }
+        c.errors.push(e.clone())
+    }
+}
+
+/// `a += b` reads `a` before it writes it. When the read couldn't get there, and said so, the write doesn't say it again.
+/// What's wrong with writing is still told.
+priv fn Checker.drop_unreached(mut c: Checker, from: u64, target: blu.syntax.Location) {
+    let later = c.errors[from..].to_vec()
+    c.errors.truncate(from)
+    for e in later {
+        if e.location == target && e.problem is .UnknownSymbol(_) | .MissingProperty { .. } | .Mismatch { .. } { continue }
+        c.errors.push(e.clone())
+    }
+}

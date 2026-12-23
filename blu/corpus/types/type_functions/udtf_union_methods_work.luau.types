@@ -1,0 +1,6 @@
+mode strict
+errors
+15:57-15:60 type-mismatch Value of type 'getunion<{}>' cannot be used where 'never' is required
+types
+15:8-15:64 (getunion<{}>) -> never
+15:57-15:60 getunion<{}>

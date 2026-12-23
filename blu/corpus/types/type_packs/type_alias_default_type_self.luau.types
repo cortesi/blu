@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+3:21-3:37 { a: number, b: number }
+3:27-3:28 number
+3:34-3:35 number
+4:21-4:41 { a: string, b: string }
+4:27-4:30 "h"
+4:36-4:39 "s"

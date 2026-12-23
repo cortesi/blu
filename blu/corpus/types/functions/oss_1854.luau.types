@@ -1,0 +1,23 @@
+mode strict
+errors
+types
+2:8-10:11 () -> ()
+3:28-3:29 number
+4:25-4:42 buffer
+4:25-4:38 @checked (number) -> buffer
+4:25-4:31 typeof(buffer)
+4:39-4:41 number
+5:12-9:15 () -> buffer
+6:16-6:50 nil
+6:16-6:31 @checked (buffer, number, number) -> ()
+6:16-6:22 typeof(buffer)
+6:32-6:36 buffer
+6:38-6:40 number
+6:42-6:49 number
+7:26-7:53 number
+7:26-7:39 number
+7:27-7:38 number
+7:27-7:34 number
+7:37-7:38 number
+7:42-7:53 number
+8:23-8:27 buffer

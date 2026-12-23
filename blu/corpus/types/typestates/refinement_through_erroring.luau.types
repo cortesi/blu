@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+4:8-6:11 (string) -> Payload | nil
+5:19-5:31 any
+5:20-5:30 any
+5:20-5:23 nil
+8:8-14:11 (string) -> Payload
+9:22-9:31 Payload | nil
+9:22-9:28 (string) -> Payload | nil
+9:29-9:30 string
+10:15-10:20 boolean
+10:19-10:20 Payload | nil
+11:16-11:52 never
+11:16-11:21 (any, nil | number) -> never
+11:22-11:51 "failed to decode payload!!!"
+13:19-13:20 Payload

@@ -1,0 +1,69 @@
+namespace sandbox.engine
+
+/// Bound both expansion of shared subtables and scans of sparse tables.
+struct Writer {
+    module: JsonModule
+    parents: Vec<blu.vm.TableId> = []
+    work: u64 = 0
+}
+
+priv fn Writer.spend(mut w: Writer, n: u64) fails { blu.vm.Raise } {
+    w.work += n
+    if w.work > MAX_JSON { fail .Message("JSON value too large") }
+}
+
+priv fn Writer.string(mut w: Writer, heap: blu.vm.Heap, id: blu.vm.StringId) -> str fails { blu.vm.Raise } {
+    let bytes = heap.bytes(id)
+    w.spend(bytes.len())?
+    bytes.to_str() ?? fail .Message("Expected UTF-8 text")
+}
+
+fn Writer.value(mut w: Writer, heap: blu.vm.Heap, value: blu.vm.Value) -> std.json.Value fails { blu.vm.Raise } {
+    w.spend(1)?
+    match value {
+        .Nil => .Null
+        .Bool(b) => .Bool { value: b }
+        .Number(n) if n.is_finite() => .Number { value: std.json.Number { text: blu.vm.number_text(n) } }
+        .String(id) => .Str { value: w.string(heap, id)? }
+        .Table(id) => {
+            if id == w.module.null { return .Null }
+            if w.parents.len() >= 32 || w.parents.contains(id) { fail .Message("JSON table is cyclic or too deeply nested") }
+            w.spend(heap.table(id).slots())?
+            w.parents.push(id)
+            let doc = w.table(heap, id)?
+            w.parents.truncate(w.parents.len() - 1)
+            doc
+        }
+        _ => fail .Message("Value cannot be serialized as JSON")
+    }
+}
+
+priv fn Writer.table(mut w: Writer, heap: blu.vm.Heap, id: blu.vm.TableId) -> std.json.Value fails { blu.vm.Raise } {
+    let pairs = heap.pairs(id)
+    if w.module.is_array(heap, id) {
+        let items = std.buf.new<std.json.Value>()
+        for i in 0..pairs.len() {
+            let item = heap.get(id, .Number((i + 1).to_f64()))
+            if item.is_nil() { fail .Message("Expected a dense JSON array") }
+            items.push(w.value(heap, item)?)
+        }
+        return .List { items }
+    }
+    let fields: Vec<(str, blu.vm.Value)> = []
+    if heap.metatable(.Table(id)) == .Some(w.module.ordered) {
+        for i in 0..pairs.len() {
+            let .Table(pair) = heap.get(id, .Number((i + 1).to_f64())) else { fail .Message("Expected a JSON key/value pair") }
+            let .String(key) = heap.get(pair, .Number(1.0)) else { fail .Message("Expected a JSON key") }
+            fields.push((w.string(heap, key)?, heap.get(pair, .Number(2.0))))
+        }
+    } else {
+        for pair in pairs {
+            let .String(key) = pair.0 else { fail .Message("Expected a string key in JSON object") }
+            fields.push((w.string(heap, key)?, pair.1))
+        }
+        fields.sort_by(|a, b| a.0.cmp(b.0))
+    }
+    let object = std.json.object()
+    for field in fields { object.push(field.0, w.value(heap, field.1)?) }
+    object.finish()
+}

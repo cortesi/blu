@@ -1,0 +1,9 @@
+mode strict
+definitions classes
+errors
+2:12-2:19 type-mismatch Value of type 'boolean' cannot be used where 'number | string' is required
+types
+2:12-2:19 number
+2:12-2:13 IndexableClass
+2:14-2:18 true
+2:22-2:24 number

@@ -1,0 +1,7 @@
+mode strict
+errors
+7:11-7:12 type-mismatch Value of type 'X & Y & Z' cannot be used where 'number' is required
+types
+6:0-8:3 (X & Y & Z) -> number
+6:9-6:10 (X & Y & Z) -> number
+7:11-7:12 X & Y & Z

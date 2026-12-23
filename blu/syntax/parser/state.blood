@@ -1,0 +1,487 @@
+/// The parser's state, and the steps that every part of the grammar shares.
+namespace blu.syntax
+
+/// How deeply syntax may nest. Source can come from a script through `loadstring`, so this is low
+/// enough that no input exhausts the stack.
+priv const RECURSION_LIMIT: u64 = 96
+
+/// How high a tree may grow. A chain such as `a + b + c` or `x.a.b` adds a level for each step without
+/// nesting, and whatever walks the tree recurses through all of them.
+priv const TREE_HEIGHT_LIMIT: u64 = 1024
+
+/// How many errors to report before giving up.
+priv const ERROR_LIMIT: u64 = 100
+
+priv struct Parser {
+    /// The source as text, for names and messages.
+    source: view str
+    /// The source as it was given, for the values of strings.
+    bytes: [u8]
+    config: Config
+    /// Every token, comments included. The last is `Eof`.
+    tokens: Vec<Lexeme>
+    /// Where the token after `current` is in `tokens`.
+    next: u64
+    current: Lexeme
+    /// Where the last token that was consumed ended.
+    previous_end: Position = Position { line: 0, column: 0 }
+
+    ast: Ast
+    errors: Vec<ParseError> = []
+    error_limit_reached: bool = false
+    budget: Budget
+    /// Where the budget ran out.
+    stopped: Option<Location> = .None
+    comments: Vec<Comment> = []
+    hot_comments: Vec<HotComment> = []
+    /// Whether no code has been seen yet.
+    in_header: bool = true
+
+    scope: Scope = Scope {}
+    class_names: Set<Name>
+    exported_names: Set<Name>
+    has_module_return: bool = false
+
+    function_depth: u32 = 0
+    /// Locals of functions less deep than this are out of reach of the current type function.
+    type_function_depth: u32 = 0
+    /// Whether each function that the parser is in takes `...`. The file itself does.
+    function_varargs: Vec<bool>
+    /// The function depth of each loop that the parser is in.
+    loop_depths: Vec<u32> = []
+    block_depth: u32 = 0
+    open_parameter_lists: u32 = 0
+
+    recursion_depth: u64 = 0
+    /// How high the tallest tree is that was parsed at this level of nesting.
+    tree_height: u64 = 0
+
+    /// Whether a `(` on a new line may still be a call, which is reported.
+    allow_newline_call: bool = false
+    /// Whether `[key] = value` ends the value of the table field before it.
+    stop_at_general_item: bool = false
+    /// Statements that recovery found and that the next calls to `parse_statement` return.
+    pending: Vec<StatId> = []
+    /// Where a type ended once its missing close was recovered.
+    type_recovery_end: Option<Position> = .None
+    /// Where the statement ends instead of where its recovered type does.
+    type_statement_end: Option<Position> = .None
+
+    // What was found by looking ahead or back, so that no part of the source is read over and over.
+    /// What each `(` in a type opens, by the place of the token after it. The last that was looked at is on its own.
+    parens: std.Map<u64, Parens> = std.Map.new()
+    last_parens: Parens = Parens {}
+    /// Where each type with others in it ends.
+    deep_ends: std.Map<TypeId, Position> = std.Map.new()
+    /// Where each line starts, once that's needed.
+    line_starts: Vec<u64> = []
+    /// What `nesting_hint` said for each kind of block.
+    hints: std.Map<str, str> = std.Map.new()
+    /// The last answers of `has_char_on_line`, one for each character.
+    on_line: Vec<CharOnLine> = []
+}
+
+/// What the parser does in units of work: for each token, and for so many bytes.
+priv const TOKEN_WORK: u64 = 5
+priv const BYTES_PER_WORK: u64 = 8
+
+/// Counts work that isn't for one token. When nothing is left, the rest of the source is skipped.
+priv fn charge(mut p: Parser, work: u64) {
+    p.budget.spend(work)
+    if !p.budget.is_spent() || p.stopped is .Some(_) { return }
+    p.stopped = .Some(p.current.location)
+    skip_to_eof(mut p)
+}
+
+/// Reads all tokens. If the budget is too small for them, there's only an end, at the first token that's too much.
+priv fn new_parser(source: view str, bytes: [u8], config: Config, move budget: Budget) -> Parser {
+    let lx = Lexer.new(source)
+    lx.skip_shebang()
+    budget.spend(bytes.len() / BYTES_PER_WORK + 1)
+    let most = budget.left() / TOKEN_WORK
+    let tokens: Vec<Lexeme> = []
+    let stopped: Option<Location> = .None
+    loop {
+        let token = lx.next_token()
+        if tokens.len() >= most {
+            stopped = .Some(token.location)
+            tokens = [Lexeme { kind: .Eof, location: token.location, payload: .None }]
+            break
+        }
+        tokens.push(token)
+        if token.kind == .Eof { break }
+    }
+    if stopped is .Some(_) { budget.stop() } else { budget.spend(tokens.len() * TOKEN_WORK) }
+    let current = tokens[0]
+    Parser {
+        source, bytes, config, tokens, next: 1, current, budget, stopped,
+        ast: Ast { names: Names.new() },
+        class_names: Set.new(), exported_names: Set.new(), function_varargs: [true]
+    }
+}
+
+// Tokens
+
+/// The token `ahead` places after the current one, comments included.
+priv fn raw_token(p: Parser, ahead: u64) -> Lexeme {
+    let at = p.next + ahead
+    if at < p.tokens.len() { p.tokens[at] } else { p.tokens[p.tokens.len() - 1] }
+}
+
+/// Moves to the next token that isn't a comment, and returns the one it leaves.
+priv fn advance(mut p: Parser) -> Lexeme {
+    let previous = p.current
+    p.current = raw_token(p, 0)
+    p.next += 1
+    skip_current_comments(mut p)
+    p.previous_end = previous.location.end
+    previous
+}
+
+/// Moves past any comments here. What follows is code, so hot comments after it aren't in the header.
+priv fn skip_comments(mut p: Parser) {
+    skip_current_comments(mut p)
+    p.in_header = false
+}
+
+priv fn skip_current_comments(mut p: Parser) {
+    while p.current.kind is .Comment | .BlockComment {
+        keep_comment(mut p, p.current)
+        p.current = raw_token(p, 0)
+        p.next += 1
+    }
+}
+
+priv fn keep_comment(mut p: Parser, token: Lexeme) {
+    let text = match token.payload {
+        .Text(text) => text
+        .Long { text, .. } => text
+        _ => Span { begin: 0, end: 0 }
+    }
+    if token.kind == .Comment && text.end > text.begin && p.bytes[text.begin] == '!' {
+        let content = Span { begin: text.begin + 1, end: text.end }
+        content.end = content.begin + content.text(p.source).trim_end_view().len()
+        p.hot_comments.push(HotComment { location: token.location, header: p.in_header, content })
+    }
+    if p.config.capture_comments {
+        let kind: CommentKind = match token.kind {
+            .Comment => .Line
+            .BlockComment => .Block
+            _ => .BrokenBlock
+        }
+        p.comments.push(Comment { location: token.location, kind, text })
+    }
+}
+
+priv fn skip_to_eof(mut p: Parser) {
+    while p.current.kind != .Eof { advance(mut p) }
+}
+
+/// The next token that isn't a comment.
+priv fn peek_token(p: Parser) -> Lexeme {
+    let ahead: u64 = 0
+    while raw_token(p, ahead).kind is .Comment | .BlockComment { ahead += 1 }
+    raw_token(p, ahead)
+}
+
+priv fn peek_kind(p: Parser) -> TokenKind { peek_token(p).kind }
+
+/// Whether the current token is the identifier `word`. Luau's newer keywords are plain identifiers.
+priv fn at_word(p: Parser, word: view str) -> bool { is_word(p, p.current, word) }
+
+priv fn next_is_word(p: Parser, word: view str) -> bool { is_word(p, peek_token(p), word) }
+
+priv fn is_word(p: Parser, token: Lexeme, word: view str) -> bool {
+    token.kind == .Name && (token.text(p.source) ?? "") == word
+}
+
+/// The name that a token spells. One that isn't an identifier gives the text that messages show.
+priv fn token_name(mut p: Parser, token: Lexeme) -> Name {
+    if token.kind is .Name | .Attribute {
+        let text = (token.text(p.source) ?? "").to_owned()
+        return p.ast.names.intern(text)
+    }
+    let shown = token.display(p.source).trim_bytes { b => b == '\'' }
+    p.ast.names.intern(shown)
+}
+
+priv fn consume_char(mut p: Parser, char: u8) -> Option<Lexeme> { consume(mut p, .Char(char)) }
+
+priv fn consume(mut p: Parser, kind: TokenKind) -> Option<Lexeme> {
+    if p.current.kind == kind { .Some(advance(mut p)) } else { .None }
+}
+
+/// Moves past a `;`, if there is one, and returns where the statement ends then.
+priv fn end_with_semicolon(mut p: Parser, end: Position) -> Position {
+    if consume_char(mut p, ';') is .Some(token) { token.location.end } else { end }
+}
+
+priv fn expect_char(mut p: Parser, char: u8) -> Option<Lexeme> {
+    if p.current.kind == .Char(char) { return .Some(advance(mut p)) }
+    expected_here(mut p, "expected ${kind_display(.Char(char))}")
+    .None
+}
+
+/// Expects a keyword or operator that always reads the same.
+priv fn expect(mut p: Parser, kind: TokenKind) -> Option<Lexeme> {
+    if p.current.kind == kind { return .Some(advance(mut p)) }
+    expected_here(mut p, "expected ${kind_display(kind)}")
+    .None
+}
+
+/// Expects the character that closes what `opener` opened at `open`. When something else is in front
+/// of it, skips that.
+priv fn expect_close(mut p: Parser, close: u8, opener: view str, open: Position) -> Option<Lexeme> {
+    expect_close_with_hint(mut p, close, opener, open, "")
+}
+
+priv fn expect_close_with_hint(mut p: Parser, close: u8, opener: view str, open: Position, hint: view str) -> Option<Lexeme> {
+    if p.current.kind == .Char(close) { return .Some(advance(mut p)) }
+    expected_here(mut p, "${missing_close(p, close, opener, open)}$hint")
+    if peek_kind(p) != .Char(close) { return .None }
+    advance(mut p)
+    consume_char(mut p, close)
+}
+
+/// Expects an identifier. When it's missing, reports `message` and gives an empty name.
+priv fn expect_name(mut p: Parser, message: view str) -> (Name, Location) {
+    if p.current.kind == .Name {
+        let token = advance(mut p)
+        return (token_name(mut p, token), token.location)
+    }
+    let location = p.current.location
+    expected(mut p, location, message.to_owned())
+    (p.ast.names.intern(""), location)
+}
+
+/// Expects `end`, and returns where the statement ends.
+priv fn expect_end(mut p: Parser) -> Position {
+    if consume(mut p, .ReservedEnd) is .Some(token) { return token.location.end }
+    expected_here(mut p, "expected 'end'")
+    p.current.location.begin
+}
+
+// Recovery
+
+/// Skips to `char` on this line, and past it.
+priv fn recover_on_line(mut p: Parser, char: u8, line: u32) -> Option<Lexeme> {
+    while p.current.kind != .Eof && p.current.location.begin.line == line && p.current.kind != .Char(char) {
+        advance(mut p)
+    }
+    consume_char(mut p, char)
+}
+
+/// Skips to `close` on the line of the last token, and past it. Stops at a token that closes something
+/// the parser is inside.
+priv fn recover_to_close(mut p: Parser, close: u8) -> Option<Lexeme> {
+    let line = p.previous_end.line
+    while p.current.kind != .Eof && p.current.location.begin.line == line && p.current.kind != .Char(close) {
+        if p.current.kind == .Char(')') && p.open_parameter_lists > 0 { break }
+        if p.current.kind == .ReservedEnd && p.function_depth > 0 { break }
+        advance(mut p)
+    }
+    consume_char(mut p, close)
+}
+
+/// Whether `char` comes on this line, here or later.
+priv fn has_char_on_line(mut p: Parser, char: u8, line: u32) -> bool {
+    let known = p.on_line.find_index(|c| c.char == char)
+    if known is .Some(i) && p.on_line[i].line == line && p.next <= p.on_line[i].end { return p.on_line[i].found }
+    let token = p.current
+    let ahead: u64 = 0
+    let found = false
+    while token.kind != .Eof && token.location.begin.line == line {
+        if token.kind == .Char(char) { found = true; break }
+        token = raw_token(p, ahead)
+        ahead += 1
+    }
+    let answer = CharOnLine { char, line, end: p.next + ahead, found }
+    if known is .Some(i) { p.on_line[i] = answer } else { p.on_line.push(answer) }
+    found
+}
+
+/// Whether `char` comes on a line, for every token up to the one before `end`.
+@derive(Copy)
+priv struct CharOnLine { char: u8, line: u32, end: u64, found: bool }
+
+// Errors
+
+priv fn malformed(mut p: Parser, location: Location, move message: str) -> ErrorIndex {
+    report(mut p, .MalformedSyntax, location, move message)
+}
+
+priv fn expected(mut p: Parser, location: Location, move message: str) -> ErrorIndex {
+    report(mut p, .ExpectedToken, location, move message)
+}
+
+/// Reports an error and returns its place in the list. An error in the same place as the one before it
+/// is dropped, because it's most likely about the same mistake.
+priv fn report(mut p: Parser, kind: ParseErrorKind, location: Location, move message: str) -> ErrorIndex {
+    let count = p.errors.len()
+    if count > 0 && (p.error_limit_reached || p.errors[count - 1].location == location) {
+        return ErrorIndex.of(count - 1)
+    }
+    p.errors.push(ParseError { kind, location, message })
+    if !p.config.no_error_limit && count + 1 >= ERROR_LIMIT {
+        p.error_limit_reached = true
+        p.errors.push(ParseError { kind: .ErrorLimit, location, message: "Reached error limit ($ERROR_LIMIT)" })
+    }
+    ErrorIndex.of(count)
+}
+
+/// Reports an error unless there already is one in the same place.
+priv fn report_once(mut p: Parser, kind: ParseErrorKind, location: Location, move message: str) -> ErrorIndex {
+    if error_at(p, location) is .Some(index) { return index }
+    report(mut p, kind, location, move message)
+}
+
+priv fn error_at(p: Parser, location: Location) -> Option<ErrorIndex> {
+    .Some(ErrorIndex.of(p.errors.find_index({ e => e.location == location })?))
+}
+
+priv fn last_error(p: Parser) -> ErrorIndex {
+    ErrorIndex.of(p.errors.len().saturating_sub(1))
+}
+
+/// Reports a missing token at the current one.
+priv fn expected_here(mut p: Parser, move message: str) -> ErrorIndex {
+    expected_at(mut p, p.current.location, move message)
+}
+
+/// Reports a missing token. At the end of the source, only the first of these counts: everything still
+/// open there is missing its close.
+priv fn expected_at(mut p: Parser, location: Location, move message: str) -> ErrorIndex {
+    if location.begin == location.end && p.current.kind == .Eof {
+        let same = p.errors.find_index { e => e.kind == .ExpectedToken && e.location == location }
+        if same is .Some(i) { return ErrorIndex.of(i) }
+    }
+    expected(mut p, location, move message)
+}
+
+// Limits
+
+/// A level of nesting that the parser is in. It's linear, so leaving a level can't be forgotten.
+priv linear struct Level { priv siblings: u64 }
+
+/// Goes one level deeper.
+priv fn enter(mut p: Parser) -> Level {
+    p.recursion_depth += 1
+    let siblings = p.tree_height
+    p.tree_height = 0
+    Level { siblings }
+}
+
+priv fn leave(mut p: Parser, move level: Level) {
+    let Level { siblings } = move level
+    p.tree_height = std.num.max(siblings, p.tree_height + 1)
+    p.recursion_depth -= 1
+}
+
+priv fn too_deep(p: Parser) -> bool { p.recursion_depth >= RECURSION_LIMIT }
+
+/// Counts a node that a loop puts on top of the trees parsed so far. Whether that is too high.
+priv fn grows_too_high(mut p: Parser) -> bool {
+    p.tree_height += 1
+    p.tree_height >= TREE_HEIGHT_LIMIT
+}
+
+/// Reports that syntax nests too deeply, and gives up on the rest of the source.
+priv fn give_up(mut p: Parser, what: view str) -> (Location, ErrorIndex) {
+    let location = p.current.location
+    let message = malformed(mut p, location, "Exceeded allowed recursion depth; simplify your $what to compile")
+    skip_to_eof(mut p)
+    (location, message)
+}
+
+priv fn give_up_expression(mut p: Parser) -> ExprId {
+    let (location, message) = give_up(mut p, "expression")
+    error_expr(mut p, location, message)
+}
+
+priv fn give_up_type(mut p: Parser) -> TypeId {
+    let (location, message) = give_up(mut p, "type annotation")
+    error_type(mut p, location, message)
+}
+
+priv fn give_up_block(mut p: Parser) -> BlockId {
+    let (location, _) = give_up(mut p, "program")
+    p.ast.blocks.alloc(Block { location, has_end: false, body: [] })
+}
+
+// Nodes
+
+priv fn error_expr(mut p: Parser, location: Location, message: ErrorIndex) -> ExprId {
+    add_expr(mut p.ast, location, .Error { expressions: [], message })
+}
+
+priv fn error_around(mut p: Parser, location: Location, expr: ExprId, message: ErrorIndex) -> ExprId {
+    add_expr(mut p.ast, location, .Error { expressions: [expr], message })
+}
+
+/// The error node that stands where something should be assigned to.
+priv fn error_target(mut p: Parser, location: Location, message: ErrorIndex) -> ExprId {
+    let inner = error_expr(mut p, location, message)
+    error_around(mut p, location, inner, message)
+}
+
+priv fn error_type(mut p: Parser, location: Location, message: ErrorIndex) -> TypeId {
+    add_type(mut p.ast, location, .Error { types: [], message })
+}
+
+priv fn expr_location(p: Parser, id: ExprId) -> Location { p.ast.expr(id).location }
+priv fn expr_end(p: Parser, id: ExprId) -> Position { p.ast.expr(id).location.end }
+priv fn type_location(p: Parser, id: TypeId) -> Location { p.ast.type_node(id).location }
+priv fn pack_location(p: Parser, id: PackId) -> Location { p.ast.pack(id).location }
+
+/// Where the last of `exprs` ends, or `otherwise` when there are none.
+priv fn last_end(p: Parser, exprs: Vec<ExprId>, otherwise: Position) -> Position {
+    if exprs.len() == 0 { otherwise } else { expr_end(p, exprs[exprs.len() - 1]) }
+}
+
+// Locals
+
+/// Which locals can be seen from here. Looking one up takes the same time however many there are.
+priv struct Scope {
+    /// What each name means now, by `Name.index`.
+    visible: Vec<Option<LocalId>> = []
+    /// For each local in scope, its name and what that name meant before.
+    hidden: Vec<(Name, Option<LocalId>)> = []
+}
+
+priv fn declare(mut p: Parser, id: LocalId) {
+    let name = p.ast.local(id).name
+    let at = name.index()
+    for _ in p.scope.visible.len()..at + 1 { p.scope.visible.push(.None) }
+    p.scope.hidden.push((name, p.scope.visible[at]))
+    p.scope.visible[at] = .Some(id)
+}
+
+priv fn declare_all(mut p: Parser, ids: Vec<LocalId>) {
+    for id in ids { declare(mut p, id) }
+}
+
+/// Marks a place to return to with `close_scope`.
+priv fn open_scope(p: Parser) -> u64 { p.scope.hidden.len() }
+
+priv fn close_scope(mut p: Parser, mark: u64) {
+    while p.scope.hidden.len() > mark {
+        let .Some((name, before)) = p.scope.hidden.try_pop() else { return }
+        p.scope.visible[name.index()] = before
+    }
+}
+
+priv fn resolve(p: Parser, name: Name) -> Option<LocalId> {
+    if name.index() < p.scope.visible.len() { p.scope.visible[name.index()] } else { .None }
+}
+
+@derive(Copy, Eq)
+priv enum Binding { Variable, Constant }
+
+/// Whether `export` marks a declaration.
+@derive(Copy, Eq)
+priv enum Visibility { Private, Exported }
+
+/// Adds a local that isn't in scope yet.
+priv fn new_local(mut p: Parser, name: Name, location: Location, annotation: Option<TypeId>, binding: Binding, function_depth: u32) -> LocalId {
+    p.ast.locals.alloc(Local { name, location, annotation, is_const: binding == .Constant, function_depth })
+}

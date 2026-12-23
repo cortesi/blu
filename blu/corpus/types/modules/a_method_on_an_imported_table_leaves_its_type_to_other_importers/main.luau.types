@@ -1,0 +1,29 @@
+mode strict
+errors
+6:18-6:23 type-mismatch Value of type 'number' cannot be used where 'string' is required
+7:18-7:27 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:10-1:22 T
+1:10-1:17 any
+1:18-1:21 "l"
+2:10-2:22 { obj: T }
+2:10-2:17 any
+2:18-2:21 "a"
+3:10-3:22 {  }
+3:10-3:17 any
+3:18-3:21 "c"
+4:18-4:23 number
+4:18-4:21 () -> number
+4:18-4:19 T
+5:18-5:27 number
+5:18-5:25 () -> number
+5:18-5:23 T
+5:18-5:19 { obj: T }
+6:18-6:23 number
+6:18-6:21 () -> number
+6:18-6:19 T
+7:18-7:27 number
+7:18-7:25 () -> number
+7:18-7:23 T
+7:18-7:19 { obj: T }
+8:7-8:10 nil

@@ -1,0 +1,4 @@
+mode strict
+definitions parents
+errors
+types

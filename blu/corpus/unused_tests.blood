@@ -1,0 +1,6 @@
+/// Tests `blu.deadcode` on random programs.
+namespace blu.corpus
+
+test "what a program never uses can go" (seed: u64) {
+    for i in 0..20u64 { std.test.assert_eq("", problem_with_unused(std.hash.wymix(seed, i)), "") }
+}

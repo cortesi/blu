@@ -1,0 +1,11 @@
+mode strict
+errors
+2:6-2:16 type-mismatch Value of type 'nil' is not a table; guard the optional value before use
+2:8-2:15 operator Operator '>=' could not be applied to operands of types "" and nil
+types
+1:10-1:13 nil
+2:6-2:16 *error-type*
+2:6-2:7 nil
+2:8-2:15 boolean
+2:8-2:10 ""
+2:14-2:15 nil

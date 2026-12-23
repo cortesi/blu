@@ -1,0 +1,44 @@
+mode strict
+errors
+4:8-6:13 type-mismatch Value of type '(...any) -> ()' cannot be used where 'number' is required
+7:8-7:19 type-mismatch Value of type '(...any) -> ()' cannot be used where 'number' is required
+7:13-7:19 operator Operator '<' could not be applied to operands of types number and {|  |}; there is no corresponding overload for relational
+11:19-11:21 unknown-symbol Unknown symbol 'n4'
+types
+1:8-2:11 (...any) -> ()
+1:17-1:18 (...any) -> ()
+3:19-3:24 boolean
+3:23-3:24 (...any) -> ()
+3:25-8:11 (free@0) -> ()
+4:8-4:9 (...any) -> ()
+4:13-6:13 nil
+4:13-4:14 (...any) -> ()
+4:15-5:27 (...any) -> ()
+4:15-5:21 (...any) -> ()
+4:15-4:18 (...any) -> ()
+4:16-4:17 (...any) -> ()
+4:22-5:21 { [number]: (...any) -> (), z: never }
+4:23-5:11 (...any) -> ()
+5:13-5:16 "z"
+5:18-5:19 never
+5:25-5:27 {  }
+5:28-6:12 (free@0, ...any) -> ()
+5:29-6:11 (free@0, ...any) -> ()
+7:8-7:9 (...any) -> ()
+7:13-7:19 boolean
+7:13-7:14 number
+7:17-7:19 {  }
+10:14-10:15 (...any) -> ()
+11:19-11:21 *error-type*
+11:22-11:55 nil
+11:22-11:23 (...any) -> ()
+11:24-11:49 (...any) -> ()
+11:24-11:33 (...any) -> ()
+11:24-11:27 (...any) -> ()
+11:25-11:26 (...any) -> ()
+11:31-11:33 {  }
+11:37-11:49 {never}
+11:39-11:44 number
+11:46-11:47 never
+11:50-11:54 {  }
+11:51-11:53 {  }

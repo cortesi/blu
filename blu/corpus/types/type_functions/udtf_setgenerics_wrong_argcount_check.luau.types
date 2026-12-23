@@ -1,0 +1,5 @@
+mode strict
+errors
+8:31-8:34 type-mismatch Value of type 'nil' cannot be used where 'extra_arg<{}>' is required; guard the optional value before use
+types
+8:31-8:34 nil

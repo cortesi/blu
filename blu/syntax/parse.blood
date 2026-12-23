@@ -1,0 +1,165 @@
+/// Reading Luau source into a tree. Parsing never fails: what isn't Luau becomes an error node, and
+/// `errors` says what was wrong with it.
+namespace blu.syntax
+
+/// Which Luau to accept, and what to keep besides the tree.
+@derive(Copy, Eq, Show, Default)
+pub struct Config {
+    /// Accept `declare` statements, as in definition files.
+    pub allow_declaration_syntax: bool = false
+    pub capture_comments: bool = false
+    /// Go on past the hundredth error.
+    pub no_error_limit: bool = false
+    pub syntax: SyntaxFlags = SyntaxFlags {}
+}
+
+/// Syntax that isn't in every version of Luau.
+@derive(Copy, Eq, Show, Default)
+pub struct SyntaxFlags {
+    /// `export` before a local or a function.
+    pub export_values: bool = true
+    /// `class` statements.
+    pub classes: bool = false
+    /// The `@debugnoinline` attribute.
+    pub debug_no_inline: bool = false
+}
+
+pub struct Parsed {
+    pub ast: Ast
+    pub errors: Vec<ParseError>
+    /// Empty unless the configuration asks for comments.
+    pub comments: Vec<Comment>
+    pub hot_comments: Vec<HotComment>
+}
+
+pub fn Parsed.is_ok(parsed: Parsed) -> bool { parsed.errors.len() == 0 }
+
+/// A type on its own, as `parse_type` reads it.
+pub struct ParsedType {
+    pub ast: Ast
+    pub root: TypeId
+    pub errors: Vec<ParseError>
+}
+
+@derive(Eq, Show)
+pub struct ParseError {
+    pub kind: ParseErrorKind
+    pub location: Location
+    pub message: str
+}
+
+/// This error as `line:column: message`, counting lines and columns from one.
+pub fn ParseError.describe(e: ParseError) -> str {
+    "${e.location.begin.line + 1}:${e.location.begin.column + 1}: ${e.message}"
+}
+
+@derive(Copy, Eq, Show)
+pub enum ParseErrorKind {
+    UnsupportedSyntax
+    ExpectedToken
+    MalformedSyntax
+    /// There were too many errors, so parsing stopped.
+    ErrorLimit
+    /// The source takes more work than it may. This is then the only error, and the tree is empty.
+    WorkLimit
+}
+
+@derive(Copy, Eq, Show)
+pub struct Comment {
+    pub location: Location
+    pub kind: CommentKind
+    /// What's inside the comment, without its delimiters.
+    pub text: Span
+}
+
+@derive(Copy, Eq, Show)
+pub enum CommentKind { Line, Block, BrokenBlock }
+
+/// A directive such as `--!strict`.
+@derive(Copy, Eq, Show)
+pub struct HotComment {
+    pub location: Location
+    /// Whether it comes before all code.
+    pub header: bool
+    /// The directive, without its `!`.
+    pub content: Span
+}
+
+pub fn parse(source: str) -> Parsed { parse_with_config(source, Config {}) }
+
+pub fn parse_with_config(source: str, config: Config) -> Parsed { run_parser(source, source, config) }
+
+/// Parses source that may not be UTF-8. Only a string literal may hold such bytes.
+pub fn parse_bytes_with_config(source: [u8], config: Config) -> Parsed {
+    let text = readable_text(source)
+    run_parser(text, source, config)
+}
+
+/// The same, within a budget. If that runs out, the only error is `WorkLimit`, at the place in the source that was too much.
+pub fn parse_within(source: [u8], config: Config, mut budget: Budget) -> Parsed {
+    let text = readable_text(source)
+    run_parser_within(text, source, config, mut budget)
+}
+
+/// Parses one type annotation.
+pub fn parse_type(source: str) -> ParsedType { parse_type_with_config(source, Config {}) }
+
+pub fn parse_type_with_config(source: str, config: Config) -> ParsedType {
+    let p = new_parser(source, source, config, Budget.new(std.u64.MAX))
+    let root = parse_type_expression(mut p)
+    if p.current.kind != .Eof { expected(mut p, p.current.location, "expected end of type") }
+    let Parser { ast, errors, .. } = move p
+    ParsedType { ast, root, errors }
+}
+
+priv fn run_parser(source: str, bytes: [u8], config: Config) -> Parsed {
+    let budget = Budget.new(std.u64.MAX)
+    run_parser_within(source, bytes, config, mut budget)
+}
+
+priv fn run_parser_within(source: str, bytes: [u8], config: Config, mut budget: Budget) -> Parsed {
+    let p = new_parser(source, bytes, config, budget)
+    p.ast.root = parse_chunk(mut p)
+    skip_comments(mut p)
+    if p.current.kind != .Eof { expected(mut p, p.current.location, "Expected <eof>, got ${got(p)}") }
+    // The last piece of work may have used up all there was.
+    charge(mut p, 0)
+    budget = p.budget
+    if p.stopped is .Some(location) {
+        let ast = Ast { names: Names.new() }
+        ast.root = ast.blocks.alloc(Block { location: Location.new(location.begin, location.begin), has_end: false, body: [] })
+        return Parsed { ast, errors: [ParseError { kind: .WorkLimit, location, message: TOO_COMPLEX.clone() }], comments: [], hot_comments: [] }
+    }
+    let Parser { ast, errors, comments, hot_comments, .. } = move p
+    Parsed { ast, errors, comments, hot_comments }
+}
+
+/// What stands in for a tree when the budget runs out.
+pub const TOO_COMPLEX: str = "The code is too complex to compile"
+
+/// `source` as text of the same length, where each byte that isn't UTF-8 is a control character.
+/// The lexer lets that character pass inside a string, and reports it anywhere else.
+priv fn readable_text(source: [u8]) -> str {
+    let valid = (try std.bytes.to_str(source)).ok()
+    if move valid is .Some(text) { return text }
+    let out = std.bytes.Bytes.with_capacity(source.len())
+    let at: u64 = 0
+    while at < source.len() {
+        let width = utf8_width(source, at)
+        if width == 0 {
+            out.push_byte(0x1a)
+            at += 1
+        } else {
+            out.push_bytes(source[at..at + width])
+            at += width
+        }
+    }
+    out.to_str() ?? ""
+}
+
+/// How many bytes the character at `at` has, or 0 when it isn't UTF-8.
+priv fn utf8_width(source: [u8], at: u64) -> u64 {
+    let first = source[at]
+    let width: u64 = if first < 0x80 { 1 } else if first < 0xe0 { 2 } else if first < 0xf0 { 3 } else { 4 }
+    if at + width <= source.len() && source[at..at + width].is_valid_utf8() { width } else { 0 }
+}

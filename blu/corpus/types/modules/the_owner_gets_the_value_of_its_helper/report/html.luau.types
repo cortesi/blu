@@ -1,0 +1,12 @@
+mode strict
+types only
+errors
+types
+1:15-1:32 any
+1:15-1:22 any
+1:23-1:31 "report"
+2:0-4:3 (Report) -> string
+3:11-3:22 string
+3:11-3:16 Report
+5:7-5:26 { render: (Report) -> string }
+5:18-5:24 (Report) -> string

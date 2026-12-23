@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+3:20-3:28 never
+3:20-3:23 { [number | string]: never } & { [number | string]: string }
+3:24-3:27 string

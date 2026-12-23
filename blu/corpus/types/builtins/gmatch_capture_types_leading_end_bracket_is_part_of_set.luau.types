@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+5:20-5:70 () -> (...string)
+5:20-5:33 @checked (string, string) -> () -> (...string)
+5:20-5:26 typeof(string)
+5:34-5:60 "T[hi%]s]]]() is a string"
+5:62-5:69 "([]s)"

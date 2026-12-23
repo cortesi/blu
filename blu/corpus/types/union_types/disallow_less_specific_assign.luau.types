@@ -1,0 +1,7 @@
+mode strict
+errors
+2:16-2:17 type-mismatch Value of type 'number | string' cannot be used where 'number' is required
+types
+1:8-3:11 (number, number | string) -> ()
+1:17-1:18 (number, number | string) -> ()
+2:16-2:17 number | string

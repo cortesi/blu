@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+2:18-2:20 t
+3:8-7:10 { @metatable { __index: (string) -> (...Foo) }, t }
+3:8-3:20 any
+3:21-3:22 t
+3:24-7:9 { __index: (string) -> (...Foo) }
+4:22-6:15 (string) -> (...Foo)
+5:23-5:30 { x: string }
+5:28-5:29 string
+9:20-9:25 Foo
+9:20-9:21 { @metatable { __index: (string) -> (...Foo) }, t }

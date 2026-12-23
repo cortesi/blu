@@ -1,0 +1,6 @@
+mode strict
+errors
+2:48-2:52 type-mismatch Indexer value type is incompatible
+types
+1:55-1:57 { read [string]: number | string }
+2:48-2:52 { read [string]: number | string }

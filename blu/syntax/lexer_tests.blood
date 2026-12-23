@@ -1,0 +1,106 @@
+namespace blu.syntax
+
+/// The text of each number token in `source`, joined by spaces.
+priv fn numbers(source: str) -> str {
+    let lx = Lexer.new(source)
+    let found: str = ""
+    loop {
+        let t = lx.next_token()
+        if t.kind is .Eof { return found }
+        if t.kind is .Number {
+            if found != "" { found.push(" ") }
+            found.push(t.text(source) ?? "")
+        }
+    }
+}
+
+test "names, keywords, numbers and punctuation each get their token" {
+    let source: str = "local answer = 42"
+    let lx = Lexer.new(source)
+    assert lx.next_token().kind is .ReservedLocal
+    assert lx.next_token().text(source) is .Some("answer")
+    assert lx.next_token().kind == .Char('=')
+    assert lx.next_token().text(source) is .Some("42")
+    assert lx.next_token().kind is .Eof
+    assert lx.next_token().kind is .Eof
+}
+
+test "a number token keeps its spelling, even when malformed" {
+    let good: str = "1 .5 1.5 1e-5 12_345.1_25 0xab 0XAB05 0xff_ff 0b101010 1i 0xabi"
+    let bad: str = "0b123 123x 0xg 0x0x123 123ii 1e+ 1e-"
+    assert numbers(good) == good
+    assert numbers(bad) == bad
+}
+
+test "columns count bytes inside a string" {
+    let lx = Lexer.new("\"こんにちは\"")
+    let t = lx.next_token()
+    assert t.payload is .Quoted { style: .Double, .. }
+    assert t.location.end == Position.new(0, 17)
+}
+
+test "comments are kept unless skipped" {
+    let lx = Lexer.new("-- hello\nnil")
+    assert lx.next_token().kind is .Comment
+    assert lx.next_token().kind is .ReservedNil
+    let skipping = Lexer.with_options("-- hello\nnil", LexerOptions { skip_comments: true })
+    assert skipping.next_token().kind is .ReservedNil
+}
+
+test "a NUL ends the source" {
+    let lx = Lexer.new("nil\0return true")
+    assert lx.next_token().kind is .ReservedNil
+    let end = lx.next_token()
+    assert end.kind is .Eof && end.location.end == Position.new(0, 3)
+}
+
+/// Luau made of pieces that change the lexer's state, cut anywhere.
+priv fn scrap(mut t: std.Tape) -> str {
+    let pieces: [str; 20] = ["`", "{", "}", "\\", "\"", "'", "[", "[", "=", "]", "]", "--", "\n", "\r", " ", "a1", "0x", "\\u{", "é", "\0"]
+    let s: str = ""
+    // Asking before each piece, not choosing a length first, lets Blood shorten a failing source.
+    while t.pick(16) > 0 { s.push(pieces[t.pick(20)]) }
+    s
+}
+
+test "tokens cover any source in order, and the lexer always finishes" (seed: u64, mut t: std.Tape) {
+    let source = scrap(mut t)
+    let starts = source_line_starts(source)
+    let lx = Lexer.new(source)
+    let last = Position.new(0, 0)
+    let count: u64 = 0
+    loop {
+        let token = lx.next_token()
+        assert token.location.begin >= last && token.location.end >= token.location.begin
+        assert token.location.byte_range(source, starts) is .Some(_)
+        let _ = token.display(source)
+        if token.kind is .Eof { break }
+        assert token.location.end > token.location.begin
+        last = token.location.end
+        count += 1
+        assert count <= source.len()
+    }
+}
+
+@budget(max_heap_allocs: 0)
+priv fn token_count(source: str) -> u64 {
+    let lx = Lexer.new(source)
+    let n: u64 = 0
+    while !(lx.next_token().kind is .Eof) { n += 1 }
+    n
+}
+
+test "lexing allocates nothing outside interpolated strings" {
+    assert token_count("local a = { b = 0x1f, 'x' } -- c\nreturn function(...) return a .. [[z]] end --[==[ d ]==]") == 22
+}
+
+test "lookalike characters are sorted and found" {
+    let last: u32 = 0
+    for (codepoint, _) in CONFUSABLES {
+        assert codepoint > last
+        last = codepoint
+    }
+    assert confusable(0x2024) == .Some(".")
+    assert confusable(0x037e) == .Some(";")
+    assert confusable(0xff0e) == .None
+}

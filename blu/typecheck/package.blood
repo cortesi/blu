@@ -1,0 +1,6 @@
+/// Checks a script's types without running it.
+Package {
+    name: "blu_typecheck"
+    deps: [Dep { name: "blu_syntax" }, Dep { name: "blu_bytecode" }, Dep { name: "blu_vm" }, Dep { name: "blu_lib" }]
+    caps: []
+}

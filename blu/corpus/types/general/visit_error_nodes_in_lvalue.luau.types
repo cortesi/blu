@@ -1,0 +1,7 @@
+mode strict
+errors
+2:8-2:11 parse Assigned expression must be a variable or a field
+2:9-2:11 parse Expected identifier when parsing expression, got '::'
+2:11-2:12 parse Expected ')' (to close '(' at column 9), got ','
+3:4-3:4 parse Expected identifier when parsing expression, got <eof>
+types

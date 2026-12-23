@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+5:0-7:3 <T>(T) -> Tree<T>
+6:11-6:39 { kids: {Tree<T>}, value: T }
+6:21-6:26 T
+6:35-6:37 {Tree<T>}
+8:7-8:22 { leaf: <T>(T) -> Tree<T> }
+8:16-8:20 <T>(T) -> Tree<T>

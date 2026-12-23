@@ -1,0 +1,27 @@
+mode nonstrict
+errors
+2:8-2:9 unknown-symbol Unknown symbol 'A'
+types
+2:8-2:53 any
+2:8-2:51 any
+2:8-2:49 any
+2:8-2:47 any
+2:8-2:45 any
+2:8-2:43 any
+2:8-2:41 any
+2:8-2:39 any
+2:8-2:37 any
+2:8-2:35 any
+2:8-2:33 any
+2:8-2:31 any
+2:8-2:29 any
+2:8-2:27 any
+2:8-2:25 any
+2:8-2:23 any
+2:8-2:21 any
+2:8-2:19 any
+2:8-2:17 any
+2:8-2:15 any
+2:8-2:13 any
+2:8-2:11 *error-type*
+2:8-2:9 *error-type*

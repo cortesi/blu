@@ -1,0 +1,9 @@
+mode strict
+errors
+6:28-6:31 unknown-symbol Unknown symbol 'Foo'
+11:15-11:20 type-mismatch Type 'Foo' is missing property 'a'
+types
+6:28-6:31 *error-type*
+10:4-12:7 (Foo) -> number
+11:15-11:20 (free@0 <: number)
+11:15-11:18 Foo

@@ -1,0 +1,8 @@
+mode strict
+errors
+5:23-5:25 type-mismatch Value of type 'number' cannot be used where 'boolean' is required
+types
+2:39-4:9 { code1: boolean }
+3:20-3:24 true
+5:13-5:27 { code1: boolean }
+5:23-5:25 number

@@ -1,0 +1,6 @@
+mode strict
+errors
+23:18-23:19 parse expected 'else'
+23:19-23:20 parse Expected 'end' (to close 'do' at line 18), got '_'
+24:0-24:3 parse Expected <eof>, got 'end'
+types

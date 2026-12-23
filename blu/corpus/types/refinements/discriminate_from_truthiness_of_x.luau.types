@@ -1,0 +1,9 @@
+mode strict
+definitions instances
+errors
+types
+3:8-9:11 ({ tag: "exists", x: string } | { tag: "missing", x: nil }) -> ()
+4:15-4:18 nil | string
+4:15-4:16 { tag: "exists", x: string } | { tag: "missing", x: nil }
+5:28-5:29 { tag: "exists", x: string }
+7:28-7:29 { tag: "missing", x: nil }

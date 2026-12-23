@@ -1,0 +1,210 @@
+/// What a check finds wrong. A diagnostic is data: its text is only written when somebody asks for it.
+namespace blu.typecheck
+
+@derive(Copy, Eq, Ord, Show)
+pub enum Severity { Error, Warning }
+
+@derive(Copy, Eq, Ord, Show)
+pub enum DiagnosticCategory { Parse, UnknownSymbol, TypeMismatch, Generic, Call, Operator, TypePack, Resolver, Constraint, TypeFunction }
+
+/// Ruau's name for a category, as it's printed.
+pub fn DiagnosticCategory.text(c: DiagnosticCategory) -> view str {
+    match c {
+        .Parse => "parse"
+        .UnknownSymbol => "unknown-symbol"
+        .TypeMismatch => "type-mismatch"
+        .Generic => "generic"
+        .Call => "call"
+        .Operator => "operator"
+        .TypePack => "type-pack"
+        .Resolver => "resolver"
+        .Constraint => "constraint"
+        .TypeFunction => "type-function"
+    }
+}
+
+pub struct Diagnostic {
+    pub location: blu.syntax.Location
+    pub severity: Severity = .Error
+    pub problem: Problem
+}
+
+/// What's wrong. The types belong to the check that found them.
+pub enum Problem {
+    Parse(str)
+    /// A value doesn't fit where it's used.
+    Mismatch { expected: TypeId, actual: TypeId }
+    UnknownSymbol(str)
+    UnknownType(str)
+    MissingProperty { owner: TypeId, name: str }
+    /// A property is read from a value that may be `nil`.
+    NilRead { owner: TypeId, name: str }
+    ReadOnly(str)
+    WriteOnly(str)
+    /// A field or an item has the wrong type.
+    PropertyMismatch { name: Option<str>, expected: TypeId, actual: TypeId }
+    /// A table with fixed fields gets one that it doesn't have.
+    ExtraProperty { owner: TypeId, name: str }
+    /// A table with fixed fields is used with a key, and has no indexer to take it.
+    NoIndexer { owner: TypeId, key: TypeId }
+    NotCallable(TypeId)
+    ArgumentCount { expected: u64, actual: u64 }
+    ValueCount { expected: u64, actual: u64 }
+    PackMismatch
+    NoOverload { candidates: Vec<TypeId> }
+    AmbiguousOverload { candidates: u64 }
+    Overloads(Vec<TypeId>)
+    BinaryOperator { op: str, left: TypeId, right: TypeId }
+    UnaryOperator { op: str, operand: TypeId }
+    /// Not every way out of a function returns what its annotation says.
+    MissingReturn
+    /// A rule about type parameters, described in words.
+    Generics(str)
+    Resolver(str)
+    /// A type function of the script failed.
+    TypeFunction(str)
+    /// What a type function printed.
+    Printed(str)
+    /// A built-in type function has no result for these types.
+    Uninhabited(str)
+    /// A call that the library's own rules refuse.
+    BadCall(str)
+    /// The format string and the call don't have the same number of values. Both counts include the format.
+    FormatCount { expected: u64, actual: u64 }
+    /// In nonstrict mode: a function that checks its arguments gets one that it refuses.
+    CheckedArgument { function: str, at: u64, expected: TypeId, actual: TypeId }
+    CheckedCount { function: str, expected: u64, actual: u64 }
+    /// In nonstrict mode: whatever the argument is, something in the function fails.
+    AlwaysFails { function: str, parameter: str }
+    /// The uses of a parameter need types that have nothing in common.
+    ParameterConflict(str)
+    ParameterNeeds { parameter: str, needs: TypeId }
+    /// `for x in` with nothing to go over.
+    EmptyLoop
+    Constraint(str)
+    Other(DiagnosticCategory, str)
+}
+
+pub fn Diagnostic.category(d: Diagnostic) -> DiagnosticCategory {
+    match d.problem {
+        .Parse(_) => .Parse
+        .Mismatch { .. } | .MissingProperty { .. } | .NilRead { .. } | .ReadOnly(_) | .WriteOnly(_) | .PropertyMismatch { .. } => .TypeMismatch
+        .NoIndexer { .. } => .TypeMismatch
+        .ExtraProperty { .. } => .TypeMismatch
+        .UnknownSymbol(_) | .UnknownType(_) => .UnknownSymbol
+        .NotCallable(_) | .ArgumentCount { .. } | .NoOverload { .. } | .Overloads(_) | .AmbiguousOverload { .. } | .BadCall(_) => .Call
+        .FormatCount { .. } | .CheckedArgument { .. } | .CheckedCount { .. } | .AlwaysFails { .. } => .Call
+        .ParameterConflict(_) | .ParameterNeeds { .. } | .EmptyLoop => .Constraint
+        .ValueCount { .. } | .PackMismatch => .TypePack
+        .BinaryOperator { .. } | .UnaryOperator { .. } => .Operator
+        .MissingReturn | .Generics(_) | .TypeFunction(_) | .Printed(_) => .Generic
+        .Uninhabited(_) => .TypeFunction
+        .Resolver(_) => .Resolver
+        .Constraint(_) => .Constraint
+        .Other(category, _) => category
+    }
+}
+
+/// Whether a type asks for nothing but a table.
+priv fn Store.is_any_table(s: Store, id: TypeId) -> bool {
+    s.get(id) is .Table(t) && s.table(t).props.len() == 0 && s.table(t).indexer is .None && s.table(t).name is .None
+}
+
+priv fn Store.may_be_table(s: Store, id: TypeId) -> bool {
+    match s.get(id) {
+        .Union(types) => s.items(types).any(|t| s.may_be_table(t))
+        t => kind_of(t) is .Table | .Class | .Other
+    }
+}
+
+/// What to tell the script's author.
+pub fn Checked.message(c: Checked, d: Diagnostic) -> str {
+    let s = c.store
+    match d.problem {
+        .Parse(text) | .Generics(text) | .Resolver(text) | .BadCall(text) | .Constraint(text) => text.clone()
+        .Other(_, text) => text.clone()
+        .Mismatch { expected, actual } => {
+            let guard = if s.may_be_nil(actual) && !s.may_be_nil(expected) { "; guard the optional value before use" } else { "" }
+            if s.is_any_table(expected) && !s.may_be_table(actual) { return "Value of type '${s.show(actual)}' is not a table$guard" }
+            if s.is_any_table(expected) && s.get(actual) is .Union(_) { return "Value of type '${s.show(actual)}' is not always a table$guard" }
+            let (given, required) = s.show_apart(actual, expected)
+            "Value of type $given cannot be used where $required is required$guard"
+        }
+        .UnknownSymbol(name) => "Unknown symbol '$name'"
+        .UnknownType(name) => "Unknown type '$name'"
+        .MissingProperty { owner, name } => "Type '${s.show(owner)}' is missing property '$name'${near_name(s, owner, name)}"
+        .NilRead { owner, name } => "Value of type '${s.show(owner)}' could be nil when reading '$name'"
+        .NoIndexer { owner, key } => "Type '${s.show(owner)}' has no indexer, so it takes no key of type '${s.show(key)}'"
+        .ReadOnly(name) => "Cannot write to property '$name' because it is read-only"
+        .WriteOnly(name) => "Cannot read property '$name' because it is write-only"
+        .PropertyMismatch { name, expected, actual } => {
+            let what = if name is .Some(n) { "Property '$n'" } else { "Item" }
+            let (needed, given) = s.show_apart(expected, actual)
+            "$what needs the type $needed, but has $given"
+        }
+        .ExtraProperty { owner, name } => "Table type '${s.show(owner)}' has no field '$name'"
+        .NotCallable(ty) => "Value of type '${s.show(ty)}' is not callable"
+        .ArgumentCount { expected, actual } | .ValueCount { expected, actual } => {
+            "Expected $expected ${if expected == 1 { "value" } else { "values" }}, got $actual"
+        }
+        .PackMismatch => "Generic pack call argument count is incompatible"
+        .NoOverload { candidates } => {
+            let count = candidates.len()
+            "No overload matched the call after checking $count ${if count == 1 { "candidate" } else { "candidates" }}"
+        }
+        .AmbiguousOverload { candidates } => "Call is ambiguous between $candidates overload candidates"
+        .Overloads(candidates) => "Available overloads: ${std.text.join([s.show(t) for t in candidates], "; ")}"
+        .BinaryOperator { op, left, right } => {
+            // Two operands of one type are common. Only those whose names hide a difference are told apart.
+            let (a, b) = (s.show(left), s.show(right))
+            let (x, y) = if a == b && s.differ_inside(left, right) { s.show_apart(left, right) } else { (a, b) }
+            "Operator '$op' could not be applied to operands of types $x and $y"
+        }
+        .UnaryOperator { op, operand } => "Operator '$op' could not be applied to operand of type ${s.show(operand)}"
+        .MissingReturn => "Function exits without returning the annotated values"
+        .FormatCount { expected, actual } => "The format string needs $expected arguments, counting itself, but the call passes $actual"
+        .CheckedArgument { function, at, expected, actual } => {
+            let (needed, given) = s.show_apart(expected, actual)
+            "Function '$function' requires $needed as argument $at, so the $given value causes a runtime error"
+        }
+        .CheckedCount { function, expected, actual } => {
+            "Function '$function' requires $expected ${if expected == 1 { "argument" } else { "arguments" }}, so the call with $actual causes a runtime error"
+        }
+        .AlwaysFails { function, parameter } => {
+            let of = if function == "" { "" } else { " of function '$function'" }
+            "Parameter '$parameter'$of causes a runtime error for every value"
+        }
+        .ParameterConflict(name) => "Parameter '$name' cannot satisfy all uses"
+        .ParameterNeeds { parameter, needs } => "Parameter '$parameter' must be compatible with '${s.show(needs)}'"
+        .EmptyLoop => "for..in loops require at least one value to iterate over"
+        .TypeFunction(reason) => "Type function failed: $reason"
+        .Printed(text) => text.clone()
+        .Uninhabited(why) => "Type function has no result: $why"
+    }
+}
+
+/// A field whose name differs only by case, as a suggestion.
+priv fn near_name(s: Store, owner: TypeId, name: str) -> str {
+    let wanted = std.text.ascii_lower_str(name)
+    let names = match s.get(owner) {
+        .Table(t) => s.sorted_names(s.table(t).props)
+        .Class(c) => s.sorted_names(s.class(c).props)
+        _ => []
+    }
+    for n in names {
+        let found = s.names.text(n).to_owned()
+        if found != name && std.text.ascii_lower_str(found) == wanted {
+            return ". Did you mean '$found'?"
+        }
+    }
+    ""
+}
+
+/// Whether `nil` is one of the values of a type.
+pub fn Store.may_be_nil(s: Store, id: TypeId) -> bool {
+    match s.get(id) {
+        .Primitive(.Nil) => true
+        .Union(types) => s.items(types).any(|t| s.get(t) is .Primitive(.Nil))
+        _ => false
+    }
+}

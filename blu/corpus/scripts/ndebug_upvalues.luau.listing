@@ -1,0 +1,23 @@
+P0 "clo_test" line 4, params 0, upvalues 0, stack 2
+  @0 6: GetImport { dst: R0, path: K1 }
+  @1 6: LoadN { dst: R1, value: 5 }
+  @2 6: Call { func: R0, args: 1, results: 0 }
+  @3 8: GetImport { dst: R0, path: K4 }
+  @4 8: Call { func: R0, args: 0, results: 0 }
+  @5 9: Return { from: R0, count: 0 }
+  K0 "print"
+  K1 import K0
+  K2 "coroutine"
+  K3 "yield"
+  K4 import K2 K3
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 4: DupClosure { dst: R0, closure: K0 }
+  @2 4: SetGlobal { src: R0, name: K1 }
+  @3 11: GetGlobal { dst: R0, name: K1 }
+  @4 11: Call { func: R0, args: 0, results: 0 }
+  @5 13: LoadK { dst: R0, value: K2 }
+  @6 13: Return { from: R0, count: 1 }
+  K0 closure P0
+  K1 "clo_test"
+  K2 "OK"

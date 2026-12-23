@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:8-4:11 ({- read Method: free@0, prop: boolean -}) -> ()
+1:17-1:19 ({- read Method: free@0, prop: boolean -}) -> ()
+2:12-2:22 free@0
+2:12-2:20 free@0
+2:12-2:13 {- read Method: free@0, prop: boolean -}
+3:12-3:18 true
+3:12-3:13 {- read Method: free@0, prop: boolean -}
+3:21-3:25 true

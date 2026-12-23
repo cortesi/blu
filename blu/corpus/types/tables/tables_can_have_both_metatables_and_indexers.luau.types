@@ -1,0 +1,25 @@
+mode strict
+errors
+types
+1:18-1:20 a
+2:8-2:12 number
+2:8-2:9 a
+2:10-2:11 number
+2:15-2:16 number
+3:8-3:12 number
+3:8-3:9 a
+3:10-3:11 number
+3:15-3:17 number
+5:18-5:20 t
+6:8-6:26 { @metatable t, a }
+6:8-6:20 any
+6:21-6:22 a
+6:24-6:25 t
+8:18-8:22 number
+8:18-8:19 { @metatable t, a }
+8:20-8:21 number
+9:8-9:19 nil
+9:8-9:13 <T...>(T...) -> ()
+9:14-9:18 number
+9:14-9:15 { @metatable t, a }
+9:16-9:17 number

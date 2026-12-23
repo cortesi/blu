@@ -1,0 +1,11 @@
+mode strict
+errors
+8:23-8:26 unknown-symbol Unknown type 'Foo'
+types
+1:8-9:11 (nil | string) -> ()
+2:15-2:36 boolean
+2:15-2:24 string
+2:15-2:21 <T>(T) -> string
+2:22-2:23 nil | string
+2:28-2:36 "string"
+8:29-8:30 nil

@@ -1,0 +1,240 @@
+/// `table`. The parts that call a script are in the prelude.
+namespace blu.lib
+
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Tables {
+    Clear, Clone, Concat, Create, Freeze, GetN, Insert, IsFrozen, MaxN, Move, Pack, Remove, Unpack
+    Find, SortPlain
+}
+
+/// Scripts get the first ones, and the prelude the others.
+priv const TABLE: [str; 15] = [
+    "clear", "clone", "concat", "create", "freeze", "getn", "insert", "isfrozen", "maxn", "move", "pack", "remove", "unpack"
+    "find", "sort_plain"
+]
+
+priv const PUBLIC_TABLE: u64 = 13
+
+priv fn table(f: Tables, mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let name = TABLE[f.index()]
+    match f {
+        .Create => return table_create(mut heap, args, mut out)?
+        .Pack => {
+            let t = heap.new_table(args.len(), 1)?
+            heap.spend(args.len())
+            for i in 0..args.len() { heap.set(t, .Number((i + 1).to_f64()), args[i])? }
+            heap.set(t, .String(heap.name("n")), .Number(args.len().to_f64()))?
+            out.push(.Table(t))
+            return
+        }
+        .SortPlain => return sort_plain(mut heap, args, mut out)?
+        _ => {}
+    }
+    let t = table_arg(args, 0, name)?
+    match f {
+        .Clear => {
+            heap.check_writable(t)?
+            heap.spend(heap.table(t).slots())
+            heap.clear_table(t)
+        }
+        .Clone => {
+            check_unprotected(heap, t, name)?
+            heap.spend(heap.table(t).slots())
+            out.push(.Table(heap.clone_table(t)?))
+        }
+        .Concat => table_concat(mut heap, args, t, mut out)?
+        .Freeze => {
+            check_unprotected(heap, t, name)?
+            if heap.is_readonly(t) { fail wrong_value(0, name, "table is already frozen") }
+            heap.freeze(t)
+            out.push(.Table(t))
+        }
+        .GetN => out.push(.Number(heap.length(t).to_f64()))
+        .Insert => table_insert(mut heap, args, t)?
+        .IsFrozen => out.push(.Bool(heap.is_readonly(t)))
+        .MaxN => {
+            heap.spend(heap.table(t).slots())
+            out.push(.Number(heap.max_index(t)))
+        }
+        .Move => table_move(mut heap, args, t, mut out)?
+        .Remove => {
+            let len = heap.length(t).to_i64()
+            let at = optional_int(mut heap, args, 1, name, len)?
+            if at < 1 || at > len { return }
+            heap.check_writable(t)?
+            heap.spend((len - at).to_u64())
+            out.push(heap.get(t, .Number(at.to_f64())))
+            heap.move_values(t, at + 1, (len - at).to_u64(), t, at)?
+            heap.set(t, .Number(len.to_f64()), .Nil)?
+        }
+        .Unpack => table_unpack(mut heap, args, t, mut out)?
+        .Find => table_find(mut heap, args, t, mut out)?
+        .Create | .Pack | .SortPlain => {}
+    }
+}
+
+priv fn check_unprotected(heap: blu.vm.Heap, t: blu.vm.TableId, name: str) -> () fails { blu.vm.Raise } {
+    if !heap.handler(.Table(t), .Metatable).is_nil() { fail wrong_value(0, name, "table has a protected metatable") }
+}
+
+priv fn table_create(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let count = int_arg(mut heap, args, 0, "create")?
+    if count < 0 { fail wrong_value(0, "create", "size out of range") }
+    if count.to_u64() > heap.limits.max_table_elements { fail .Message("table.create count is too large") }
+    heap.spend(count.to_u64())
+    out.push(.Table(heap.new_filled(count.to_u64(), arg(args, 1))?))
+}
+
+priv fn table_insert(mut heap: blu.vm.Heap, args: [blu.vm.Value], t: blu.vm.TableId) -> () fails { blu.vm.Raise } {
+    heap.check_writable(t)?
+    let len = heap.length(t).to_i64()
+    if args.len() == 2 { return heap.set(t, .Number((len + 1).to_f64()), args[1])? }
+    if args.len() != 3 { fail .Message("wrong number of arguments to 'insert'") }
+    let at = int_arg(mut heap, args, 1, "insert")?
+    if at >= 1 && at <= len {
+        heap.spend((len - at).to_u64())
+        // The last one first, which may need room.
+        heap.set(t, .Number((len + 1).to_f64()), heap.get(t, .Number(len.to_f64())))?
+        heap.move_values(t, at, (len - at).to_u64(), t, at + 1)?
+    }
+    heap.set(t, .Number(at.to_f64()), args[2])?
+}
+
+priv fn table_concat(mut heap: blu.vm.Heap, args: [blu.vm.Value], t: blu.vm.TableId, mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let separator = if arg(args, 1).is_nil() { heap.text([])? } else { text_arg(mut heap, args, 1, "concat")? }
+    let first = optional_int(mut heap, args, 2, "concat", 1)?
+    let last = optional_int(mut heap, args, 3, "concat", heap.length(t).to_i64())?
+    if first <= last && last.to_f64() - first.to_f64() >= TWO_TO_63 { fail .Message("table.concat range is too large") }
+    let joined: Vec<u8> = []
+    let i = first
+    while i <= last {
+        let v = heap.get(t, .Number(i.to_f64()))
+        if !(v is .String(_) | .Number(_)) { fail .Message("invalid value (${v.type_name()}) at index $i in table for 'concat'") }
+        blu.vm.push_text(mut joined, heap, v)
+        if i == last { break }
+        joined.push_bytes(heap.bytes(separator))
+        if joined.len() > heap.limits.max_string_bytes { fail .Message("table.concat result too large") }
+        i += 1
+    }
+    push_string(mut heap, mut out, joined, "table.concat")?
+}
+
+priv fn table_unpack(mut heap: blu.vm.Heap, args: [blu.vm.Value], t: blu.vm.TableId, mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let first = optional_int(mut heap, args, 1, "unpack", 1)?
+    let last = optional_int(mut heap, args, 2, "unpack", heap.length(t).to_i64())?
+    if first > last { return }
+    if last.to_f64() - first.to_f64() >= heap.limits.max_varargs.to_f64() { fail .Message("too many results to unpack") }
+    let count = (last - first).to_u64() + 1
+    heap.spend(count)
+    for i in 0..count { out.push(heap.get(t, .Number((first + i.to_i64()).to_f64()))) }
+}
+
+/// Finds a value without calling `__eq`. If only that can tell, it gives nil, and the place where to go on.
+priv fn table_find(mut heap: blu.vm.Heap, args: [blu.vm.Value], t: blu.vm.TableId, mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let wanted = any_arg(args, 1)?
+    let at = optional_int(mut heap, args, 2, "find", 1)?
+    if at < 1 { fail wrong_value(2, "find", "index out of range") }
+    let asks = wanted is .Table(_) && !heap.handler(wanted, .Eq).is_nil()
+    let first = at
+    loop {
+        let v = heap.get(t, .Number(at.to_f64()))
+        if v.is_nil() { out.push(.Nil); break }
+        if blu.vm.raw_equal(v, wanted) { out.push(.Number(at.to_f64())); break }
+        if asks && v is .Table(_) { out.push(.Nil); out.push(.Number(at.to_f64())); break }
+        if at == std.i64.MAX { out.push(.Nil); break }
+        at += 1
+    }
+    heap.spend((at - first).to_u64())
+}
+
+// Moving
+
+priv fn table_move(mut heap: blu.vm.Heap, args: [blu.vm.Value], source: blu.vm.TableId, mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let first = int_arg(mut heap, args, 1, "move")?
+    let last = int_arg(mut heap, args, 2, "move")?
+    let to = int_arg(mut heap, args, 3, "move")?
+    let target = if arg(args, 4).is_nil() { source } else { table_arg(args, 4, "move")? }
+    out.push(.Table(target))
+    if last < first { return }
+    let most = std.i32.MAX.to_f64()
+    let count = last.to_f64() - first.to_f64() + 1.0
+    if count > most { fail .Message("too many elements to move") }
+    if to.to_f64() > most - count + 1.0 { fail .Message("destination wrap around") }
+    heap.check_writable(target)?
+    if to >= 1 && to - 1 <= heap.length(target).to_i64() && to.to_f64() + count - 1.0 > heap.limits.max_table_elements.to_f64() { fail .Message("table overflow") }
+    let slots = heap.table(source).slots() + heap.table(target).slots()
+    if count > 32.0 && count.to_u64() / 4 > slots {
+        heap.spend(slots * 2)
+        return move_sparse(mut heap, source, first, last, target, to)?
+    }
+    heap.spend(count.to_u64())
+    heap.move_values(source, first, count.to_u64(), target, to)?
+}
+
+/// Moves the few values in a wide range, by going through the tables instead of the range.
+priv fn move_sparse(mut heap: blu.vm.Heap, source: blu.vm.TableId, first: i64, last: i64, target: blu.vm.TableId, to: i64) -> () fails { blu.vm.Raise } {
+    let moving = numbered(mut heap, source, first, last)?
+    for old in numbered(mut heap, target, to, to + (last - first))? { heap.set(target, .Number(old.0.to_f64()), .Nil)? }
+    for new in moving { heap.set(target, .Number((to + (new.0 - first)).to_f64()), new.1)? }
+}
+
+/// The entries with a whole number in this range as their key.
+priv fn numbered(mut heap: blu.vm.Heap, t: blu.vm.TableId, first: i64, last: i64) -> Vec<(i64, blu.vm.Value)> fails { blu.vm.Raise } {
+    let found: Vec<(i64, blu.vm.Value)> = []
+    let key: blu.vm.Value = .Nil
+    loop {
+        let .Some(pair) = heap.next(t, key)? else { return found }
+        key = pair.0
+        if key is .Number(n) && n == n.floor() && n >= first.to_f64() && n <= last.to_f64() { found.push((n.to_i64(), pair.1)) }
+    }
+}
+
+// Sorting
+
+/// Sorts a table of only numbers or only strings. For any other, or with a function, it gives the length, and leaves
+/// the sorting to the prelude.
+priv fn sort_plain(mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let t = table_arg(args, 0, "sort")?
+    heap.check_writable(t)?
+    let count = heap.length(t)
+    if !arg(args, 1).is_nil() {
+        if !(args[1] is .Function(_)) { fail wrong_type(args, 1, "sort", "function") }
+        out.push(.Number(count.to_f64()))
+        return
+    }
+    if count < 2 { return }
+    heap.expect(count * 32)?
+    let values = heap.values(t, count)
+    heap.spend(count * 16)
+    let all_numbers = true
+    let all_strings = true
+    for v in values {
+        if !(v is .Number(_)) { all_numbers = false }
+        if !(v is .String(_)) { all_strings = false }
+    }
+    if !all_numbers && !all_strings { out.push(.Number(count.to_f64())); return }
+    let spare = values.clone()
+    merge_sort(heap, mut values, mut spare, 0, count)
+    for i in 0..count { heap.set(t, .Number((i + 1).to_f64()), values[i])? }
+}
+
+/// Splits where the prelude's `sort` does, so that both give the same order, even with NaNs.
+priv fn merge_sort(heap: blu.vm.Heap, mut values: Vec<blu.vm.Value>, mut spare: Vec<blu.vm.Value>, from: u64, to: u64) {
+    if to - from < 2 { return }
+    let middle = from + (to - from) / 2
+    merge_sort(heap, mut values, mut spare, from, middle)
+    merge_sort(heap, mut values, mut spare, middle, to)
+    let a = from
+    let b = middle
+    for at in from..to {
+        if a < middle && (b == to || !is_less(heap, values[b], values[a])) { spare[at] = values[a]; a += 1 } else { spare[at] = values[b]; b += 1 }
+    }
+    for at in from..to { values[at] = spare[at] }
+}
+
+@inline
+priv fn is_less(heap: blu.vm.Heap, a: blu.vm.Value, b: blu.vm.Value) -> bool {
+    if a is .Number(x) && b is .Number(y) { return x < y }
+    if a is .String(x) && b is .String(y) { return std.bytes.cmp(heap.bytes(x), heap.bytes(y)) is .Less }
+    false
+}

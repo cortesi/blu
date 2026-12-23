@@ -1,0 +1,16 @@
+mode strict
+errors
+6:12-6:13 type-mismatch Value of type 'function' cannot be used where '() -> ()' is required
+7:12-7:13 type-mismatch Value of type '...any' cannot be used where 'T' is required
+types
+1:23-1:37 function
+3:8-3:39 (() -> ()) -> ()
+3:17-3:20 (() -> ()) -> ()
+4:8-4:42 (<T>(T) -> T) -> ()
+4:17-4:20 (<T>(T) -> T) -> ()
+6:8-6:14 nil
+6:8-6:11 (() -> ()) -> ()
+6:12-6:13 function
+7:8-7:14 nil
+7:8-7:11 (<T>(T) -> T) -> ()
+7:12-7:13 function

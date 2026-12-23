@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:14-1:16 Class
+3:7-3:9 {  }

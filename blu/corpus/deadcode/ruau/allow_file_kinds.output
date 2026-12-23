@@ -1,0 +1,2 @@
+schema:6: local `dead_helper` is unreachable from live code [dead_local, 3]
+schema:3: type `TrulyUnusedLocalType` is never referenced [unused_type, 1]

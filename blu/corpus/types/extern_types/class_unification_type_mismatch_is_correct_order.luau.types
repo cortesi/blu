@@ -1,0 +1,8 @@
+mode strict
+definitions classes
+errors
+2:28-2:29 type-mismatch Value of type 'BaseClass' cannot be used where 'number' is required
+3:32-3:33 type-mismatch Value of type 'number' cannot be used where 'BaseClass' is required
+types
+2:28-2:29 BaseClass
+3:32-3:33 number

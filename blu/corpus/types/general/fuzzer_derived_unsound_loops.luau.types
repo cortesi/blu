@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:17-1:20 any
+3:20-3:22 number
+4:18-4:19 *error-type* | number | ~nil
+6:20-6:25 number
+6:20-6:21 *error-type* | number | ~nil
+6:24-6:25 number
+7:18-7:19 *error-type* | number | ~nil

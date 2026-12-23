@@ -1,0 +1,87 @@
+/// `vector`.
+namespace blu.lib
+
+@derive(Copy, Eq, std.arena.Ordinal)
+priv enum Vector { Abs, Angle, Ceil, Clamp, Create, Cross, Dot, Floor, Lerp, Magnitude, Max, Min, Normalize, Sign }
+
+priv const VECTOR: [str; 14] = [
+    "abs", "angle", "ceil", "clamp", "create", "cross", "dot", "floor", "lerp", "magnitude", "max", "min", "normalize", "sign"
+]
+
+@derive(Copy)
+priv struct Xyz { x: f32, y: f32, z: f32 }
+
+priv fn vector(f: Vector, mut heap: blu.vm.Heap, args: [blu.vm.Value], mut out: Vec<blu.vm.Value>) -> () fails { blu.vm.Raise } {
+    let name = VECTOR[f.index()]
+    if f is .Create {
+        let x = number_arg(mut heap, args, 0, name)?
+        let y = number_arg(mut heap, args, 1, name)?
+        let z = if args.len() > 2 { number_arg(mut heap, args, 2, name)? } else { 0.0 }
+        out.push(.Vector { x: x.to_f32(), y: y.to_f32(), z: z.to_f32() })
+        return
+    }
+    let a = vector_arg(args, 0, name)?
+    let v: Xyz = match f {
+        .Abs => Xyz { x: a.x.abs(), y: a.y.abs(), z: a.z.abs() }
+        .Ceil => Xyz { x: a.x.ceil(), y: a.y.ceil(), z: a.z.ceil() }
+        .Floor => Xyz { x: a.x.floor(), y: a.y.floor(), z: a.z.floor() }
+        .Sign => Xyz { x: sign32(a.x), y: sign32(a.y), z: sign32(a.z) }
+        .Magnitude => { out.push(.Number(dot(a, a).sqrt().to_f64())); return }
+        .Normalize => {
+            let by = 1.0f32 / dot(a, a).sqrt()
+            Xyz { x: a.x * by, y: a.y * by, z: a.z * by }
+        }
+        .Dot => { out.push(.Number(dot(a, vector_arg(args, 1, name)?).to_f64())); return }
+        .Cross => cross(a, vector_arg(args, 1, name)?)
+        .Angle => { out.push(.Number(angle(args, a)?)); return }
+        .Clamp => clamp(args, a)?
+        .Lerp => {
+            let b = vector_arg(args, 1, name)?
+            let t = number_arg(mut heap, args, 2, name)?.to_f32()
+            if t == 1.0f32 { b } else { Xyz { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t } }
+        }
+        .Max | .Min | .Create => {
+            let best = a
+            for i in 1..args.len() {
+                let b = vector_arg(args, i, name)?
+                if f is .Max {
+                    best = Xyz { x: if b.x > best.x { b.x } else { best.x }, y: if b.y > best.y { b.y } else { best.y }, z: if b.z > best.z { b.z } else { best.z } }
+                } else {
+                    best = Xyz { x: if b.x < best.x { b.x } else { best.x }, y: if b.y < best.y { b.y } else { best.y }, z: if b.z < best.z { b.z } else { best.z } }
+                }
+            }
+            best
+        }
+    }
+    out.push(.Vector { x: v.x, y: v.y, z: v.z })
+}
+
+priv fn vector_arg(args: [blu.vm.Value], at: u64, name: str) -> Xyz fails { blu.vm.Raise } {
+    if at < args.len() && args[at] is .Vector { x, y, z } { return Xyz { x, y, z } }
+    fail wrong_type(args, at, name, "vector")
+}
+
+priv fn sign32(n: f32) -> f32 { if n > 0.0f32 { 1.0f32 } else if n < 0.0f32 { -1.0f32 } else { 0.0f32 } }
+
+priv fn dot(a: Xyz, b: Xyz) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+
+priv fn cross(a: Xyz, b: Xyz) -> Xyz { Xyz { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x } }
+
+/// Negative if the turn goes against the axis, the third argument.
+priv fn angle(args: [blu.vm.Value], a: Xyz) -> f64 fails { blu.vm.Raise } {
+    let b = vector_arg(args, 1, "angle")?
+    let turn = cross(a, b)
+    let angle = std.f64.atan2(dot(turn, turn).to_f64().sqrt(), dot(a, b).to_f64())
+    if !arg(args, 2).is_nil() && dot(turn, vector_arg(args, 2, "angle")?) < 0.0f32 { 0.0 - angle } else { angle }
+}
+
+priv fn clamp(args: [blu.vm.Value], v: Xyz) -> Xyz fails { blu.vm.Raise } {
+    let low = vector_arg(args, 1, "clamp")?
+    let high = vector_arg(args, 2, "clamp")?
+    Xyz { x: clamp_axis("x", v.x, low.x, high.x)?, y: clamp_axis("y", v.y, low.y, high.y)?, z: clamp_axis("z", v.z, low.z, high.z)? }
+}
+
+priv fn clamp_axis(axis: str, n: f32, low: f32, high: f32) -> f32 fails { blu.vm.Raise } {
+    if !(low <= high) { fail wrong_value(2, "clamp", "max.$axis must be greater than or equal to min.$axis") }
+    if n < low { low } else if n > high { high } else { n }
+}

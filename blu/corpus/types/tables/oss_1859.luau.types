@@ -1,0 +1,21 @@
+mode strict
+errors
+19:19-19:23 type-mismatch Property 'otherfield' has incompatible read and write types (expected '{ meow: () -> string, otherfield: string }', got '{ meow: () -> string }'). Annotate the table literal or local with the expected type
+types
+12:8-20:11 () -> Cat
+13:25-13:27 { actions: { meow: () -> string }, age: number, name: string }
+14:12-14:21 "Taz"
+14:12-14:16 { actions: { meow: () -> string }, age: number, name: string }
+14:24-14:29 "Taz"
+15:12-15:20 number
+15:12-15:16 { actions: { meow: () -> string }, age: number, name: string }
+15:23-15:25 number
+16:12-16:24 { meow: () -> string }
+16:12-16:16 { actions: { meow: () -> string }, age: number, name: string }
+16:27-16:29 { meow: () -> string }
+17:12-17:29 () -> string
+17:12-17:24 { meow: () -> string }
+17:12-17:16 { actions: { meow: () -> string }, age: number, name: string }
+17:32-17:60 () -> string
+17:50-17:56 "meow"
+19:19-19:23 { actions: { meow: () -> string }, age: number, name: string }

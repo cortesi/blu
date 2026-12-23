@@ -1,0 +1,86 @@
+/// `blu run`: the script is checked, and runs if it has no error. Ruau's `ru` has no such command.
+namespace blu.cli
+
+/// What a script may use before it's stopped.
+@derive(Copy, Eq, Show)
+pub struct RunLimits {
+    pub steps: u64 = 1_000_000_000
+    pub memory_bytes: u64 = 268_435_456
+}
+
+/// How many steps go by before what was printed is passed on.
+priv const SLICE: u64 = 100_000
+
+/// What one slice may print. It's far more than a script does by chance.
+priv const MOST_PRINTED: u64 = 67_108_864
+
+/// Runs `source`. What it prints goes to `emit` as it runs, and the report has the errors. `shown` is how the user named the
+/// file, and `ambient` is what the script sees of the outside.
+pub fn run_report(
+    source: str, move place: Option<Place>, shown: str, limits: RunLimits, ambient: blu.vm.Ambient, emit: |[u8]| -> ()
+) -> Report needs { Files } {
+    let vm_limits = blu.vm.Limits { max_memory_bytes: limits.memory_bytes }
+    let session = try { blu.Session.with_checking(vm_limits, ambient, .RefuseErrors)? } catch {
+        blu.vm.Raise.Message(_) | blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) | blu.vm.Raise.Memory => return failure(NO_LIBRARY)
+    }
+    session.asks_for_modules = true
+    session.max_printed_bytes = MOST_PRINTED
+    let name = chunk_name(place)
+    let modules = Modules { place: move place }
+    session.vm.steps_to_come = limits.steps
+    let now = next_slice(mut session.vm)
+    let outcome = session.eval(source, name, now) { _, args, mut vm => modules.answer(args, mut vm, .Missing) }
+    loop {
+        let printed = std.mem.take(mut session.printed)
+        if printed.len() > 0 { emit(printed) }
+        match outcome {
+            .Done(_) => return Report {}
+            .Failed(error) => return script_error(error, blu.vm.chunk_id(name), shown, modules.files)
+            .OutOfSteps => {
+                if session.vm.steps_to_come == 0 {
+                    return Report { err: "blu: the script ran out of its ${limits.steps} steps; --steps allows more\n", status: SCRIPT_ERROR }
+                }
+            }
+        }
+        let more = next_slice(mut session.vm)
+        outcome = session.go_on(more) { _, args, mut vm => modules.answer(args, mut vm, .Missing) }
+    }
+}
+
+/// Leave the rest where `loadstring` and `require` can see how much more work the script can afford.
+priv fn next_slice(mut vm: blu.vm.Vm) -> u64 {
+    let steps = std.num.min(vm.steps_to_come, SLICE)
+    vm.steps_to_come -= steps
+    steps
+}
+
+test "a script can borrow only the steps of later slices to compile code" {
+    let vm = blu.vm.Vm.new(blu.vm.Limits {}, blu.vm.Ambient {})
+    vm.steps_to_come = SLICE * 2 + 3
+    assert next_slice(mut vm) == SLICE && vm.steps_to_come == SLICE + 3
+    assert next_slice(mut vm) == SLICE && vm.steps_to_come == 3
+    assert next_slice(mut vm) == 3 && vm.steps_to_come == 0
+    assert next_slice(mut vm) == 0
+}
+
+/// What the check found, or else the error with what was running.
+priv fn script_error(error: blu.ScriptError, script: str, shown: str, files: std.BTreeMap<str, str>) -> Report {
+    if error.diagnostics.len() > 0 { return Report { err: diagnostic_lines(error.diagnostics, script, shown, files), status: SCRIPT_ERROR } }
+    let err = "${error.message}\n"
+    for line in shortened(error.traceback) { err.push("$line\n") }
+    Report { err, status: SCRIPT_ERROR }
+}
+
+/// How many lines of a long traceback are kept at each end.
+priv const TRACEBACK_ENDS: u64 = 10
+
+/// The lines of a traceback, without the middle of a long one, which is mostly one function that calls itself.
+priv fn shortened(traceback: str) -> Vec<str> {
+    let lines: Vec<str> = [line.clone() for line in traceback.lines() if line != ""]
+    if lines.len() <= 2 * TRACEBACK_ENDS + 1 { return lines }
+    let out: Vec<str> = []
+    for i in 0..TRACEBACK_ENDS { out.push(lines[i].clone()) }
+    out.push("... ${lines.len() - 2 * TRACEBACK_ENDS} more")
+    for i in lines.len() - TRACEBACK_ENDS..lines.len() { out.push(lines[i].clone()) }
+    out
+}

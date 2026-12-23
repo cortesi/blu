@@ -1,0 +1,235 @@
+/// Calls, and lists of values of any length.
+namespace blu.bytecode
+
+/// Calls `id`. The function goes in `target`, its arguments above that, and its results from `target` on.
+priv fn compile_call(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, target: u32, results: Count) {
+    set_line(mut c, ast, id)
+    if ast.expr(id).kind is .Call { func, args, is_self: false, .. } && compile_inlined(mut c, ast, func, args, target, results) { return }
+    if results == ONE && (target + 1 < c.next || must_build_on_top(c, target, MAX_REGISTER)) {
+        let saved = c.next
+        let top = reserve(mut c, 1)
+        compile_call(mut c, ast, id, top, results)
+        move_to(mut c, target, top)
+        c.next = saved
+        return
+    }
+    match ast.expr(id).kind {
+        .Call { func, args, is_self: true, .. } => compile_method_call(mut c, ast, func, args, target, results)
+        .Call { func, args, .. } => compile_plain_call(mut c, ast, func, args, target, results)
+        _ => {}
+    }
+}
+
+priv fn compile_plain_call(mut c: Compiler, ast: blu.syntax.Ast, func: blu.syntax.ExprId, args: Vec<blu.syntax.ExprId>, target: u32, results: Count) {
+    if fast_builtin(c, func, args) is .Some(builtin) {
+        if compile_fast_constant(mut c, ast, builtin, func, args, target, results) { return }
+        // `select` with every result has to know how many there are.
+        if builtin != .SelectVararg || results != .Rest {
+            compile_fast(mut c, ast, builtin, func, args, target, results)
+            return
+        }
+    }
+    if !calls_library(c, func) { c.calls_strangers = true }
+    if compile_fast_pcall(mut c, ast, func, args, target, results) { return }
+    let callee = bare(ast, func)
+    compile_callee(mut c, ast, callee, target)
+    let given = compile_args(mut c, ast, args, target + 1)
+    set_end_line(mut c, ast, func)
+    emit_call(mut c, target, given, results)
+}
+
+priv const MAX_REGISTER: u32 = 255
+
+priv fn emit_call(mut c: Compiler, func: u32, args: Count, results: Count) { emit_code(mut c, .Call { func: r(func), args, results }) }
+
+priv fn compile_callee(mut c: Compiler, ast: blu.syntax.Ast, func: blu.syntax.ExprId, target: u32) {
+    set_line(mut c, ast, func)
+    let path = path_of(c, func)
+    if path.len() > 0 { load_path(mut c, path, target) } else { compile_expr(mut c, ast, func, target) }
+}
+
+priv fn compile_method_call(mut c: Compiler, ast: blu.syntax.Ast, func: blu.syntax.ExprId, args: Vec<blu.syntax.ExprId>, target: u32, results: Count) {
+    let .IndexName { expr, index, index_location, .. } = ast.expr(bare(ast, func)).kind else { return }
+    c.calls_strangers = true
+    let object = r(local_or_compile(mut c, ast, expr, target))
+    let given = compile_args(mut c, ast, args, target + 2)
+    c.code.line = index_location.begin.line + 1
+    let key = pool_text(mut c.code, name_text(index))
+    emit_code(mut c, .NameCall { dst: r(target), object, key })
+    emit_call(mut c, target, if given is .Rest { .Rest } else { exactly(args.len() + 1) }, results)
+}
+
+/// Computes `args` in the registers from `first` on. Returns how many values that gives.
+priv fn compile_args(mut c: Compiler, ast: blu.syntax.Ast, args: Vec<blu.syntax.ExprId>, first: u32) -> Count {
+    for i in 0..args.len() {
+        let register = first + i.to_u32()
+        if i + 1 == args.len() && fills_list(c, args[i]) {
+            compile_multi(mut c, ast, args[i], register, .Rest)
+            return .Rest
+        }
+        compile_expr(mut c, ast, args[i], register)
+    }
+    exactly(args.len())
+}
+
+/// Puts `count` values of `id` in the registers from `target` on. Only a call and `...` have more than
+/// one, and the rest are nil.
+priv fn compile_multi(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, target: u32, count: Count) {
+    match ast.expr(id).kind {
+        .Call { .. } => compile_call(mut c, ast, id, target, count)
+        .Instantiate { expr, .. } => compile_multi(mut c, ast, expr, target, count)
+        .Varargs => {
+            set_line(mut c, ast, id)
+            emit_code(mut c, .GetVarargs { dst: r(target), count })
+        }
+        _ => {
+            compile_expr(mut c, ast, id, target)
+            let known: u32 = if count is .Exactly(n) { n.to_u32() } else { 1 }
+            for i in 1..known { emit_code(mut c, .LoadNil { dst: r(target + i) }) }
+        }
+    }
+}
+
+/// Whether `func` is a library function that calls no other, or only ones that it's given.
+priv fn calls_library(c: Compiler, func: blu.syntax.ExprId) -> bool {
+    let .Some(name) = library_name(c.ast, c.facts.globals, c.facts.locals, func) else { return false }
+    let text = c.ast.names.text(name.name)
+    let .Some(library) = name.library else { return text is "error" | "print" | "pairs" | "ipairs" | "next" | "unpack" }
+    c.ast.names.text(library) is "string" | "table" | "math" | "bit32" | "utf8" | "buffer" | "vector" | "os"
+}
+
+// Built-ins
+//
+// A fast call runs the built-in without a call frame, then skips to just after the ordinary call. The
+// ordinary call is still there, for arguments that the built-in leaves to the library.
+
+priv fn fast_builtin(c: Compiler, func: blu.syntax.ExprId, args: Vec<blu.syntax.ExprId>) -> Option<Builtin> {
+    let .Some(name) = library_name(c.ast, c.facts.globals, c.facts.locals, func) else { return .None }
+    let .Some(builtin) = builtin_named(c.ast, name) else { return .None }
+    if builtin == .SelectVararg && !(args.len() == 2 && c.ast.expr(args[1]).kind is .Varargs) { return .None }
+    .Some(builtin)
+}
+
+/// Writes a fast call and returns its place. The full level leaves out those that the VM never takes.
+priv fn emit_fast(mut c: Compiler, instr: Instr) -> Option<Pc> {
+    let helps = match instr {
+        .FastCall1 { builtin, .. } => builtin.has_shortcut(1)
+        .FastCall2 { builtin, .. } | .FastCall2K { builtin, .. } => builtin.has_shortcut(2)
+        .FastCall3 { builtin, .. } => builtin.has_shortcut(3)
+        _ => false
+    }
+    if c.level != .Basic && !helps { return .None }
+    let fast = here(c.code)
+    emit_code(mut c, instr)
+    .Some(fast)
+}
+
+/// Finishes a fast call that's at `fast`: loads the function, calls it, and tells the fast call how much
+/// to skip.
+priv fn finish_fast(mut c: Compiler, ast: blu.syntax.Ast, fast: Option<Pc>, func: blu.syntax.ExprId, target: u32, args: Count, results: Count) {
+    compile_callee(mut c, ast, func, target)
+    set_skip(mut c, fast)
+    emit_call(mut c, target, args, results)
+}
+
+priv fn set_skip(mut c: Compiler, fast: Option<Pc>) {
+    let .Some(at) = fast else { return }
+    let skip = small(here(c.code).index() - at.index() - 1)
+    let instr = c.code.instrs[at.index()]
+    c.code.instrs[at.index()] = match instr {
+        .FastCall { builtin, .. } => .FastCall { builtin, skip }
+        .FastCall1 { builtin, arg, .. } => .FastCall1 { builtin, arg, skip }
+        .FastCall2 { builtin, arg, arg2, .. } => .FastCall2 { builtin, arg, arg2, skip }
+        .FastCall2K { builtin, arg, arg2, .. } => .FastCall2K { builtin, arg, skip, arg2 }
+        .FastCall3 { builtin, arg, arg2, arg3, .. } => .FastCall3 { builtin, arg, arg2, arg3, skip }
+        .FastPcall { handler, args: given, .. } => .FastPcall { handler, args: given, skip }
+        _ => instr
+    }
+}
+
+priv fn compile_fast(mut c: Compiler, ast: blu.syntax.Ast, builtin: Builtin, func: blu.syntax.ExprId, args: Vec<blu.syntax.ExprId>, target: u32, results: Count) {
+    let count = args.len()
+    let fills = count > 0 && fills_list(c, args[count - 1])
+    if fills && builtin == .SelectVararg {
+        let arg = local_or_compile(mut c, ast, args[0], target + 1)
+        let fast = emit_fast(mut c, .FastCall1 { builtin, arg: r(arg), skip: 0 })
+        // The function has to be loaded first here, because `...` has no fixed end.
+        compile_callee(mut c, ast, func, target)
+        move_to(mut c, target + 1, arg)
+        compile_multi(mut c, ast, args[1], target + 2, .Rest)
+        set_skip(mut c, fast)
+        emit_call(mut c, target, .Rest, results)
+        return
+    }
+    let uses_local = false
+    for arg in args {
+        if home_of(c, arg) is .Some(_) { uses_local = true }
+    }
+    if fills || count == 0 || count > 3 || (count == 3 && !uses_local) {
+        let given = compile_args(mut c, ast, args, target + 1)
+        let fast = emit_fast(mut c, .FastCall { builtin, skip: 0 })
+        finish_fast(mut c, ast, fast, func, target, given, results)
+        return
+    }
+    let sources = [local_or_compile(mut c, ast, args[i], target + 1 + i.to_u32()) for i in 0..count]
+    let arg = r(sources[0])
+    let fast = emit_fast(mut c, if count == 1 {
+        .FastCall1 { builtin, arg, skip: 0 }
+    } else if count == 2 {
+        .FastCall2 { builtin, arg, arg2: r(sources[1]), skip: 0 }
+    } else {
+        .FastCall3 { builtin, arg, arg2: r(sources[1]), arg3: r(sources[2]), skip: 0 }
+    })
+    for i in 0..count { move_to(mut c, target + 1 + i.to_u32(), sources[i]) }
+    finish_fast(mut c, ast, fast, func, target, exactly(count), results)
+}
+
+/// Handles a second argument that is known, which the instruction then names.
+priv fn compile_fast_constant(
+    mut c: Compiler, ast: blu.syntax.Ast, builtin: Builtin, func: blu.syntax.ExprId, args: Vec<blu.syntax.ExprId>, target: u32, results: Count,
+) -> bool {
+    let packed: Option<f64> = if builtin == .Bit32Extract { packed_field(c, args) } else { .None }
+    if packed is .None && args.len() != 2 { return false }
+    let known: Vec<Value> = []
+    for i in 1..args.len() {
+        let .Some(v) = value_of(c, args[i]) else { return false }
+        known.push(v)
+    }
+    let arg = local_or_compile(mut c, ast, args[0], target + 1)
+    let field: Option<ConstId> = if packed is .Some(n) { .Some(pool_number(mut c.code, n)) } else { .None }
+    let constants = [pool_value(mut c.code, v) for v in known]
+    let kind: Builtin = if packed is .Some(_) { .Bit32ExtractK } else { builtin }
+    let fast = emit_fast(mut c, .FastCall2K { builtin: kind, arg: r(arg), skip: 0, arg2: field ?? constants[0] })
+    move_to(mut c, target + 1, arg)
+    for i in 0..constants.len() { emit_code(mut c, .LoadK { dst: r(target + 2 + i.to_u32()), value: constants[i] }) }
+    finish_fast(mut c, ast, fast, func, target, exactly(args.len()), results)
+    true
+}
+
+/// The position and width in `bit32.extract(n, position, width)` as one number, if they're known and in
+/// range.
+priv fn packed_field(c: Compiler, args: Vec<blu.syntax.ExprId>) -> Option<f64> {
+    if args.len() != 3 { return .None }
+    let .Some(position) = number_value(c, args[1]) else { return .None }
+    let .Some(width) = number_value(c, args[2]) else { return .None }
+    let is_whole = position == position.trunc() && width == width.trunc()
+    if !is_whole || position < 0.0 || width < 1.0 || position + width > 32.0 { return .None }
+    .Some(position + (width - 1.0) * 32.0)
+}
+
+/// Calls `pcall` or `xpcall` without a frame of its own.
+priv fn compile_fast_pcall(mut c: Compiler, ast: blu.syntax.Ast, func: blu.syntax.ExprId, args: Vec<blu.syntax.ExprId>, target: u32, results: Count) -> bool {
+    let .Global(name) = ast.expr(func).kind else { return false }
+    if !is_stable(c.facts.globals, name) { return false }
+    let handler = match ast.names.text(name) {
+        "pcall" => if args.len() >= 1 { false } else { return false }
+        "xpcall" => if args.len() >= 2 { true } else { return false }
+        _ => return false
+    }
+    let given = compile_args(mut c, ast, args, target + 1)
+    set_end_line(mut c, ast, func)
+    let fixed = if given is .Rest { args.len() - 1 } else { args.len() }
+    let fast = emit_fast(mut c, .FastPcall { handler, args: small(fixed), skip: 0 })
+    finish_fast(mut c, ast, fast, func, target, given, results)
+    true
+}

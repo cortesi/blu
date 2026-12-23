@@ -1,0 +1,10 @@
+mode strict
+types only
+errors
+types
+1:10-1:22 any
+1:10-1:17 any
+1:18-1:21 "b"
+3:20-3:29 { b: number }
+3:26-3:27 number
+4:7-4:9 {  }

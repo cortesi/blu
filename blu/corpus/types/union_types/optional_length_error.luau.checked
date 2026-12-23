@@ -1,0 +1,8 @@
+mode strict
+errors
+3:22-3:24 operator Operator '#' could not be applied to operand of type A | nil
+types
+2:8-4:11 (A | nil) -> ()
+2:17-2:18 (A | nil) -> ()
+3:22-3:24 number
+3:23-3:24 A | nil

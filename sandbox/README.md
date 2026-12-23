@@ -1,0 +1,82 @@
+# blu playground
+
+Edit and run Luau in a browser. The [Ruau Sandbox](https://github.com/cortesi/ruau-sandbox)
+port uses blu for checking, compiling and execution. It runs entirely on the
+client. The static server only delivers the page and its assets.
+
+## Run it
+
+Use the [workspace's Blood toolchain](../workspace.blood), Python 3.10+, a recent Node.js with npm, and `wasm-ld`.
+The [linker lookup](wasm/README.md) also finds the copy bundled with Rust.
+From the repository root, run
+
+```sh
+./sandbox/play.sh
+```
+
+Open [127.0.0.1:8731](http://127.0.0.1:8731/). Set `PORT` for another port.
+The first build installs the locked editor dependencies. To serve the page
+elsewhere, run `./sandbox/play.sh build --release` and serve just the contents of
+`sandbox/web/` over HTTP with JavaScript modules and WebAssembly enabled.
+Keep the font license with the assets. The compiled module and browser bundles
+are build products ignored by Git.
+
+## Try the examples
+
+Selecting an animated example or opening its link starts playback. With
+reduced motion enabled, the playground shows a still and waits for Play.
+The initial Welcome screen always opens paused. A link ending in `#welcome`
+opens the sunflower example even if the browser has a saved draft. Append
+a panel name to open it directly, as in `#gas-profile/gas`.
+
+- **Welcome** draws a sunflower. Edit the seed count, then press Run or
+  Ctrl-Enter (⌘-Enter on Mac). Pause and single-step with the canvas controls.
+- **Type errors** gives the checker six mistakes to find. Click an issue to
+  select its source. Hover a name for its type. You can still run code with
+  type errors.
+- **Modules** shows `require` across three files. Add a module with `+`.
+  Rename or delete the current file with `…`. Update its imports by hand.
+  Change the entry module under Project settings. Each file keeps its
+  cursor, scroll position and undo history while the project is open.
+- **Gas profile** counts every VM instruction on its source line across
+  modules. Library instructions and work such as copying strings count
+  toward the last project line executed. Each run or animation frame
+  reports up to 16,384 lines with costs. The total includes any remaining
+  work, which the profile shows separately. The memory reading
+  shows bytes currently charged to the VM. **Gas budget** runs out of gas
+  between frames. Use **Add gas** to continue it.
+- **Bytecode** shows the active file at O1 or O2. **Host API** lists the
+  declarations for `canvas` and `json`.
+
+The [22 examples](examples/) include two deliberate runtime failures.
+By default, a run has 50 million VM steps and 32 MiB of VM memory. Frames
+draw from the same step budget. Settings allow up to 500 million steps and
+128 MiB. The browser also stops a worker after a 15-second request timeout.
+These limits apply to the VM and worker requests. Browser memory for the
+editor, compiler and canvas is separate.
+
+Edits save to one local draft per origin. Export JSON in Project settings
+to keep multiple projects. Import accepts a JSON project or a Luau file.
+Share copies a URL containing the source in its fragment. Anyone with the
+link can read it. Shared, imported and restored projects wait for Run.
+
+## Build and test
+
+```sh
+./check.sh sandbox/
+./sandbox/play.sh test
+```
+
+The first command runs the native Blood tests. The second builds the site,
+exercises the actual WebAssembly ABI and every example, then drives the
+editor and playground in Chrome. Set `CHROME_BIN` to another Chromium
+executable. The browser tests use a temporary loopback server, reject
+external requests and substitute a test clipboard.
+
+[Analysis](analysis/) and [execution](engine/) run in separate Web Workers.
+The [WebAssembly bridge](wasm/) passes UTF-8 JSON to a persistent Blood
+sandbox with no host imports. An animation keeps its Luau closure between
+frames. The [canvas host](canvas/) validates the drawing commands and the
+[browser renderer](web/canvas.mjs) paints them. The [editor](ui/editor.js)
+translates between CodeMirror positions and UTF-8 byte offsets. After
+changing the editor or browser code, run `npm run build --prefix sandbox`.

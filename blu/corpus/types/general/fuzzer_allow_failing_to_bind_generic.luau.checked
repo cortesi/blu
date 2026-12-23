@@ -1,0 +1,19 @@
+mode strict
+errors
+2:25-2:35 type-pack This call needs a value, but the function returns nothing
+types
+1:8-5:11 <a, b>(a, b) -> ()
+1:17-1:21 <a, b>(a, b) -> ()
+2:25-2:35 any
+2:25-2:29 t1 where t1 = (t1) -> ((free, nil) -> (...unknown), ...unknown)
+2:30-2:34 t1 where t1 = (t1) -> ((free, nil) -> (...unknown), ...unknown)
+3:25-3:37 any
+3:25-3:29 t1 where t1 = (t1) -> ((free, nil) -> (...unknown), ...unknown)
+3:30-3:36 any
+3:30-3:34 t1 where t1 = (t1) -> ((free, nil) -> (...unknown), ...unknown)
+4:12-4:28 any
+4:12-4:16 (free, nil) -> (...unknown)
+4:17-4:21 free
+4:23-4:27 nil
+7:8-7:14 nil
+7:8-7:12 <a, b>(a, b) -> ()

@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:26-1:33 "hello"
+2:18-2:32 nil | string
+2:18-2:25 @checked (string, string, nil | number) -> (...string)
+2:18-2:19 string
+2:26-2:31 "foo"

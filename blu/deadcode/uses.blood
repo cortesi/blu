@@ -1,0 +1,188 @@
+/// What each part of a module uses. Every use is an edge, from what the code belongs to.
+namespace blu.deadcode
+
+/// Links the parts of a module to what they need, once the effect of each expression is known.
+priv struct Uses {
+    from: ModuleId
+    /// What's directly around an expression, if that's a pair of parentheses or a type.
+    around: std.BTreeMap<blu.syntax.ExprId, blu.syntax.ExprId> = std.BTreeMap.new()
+    /// The field that's named of an expression, and whether it's called as a method.
+    fields: std.BTreeMap<blu.syntax.ExprId, (str, Reach)> = std.BTreeMap.new()
+    /// Expressions whose value nobody gets, or that only give a module another name.
+    unused: std.BTreeSet<blu.syntax.ExprId> = std.BTreeSet.new()
+    /// The first parameter of an export stands for the module when it's called as a method. The node says whether it is.
+    receivers: std.BTreeMap<blu.syntax.LocalId, NodeId> = std.BTreeMap.new()
+}
+
+@derive(Copy, Eq)
+priv enum Reach { Read, Method }
+
+/// Notes which imports are of modules that aren't the program's own.
+fn Module.close_imports(mut m: Module, closed: std.BTreeSet<ModuleId>) {
+    for (l, target) in m.imports.entries_cloned() { if closed.contains(target) { let _ = m.closed_imports.insert(l) } }
+    for (call, target) in m.requirements.entries_cloned() { if !(target is .Some(t) && !closed.contains(t)) { let _ = m.closed_requires.insert(call) } }
+}
+
+/// Decides which definitions can be taken out. The others are alive as soon as the module runs.
+fn Module.settle(mut m: Module, mut g: Graph, effects: [Effect]) {
+    let parts = std.mem.take(mut m.parts)
+    let runs = m.runs
+    for e in mut m.exports {
+        if m.is_open || runs_code_in(e.definitions, effects) { e.is_fixed = true }
+        own_parts(mut parts, e.definitions, if e.is_fixed { runs } else { e.node })
+        if e.is_fixed { g.link(runs, e.node) }
+    }
+    for item in mut m.items {
+        if runs_code_in(item.definitions, effects) { item.is_fixed = true }
+        own_parts(mut parts, item.definitions, if item.is_fixed { runs } else { item.node })
+        if item.is_fixed { g.link(runs, item.node) }
+    }
+    m.parts = parts
+}
+
+priv fn runs_code_in(definitions: Vec<Definition>, effects: [Effect]) -> bool {
+    definitions.any({ d => d.value is .Some(v) && !effects[v.index()].is_quiet() })
+}
+
+priv fn own_parts(mut parts: Parts, definitions: Vec<Definition>, owner: NodeId) {
+    for d in definitions { for place in d.owns { parts.add(place, owner) } }
+}
+
+/// Adds an edge for all that the module `from` uses.
+priv fn link_uses(p: Loaded, mut g: Graph, from: ModuleId, ast: blu.syntax.Ast, every_module: NodeId) {
+    let u = Uses { from }
+    let m = p.modules.at_view(from)
+    u.read_surroundings(m, ast)
+    for e in m.exports {
+        g.link(m.escaped, e.node)
+        g.link(m.escaped, e.receives)
+        let function = u.function_of(p, ast, e)
+        if function is .Some(.Some(l)) {
+            // Two exports may hold the same function.
+            if u.receivers.get_cloned(l) is .Some(other) { g.link(e.receives, other) } else { u.receivers.insert(l, e.receives) }
+        }
+        // Whatever it is, it may do anything with what it gets.
+        if function is .None { g.link(e.receives, m.escaped) }
+    }
+    for item in m.items { if item.kind == .UnusedExportType { g.link(m.all_types, item.node) } }
+    let calls_require: std.BTreeSet<blu.syntax.ExprId> = std.BTreeSet.new()
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        if ast.expr(id).kind is .Call { func, .. } && m.requirements.contains(id) { let _ = calls_require.insert(plain_value(ast, func)) }
+    }
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        if m.targets.contains(id) { continue }
+        let owner = m.parts.owner_at(ast.expr(id).location.begin) ?? m.runs
+        match ast.expr(id).kind {
+            .Local(l) => u.link_local(p, mut g, ast, id, l, owner)
+            .Call { .. } => if m.requirements.get_cloned(id) is .Some(target) {
+                let .Some(t) = target else { g.link(owner, every_module); continue }
+                g.link(owner, p.modules.at_view(t).runs)
+                u.link_module(p, mut g, id, t, owner)
+            }
+            .Global(name) => {
+                // A type function calls others by their names.
+                if m.items_by_type.get_cloned(name) is .Some(at) { g.link(owner, m.items[at].node) }
+                if ast.names.text(name) == "require" && !m.new_globals.contains(name) && !calls_require.contains(id) { g.link(owner, every_module) }
+            }
+            _ => {}
+        }
+    }
+    link_types(p, mut g, m, ast)
+}
+
+priv fn Uses.read_surroundings(mut u: Uses, m: Module, ast: blu.syntax.Ast) {
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        if ast.expr(id).kind is .Group(e) { u.around.insert(e, id) }
+        if ast.expr(id).kind is .TypeAssertion { expr, .. } { u.around.insert(expr, id) }
+        if named_index(ast, id) is .Some((table, name)) {
+            let reach: Reach = if ast.expr(id).kind is .IndexName { op: .Colon, .. } { .Method } else { .Read }
+            u.fields.insert(table, (name, reach))
+        }
+    }
+    for i in 0..ast.stat_count() {
+        if ast.stat(blu.syntax.StatId.of(i)).kind is .Expr(e) { let _ = u.unused.insert(e) }
+    }
+    for l in m.imports.keys_cloned() { if m.first_values.get_cloned(l) is .Some(v) { let _ = u.unused.insert(v) } }
+}
+
+/// The first parameter of the function that an export holds. The outer option is none if that function can't be told.
+priv fn Uses.function_of(u: Uses, p: Loaded, ast: blu.syntax.Ast, e: Export) -> Option<Option<blu.syntax.LocalId>> {
+    let m = p.modules.at_view(u.from)
+    if e.definitions.len() != 1 { return .None }
+    let at = e.definitions[0].place
+    let .Some(value) = e.definitions[0].value else {
+        for id in ast.block(ast.root).body {
+            if ast.stat(id).location == at && ast.stat(id).kind is .Function { func, .. } { return .Some(first_param(ast, func)) }
+        }
+        return .None
+    }
+    let v = plain_value(ast, value)
+    if ast.expr(v).kind is .Local(l) {
+        for id in ast.block(ast.root).body {
+            if ast.stat(id).kind is .LocalFunction { name, func, .. } && name == l && !m.changing.contains(l) { return .Some(first_param(ast, func)) }
+        }
+        let .Some(first) = m.first_values.get_cloned(l) else { return .None }
+        v = plain_value(ast, first)
+    }
+    if ast.expr(v).kind is .Function(func) { .Some(first_param(ast, func)) } else { .None }
+}
+
+/// The parameter that gets the whole object in `object:method()`.
+priv fn first_param(ast: blu.syntax.Ast, func: blu.syntax.FunctionId) -> Option<blu.syntax.LocalId> {
+    let f = ast.function(func)
+    if f.self_arg is .Some(l) { return .Some(l) }
+    if f.args.len() > 0 { .Some(f.args[0]) } else { .None }
+}
+
+priv fn Uses.link_local(u: Uses, p: Loaded, mut g: Graph, ast: blu.syntax.Ast, id: blu.syntax.ExprId, l: blu.syntax.LocalId, owner: NodeId) {
+    let m = p.modules.at_view(u.from)
+    if m.items_by_local.get_cloned(l) is .Some(at) { g.link(owner, m.items[at].node) }
+    if m.table == .Some(l) { u.link_module(p, mut g, id, u.from, owner) }
+    if m.imports.get_cloned(l) is .Some(target) { u.link_module(p, mut g, id, target, owner) }
+    if u.receivers.get_cloned(l) is .Some(receives) { u.link_module(p, mut g, id, u.from, receives) }
+}
+
+/// Links what's done with a module at `id`.
+priv fn Uses.link_module(u: Uses, p: Loaded, mut g: Graph, id: blu.syntax.ExprId, target: ModuleId, owner: NodeId) {
+    let t = p.modules.at_view(target)
+    let at = id
+    loop {
+        if u.unused.contains(at) { return }
+        if u.fields.get_cloned(at) is .Some((name, reach)) {
+            // It doesn't have to be there: the module may lack it.
+            let .Some(found) = t.export_index(name) else { return }
+            g.link(owner, t.exports[found].node)
+            if reach == .Method { g.link(owner, t.exports[found].receives) }
+            return
+        }
+        at = u.around.get_cloned(at) ?? break
+    }
+    g.link(owner, t.escaped)
+}
+
+priv fn link_types(p: Loaded, mut g: Graph, m: Module, ast: blu.syntax.Ast) {
+    for i in 0..ast.type_count() {
+        let node = ast.type_node(blu.syntax.TypeId.of(i))
+        let .Reference { prefix, name, .. } = node.kind else { continue }
+        let owner = m.parts.owner_at(node.location.begin) ?? m.runs
+        let .Some(before) = prefix else {
+            if m.items_by_type.get_cloned(name) is .Some(at) { g.link(owner, m.items[at].node) }
+            continue
+        }
+        if before.local is .Some(l) && m.items_by_local.get_cloned(l) is .Some(at) { g.link(owner, m.items[at].node) }
+        let target: Option<ModuleId> = if before.local is .Some(l) { m.imports.get_cloned(l) } else { .None }
+        if target is .Some(t) {
+            link_type_named(p, mut g, t, ast.names.text(name), owner)
+            continue
+        }
+        for (_, required) in m.requirements.entries_cloned() { if required is .Some(t) { g.link(owner, p.modules.at_view(t).all_types) } }
+    }
+}
+
+priv fn link_type_named(p: Loaded, mut g: Graph, target: ModuleId, name: str, owner: NodeId) {
+    let t = p.modules.at_view(target)
+    for item in t.items { if item.kind == .UnusedExportType && item.name == name { g.link(owner, item.node) } }
+}

@@ -1,0 +1,7 @@
+mode strict
+errors
+6:22-6:43 generic Type function 'create_table_with_key' must be applied before use
+6:53-6:58 type-mismatch Value of type '"123"' cannot be used where 'nil | number' is required
+types
+6:46-6:59 { key: nil | number }
+6:53-6:58 "123"

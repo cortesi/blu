@@ -1,0 +1,28 @@
+mode strict
+errors
+types
+0:14-0:38 { define: <T>((T) -> JsonArray | JsonObject | boolean | nil | number | string, (JsonArray | JsonObject | boolean | nil | number | string) -> T) -> TypedQueue<T>, object: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> { [string]: JsonArray | JsonObject | boolean | nil | number | string }, string: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> string }
+0:14-0:21 any
+0:22-0:37 "lib/queuecore"
+2:0-4:3 (Job) -> JsonArray | JsonObject | boolean | nil | number | string
+3:11-3:34 { [string]: JsonArray | JsonObject | boolean | nil | number | string }
+3:21-3:32 string
+3:21-3:26 Job
+5:0-8:3 (JsonArray | JsonObject | boolean | nil | number | string) -> Job
+6:19-6:45 { [string]: JsonArray | JsonObject | boolean | nil | number | string }
+6:19-6:31 (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> { [string]: JsonArray | JsonObject | boolean | nil | number | string }
+6:19-6:24 { define: <T>((T) -> JsonArray | JsonObject | boolean | nil | number | string, (JsonArray | JsonObject | boolean | nil | number | string) -> T) -> TypedQueue<T>, object: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> { [string]: JsonArray | JsonObject | boolean | nil | number | string }, string: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> string }
+6:32-6:37 JsonArray | JsonObject | boolean | nil | number | string
+6:39-6:44 "job"
+7:11-7:58 { title: string }
+7:21-7:56 string
+7:21-7:33 (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> string
+7:21-7:26 { define: <T>((T) -> JsonArray | JsonObject | boolean | nil | number | string, (JsonArray | JsonObject | boolean | nil | number | string) -> T) -> TypedQueue<T>, object: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> { [string]: JsonArray | JsonObject | boolean | nil | number | string }, string: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> string }
+7:34-7:46 JsonArray | JsonObject | boolean | nil | number | string
+7:34-7:40 { [string]: JsonArray | JsonObject | boolean | nil | number | string }
+7:48-7:55 "title"
+9:7-9:35 TypedQueue<Job>
+9:7-9:19 <T>((T) -> JsonArray | JsonObject | boolean | nil | number | string, (JsonArray | JsonObject | boolean | nil | number | string) -> T) -> TypedQueue<T>
+9:7-9:12 { define: <T>((T) -> JsonArray | JsonObject | boolean | nil | number | string, (JsonArray | JsonObject | boolean | nil | number | string) -> T) -> TypedQueue<T>, object: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> { [string]: JsonArray | JsonObject | boolean | nil | number | string }, string: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> string }
+9:20-9:26 (Job) -> JsonArray | JsonObject | boolean | nil | number | string
+9:28-9:34 (JsonArray | JsonObject | boolean | nil | number | string) -> Job

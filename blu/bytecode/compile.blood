@@ -1,0 +1,54 @@
+/// The entry points of the compiler.
+namespace blu.bytecode
+
+/// Compiles Luau source.
+pub fn compile_source(source: str) -> Chunk fails { CompileError } { compile_bytes_with_config(source, Config {})? }
+
+/// Compiles source that may not be valid UTF-8, the way that `config` says.
+pub fn compile_bytes_with_config(source: [u8], config: Config) -> Chunk fails { CompileError } {
+    let budget = blu.syntax.Budget.new(config.max_work)
+    compile_bytes_within(source, config, mut budget)?
+}
+
+/// The same with a budget from the caller, in place of the limit in `config`. What this used is gone from it, also if this fails.
+pub fn compile_bytes_within(source: [u8], config: Config, mut budget: blu.syntax.Budget) -> Chunk fails { CompileError } {
+    compile_within(blu.syntax.parse_within(source, blu.syntax.Config {}, mut budget), config, mut budget)?
+}
+
+/// Compiles a script that is already parsed.
+pub fn compile(parsed: blu.syntax.Parsed, config: Config) -> Chunk fails { CompileError } {
+    let budget = blu.syntax.Budget.new(config.max_work)
+    compile_within(parsed, config, mut budget)?
+}
+
+/// The same with a budget from the caller, in place of the limit in `config`.
+pub fn compile_within(parsed: blu.syntax.Parsed, config: Config, mut budget: blu.syntax.Budget) -> Chunk fails { CompileError } {
+    if parsed.errors.len() > 0 {
+        let error = parsed.errors[0]
+        if error.kind == .WorkLimit { fail .TooComplex(error.location) }
+        fail .Syntax(error.clone())
+    }
+    spend_on_tree(parsed.ast, mut budget)?
+    if refusal(parsed.ast) is .Some(error) { fail error }
+    if config.optimization_level == .Basic { return compile_all(parsed.ast, config, mut budget)? }
+    // Faster code can need more registers than there are.
+    try { compile_all(parsed.ast, config, mut budget)? } catch {
+        CompileError.TooLarge { .. } => {
+            spend_on_tree(parsed.ast, mut budget)?
+            compile_all(parsed.ast, Config { optimization_level: .Basic, ..config }, mut budget)?
+        }
+        e => fail e
+    }
+}
+
+/// Counts the work for what looks at the whole tree. If that's too much, the first part that is has the error.
+priv fn spend_on_tree(ast: blu.syntax.Ast, mut budget: blu.syntax.Budget) fails { CompileError } {
+    let affordable = budget.left() / NODE_WORK
+    let exprs = ast.expr_count()
+    let all = exprs + ast.stat_count()
+    budget.spend(all * NODE_WORK + ast.names.len() * NAME_WORK + ast.type_count() + 1)
+    if !budget.is_spent() { return }
+    if affordable < exprs { fail .TooComplex(ast.expr(blu.syntax.ExprId.of(affordable)).location) }
+    if affordable < all { fail .TooComplex(ast.stat(blu.syntax.StatId.of(affordable - exprs)).location) }
+    fail .TooComplex(ast.block(ast.root).location)
+}

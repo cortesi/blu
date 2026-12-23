@@ -1,0 +1,12 @@
+mode strict
+definitions instances
+errors
+types
+3:8-7:11 (T | nil) -> ()
+4:15-4:24 nil | { y: number }
+4:15-4:16 T | nil
+4:21-4:24 nil | { y: number }
+4:21-4:22 T
+5:28-5:33 number
+5:28-5:31 { y: number }
+5:28-5:29 T

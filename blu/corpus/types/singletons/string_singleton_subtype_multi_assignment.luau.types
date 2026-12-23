@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+1:25-1:30 "foo"
+2:37-2:38 "foo"
+2:40-2:42 number

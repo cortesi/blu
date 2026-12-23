@@ -1,0 +1,74 @@
+/// Render plain values directly from the heap, without invoking __tostring.
+/// Bound recursion into cyclic tables, sparse tables and repeated strings.
+namespace sandbox.engine
+
+priv struct Display { text: str = "", work: u64 = 65_536 }
+
+priv fn identifier(bytes: [u8]) -> bool {
+    if bytes.is_empty() { return false }
+    for i in 0..bytes.len() {
+        let b = bytes[i]
+        if b != '_' && !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || i != 0 && b >= '0' && b <= '9') { return false }
+    }
+    true
+}
+
+priv fn Display.key(mut d: Display, heap: blu.vm.Heap, key: blu.vm.Value, depth: u64) {
+    if key is .String(id) && heap.bytes(id).len() < 256 && identifier(heap.bytes(id)) {
+        d.text.push(std.text.from_utf8_lossy(heap.bytes(id)))
+    } else {
+        d.text.push("[")
+        d.value(heap, key, depth + 1)
+        d.text.push("]")
+    }
+    d.text.push(" = ")
+}
+
+priv fn Display.table(mut d: Display, heap: blu.vm.Heap, id: blu.vm.TableId, depth: u64) {
+    let slots = heap.table(id).slots()
+    if slots > d.work || depth >= 4 { d.text.push("{ ... }"); return }
+    d.work -= slots
+    let pairs = heap.pairs(id)
+    if pairs.is_empty() { d.text.push("{}"); return }
+    d.text.push("{ ")
+    let next = 1.0
+    for i in 0..pairs.len() {
+        if i > 0 { d.text.push(", ") }
+        if i == 24 || d.text.len() >= 65_536 {
+            d.text.push("... ${pairs.len() - i} more")
+            break
+        }
+        if pairs[i].0 is .Number(n) && n == next { next += 1.0 } else { d.key(heap, pairs[i].0, depth) }
+        d.value(heap, pairs[i].1, depth + 1)
+    }
+    d.text.push(" }")
+}
+
+priv fn Display.value(mut d: Display, heap: blu.vm.Heap, value: blu.vm.Value, depth: u64) {
+    match value {
+        .Nil => d.text.push("nil")
+        .Bool(b) => d.text.push(if b { "true" } else { "false" })
+        .Number(n) => d.text.push(blu.vm.number_text(n))
+        .String(id) => {
+            let bytes = heap.bytes(id)
+            let n = std.num.min(bytes.len(), d.work)
+            d.work -= n
+            d.text.push(std.json.encode(std.text.from_utf8_lossy(bytes[..n])))
+            if n < bytes.len() { d.text.push("...") }
+        }
+        .Table(id) => d.table(heap, id, depth)
+        .Vector { x, y, z } => d.text.push("vector($x, $y, $z)")
+        .Buffer(id) => d.text.push("buffer(${heap.buffer(id).len()} bytes)")
+        _ => d.text.push("<${value.type_name()}>")
+    }
+}
+
+fn render(heap: blu.vm.Heap, values: [blu.vm.Value]) -> str {
+    let d = Display {}
+    for i in 0..values.len() {
+        if d.text.len() >= 65_536 { d.text.push("..."); break }
+        if i > 0 { d.text.push(", ") }
+        d.value(heap, values[i], 0)
+    }
+    move d.text
+}

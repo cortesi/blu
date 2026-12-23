@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+26:4-26:14 any
+26:4-26:7 nil
+27:7-27:12 { define: <T>((T) -> JsonArray | JsonObject | boolean | nil | number | string, (JsonArray | JsonObject | boolean | nil | number | string) -> T) -> TypedQueue<T>, object: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> { [string]: JsonArray | JsonObject | boolean | nil | number | string }, string: (JsonArray | JsonObject | boolean | nil | number | string, nil | string) -> string }

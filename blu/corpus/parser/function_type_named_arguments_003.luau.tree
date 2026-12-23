@@ -1,0 +1,3 @@
+options declare
+ {0:0-0:51 end
+  (typealias 0:0-0:51 'MyFunc' (functype 0:14-0:51 [ (ref 0:18-0:24 'number'@0:18-0:24) (ref 0:26-0:32 'string'@0:26-0:32) (ref 0:34-0:40 'number'@0:34-0:40)] 'a'@0:15-0:16 _ _ -> (pack 0:45-0:51 [ (ref 0:45-0:51 'string'@0:45-0:51)])))}

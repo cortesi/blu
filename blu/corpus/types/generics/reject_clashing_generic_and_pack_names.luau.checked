@@ -1,0 +1,6 @@
+mode strict
+errors
+1:22-1:23 generic Generic parameter 'a' is declared more than once
+types
+1:8-1:33 <a, a...>() -> ()
+1:17-1:18 <a, a...>() -> ()

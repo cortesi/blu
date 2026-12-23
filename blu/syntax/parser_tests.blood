@@ -1,0 +1,136 @@
+namespace blu.syntax
+
+/// The messages for `source`, one a line.
+priv fn problems(source: str, config: Config) -> str {
+    let out: str = ""
+    for e in parse_with_config(source, config).errors { out.push("${e.describe()}\n") }
+    out
+}
+
+test "a script without mistakes has a tree and no errors" {
+    let source: str = "local a = 1\nreturn a + b\n"
+    let parsed = parse(source)
+    assert parsed.is_ok()
+    assert parsed.outline(source) == " {0:0-2:0 end
+  (let 0:0-0:11 ['a'#0 0:6-0:7 0] [ (number 0:10-0:11 1)])
+  (return 1:0-1:12 [ (binary 1:7-1:12 Add (local 1:7-1:8 'a'#0) (global 1:11-1:12 'b'))])}
+"
+}
+
+test "a name means the closest local, until its block ends" {
+    let source: str = "local x = x do local x = x x() end x()"
+    let parsed = parse(source)
+    let uses: str = ""
+    for node in parsed.ast.exprs.values_view() {
+        match node.kind {
+            .Global(_) => uses.push("global ")
+            .Local(id) => uses.push("${id.index()} ")
+            _ => {}
+        }
+    }
+    assert uses == "global 0 1 0 "
+}
+
+test "operators from other languages say what Luau has instead" {
+    assert problems("x = a != b || c && !d", Config {}) == "1:7: Unexpected '!='; did you mean '~='?
+1:12: Unexpected '||'; did you mean 'or'?
+1:17: Unexpected '&&'; did you mean 'and'?
+1:20: unexpected '!'; did you mean 'not'?
+"
+}
+
+test "a missing close says where its opener is" {
+    assert problems("f(\n1", Config {}) == "2:2: Expected ')' (to close '(' at line 1), got <eof>\n"
+    assert problems("while a do\nlocal b", Config {}) == "2:8: Expected 'end' (to close 'do' at column 9), got <eof>\n"
+}
+
+test "optional syntax needs its flag" {
+    let classes = Config { syntax: SyntaxFlags { classes: true } }
+    assert problems("class A end", classes) == ""
+    assert problems("class A end", Config {}) != ""
+    assert problems("open class A end open x", classes) != ""
+    assert problems("export local a = 1", Config {}) == ""
+    assert problems("export local a = 1", Config { syntax: SyntaxFlags { export_values: false } }) != ""
+    assert problems("declare x: number", Config { allow_declaration_syntax: true }) == ""
+    assert problems("declare x: number", Config {}) != ""
+}
+
+test "comments are kept when asked for, and directives always" {
+    let source: str = "--!strict  \nlocal a --[[b]]\n--!native"
+    let plain = parse(source)
+    assert plain.comments.len() == 0 && plain.hot_comments.len() == 2
+    assert plain.hot_comments[0].header && plain.hot_comments[0].content.text(source) == "strict"
+    assert !plain.hot_comments[1].header
+    let kept = parse_with_config(source, Config { capture_comments: true })
+    assert kept.comments.len() == 3 && kept.comments[1].kind is .Block && kept.comments[1].text.text(source) == "b"
+}
+
+test "a string keeps bytes that aren't UTF-8, and different keys stay different" {
+    let source: [u8] = b"return '\xe9\xe8', `\xe9{1}`"
+    let parsed = parse_bytes_with_config(source, Config {})
+    assert parsed.is_ok()
+    assert parsed.outline(source).contains("\"\\e9\\e8\"") && parsed.outline(source).contains("(interp 0:13-0:19 \"\\e9\"")
+    assert key_name(b"\xe9") != key_name(b"\xe8")
+    assert key_name("né") == "né"
+}
+
+test "a type can be parsed on its own" {
+    let parsed = parse_type("{number}?")
+    assert parsed.errors.len() == 0
+    assert parsed.ast.type_node(parsed.root).kind is .Union(_)
+    assert parse_type("number string").errors[0].message == "expected end of type"
+}
+
+/// Luau made of pieces that open, close and separate syntax, in any order.
+priv fn token_scrap(mut t: std.Tape) -> str {
+    let pieces: [str; 88] = [
+        "a", "b", "self", "1", "0x", "\"s\"", "'\\q'", "[[s]]", "`", "`x{", "}`", "nil", "true", "...", "..", "."
+        "(", ")", "{", "}", "[", "]", "<", ">", "<<", ">>", ",", ";", ":", "::", "->", "=", "==", "~=", "!=", "+=", "&&", "||", "!"
+        "+", "-", "*", "/", "//", "%", "^", "#", "?", "|", "&", "@", "@[", "@native", "@deprecated"
+        "do", "end", "if", "then", "else", "elseif", "while", "for", "in", "repeat", "until", "function", "local", "return", "break"
+        "continue", "and", "or", "not", "type", "typeof", "export", "const", "class", "open", "extends", "public", "declare", "extern"
+        "with", "read", "\n", "--[[", "--!x\n"
+    ]
+    let s: str = ""
+    // Asking before each piece, not choosing a length first, lets Blood shorten a failing source.
+    while t.pick(40) > 0 {
+        s.push(pieces[t.pick(88)])
+        if t.pick(8) < 7 { s.push(" ") }
+    }
+    s
+}
+
+test "any source gives a tree, and no location is outside the source" (seed: u64, mut t: std.Tape) {
+    let source = token_scrap(mut t)
+    let config = Config {
+        allow_declaration_syntax: t.pick(2) == 0
+        capture_comments: true
+        syntax: SyntaxFlags { export_values: t.pick(2) == 0, classes: t.pick(2) == 0 }
+    }
+    let parsed = parse_with_config(source, config)
+    let starts = source_line_starts(source)
+    for e in parsed.errors { assert e.location.byte_range(source, starts) is .Some(_) }
+    for node in parsed.ast.exprs.values_view() { assert node.location.end.byte_offset(source, starts) is .Some(_) }
+    for node in parsed.ast.stats.values_view() { assert node.location.end.byte_offset(source, starts) is .Some(_) }
+    assert parsed.errors.len() <= ERROR_LIMIT + 1
+    let _ = parsed.outline(source)
+    let _ = parse_type_with_config(source, config).outline()
+}
+
+test "a parser stops at any limit, or gives the same tree as without one" (seed: u64, mut t: std.Tape) {
+    let source = token_scrap(mut t)
+    let bytes = std.bytes.of_str(source)
+    let all = Budget.new(std.u64.MAX)
+    let whole = parse_within(bytes, Config {}, mut all).outline(source)
+    // No source takes more than this for each of its bytes, so no work grows faster than the source.
+    assert all.used() <= 20 + bytes.len() * 12
+    let some = Budget.new(t.pick(all.used() + 20))
+    let parsed = parse_within(bytes, Config {}, mut some)
+    if some.is_spent() {
+        assert parsed.errors.len() == 1 && parsed.errors[0].kind == .WorkLimit && parsed.ast.expr_count() == 0
+        assert parsed.errors[0].location.byte_range(source, source_line_starts(source)) is .Some(_)
+    } else {
+        std.test.assert_eq(source, parsed.outline(source), whole)
+        assert some.used() == all.used()
+    }
+}

@@ -1,0 +1,8 @@
+true	1
+true	k
+yields_in_small_functions:2 function __index
+yields_in_small_functions:5 function key
+yields_in_small_functions:6 function both
+yields_in_small_functions:7
+
+true	sum	value	2

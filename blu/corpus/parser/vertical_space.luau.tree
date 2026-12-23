@@ -1,0 +1,4 @@
+options declare
+ {0:0-0:7 end
+  (expr 0:0-0:3 (call 0:0-0:3 0:2-0:3 (global 0:0-0:1 'a') []))
+  (expr 0:3-0:7 (call 0:3-0:7 0:6-0:7 (global 0:3-0:5 'vb') []))}

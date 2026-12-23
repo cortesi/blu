@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+0:10-0:16 T
+0:13-0:15 { foo: (free@0) -> number }
+0:18-0:49 (free@0) -> number
+0:27-0:34 (free@0) -> number
+0:27-0:30 { foo: (free@0) -> number }
+0:27-0:28 T
+0:44-0:45 number

@@ -1,0 +1,14 @@
+mode strict
+definitions classes
+errors
+4:18-4:24 operator Operator '==' could not be applied to operands of types BaseClass and UnrelatedClass; there is no corresponding overload for equality
+types
+1:18-1:33 BaseClass
+1:18-1:31 () -> BaseClass
+1:18-1:27 typeof(BaseClass)
+2:18-2:38 UnrelatedClass
+2:18-2:36 () -> UnrelatedClass
+2:18-2:32 typeof(UnrelatedClass)
+4:18-4:24 boolean
+4:18-4:19 BaseClass
+4:23-4:24 UnrelatedClass

@@ -1,0 +1,6 @@
+options declare classes
+ {0:0-6:4 end
+  (class 1:8-5:8 ['Point'#0 1:14-1:19 0 const]
+   (typefunction 2:12-4:15 'each'@2:21-2:25 (function 2:12-4:15 1 'each' ['self'#1 2:26-2:30 1] {2:31-4:12 end
+    (return 3:16-3:52 [ (function 3:23-3:52 2 '' {3:33-3:49 end
+     (return 3:34-3:48 [ (indexname 3:41-3:48 . '_x'@3:46-3:48 (local 3:41-3:45 'self'#1))])})])})))}

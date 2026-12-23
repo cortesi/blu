@@ -1,0 +1,9 @@
+mode strict
+errors
+2:71-2:72 type-mismatch Type '{ p: number } & { r: number }' is missing property 'q'
+3:75-3:76 type-mismatch Type '{ p: number } & { r: number }' is missing property 'q'
+types
+1:8-4:11 (((nil | number) -> { p: number } & { q: number }) & ((nil | string) -> { p: number } & { r: number })) -> ()
+1:17-1:18 (((nil | number) -> { p: number } & { q: number }) & ((nil | string) -> { p: number } & { r: number })) -> ()
+2:71-2:72 ((nil | number) -> { p: number } & { q: number }) & ((nil | string) -> { p: number } & { r: number })
+3:75-3:76 ((nil | number) -> { p: number } & { q: number }) & ((nil | string) -> { p: number } & { r: number })

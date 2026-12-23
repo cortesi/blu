@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:18-1:42 (free@0) -> free@0
+1:37-1:38 free@0

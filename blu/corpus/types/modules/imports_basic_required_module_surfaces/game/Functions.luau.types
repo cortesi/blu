@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+0:0-2:3 (number) -> string
+1:7-1:18 "Hi there!"
+3:7-3:24 { hooty: (number) -> string }
+3:17-3:22 (number) -> string

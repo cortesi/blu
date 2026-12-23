@@ -1,0 +1,12 @@
+mode nonstrict
+definitions checked
+errors
+types
+1:0-4:3 (number, string) -> ()
+1:9-1:10 (number, string) -> ()
+2:4-2:10 number
+2:4-2:7 @checked (number) -> number
+2:8-2:9 number
+3:4-3:12 string
+3:4-3:9 @checked (string) -> string
+3:10-3:11 string

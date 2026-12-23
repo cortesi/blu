@@ -1,0 +1,14 @@
+mode strict
+errors
+2:12-2:17 type-mismatch Value of type 'vector' cannot be used where 'number' is required
+5:8-5:14 type-mismatch Value of type 'vector' cannot be used where 'number' is required
+types
+1:18-1:29 vector
+1:18-1:24 typeof(vector)
+2:12-2:17 number
+2:12-2:13 vector
+2:16-2:17 number
+4:18-4:29 vector
+4:18-4:24 typeof(vector)
+5:8-5:9 vector
+5:13-5:14 number

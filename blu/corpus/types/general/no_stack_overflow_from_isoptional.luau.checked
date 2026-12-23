@@ -1,0 +1,12 @@
+mode strict
+errors
+2:21-2:22 type-mismatch Value of type '(*error-type*) -> (any, () -> ())' cannot be used where '() -> ()' is required
+5:18-5:25 generic Recursive type alias 't0' cannot be resolved
+types
+1:8-3:11 (*error-type*) -> (any, () -> ())
+1:17-1:18 (*error-type*) -> (any, () -> ())
+2:19-2:20 number
+2:21-2:22 (*error-type*) -> (any, () -> ())
+6:8-6:14 any
+6:8-6:9 (*error-type*) -> (any, () -> ())
+6:10-6:13 nil

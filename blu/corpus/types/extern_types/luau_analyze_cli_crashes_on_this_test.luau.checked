@@ -1,0 +1,38 @@
+mode strict
+definitions classes
+errors
+types
+1:30-1:32 CircularQueue
+2:0-2:21 CircularQueue
+2:0-2:13 CircularQueue
+2:24-2:37 CircularQueue
+4:0-11:3 <a>(a) -> { @metatable CircularQueue, { head: nil } }
+4:9-4:26 <a>(a) -> { @metatable CircularQueue, { head: nil } }
+4:9-4:22 CircularQueue
+5:26-7:2 { head: nil }
+6:9-6:12 nil
+8:1-8:46 { @metatable CircularQueue, { head: nil } }
+8:1-8:13 any
+8:14-8:30 { head: nil }
+8:32-8:45 CircularQueue
+10:8-10:24 { @metatable CircularQueue, { head: nil } }
+13:0-24:3 ({- read head: t1 -}) -> () where t1 = false | nil | {- prevNode: t2 -} ; t2 = {- nextNode: { nextNode: t1 & ~(false?), prevNode: t2 } -}
+13:9-13:27 ({- read head: t1 -}) -> () where t1 = false | nil | {- prevNode: t2 -} ; t2 = {- nextNode: { nextNode: t1 & ~(false?), prevNode: t2 } -}
+13:9-13:22 CircularQueue
+16:4-16:13 t1 where t1 = false | nil | {- prevNode: t2 -} ; t2 = {- nextNode: { nextNode: t1 & ~(false?), prevNode: t2 } -}
+16:4-16:8 {- read head: t1 -} where t1 = false | nil | {- prevNode: t2 -} ; t2 = {- nextNode: { nextNode: t1 & ~(false?), prevNode: t2 } -}
+17:16-20:3 t1 where t1 = { nextNode: false | nil | {- prevNode: {- nextNode: t1 -} -} & ~(false?), prevNode: {- nextNode: t1 -} }
+18:14-18:32 t1 where t1 = {- nextNode: { nextNode: false | nil | {- prevNode: t1 -} & ~(false?), prevNode: t1 } -}
+18:14-18:23 t1 where t1 = false | nil | {- prevNode: t2 -} & ~(false?) ; t2 = {- nextNode: { nextNode: t1, prevNode: t2 } -}
+18:14-18:18 {- read head: t1 -} where t1 = false | nil | {- prevNode: t2 -} ; t2 = {- nextNode: { nextNode: t1 & ~(false?), prevNode: t2 } -}
+19:14-19:23 t1 where t1 = false | nil | {- prevNode: t2 -} & ~(false?) ; t2 = {- nextNode: { nextNode: t1, prevNode: t2 } -}
+19:14-19:18 {- read head: t1 -} where t1 = false | nil | {- prevNode: t2 -} ; t2 = {- nextNode: { nextNode: t1 & ~(false?), prevNode: t2 } -}
+21:2-21:31 t1 where t1 = { nextNode: false | nil | {- prevNode: {- nextNode: t1 -} -} & ~(false?), prevNode: {- nextNode: t1 -} }
+21:2-21:22 t1 where t1 = {- nextNode: { nextNode: false | nil | {- prevNode: t1 -} & ~(false?), prevNode: t1 } -}
+21:2-21:13 t1 where t1 = { nextNode: false | nil | {- prevNode: {- nextNode: t1 -} -} & ~(false?), prevNode: {- nextNode: t1 -} }
+21:34-21:45 t1 where t1 = { nextNode: false | nil | {- prevNode: {- nextNode: t1 -} -} & ~(false?), prevNode: {- nextNode: t1 -} }
+22:2-22:31 t1 where t1 = { nextNode: false | nil | {- prevNode: {- nextNode: t1 -} -} & ~(false?), prevNode: {- nextNode: t1 -} }
+22:2-22:22 t1 where t1 = false | nil | {- prevNode: t2 -} & ~(false?) ; t2 = {- nextNode: { nextNode: t1, prevNode: t2 } -}
+22:2-22:13 t1 where t1 = { nextNode: false | nil | {- prevNode: {- nextNode: t1 -} -} & ~(false?), prevNode: {- nextNode: t1 -} }
+22:34-22:45 t1 where t1 = { nextNode: false | nil | {- prevNode: {- nextNode: t1 -} -} & ~(false?), prevNode: {- nextNode: t1 -} }
+26:7-26:20 CircularQueue

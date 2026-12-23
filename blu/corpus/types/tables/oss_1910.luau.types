@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+5:34-9:9 { on_thing: (boolean) -> () }
+6:23-8:15 (boolean) -> ()
+7:26-7:35 boolean

@@ -1,0 +1,4 @@
+mode strict
+errors
+1:38-1:39 parse expected default type pack after type pack name
+types

@@ -1,0 +1,32 @@
+mode strict
+errors
+1:0-1:1 unknown-symbol Unknown symbol '_'
+1:4-1:5 unknown-symbol Unknown symbol '_'
+2:21-2:25 type-mismatch Value of type 'nil' cannot be used where '{ [*error-type*]: *error-type* }' is required; guard the optional value before use
+types
+1:0-1:3 any
+1:0-1:1 *error-type*
+1:4-1:5 nil
+1:8-1:11 nil
+2:0-2:1 nil
+2:4-2:18 { read _: free@0 }
+2:4-2:16 { read _: { read _: free@0 } }
+2:4-2:13 *error-type*
+2:4-2:5 nil
+2:14-2:15 nil
+2:19-2:47 free@0
+2:19-2:45 { read _: free@0 }
+2:19-2:42 { [nil]: { read _: free@0 } }
+2:19-2:39 { [nil]: { [nil]: { read _: free@0 } } }
+2:19-2:28 { [*error-type*]: { [nil]: { [nil]: { read _: free@0 } } } }
+2:19-2:26 *error-type*
+2:19-2:20 nil
+2:21-2:25 *error-type*
+2:21-2:22 nil
+2:29-2:38 *error-type*
+2:29-2:30 nil
+2:40-2:41 nil
+2:43-2:44 nil
+3:0-3:1 nil
+3:4-3:7 free@0
+3:4-3:5 { read _: free@0 }

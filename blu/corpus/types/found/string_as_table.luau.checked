@@ -1,0 +1,7 @@
+mode strict
+errors
+1:24-1:27 type-mismatch Value of type '"a"' cannot be used where '{ x: nil | number }' is required
+2:27-2:30 type-mismatch Value of type '"a"' cannot be used where '{ len: nil | unknown }' is required
+types
+1:24-1:27 "a"
+2:27-2:30 "a"

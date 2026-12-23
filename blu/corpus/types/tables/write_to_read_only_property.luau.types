@@ -1,0 +1,9 @@
+mode strict
+errors
+2:12-2:15 type-mismatch Cannot write to property 'x' because it is read-only
+types
+1:8-3:11 ({ read x: number }) -> ()
+1:17-1:18 ({ read x: number }) -> ()
+2:12-2:15 number
+2:12-2:13 { read x: number }
+2:18-2:19 number

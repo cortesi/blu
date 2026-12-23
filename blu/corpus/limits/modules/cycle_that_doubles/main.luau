@@ -1,0 +1,35 @@
+--!strict
+local lib = require("./lib")
+export type B0<T> = { T }
+export type B1<T> = { l: lib.A0<T>, r: lib.A0<{T}> }
+export type B2<T> = { l: lib.A1<T>, r: lib.A1<{T}> }
+export type B3<T> = { l: lib.A2<T>, r: lib.A2<{T}> }
+export type B4<T> = { l: lib.A3<T>, r: lib.A3<{T}> }
+export type B5<T> = { l: lib.A4<T>, r: lib.A4<{T}> }
+export type B6<T> = { l: lib.A5<T>, r: lib.A5<{T}> }
+export type B7<T> = { l: lib.A6<T>, r: lib.A6<{T}> }
+export type B8<T> = { l: lib.A7<T>, r: lib.A7<{T}> }
+export type B9<T> = { l: lib.A8<T>, r: lib.A8<{T}> }
+export type B10<T> = { l: lib.A9<T>, r: lib.A9<{T}> }
+export type B11<T> = { l: lib.A10<T>, r: lib.A10<{T}> }
+export type B12<T> = { l: lib.A11<T>, r: lib.A11<{T}> }
+export type B13<T> = { l: lib.A12<T>, r: lib.A12<{T}> }
+export type B14<T> = { l: lib.A13<T>, r: lib.A13<{T}> }
+export type B15<T> = { l: lib.A14<T>, r: lib.A14<{T}> }
+export type B16<T> = { l: lib.A15<T>, r: lib.A15<{T}> }
+export type B17<T> = { l: lib.A16<T>, r: lib.A16<{T}> }
+export type B18<T> = { l: lib.A17<T>, r: lib.A17<{T}> }
+export type B19<T> = { l: lib.A18<T>, r: lib.A18<{T}> }
+export type B20<T> = { l: lib.A19<T>, r: lib.A19<{T}> }
+export type B21<T> = { l: lib.A20<T>, r: lib.A20<{T}> }
+export type B22<T> = { l: lib.A21<T>, r: lib.A21<{T}> }
+export type B23<T> = { l: lib.A22<T>, r: lib.A22<{T}> }
+export type B24<T> = { l: lib.A23<T>, r: lib.A23<{T}> }
+export type B25<T> = { l: lib.A24<T>, r: lib.A24<{T}> }
+export type B26<T> = { l: lib.A25<T>, r: lib.A25<{T}> }
+export type B27<T> = { l: lib.A26<T>, r: lib.A26<{T}> }
+export type B28<T> = { l: lib.A27<T>, r: lib.A27<{T}> }
+export type B29<T> = { l: lib.A28<T>, r: lib.A28<{T}> }
+export type B30<T> = { l: lib.A29<T>, r: lib.A29<{T}> }
+local x: lib.A30<number> = nil :: any
+return {}

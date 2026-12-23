@@ -1,0 +1,35 @@
+mode strict
+errors
+types
+1:30-1:32 ItemContainer
+2:8-2:29 ItemContainer
+2:8-2:21 ItemContainer
+2:32-2:45 ItemContainer
+4:8-8:11 () -> { @metatable ItemContainer, {  } }
+4:17-4:34 () -> { @metatable ItemContainer, {  } }
+4:17-4:30 ItemContainer
+5:25-5:27 {  }
+6:12-6:45 { @metatable ItemContainer, {  } }
+6:12-6:24 any
+6:25-6:29 {  }
+6:31-6:44 ItemContainer
+7:19-7:23 { @metatable ItemContainer, {  } }
+10:8-12:11 ({- read getItem: unknown -}, free@0, free@0) -> ()
+10:17-10:41 ({- read getItem: unknown -}, free@0, free@0) -> ()
+10:17-10:30 ItemContainer
+11:12-11:42 free@0
+11:12-11:24 free@0
+11:12-11:16 {- read getItem: unknown -}
+11:25-11:31 free@0
+11:33-11:41 free@0
+14:8-15:11 (free@0, free@0, free@0) -> ()
+14:17-14:38 (free@0, free@0, free@0) -> ()
+14:17-14:30 ItemContainer
+17:26-17:45 { @metatable ItemContainer, {  } }
+17:26-17:43 () -> { @metatable ItemContainer, {  } }
+17:26-17:39 ItemContainer
+19:8-19:40 nil
+19:8-19:28 ({- read getItem: unknown -}, free@0, free@0) -> ()
+19:8-19:17 { @metatable ItemContainer, {  } }
+19:29-19:30 number
+19:32-19:39 "magic"

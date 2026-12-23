@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:8-6:11 <a>() -> ()
+1:17-1:18 <a>() -> ()
+2:12-5:15 (((nil | number) -> a | number) & ((nil | string) -> a | string)) -> ()
+2:21-2:22 (((nil | number) -> a | number) & ((nil | string) -> a | string)) -> ()
+3:39-3:40 ((nil | number) -> a | number) & ((nil | string) -> a | string)
+4:43-4:44 ((nil | number) -> a | number) & ((nil | string) -> a | string)

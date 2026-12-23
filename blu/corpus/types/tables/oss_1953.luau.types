@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+4:8-7:11 <T>(() -> A | B | T) -> any
+5:22-5:26 A | B | T
+5:22-5:24 () -> A | B | T
+6:19-6:31 any
+6:19-6:20 A | B | T
+6:25-6:31 any
+6:25-6:26 (T & ~(false?)) | A | B

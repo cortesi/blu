@@ -1,0 +1,13 @@
+mode nonstrict
+definitions checked
+errors
+types
+1:8-3:11 <T>() -> {T}
+1:17-1:22 <T>() -> {T}
+2:19-2:21 {T}
+5:20-5:37 {number}
+5:20-5:35 () -> {number}
+5:20-5:25 <T>() -> {T}
+6:20-6:37 {string}
+6:20-6:35 () -> {string}
+6:20-6:25 <T>() -> {T}

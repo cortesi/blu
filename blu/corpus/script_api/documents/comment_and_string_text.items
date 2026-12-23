@@ -1,0 +1,4 @@
+item TypeAlias public Value
+  refs Real
+  doc -- Fake.Comment
+  | export type Value = "Fake.String" | Real

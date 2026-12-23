@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:8-3:11 (number, any) -> any
+1:17-1:20 (number, any) -> any
+2:19-2:24 any
+2:19-2:20 number
+2:23-2:24 any
+4:18-4:26 any
+4:18-4:21 (number, any) -> any
+4:22-4:23 number
+4:24-4:25 number

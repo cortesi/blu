@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+2:26-2:45 {  }
+2:26-2:33 any
+2:34-2:44 "Module/A"
+5:16-7:19 (("test-file-failure" | "test-file-start" | "test-file-success", any) -> any) -> ("test-file-failure" | "test-file-start" | "test-file-success", any) -> any
+6:27-6:32 ("test-file-failure" | "test-file-start" | "test-file-success", any) -> any

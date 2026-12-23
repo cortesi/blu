@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+6:29-10:9 { SetValue: (number) -> () }
+7:23-9:15 (number) -> ()

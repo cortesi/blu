@@ -1,0 +1,22 @@
+mode strict
+errors
+13:25-13:30 type-mismatch Value of type 'false' cannot be used where 'false & true' is required
+types
+1:8-3:11 <T>(T | true) -> T
+2:19-2:31 T
+2:19-2:26 T | true
+5:8-7:11 <T>(T & true) -> T
+6:19-6:31 T
+6:19-6:26 T & true
+9:21-9:30 unknown
+9:21-9:24 <T>(T | true) -> T
+9:25-9:29 true
+10:21-10:31 false
+10:21-10:24 <T>(T | true) -> T
+10:25-10:30 false
+12:21-12:30 true
+12:21-12:24 <T>(T & true) -> T
+12:25-12:29 true
+13:21-13:31 false
+13:21-13:24 <T>(T & true) -> T
+13:25-13:30 false

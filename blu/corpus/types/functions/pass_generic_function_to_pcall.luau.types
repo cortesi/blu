@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+1:8-3:11 <T>(T) -> T
+2:19-2:20 T
+5:27-5:46 boolean
+5:27-5:32 <A..., R...>((A...) -> (R...), A...) -> (boolean, R...)
+5:33-5:41 <T>(T) -> T
+5:43-5:45 number

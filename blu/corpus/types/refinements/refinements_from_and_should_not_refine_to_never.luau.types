@@ -1,0 +1,15 @@
+mode strict
+definitions instances
+errors
+types
+2:8-9:11 () -> number
+3:15-3:61 boolean
+3:15-3:37 boolean
+3:15-3:21 Config
+3:42-3:61 boolean
+3:42-3:48 Config
+4:23-4:24 number
+6:16-6:29 nil
+6:16-6:21 <T...>(T...) -> ()
+6:22-6:28 Config
+7:23-7:24 number

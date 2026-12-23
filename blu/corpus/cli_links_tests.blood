@@ -1,0 +1,18 @@
+/// `blu` on real links, which the embedded cases can't have. `testlinks/project`, outside every package because Blood loads no links, has links in it that lead inside
+/// and outside of it, and `project.disk` is what a check of its script says, written by hand.
+namespace blu.corpus
+
+test "a require follows no link out of the root" {
+    provide { std.sys.Host } {
+        let folder = std.sys.Fs.resolve("testlinks/project")?
+        let source = std.sys.Fs.read_text("$folder/main.luau")?
+        let saved = std.sys.Fs.read_text("testlinks/project.disk")?
+        provide { blu.cli.Files.Disk } {
+            let report = blu.cli.perform(.Check, source, .File("main.luau"), blu.cli.Outside { cwd: folder, ambient: blu.vm.Ambient {} }) { _ => }?
+            let got = "$$ blu check main.luau\n"
+            for text in report.err.lines() { got.push("! $text\n") }
+            got.push("exit ${report.status}\n")
+            compare_output("links", saved, got)
+        }
+    }
+}

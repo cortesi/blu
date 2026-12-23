@@ -1,0 +1,41 @@
+mode strict
+errors
+3:28-3:29 type-mismatch Value of type 'nil' cannot be used where '{ [nil]: *error-type* }' is required; guard the optional value before use
+6:28-6:30 unknown-symbol Unknown symbol 'l0'
+6:37-6:38 type-mismatch Value of type 'nil' cannot be used where '{ [nil]: *error-type* }' is required; guard the optional value before use
+8:22-8:34 operator Operator '<' could not be applied to operands of types number and nil; there is no corresponding overload for relational
+10:31-10:38 unknown-symbol Unknown symbol 'module0'
+11:17-11:18 type-mismatch Value of type 'nil' cannot be used where '{ [nil]: *error-type* }' is required; guard the optional value before use
+types
+1:18-1:21 nil
+3:16-3:31 { [boolean]: *error-type* }
+3:18-3:22 true
+3:26-3:30 *error-type*
+3:26-3:27 nil
+3:28-3:29 nil
+6:24-6:40 { [*error-type*]: *error-type* }
+6:26-6:31 *error-type*
+6:26-6:27 nil
+6:28-6:30 *error-type*
+6:35-6:39 *error-type*
+6:35-6:36 nil
+6:37-6:38 nil
+8:22-8:34 boolean
+8:22-8:30 number
+8:23-8:30 any
+8:23-8:27 any
+8:28-8:29 nil
+8:33-8:34 nil
+10:23-10:39 any
+10:23-10:30 any
+10:31-10:38 *error-type*
+11:14-11:32 boolean
+11:14-11:22 number
+11:15-11:22 any
+11:15-11:19 *error-type*
+11:15-11:16 nil
+11:17-11:18 nil
+11:20-11:21 nil
+11:25-11:32 any
+11:25-11:29 any
+11:30-11:31 nil

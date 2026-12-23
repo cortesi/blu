@@ -1,0 +1,198 @@
+/// Numbers as text, and text as numbers.
+namespace blu.vm
+
+/// The shortest text that reads back as the same number.
+pub fn number_text(n: f64) -> str {
+    let out: str = ""
+    push_number(mut out, n)
+    out
+}
+
+pub fn push_number(mut out: str, n: f64) {
+    if n != n { out.push("nan"); return }
+    if n.is_infinite() { out.push(if n < 0.0 { "-inf" } else { "inf" }); return }
+    let whole = n.to_i64()
+    if whole.to_f64() == n && whole != 0 && n.abs() < 9007199254740992.0 { std.text.push_i64(mut out, whole); return }
+    if n.to_bits() >> 63 == 1 { out.push("-") }
+    if n == 0.0 { out.push("0"); return }
+    let d = decimal_of(n.abs())
+    push_decimal(mut out, d.digits, d.point)
+}
+
+/// `0.DIGITS` times ten to the power of `point`.
+priv struct Decimal { digits: str, point: i64 }
+
+priv fn decimal_of(n: f64) -> Decimal {
+    let shown: str = ""
+    std.text.push_f64_shortest(mut shown, n)
+    let digits: str = ""
+    let point: i64 = 0
+    let after_point = false
+    let exponent: i64 = 0
+    let from: u64 = 0
+    while from < shown.len() {
+        let b = shown.byte(from)
+        if b == 'e' {
+            let at = from + 1
+            exponent = std.bytes.parse_i64(std.bytes.of_str(shown), 10, mut at) ?? 0
+            break
+        }
+        if b == '.' { after_point = true } else {
+            if !after_point { point += 1 }
+            digits.push(shown[from..from + 1])
+        }
+        from += 1
+    }
+    let first: u64 = 0
+    while first + 1 < digits.len() && digits.byte(first) == '0' { first += 1; point -= 1 }
+    let last = digits.len()
+    while last > first + 1 && digits.byte(last - 1) == '0' { last -= 1 }
+    Decimal { digits: digits[first..last].clone(), point: point + exponent }
+}
+
+/// Plain notation when the point falls near the digits, otherwise with an exponent.
+priv fn push_decimal(mut out: str, digits: str, point: i64) {
+    let count = digits.len().to_i64()
+    if point < -5 || point > 21 {
+        out.push(digits[0..1])
+        if count > 1 { out.push("."); out.push(digits[1..digits.len()]) }
+        let e = point - 1
+        out.push(if e < 0 { "e-" } else { "e+" })
+        if e.abs() < 10 { out.push("0") }
+        std.text.push_i64(mut out, e.abs())
+    } else if point <= 0 {
+        out.push("0.")
+        for _ in 0..-point { out.push("0") }
+        out.push(digits)
+    } else if point >= count {
+        out.push(digits)
+        for _ in 0..point - count { out.push("0") }
+    } else {
+        out.push(digits[0..point.to_u64()])
+        out.push(".")
+        out.push(digits[point.to_u64()..digits.len()])
+    }
+}
+
+pub fn vector_text(x: f32, y: f32, z: f32) -> str {
+    let out: str = ""
+    push_number(mut out, x.to_f64())
+    out.push(", ")
+    push_number(mut out, y.to_f64())
+    out.push(", ")
+    push_number(mut out, z.to_f64())
+    out
+}
+
+pub fn is_space(b: u8) -> bool { b == 32 || b >= 9 && b <= 13 }
+
+/// What `tonumber` makes of a string: decimal or hexadecimal, with spaces around it allowed.
+pub fn parse_number(bytes: [u8]) -> Option<f64> {
+    let from: u64 = 0
+    let to = bytes.len()
+    while from < to && is_space(bytes[from]) { from += 1 }
+    while to > from && is_space(bytes[to - 1]) { to -= 1 }
+    if from == to { return .None }
+    let negative = bytes[from] == '-'
+    if negative || bytes[from] == '+' { from += 1 }
+    let size = if to - from > 2 && bytes[from] == '0' && (bytes[from + 1] | 0x20) == 'x' {
+        parse_hex(bytes[from + 2..to])
+    } else {
+        parse_decimal(bytes[from..to])
+    }
+    let .Some(n) = size else { return .None }
+    .Some(if negative { -n } else { n })
+}
+
+priv fn is_word(bytes: [u8], word: str) -> bool {
+    if bytes.len() != word.len() { return false }
+    for i in 0..bytes.len() { if (bytes[i] | 0x20) != word.byte(i) { return false } }
+    true
+}
+
+/// Digits with at most one point, then perhaps an exponent. Also `inf`, `infinity` and `nan`, in any case.
+priv fn parse_decimal(bytes: [u8]) -> Option<f64> {
+    if is_word(bytes, "inf") || is_word(bytes, "infinity") { return .Some(std.f64.INFINITY) }
+    if is_word(bytes, "nan") { return .Some(std.f64.NAN) }
+    let i: u64 = 0
+    let digits: u64 = 0
+    let points: u64 = 0
+    while i < bytes.len() && (bytes[i] >= '0' && bytes[i] <= '9' || bytes[i] == '.') {
+        if bytes[i] == '.' { points += 1 } else { digits += 1 }
+        i += 1
+    }
+    if digits == 0 || points > 1 { return .None }
+    if i < bytes.len() {
+        if (bytes[i] | 0x20) != 'e' { return .None }
+        i += 1
+        if i < bytes.len() && (bytes[i] == '-' || bytes[i] == '+') { i += 1 }
+        if i == bytes.len() { return .None }
+        while i < bytes.len() { if bytes[i] < '0' || bytes[i] > '9' { return .None }; i += 1 }
+    }
+    let text = std.text.from_utf8_lossy(bytes)
+    try { .Some(std.num.parse_f64(text)?) } catch { std.Malformed { .. } => .None }
+}
+
+/// Hexadecimal digits with at most one point, then perhaps `p` and a power of two.
+priv fn parse_hex(bytes: [u8]) -> Option<f64> {
+    let value: u64 = 0
+    let shift: i64 = 0
+    let digits: u64 = 0
+    let after_point = false
+    let i: u64 = 0
+    while i < bytes.len() && (bytes[i] | 0x20) != 'p' {
+        if bytes[i] == '.' && !after_point { after_point = true; i += 1; continue }
+        let .Some(d) = digit_of(bytes[i]) else { return .None }
+        if d >= 16 { return .None }
+        digits += 1
+        if value < 1 << 60 {
+            value = value * 16 + d
+            if after_point { shift -= 4 }
+        } else {
+            // Too far down to change the number, except by deciding how it's rounded.
+            if d != 0 { value |= 1 }
+            if !after_point { shift += 4 }
+        }
+        i += 1
+    }
+    if digits == 0 { return .None }
+    if i < bytes.len() {
+        let .Some(e) = parse_exponent(bytes[i + 1..bytes.len()]) else { return .None }
+        shift += e
+    }
+    .Some(scale(value.to_f64(), shift))
+}
+
+priv fn parse_exponent(bytes: [u8]) -> Option<i64> {
+    let i: u64 = 0
+    let negative = bytes.len() > 0 && bytes[0] == '-'
+    if bytes.len() > 0 && (bytes[0] == '-' || bytes[0] == '+') { i = 1 }
+    if i == bytes.len() { return .None }
+    let e: i64 = 0
+    while i < bytes.len() {
+        if bytes[i] < '0' || bytes[i] > '9' { return .None }
+        if e < 1_000_000_000 { e = e * 10 + (bytes[i] - '0').to_i64() }
+        i += 1
+    }
+    .Some(if negative { -e } else { e })
+}
+
+/// `x` times two to the power of `power`, rounded once.
+pub fn scale(x: f64, power: i64) -> f64 {
+    let n = x
+    let e = std.num.clamp(power, -5000, 5000)
+    for _ in 0..2 { if e > 1023 { n *= power_of_two(1023); e -= 1023 } }
+    // Going down, 53 bits are kept back, so that only the last step can round.
+    for _ in 0..2 { if e < -1022 { n *= power_of_two(-1022 + 53); e += 1022 - 53 } }
+    n * power_of_two(std.num.clamp(e, -1022, 1023))
+}
+
+/// Needs a power that a number can hold without losing digits: -1022 to 1023.
+priv fn power_of_two(e: i64) -> f64 { std.f64.from_bits((e + 1023).to_u64() << 52) }
+
+/// The value of a letter or digit in bases up to 36.
+pub fn digit_of(b: u8) -> Option<u64> {
+    if b >= '0' && b <= '9' { return .Some((b - '0').to_u64()) }
+    let low = b | 0x20
+    if low >= 'a' && low <= 'z' { .Some((low - 'a').to_u64() + 10) } else { .None }
+}

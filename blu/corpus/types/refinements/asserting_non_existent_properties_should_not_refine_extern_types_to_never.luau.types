@@ -1,0 +1,29 @@
+mode strict
+definitions instances
+errors
+2:15-2:25 type-mismatch Type 'WeldConstraint' is missing property 'Part8'; its properties are 'Part0', 'Part1', 'IsA', 'Name'
+4:15-4:25 type-mismatch Type 'WeldConstraint' is missing property 'Part8'; its properties are 'Part0', 'Part1', 'IsA', 'Name'
+5:29-5:39 type-mismatch Type 'WeldConstraint' is missing property 'Part8'; its properties are 'Part0', 'Part1', 'IsA', 'Name'
+types
+1:37-1:47 any
+1:37-1:40 nil
+2:8-2:26 any
+2:8-2:14 any
+2:15-2:25 free@0
+2:15-2:19 WeldConstraint
+3:8-3:19 nil
+3:8-3:13 <T...>(T...) -> ()
+3:14-3:18 WeldConstraint
+4:8-4:45 true
+4:8-4:14 any
+4:15-4:44 boolean
+4:15-4:30 free@0
+4:15-4:25 { read Name: free@0 }
+4:15-4:19 WeldConstraint
+4:34-4:44 "RootPart"
+5:22-5:40 any
+5:22-5:28 any
+5:29-5:39 free@0
+5:29-5:33 WeldConstraint
+6:20-6:34 any
+6:20-6:25 any

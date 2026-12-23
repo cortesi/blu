@@ -1,0 +1,4 @@
+mode strict
+errors
+1:31-1:40 generic Recursive alias 'B' was used with different parameters
+types

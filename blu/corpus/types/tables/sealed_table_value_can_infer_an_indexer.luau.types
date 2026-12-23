@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+1:51-1:64 { [number]: string, a: string }
+1:57-1:62 "foo"

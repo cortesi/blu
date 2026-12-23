@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+1:8-7:11 ({number}) -> number
+2:15-2:19 true
+3:25-3:39 {number}
+3:25-3:27 {  }
+5:38-5:45 number
+5:39-5:45 {number}
+6:19-6:28 number

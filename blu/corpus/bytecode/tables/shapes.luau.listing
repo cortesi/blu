@@ -1,0 +1,38 @@
+P0 "new" line 5, params 0, upvalues 0, stack 1
+  @0 5: NewTable { dst: R0, hash_size: 0, array_size: 0 }
+  @1 5: Return { from: R0, count: 1 }
+P1 "" line 1, params 0 and ..., upvalues 0, stack 6
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: NewTable { dst: R0, hash_size: 4, array_size: 0 }
+  @2 2: LoadN { dst: R1, value: 1 }
+  @3 2: SetTableKs { src: R1, table: R0, key: K0 }
+  @4 2: LoadNil { dst: R1 }
+  @5 3: LoadN { dst: R1, value: 2 }
+  @6 3: SetTableKs { src: R1, table: R0, key: K1 }
+  @7 3: LoadNil { dst: R1 }
+  @8 4: LoadN { dst: R1, value: 3 }
+  @9 4: SetTableKs { src: R1, table: R0, key: K2 }
+  @10 4: LoadNil { dst: R1 }
+  @11 5: DupClosure { dst: R1, closure: K3 }
+  @12 5: SetTableKs { src: R1, table: R0, key: K4 }
+  @13 6: NewTable { dst: R1, hash_size: 0, array_size: 2 }
+  @14 7: LoadN { dst: R2, value: 1 }
+  @15 7: SetTableN { src: R2, table: R1, index: 1 }
+  @16 7: LoadNil { dst: R2 }
+  @17 8: LoadN { dst: R2, value: 2 }
+  @18 8: SetTableN { src: R2, table: R1, index: 2 }
+  @19 8: LoadNil { dst: R2 }
+  @20 9: NewTable { dst: R2, hash_size: 0, array_size: 10 }
+  @21 10: LoadN { dst: R5, value: 1 }
+  @22 10: LoadN { dst: R3, value: 10 }
+  @23 10: LoadN { dst: R4, value: 1 }
+  @24 10: ForNPrep { base: R3, target: @27 }
+  @25 10: SetTable { src: R5, table: R2, key: R5 }
+  @26 10: ForNLoop { base: R3, target: @25 }
+  @27 10: LoadNil { dst: R5 }
+  @28 11: Return { from: R0, count: 3 }
+  K0 "x"
+  K1 "y"
+  K2 "z"
+  K3 closure P0
+  K4 "new"

@@ -1,0 +1,6 @@
+mode strict
+errors
+2:12-2:39 generic Type function failed during evaluation: print
+3:12-3:24 generic Type function failed during evaluation: print
+5:17-5:19 generic Type function failed during evaluation: no-result
+types

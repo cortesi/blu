@@ -1,0 +1,46 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source bad
+description bad API.
+require app/bad
+availability materializable
+complete broken.luau bad
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source bad
+description bad API.
+require app/bad
+declaration broken.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source existing
+description existing API.
+require one/shared
+declaration existing.luau
+source target
+description target API.
+require two/shared
+availability materializable
+complete target.luau target
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source existing
+description existing API.
+require one/shared
+declaration existing.luau
+source target
+description target API.
+require two/shared
+declaration target.luau
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+limits 4096 4096 10 4
+source limited
+description limited API.
+require app/limited
+availability materializable
+complete existing.luau limited

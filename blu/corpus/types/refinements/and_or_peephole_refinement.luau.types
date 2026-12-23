@@ -1,0 +1,11 @@
+mode strict
+definitions instances
+errors
+types
+1:8-3:11 ({any}) -> nil | number
+2:19-2:34 nil | number
+2:19-2:27 number
+2:19-2:20 {any}
+2:25-2:27 number
+2:26-2:27 {any}
+2:31-2:34 nil

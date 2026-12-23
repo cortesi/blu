@@ -1,0 +1,15 @@
+mode strict
+definitions instances
+errors
+types
+1:8-1:48 (nil | number) -> ()
+3:8-8:11 ({- read getItem: (number) -> (false | nil | number, free-callee-returns...) -}, number) -> ()
+3:17-3:29 ({- read getItem: (number) -> (false | nil | number, free-callee-returns...) -}, number) -> ()
+4:26-4:46 false | nil | number
+4:26-4:38 (number) -> (false | nil | number, free-callee-returns...)
+4:26-4:30 {- read getItem: (number) -> (false | nil | number, free-callee-returns...) -}
+4:39-4:45 number
+5:15-5:20 false | nil | number
+6:15-6:30 nil
+6:15-6:23 (nil | number) -> ()
+6:24-6:29 (false | nil | number) & ~(false?)

@@ -1,0 +1,152 @@
+/// Classes for Luau. The kind of a token gives most of them. For a name, the syntax tree says whether it's a type, a
+/// keyword or a variable. Where the tree has nothing, as in source that's too broken, the tokens around it decide.
+namespace blu.highlight
+
+/// The tokens of a source, and a span for each.
+struct Code {
+    spans: Vec<Span> = []
+    /// Without the comments, so that a token's neighbors are next to it.
+    tokens: Vec<Token> = []
+}
+
+@derive(Copy)
+struct Token {
+    kind: blu.syntax.TokenKind
+    begin: blu.syntax.Position
+    /// Where its span is in `Code.spans`.
+    span: u64
+    mark: Mark = .None
+}
+
+/// What the tree says of a name.
+@derive(Copy, Eq)
+enum Mark {
+    None
+    /// A variable. Its text and the tokens around it say which class, but it's no keyword.
+    Variable
+    Is(Class)
+}
+
+priv fn classify_luau(source: str, line_starts: [u64], options: Options) -> Vec<Span> {
+    let code = read_code(source, line_starts)
+    let parsed = blu.syntax.parse_with_config(source, blu.syntax.Config { no_error_limit: true })
+    mark_names(mut code, source, parsed.ast)
+    for i in 0..code.tokens.len() {
+        let token = code.tokens[i]
+        if token.kind is .Name { code.spans[token.span].class = name_class(code, source, i, options) }
+    }
+    // After the names, because `function a.b<T>()` has no `(` after its name.
+    for i in 0..code.tokens.len() {
+        if code.kind(i) is .Some(.ReservedFunction) && function_name(code, i + 1) is .Some(last) {
+            code.spans[code.tokens[last].span].class = .Function
+        }
+    }
+    let Code { spans, .. } = move code
+    spans
+}
+
+priv fn read_code(source: str, line_starts: [u64]) -> Code {
+    let code = Code {}
+    let lx = blu.syntax.Lexer.new(source)
+    loop {
+        let t = lx.next_token()
+        if t.kind is .Eof { return code }
+        let .Some(range) = t.location.byte_range(source, line_starts) else { return code }
+        if !(t.kind is .Comment | .BlockComment) {
+            code.tokens.push(Token { kind: t.kind, begin: t.location.begin, span: code.spans.len() })
+        }
+        code.spans.push(Span { range, class: token_class(t.kind) })
+    }
+}
+
+/// The kind of token `i`, if there is one.
+fn Code.kind(c: Code, i: u64) -> Option<blu.syntax.TokenKind> {
+    if i < c.tokens.len() { .Some(c.tokens[i].kind) } else { .None }
+}
+
+/// The text of token `i`, which must exist.
+fn Code.text(c: Code, i: u64, source: str) -> view str { c.spans[c.tokens[i].span].text(source) }
+
+/// The class of a token that isn't a name.
+priv fn token_class(kind: blu.syntax.TokenKind) -> Class {
+    match kind {
+        .Char(c) => char_class(c)
+        .Eof => .Punctuation
+        .Equal | .LessEqual | .GreaterEqual | .NotEqual | .Dot2 | .Dot3 | .SkinnyArrow | .DoubleColon | .FloorDiv => .Operator
+        .AddAssign | .SubAssign | .MulAssign | .DivAssign | .FloorDivAssign | .ModAssign | .PowAssign | .ConcatAssign => .Operator
+        .InterpStringBegin | .InterpStringMid | .InterpStringEnd | .InterpStringSimple | .RawString | .QuotedString => .String
+        .Number => .Number
+        .Name => .Name
+        .Comment | .BlockComment => .Comment
+        .Attribute | .AttributeOpen => .Attribute
+        .BrokenString | .BrokenComment | .BrokenUnicode | .BrokenInterpDoubleBrace | .Error => .Invalid
+        .ReservedTrue | .ReservedFalse | .ReservedNil => .Literal
+        .ReservedAnd | .ReservedBreak | .ReservedDo | .ReservedElse | .ReservedElseif | .ReservedEnd | .ReservedFor => .Keyword
+        .ReservedFunction | .ReservedIf | .ReservedIn | .ReservedLocal | .ReservedNot | .ReservedOr | .ReservedRepeat => .Keyword
+        .ReservedReturn | .ReservedThen | .ReservedUntil | .ReservedWhile => .Keyword
+    }
+}
+
+/// The lexer makes a token of any byte, so one that Luau doesn't use is invalid.
+priv fn char_class(c: u8) -> Class {
+    match c {
+        '+' | '-' | '*' | '/' | '%' | '^' | '#' | '<' | '>' | '=' | '|' | '&' | '?' => .Operator
+        '{' | '}' | '[' | ']' | '(' | ')' | ',' | ';' | '.' | ':' => .Punctuation
+        _ => .Invalid
+    }
+}
+
+/// The class of token `i`, which is a name.
+priv fn name_class(code: Code, source: str, i: u64, options: Options) -> Class {
+    let mark = code.tokens[i].mark
+    let is_field = follows_dot(code, i)
+    if !is_field && starts_type_alias(code, source, i) && (mark is .None || on_one_line(code, i)) { return .Keyword }
+    if mark is .Is(class) { return class }
+    let is_called = code.kind(i + 1) is .Some(.Char('('))
+    if is_field { return if is_called { .Function } else { .Field } }
+    let text: view str = code.text(i, source)
+    if mark is .None && text == "continue" && (i == 0 || starts_statement(code.tokens[i - 1], code.tokens[i])) { return .Keyword }
+    if is_builtin(text) || options.extra_builtins.contains(text) { return .Builtin }
+    if is_called { .Function } else { .Name }
+}
+
+/// Whether token `i` comes after a `.` or `:`.
+priv fn follows_dot(code: Code, i: u64) -> bool { i > 0 && code.tokens[i - 1].kind is .Char('.') | .Char(':') }
+
+/// Whether token `i` and the next look like the start of `type Name` or `export type`.
+priv fn starts_type_alias(code: Code, source: str, i: u64) -> bool {
+    let next = code.kind(i + 1)
+    match code.text(i, source) {
+        "type" => next is .Some(.Name) | .Some(.ReservedFunction)
+        "export" => next is .Some(.Name) && code.text(i + 1, source) == "type"
+        _ => false
+    }
+}
+
+/// Whether token `i` and the next are on one line. Then `type Name` is an alias even where the tree has something else,
+/// because the statement before it is unfinished: after `local x =`, the tree takes `type` for the value.
+priv fn on_one_line(code: Code, i: u64) -> bool { code.tokens[i].begin.line == code.tokens[i + 1].begin.line }
+
+/// Whether a statement can start at `token`, going by the one before it.
+priv fn starts_statement(before: Token, token: Token) -> bool {
+    before.begin.line != token.begin.line || before.kind is .Char(';') | .ReservedDo | .ReservedThen | .ReservedElse | .ReservedRepeat | .ReservedEnd
+}
+
+/// The last name of the `a.b:c` that starts at token `first`.
+priv fn function_name(code: Code, first: u64) -> Option<u64> {
+    if !(code.kind(first) is .Some(.Name)) { return .None }
+    let last = first
+    while code.kind(last + 1) is .Some(.Char('.')) | .Some(.Char(':')) && code.kind(last + 2) is .Some(.Name) { last += 2 }
+    .Some(last)
+}
+
+/// Whether Luau's library has a global of this name.
+priv fn is_builtin(name: view str) -> bool {
+    match name {
+        "_G" | "_VERSION" | "assert" | "bit32" | "buffer" | "collectgarbage" | "coroutine" | "debug" | "error" | "gcinfo" => true
+        "getfenv" | "getmetatable" | "ipairs" | "loadstring" | "math" | "newproxy" | "next" | "os" | "pairs" | "pcall" => true
+        "print" | "rawequal" | "rawget" | "rawlen" | "rawset" | "require" | "select" | "setfenv" | "setmetatable" => true
+        "string" | "table" | "tonumber" | "tostring" | "type" | "typeof" | "unpack" | "utf8" | "vector" | "xpcall" => true
+        _ => false
+    }
+}

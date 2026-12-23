@@ -1,0 +1,6 @@
+mode strict
+errors
+2:12-2:18 type-mismatch Type '{ a: string }' is missing property 'b'; its properties are 'a'
+types
+2:12-2:18 { a: string }
+2:15-2:17 ""

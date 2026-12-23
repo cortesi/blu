@@ -1,0 +1,10 @@
+mode strict
+errors
+5:8-5:27 call Invalid call
+types
+1:8-3:11 () -> (...string)
+5:8-5:27 any
+5:8-5:20 <T>(T) -> T
+5:8-5:13 typeof(table)
+5:21-5:26 string
+5:21-5:24 () -> (...string)

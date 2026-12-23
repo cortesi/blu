@@ -1,0 +1,11 @@
+mode strict
+types only
+errors
+types
+0:13-0:41 { load: (string) -> Draft | nil }
+0:13-0:20 any
+0:21-0:40 "app/review/drafts"
+1:15-1:36 any
+1:15-1:22 any
+1:23-1:35 "app/report"
+3:7-3:9 {  }

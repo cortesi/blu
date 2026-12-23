@@ -1,0 +1,73 @@
+mode strict
+errors
+types
+1:20-1:30 @checked (number) -> (number, number)
+1:20-1:24 typeof(math)
+2:20-2:30 @checked (number, number) -> number
+2:20-2:24 typeof(math)
+3:20-3:29 @checked (number, number) -> number
+3:20-3:24 typeof(math)
+4:20-4:29 @checked (number) -> (number, number)
+4:20-4:24 typeof(math)
+5:20-5:28 @checked (number, number) -> number
+5:20-5:24 typeof(math)
+6:20-6:28 @checked (number) -> number
+6:20-6:24 typeof(math)
+7:20-7:30 @checked (number) -> number
+7:20-7:24 typeof(math)
+8:20-8:28 @checked (number) -> number
+8:20-8:24 typeof(math)
+9:20-9:29 @checked (number) -> number
+9:20-9:24 typeof(math)
+10:20-10:28 @checked (number, nil | number) -> number
+10:20-10:24 typeof(math)
+11:20-11:30 @checked (number) -> number
+11:20-11:24 typeof(math)
+12:20-12:28 @checked (number) -> number
+12:20-12:24 typeof(math)
+13:20-13:28 @checked (number) -> number
+13:20-13:24 typeof(math)
+14:20-14:28 @checked (number) -> number
+14:20-14:24 typeof(math)
+15:20-15:28 @checked (number) -> number
+15:20-15:24 typeof(math)
+16:20-16:28 @checked (number) -> number
+16:20-16:24 typeof(math)
+17:20-17:29 @checked (number) -> number
+17:20-17:24 typeof(math)
+18:20-18:29 @checked (number) -> number
+18:20-18:24 typeof(math)
+19:20-19:29 @checked (number) -> number
+19:20-19:24 typeof(math)
+20:20-20:29 @checked (number) -> number
+20:20-20:24 typeof(math)
+21:20-21:29 @checked (number) -> number
+21:20-21:24 typeof(math)
+22:20-22:29 @checked (number) -> number
+22:20-22:24 typeof(math)
+23:20-23:30 @checked (number, number) -> number
+23:20-23:24 typeof(math)
+24:20-24:29 @checked (number) -> number
+24:20-24:24 typeof(math)
+25:20-25:28 @checked (number, ...number) -> number
+25:20-25:24 typeof(math)
+26:20-26:28 @checked (number, ...number) -> number
+26:20-26:24 typeof(math)
+27:20-27:27 number
+27:20-27:24 typeof(math)
+28:20-28:29 number
+28:20-28:24 typeof(math)
+29:20-29:28 number
+29:20-29:24 typeof(math)
+30:20-30:26 number
+30:20-30:24 typeof(math)
+31:20-31:28 number
+31:20-31:24 typeof(math)
+32:20-32:30 number
+32:20-32:24 typeof(math)
+33:20-33:28 number
+33:20-33:24 typeof(math)
+34:20-34:35 @checked (number) -> ()
+34:20-34:24 typeof(math)
+35:20-35:31 @checked (nil | number, nil | number) -> number
+35:20-35:24 typeof(math)

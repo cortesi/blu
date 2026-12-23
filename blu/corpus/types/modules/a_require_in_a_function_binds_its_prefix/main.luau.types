@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+1:0-5:3 () -> Entry | nil
+2:15-2:28 {  }
+2:15-2:22 any
+2:23-2:27 "fs"
+3:25-3:28 nil
+4:11-4:12 Entry | nil
+6:7-6:10 Entry | nil
+6:7-6:8 () -> Entry | nil

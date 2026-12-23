@@ -1,0 +1,8 @@
+mode strict
+errors
+3:18-3:24 type-mismatch Value of type 'nil | number' cannot be used where 'number' is required; guard the optional value before use
+types
+2:19-2:22 nil
+3:18-3:24 nil | number
+3:18-3:19 number
+3:23-3:24 nil | number

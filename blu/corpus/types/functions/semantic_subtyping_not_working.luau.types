@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+2:8-2:55 (boolean | nil | string) -> ()
+3:8-3:40 (free@0) -> free@0
+3:35-3:36 free@0
+4:8-4:39 (free@0) -> ()
+4:28-4:35 nil
+4:28-4:29 (boolean | nil | string) -> ()
+4:30-4:34 free@0
+4:30-4:31 (free@0) -> free@0
+4:32-4:33 free@0

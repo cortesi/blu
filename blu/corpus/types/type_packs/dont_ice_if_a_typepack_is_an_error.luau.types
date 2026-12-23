@@ -1,0 +1,15 @@
+mode strict
+errors
+7:8-7:16 call No overload matched the call after checking 1 candidate
+types
+2:8-5:11 t1 where t1 = ("foo") -> t1
+2:17-2:18 t1 where t1 = ("foo") -> t1
+3:12-3:20 nil
+3:12-3:17 <T...>(T...) -> ()
+3:18-3:19 "foo"
+4:19-4:20 t1 where t1 = ("foo") -> t1
+7:8-7:23 free@0
+7:8-7:16 t1 where t1 = ("foo") -> t1
+7:8-7:9 t1 where t1 = ("foo") -> t1
+7:10-7:15 "foo"
+7:17-7:22 "bar"

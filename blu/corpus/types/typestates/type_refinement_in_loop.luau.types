@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+2:8-9:11 ({number | string}) -> ()
+3:24-3:25 {number | string}
+4:19-4:38 boolean
+4:19-4:26 string
+4:19-4:23 <T>(T) -> string
+4:24-4:25 number | string
+4:30-4:38 "string"
+7:16-7:24 nil
+7:16-7:21 <T...>(T...) -> ()
+7:22-7:23 string

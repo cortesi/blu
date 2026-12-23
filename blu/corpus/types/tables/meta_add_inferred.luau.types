@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:18-1:20 a
+2:8-2:60 { @metatable { __add: (free@0, free@0) -> free@0 }, a }
+2:8-2:20 any
+2:21-2:22 a
+2:24-2:58 { __add: (free@0, free@0) -> free@0 }
+2:31-2:57 (free@0, free@0) -> free@0
+2:52-2:53 free@0
+3:18-3:23 { @metatable { __add: (free@0, free@0) -> free@0 }, a }
+3:18-3:19 { @metatable { __add: (free@0, free@0) -> free@0 }, a }
+3:22-3:23 { @metatable { __add: (free@0, free@0) -> free@0 }, a }

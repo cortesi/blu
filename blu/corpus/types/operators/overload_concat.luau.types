@@ -1,0 +1,35 @@
+mode strict
+errors
+types
+5:26-11:9 metatable
+6:23-10:15 (cls, string) -> cls
+7:16-7:55 nil
+7:16-7:34 @checked (buffer, number, string, nil | number) -> ()
+7:16-7:22 typeof(buffer)
+7:35-7:41 buffer
+7:35-7:39 cls
+7:42-7:50 number
+7:42-7:46 cls
+7:51-7:54 string
+8:16-8:24 number
+8:16-8:20 cls
+8:26-8:30 number
+8:27-8:30 string
+9:23-9:27 cls
+16:20-21:11 () -> cls
+17:19-20:40 cls
+17:19-20:35 { @metatable metatable, classData }
+17:19-17:31 any
+17:32-20:24 classData
+17:32-20:13 { b: buffer, len: number }
+18:20-18:50 buffer
+18:20-18:33 @checked (number) -> buffer
+18:20-18:26 typeof(buffer)
+18:34-18:49 number
+18:34-18:41 number
+19:22-19:23 number
+20:25-20:34 metatable
+22:22-22:27 cls
+22:22-22:25 () -> cls
+24:8-24:13 cls
+24:18-24:25 "Hello"

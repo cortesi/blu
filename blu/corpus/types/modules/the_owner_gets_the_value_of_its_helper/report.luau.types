@@ -1,0 +1,16 @@
+mode strict
+types only
+errors
+3:22-3:49 type-mismatch Value of type 'string' cannot be used where 'number' is required
+types
+1:13-1:35 { render: (Report) -> string }
+1:13-1:20 any
+1:21-1:34 "report/html"
+3:22-3:49 string
+3:22-3:33 (Report) -> string
+3:22-3:26 { render: (Report) -> string }
+3:34-3:48 { title: string }
+3:44-3:46 ""
+4:7-4:31 { render: (Report) -> string }
+4:18-4:29 (Report) -> string
+4:18-4:22 { render: (Report) -> string }

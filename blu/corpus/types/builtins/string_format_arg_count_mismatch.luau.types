@@ -1,0 +1,29 @@
+mode strict
+errors
+2:8-2:33 call Function 'string.format' expects 4 arguments for its format string, but the call passes 1
+3:8-3:37 call Function 'string.format' expects 2 arguments for its format string, but the call passes 3
+4:8-4:42 call Function 'string.format' expects 2 arguments for its format string, but the call passes 4
+types
+2:8-2:33 string
+2:8-2:21 @checked (string, ...unknown) -> string
+2:8-2:14 typeof(string)
+2:22-2:32 "%f %d %s"
+3:8-3:37 string
+3:8-3:21 @checked (string, ...unknown) -> string
+3:8-3:14 typeof(string)
+3:22-3:26 "%s"
+3:28-3:32 "hi"
+3:34-3:36 number
+4:8-4:42 string
+4:8-4:21 @checked (string, ...unknown) -> string
+4:8-4:14 typeof(string)
+4:22-4:26 "%s"
+4:28-4:32 "hi"
+4:34-4:36 number
+4:38-4:41 any
+5:8-5:38 string
+5:8-5:21 @checked (string, ...unknown) -> string
+5:8-5:14 typeof(string)
+5:22-5:26 "%s"
+5:28-5:32 "hi"
+5:34-5:37 any

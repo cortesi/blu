@@ -1,0 +1,12 @@
+3	-4	1	2	-2	1.5	1024	1.4142135623730951
+15	32	2	8	-4	1020
+true	true	true	false	true	true	true
+true	false	false	true
+nil	2	2	false	true	false
+nil	5	nil	5	3	3	9	9
+false	true	true	false
+ge
+a1b2.5	1
+12345
+1
+yes	2

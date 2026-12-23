@@ -1,0 +1,20 @@
+false	lines:7: attempt to compare number <= string
+false	lines:10: attempt to compare number <= string
+false	lines:11: attempt to compare number < string
+false	lines:14: attempt to compare number < string
+false	lines:17: attempt to perform arithmetic (mul) on number and string
+false	lines:19: attempt to perform arithmetic (mul) on number and string
+false	lines:20: attempt to perform arithmetic (sub) on number and table
+false	lines:22: attempt to perform arithmetic (add) on number and table
+false	lines:25: attempt to compare string < number
+false	lines:27: attempt to compare string < number
+false	lines:29: attempt to perform arithmetic (add) on table and number
+false	lines:33: attempt to concatenate string with boolean
+false	lines:35: attempt to perform arithmetic (add) on string and number
+false	lines:38: attempt to compare string < number
+false	lines:39: attempt to compare string < number
+false	lines:47: attempt to perform arithmetic (add) on number and table
+false	lines:52: at 1
+false	lines:56: attempt to compare string < number
+false	lines:60: attempt to concatenate string with nil
+false	lines:62: attempt to concatenate string with table

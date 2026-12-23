@@ -1,0 +1,19 @@
+mode strict
+errors
+2:12-2:18 unknown-symbol Unknown symbol 'gobble'
+6:23-6:39 unknown-symbol Unknown symbol 'i_am_not_defined'
+types
+1:8-3:11 ({- read otherprop: free@0 -}) -> ()
+1:17-1:18 ({- read otherprop: free@0 -}) -> ()
+2:12-2:23 any
+2:12-2:18 *error-type*
+2:26-2:37 free@0
+2:26-2:27 {- read otherprop: free@0 -}
+6:23-6:39 *error-type*
+7:16-7:20 *error-type* | nil
+8:12-8:19 free@0
+8:12-8:13 ({- read otherprop: free@0 -}) -> ()
+8:14-8:18 *error-type* | nil
+9:12-9:26 any
+9:12-9:16 *error-type* | nil
+9:29-9:34 false

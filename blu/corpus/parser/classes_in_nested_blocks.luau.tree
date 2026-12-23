@@ -1,0 +1,13 @@
+options declare classes
+ {0:0-8:8 end
+  (do 1:8-3:11 {1:8-3:11 end
+   (class 2:18-2:26 local ['A'#0 2:24-2:25 0 const])})
+  (while 5:8-6:29 do (true 5:14-5:18) {5:21-6:26 end
+   (errorstat 6:12-6:23 [])
+   (errorstat 6:24-6:25 [ (global 6:24-6:25 'B')])})
+  (errorstat 7:12-7:17 []
+   (break 7:12-7:17))}
+! MalformedSyntax 6:12-6:23 missing initializer in const declaration
+! ExpectedToken 6:24-6:25 Incomplete statement: expected assignment or a function call
+! MalformedSyntax 7:12-7:17 break statement must be inside a loop
+! ExpectedToken 8:8-8:11 Expected <eof>, got 'end'

@@ -1,0 +1,51 @@
+mode strict
+errors
+1:29-1:36 unknown-symbol Unknown symbol 'module0'
+2:8-2:9 unknown-symbol Unknown symbol '_'
+2:18-2:19 unknown-symbol Unknown symbol '_'
+2:23-2:24 unknown-symbol Unknown symbol '_'
+2:26-2:27 unknown-symbol Unknown symbol '_'
+2:35-2:36 unknown-symbol Unknown symbol '_'
+2:41-2:42 unknown-symbol Unknown symbol '_'
+2:48-2:49 unknown-symbol Unknown symbol '_'
+2:58-2:59 unknown-symbol Unknown symbol '_'
+2:62-2:63 unknown-symbol Unknown symbol '_'
+2:65-2:66 unknown-symbol Unknown symbol '_'
+2:70-2:71 unknown-symbol Unknown symbol '_'
+2:83-2:84 unknown-symbol Unknown symbol '_'
+2:86-2:87 unknown-symbol Unknown symbol '_'
+types
+1:21-1:37 any
+1:21-1:28 any
+1:29-1:36 *error-type*
+2:8-2:9 { [*error-type* | string]: *error-type* | { _: *error-type*, [*error-type*]: any } }
+2:10-2:11 *error-type*
+2:14-2:82 { [*error-type* | string]: *error-type* | { _: *error-type*, [*error-type*]: any } }
+2:16-2:21 string
+2:18-2:19 *error-type*
+2:23-2:24 *error-type*
+2:26-2:32 *error-type*
+2:26-2:30 *error-type*
+2:26-2:27 *error-type*
+2:34-2:39 *error-type*
+2:34-2:37 *error-type*
+2:35-2:36 *error-type*
+2:41-2:53 *error-type*
+2:41-2:50 *error-type*
+2:41-2:42 *error-type*
+2:43-2:49 *error-type*
+2:43-2:45 ""
+2:48-2:49 *error-type*
+2:55-2:80 { _: *error-type*, [*error-type*]: any }
+2:58-2:59 *error-type*
+2:62-2:63 *error-type*
+2:65-2:74 *error-type*
+2:65-2:72 *error-type*
+2:65-2:69 *error-type*
+2:65-2:66 *error-type*
+2:70-2:71 *error-type*
+2:76-2:78 any
+2:83-2:84 *error-type*
+2:85-2:90 *error-type*
+2:85-2:88 *error-type*
+2:86-2:87 *error-type*

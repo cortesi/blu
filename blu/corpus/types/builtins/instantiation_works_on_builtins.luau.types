@@ -1,0 +1,25 @@
+mode strict
+errors
+3:45-3:46 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:20-1:45 {string}
+1:20-1:42 (number, nil | string) -> {string}
+1:20-1:32 <V>(number, V | nil) -> {V}
+1:20-1:25 typeof(table)
+1:43-1:44 number
+2:20-2:46 string
+2:20-2:42 ({string}, nil | number, nil | number) -> (...string)
+2:20-2:32 <V>({V}, nil | number, nil | number) -> (...V)
+2:20-2:25 typeof(table)
+2:43-2:45 {string}
+3:20-3:47 nil | number
+3:20-3:40 ({string}, string, nil | number) -> nil | number
+3:20-3:30 <V>({V}, V, nil | number) -> nil | number
+3:20-3:25 typeof(table)
+3:41-3:43 {string}
+3:45-3:46 number
+4:8-4:38 any
+4:8-4:24 any
+4:8-4:14 any
+4:25-4:30 "asd"
+4:32-4:37 "lol"

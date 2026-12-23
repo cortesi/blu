@@ -1,0 +1,16 @@
+mode strict
+definitions instances
+errors
+3:14-3:20 type-mismatch Value of type '{ name: string }?' could be nil when reading 'name'
+types
+1:35-1:38 nil
+2:11-2:12 nil | { name: string }
+3:8-3:21 nil
+3:8-3:13 <T...>(T...) -> ()
+3:14-3:20 string
+3:14-3:15 nil | { name: string }
+4:21-4:49 string
+4:24-4:25 nil | { name: string }
+4:31-4:37 string
+4:31-4:32 { name: string }
+4:43-4:49 "name"

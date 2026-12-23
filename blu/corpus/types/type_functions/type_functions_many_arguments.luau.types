@@ -1,0 +1,4 @@
+mode strict
+errors
+types
+5:124-5:125 number

@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+0:0-2:3 () -> (number, string)
+1:11-1:12 number
+1:14-1:16 ""
+3:7-3:13 number
+3:7-3:11 () -> (number, string)

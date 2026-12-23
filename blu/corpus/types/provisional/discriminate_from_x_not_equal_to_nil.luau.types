@@ -1,0 +1,10 @@
+mode strict
+errors
+types
+3:8-9:11 ({ x: nil, y: nil } | { x: string, y: number }) -> ()
+4:15-4:25 boolean
+4:15-4:18 nil | string
+4:15-4:16 { x: nil, y: nil } | { x: string, y: number }
+4:22-4:25 nil
+5:28-5:29 { x: nil & ~nil, y: nil } | { x: string, y: number }
+7:28-7:29 { x: nil & string, y: number } | { x: nil, y: nil }

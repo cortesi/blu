@@ -1,0 +1,13 @@
+mode nonstrict
+definitions checked
+errors
+types
+1:0-1:61 number
+1:0-1:7 @checked (DateTypeArg | nil) -> number
+1:0-1:2 typeof(os)
+1:8-1:60 { day: number, isdst: boolean | nil, min: nil | number, month: number, year: number }
+1:16-1:17 number
+1:27-1:28 number
+1:36-1:37 number
+1:45-1:46 number
+1:56-1:59 nil

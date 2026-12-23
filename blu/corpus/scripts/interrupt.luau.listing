@@ -1,0 +1,390 @@
+P0 "foo" line 6, params 0, upvalues 0, stack 3
+  @0 7: LoadN { dst: R2, value: 1 }
+  @1 7: LoadN { dst: R0, value: 10 }
+  @2 7: LoadN { dst: R1, value: 1 }
+  @3 7: ForNPrep { base: R0, target: @5 }
+  @4 7: ForNLoop { base: R0, target: @4 }
+  @5 7: LoadNil { dst: R2 }
+  @6 8: Return { from: R0, count: 0 }
+P1 "bar" line 13, params 0, upvalues 0, stack 2
+  @0 14: LoadN { dst: R0, value: 0 }
+  @1 15: LoadN { dst: R1, value: 10 }
+  @2 15: JumpIfNotLt { lhs: R0, rhs: R1, target: @6 }
+  @3 16: AddK { dst: R1, lhs: R0, rhs: K0 }
+  @4 16: Add { dst: R0, lhs: R0, rhs: R1 }
+  @5 15: JumpBack { target: @1 }
+  @6 18: Return { from: R0, count: 0 }
+  K0 1
+P2 "baz" line 22, params 0, upvalues 0, stack 0
+  @0 23: Return { from: R0, count: 0 }
+P3 "test" line 5, params 0, upvalues 0, stack 1
+  @0 6: DupClosure { dst: R0, closure: K0 }
+  @1 6: SetGlobal { src: R0, name: K1 }
+  @2 11: GetGlobal { dst: R0, name: K1 }
+  @3 11: Call { func: R0, args: 0, results: 0 }
+  @4 13: DupClosure { dst: R0, closure: K2 }
+  @5 13: SetGlobal { src: R0, name: K3 }
+  @6 20: GetGlobal { dst: R0, name: K3 }
+  @7 20: Call { func: R0, args: 0, results: 0 }
+  @8 22: DupClosure { dst: R0, closure: K4 }
+  @9 22: SetGlobal { src: R0, name: K5 }
+  @10 25: GetGlobal { dst: R0, name: K5 }
+  @11 25: Call { func: R0, args: 0, results: 0 }
+  @12 26: Return { from: R0, count: 0 }
+  K0 closure P0
+  K1 "foo"
+  K2 closure P1
+  K3 "bar"
+  K4 closure P2
+  K5 "baz"
+P4 "infloop1" line 29, params 0, upvalues 0, stack 0
+  @0 30: JumpBack { target: @0 }
+  @1 31: Return { from: R0, count: 0 }
+P5 "infloop2" line 33, params 0, upvalues 0, stack 0
+  @0 34: JumpBack { target: @0 }
+  @1 34: JumpBack { target: @0 }
+  @2 35: Return { from: R0, count: 0 }
+P6 "infloop3" line 37, params 0, upvalues 0, stack 0
+  @0 38: JumpBack { target: @0 }
+  @1 39: Return { from: R0, count: 0 }
+P7 "infloop4" line 41, params 0, upvalues 0, stack 0
+  @0 42: Jump { target: @1 }
+  @1 42: JumpBack { target: @1 }
+  @2 43: Return { from: R0, count: 0 }
+P8 "infloop5" line 45, params 0, upvalues 0, stack 3
+  @0 46: LoadN { dst: R2, value: 0 }
+  @1 46: LoadN { dst: R0, value: 0 }
+  @2 46: LoadN { dst: R1, value: 0 }
+  @3 46: ForNPrep { base: R0, target: @5 }
+  @4 46: ForNLoop { base: R0, target: @4 }
+  @5 46: LoadNil { dst: R2 }
+  @6 47: Return { from: R0, count: 0 }
+P9 "infloop6" line 49, params 0, upvalues 0, stack 3
+  @0 50: LoadN { dst: R2, value: 0 }
+  @1 50: LoadN { dst: R0, value: 0 }
+  @2 50: LoadN { dst: R1, value: 0 }
+  @3 50: ForNPrep { base: R0, target: @6 }
+  @4 50: Jump { target: @5 }
+  @5 50: ForNLoop { base: R0, target: @5 }
+  @6 50: LoadNil { dst: R2 }
+  @7 51: Return { from: R0, count: 0 }
+P10 "infloop7" line 53, params 0, upvalues 0, stack 3
+  @0 54: LoadN { dst: R2, value: 1 }
+  @1 54: GetImport { dst: R0, path: K2 }
+  @2 54: LoadN { dst: R1, value: 1 }
+  @3 54: ForNPrep { base: R0, target: @5 }
+  @4 54: ForNLoop { base: R0, target: @4 }
+  @5 54: LoadNil { dst: R2 }
+  @6 55: Return { from: R0, count: 0 }
+  K0 "math"
+  K1 "huge"
+  K2 import K0 K1
+P11 "infloop8" line 57, params 0, upvalues 0, stack 3
+  @0 58: LoadN { dst: R2, value: 1 }
+  @1 58: GetImport { dst: R0, path: K2 }
+  @2 58: LoadN { dst: R1, value: 1 }
+  @3 58: ForNPrep { base: R0, target: @6 }
+  @4 58: Jump { target: @5 }
+  @5 58: ForNLoop { base: R0, target: @5 }
+  @6 58: LoadNil { dst: R2 }
+  @7 59: Return { from: R0, count: 0 }
+  K0 "math"
+  K1 "huge"
+  K2 import K0 K1
+P12 "boom" line 63, params 0, upvalues 1, stack 1
+  @0 64: GetUpval { dst: R0, upvalue: U0 }
+  @1 64: Call { func: R0, args: 0, results: 0 }
+  @2 65: GetUpval { dst: R0, upvalue: U0 }
+  @3 65: Call { func: R0, args: 0, results: 0 }
+  @4 66: Return { from: R0, count: 0 }
+P13 "infloop9" line 61, params 0, upvalues 0, stack 2
+  @0 63: DupClosure { dst: R0, closure: K0 }
+  @1 63: CaptureVal { src: R0 }
+  @2 67: Move { dst: R1, src: R0 }
+  @3 67: Call { func: R1, args: 0, results: 0 }
+  @4 68: Return { from: R0, count: 0 }
+  K0 closure P12
+P14 "" line 74, params 0, upvalues 0, stack 0
+  @0 74: Return { from: R0, count: 0 }
+P15 "infloop10" line 70, params 0, upvalues 0, stack 4
+  @0 71: LoadN { dst: R2, value: 4096 }
+  @1 71: LoadN { dst: R0, value: 0 }
+  @2 71: LoadN { dst: R1, value: 0 }
+  @3 71: ForNPrep { base: R0, target: @9 }
+  @4 73: Jump { target: @5 }
+  @5 74: DupClosure { dst: R3, closure: K0 }
+  @6 74: JumpIf { cond: R3, target: @8 }
+  @7 74: JumpBack { target: @5 }
+  @8 71: ForNLoop { base: R0, target: @5 }
+  @9 71: LoadNil { dst: R2 }
+  @10 76: Return { from: R0, count: 0 }
+  K0 closure P14
+P16 "hang1" line 81, params 0, upvalues 2, stack 3
+  @0 82: GetImport { dst: R0, path: K2 }
+  @1 82: GetUpval { dst: R1, upvalue: U0 }
+  @2 82: GetUpval { dst: R2, upvalue: U1 }
+  @3 82: Call { func: R0, args: 2, results: 0 }
+  @4 83: Return { from: R0, count: 0 }
+  K0 "string"
+  K1 "find"
+  K2 import K0 K1
+P17 "hang2" line 85, params 0, upvalues 2, stack 3
+  @0 86: GetImport { dst: R0, path: K2 }
+  @1 86: GetUpval { dst: R1, upvalue: U0 }
+  @2 86: GetUpval { dst: R2, upvalue: U1 }
+  @3 86: Call { func: R0, args: 2, results: 0 }
+  @4 87: Return { from: R0, count: 0 }
+  K0 "string"
+  K1 "match"
+  K2 import K0 K1
+P18 "hang3" line 89, params 0, upvalues 2, stack 4
+  @0 90: GetImport { dst: R0, path: K2 }
+  @1 90: GetUpval { dst: R1, upvalue: U0 }
+  @2 90: GetUpval { dst: R2, upvalue: U1 }
+  @3 90: LoadK { dst: R3, value: K3 }
+  @4 90: Call { func: R0, args: 3, results: 0 }
+  @5 91: Return { from: R0, count: 0 }
+  K0 "string"
+  K1 "gsub"
+  K2 import K0 K1
+  K3 "%0"
+P19 "hang4" line 93, params 0, upvalues 2, stack 5
+  @0 94: GetImport { dst: R0, path: K2 }
+  @1 94: GetUpval { dst: R1, upvalue: U0 }
+  @2 94: GetUpval { dst: R2, upvalue: U1 }
+  @3 94: Call { func: R0, args: 2, results: 3 }
+  @4 94: ForGPrep { base: R0, target: @5 }
+  @5 94: ForGLoop { base: R0, vars: 2, inext: false, target: @5 }
+  @6 94: LoadNil { dst: R3 }
+  @7 94: LoadNil { dst: R4 }
+  @8 96: Return { from: R0, count: 0 }
+  K0 "string"
+  K1 "gmatch"
+  K2 import K0 K1
+P20 "hang5" line 98, params 0, upvalues 0, stack 7
+  @0 99: GetImport { dst: R0, path: K2 }
+  @1 99: LoadK { dst: R1, value: K3 }
+  @2 99: LoadN { dst: R2, value: 1000 }
+  @3 99: Call { func: R0, args: 2, results: 1 }
+  @4 100: GetImport { dst: R1, path: K5 }
+  @5 100: Move { dst: R2, src: R0 }
+  @6 100: GetImport { dst: R4, path: K2 }
+  @7 100: LoadK { dst: R5, value: K6 }
+  @8 100: LoadN { dst: R6, value: 100 }
+  @9 100: Call { func: R4, args: 2, results: 1 }
+  @10 100: LoadK { dst: R5, value: K7 }
+  @11 100: Concat { dst: R3, first: R4, last: R5 }
+  @12 100: Call { func: R1, args: 2, results: 0 }
+  @13 101: Return { from: R0, count: 0 }
+  K0 "string"
+  K1 "rep"
+  K2 import K0 K1
+  K3 "x"
+  K4 "match"
+  K5 import K0 K4
+  K6 "x.*"
+  K7 "y"
+P21 "__index" line 106, params 2, upvalues 0, stack 6
+  @0 107: LoadN { dst: R3, value: 2 }
+  @1 107: JumpIfNotLt { lhs: R1, rhs: R3, target: @4 }
+  @2 107: LoadN { dst: R2, value: 1 }
+  @3 107: Return { from: R2, count: 1 }
+  @4 107: SubK { dst: R4, lhs: R1, rhs: K0 }
+  @5 107: GetTable { dst: R3, table: R0, key: R4 }
+  @6 107: SubK { dst: R5, lhs: R1, rhs: K1 }
+  @7 107: GetTable { dst: R4, table: R0, key: R5 }
+  @8 107: Add { dst: R2, lhs: R3, rhs: R4 }
+  @9 107: Return { from: R2, count: 1 }
+  K0 1
+  K1 2
+P22 "hang6" line 103, params 0, upvalues 0, stack 4
+  @0 105: NewTable { dst: R1, hash_size: 0, array_size: 0 }
+  @1 105: DupTable { dst: R2, template: K1 }
+  @2 106: DupClosure { dst: R3, closure: K2 }
+  @3 106: SetTableKs { src: R3, table: R2, key: K0 }
+  @4 106: FastCall2 { builtin: SetMetatable, arg: R1, arg2: R2, skip: 1 }
+  @5 105: GetImport { dst: R0, path: K4 }
+  @6 105: Call { func: R0, args: 2, results: 1 }
+  @7 111: GetImport { dst: R1, path: K6 }
+  @8 111: GetTableN { dst: R2, table: R0, index: 100 }
+  @9 111: Call { func: R1, args: 1, results: 0 }
+  @10 112: Return { from: R0, count: 0 }
+  K0 "__index"
+  K1 template K0
+  K2 closure P21
+  K3 "setmetatable"
+  K4 import K3
+  K5 "print"
+  K6 import K5
+P23 "l0" line 116, params 0, upvalues 0, stack 2
+  @0 117: GetGlobal { dst: R1, name: K0 }
+  @1 117: FastPcall { handler: false, args: 1, skip: 1 }
+  @2 117: GetImport { dst: R0, path: K2 }
+  @3 117: Call { func: R0, args: 1, results: 0 }
+  @4 118: GetGlobal { dst: R1, name: K0 }
+  @5 118: FastPcall { handler: false, args: 1, skip: 1 }
+  @6 118: GetImport { dst: R0, path: K2 }
+  @7 118: Call { func: R0, args: 1, results: 0 }
+  @8 119: Return { from: R0, count: 0 }
+  K0 "l0"
+  K1 "pcall"
+  K2 import K1
+P24 "hang7" line 114, params 0, upvalues 0, stack 1
+  @0 116: DupClosure { dst: R0, closure: K0 }
+  @1 116: SetGlobal { src: R0, name: K1 }
+  @2 121: GetGlobal { dst: R0, name: K1 }
+  @3 121: Call { func: R0, args: 0, results: 0 }
+  @4 122: Return { from: R0, count: 0 }
+  K0 closure P23
+  K1 "l0"
+P25 "hangpcall" line 124, params 0, upvalues 2, stack 7
+  @0 125: LoadN { dst: R2, value: 1 }
+  @1 125: LoadN { dst: R0, value: 100 }
+  @2 125: LoadN { dst: R1, value: 1 }
+  @3 125: ForNPrep { base: R0, target: @25 }
+  @4 126: GetImport { dst: R4, path: K2 }
+  @5 126: GetUpval { dst: R5, upvalue: U0 }
+  @6 126: GetUpval { dst: R6, upvalue: U1 }
+  @7 126: FastPcall { handler: false, args: 3, skip: 1 }
+  @8 126: GetImport { dst: R3, path: K4 }
+  @9 126: Call { func: R3, args: 3, results: 2 }
+  @10 127: JumpIfEqB { lhs: R3, negate: false, value: false, target: @12 }
+  @11 127: LoadB { dst: R6, value: false, skip: true }
+  @12 127: LoadB { dst: R6, value: true, skip: false }
+  @13 127: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @14 127: GetImport { dst: R5, path: K6 }
+  @15 127: Call { func: R5, args: 1, results: 0 }
+  @16 128: JumpIfEqS { lhs: R4, negate: false, value: K7, target: @18 }
+  @17 128: LoadB { dst: R6, value: false, skip: true }
+  @18 128: LoadB { dst: R6, value: true, skip: false }
+  @19 128: FastCall1 { builtin: Assert, arg: R6, skip: 1 }
+  @20 128: GetImport { dst: R5, path: K6 }
+  @21 128: Call { func: R5, args: 1, results: 0 }
+  @22 128: LoadNil { dst: R3 }
+  @23 128: LoadNil { dst: R4 }
+  @24 125: ForNLoop { base: R0, target: @4 }
+  @25 125: LoadNil { dst: R2 }
+  @26 130: Return { from: R0, count: 0 }
+  K0 "string"
+  K1 "find"
+  K2 import K0 K1
+  K3 "pcall"
+  K4 import K3
+  K5 "assert"
+  K6 import K5
+  K7 "timeout"
+P26 "" line 1, params 0 and ..., upvalues 0, stack 6
+  @0 1: PrepVarargs { params: 0 }
+  @1 2: GetImport { dst: R0, path: K1 }
+  @2 2: LoadK { dst: R1, value: K2 }
+  @3 2: Call { func: R0, args: 1, results: 0 }
+  @4 5: DupClosure { dst: R0, closure: K3 }
+  @5 5: SetGlobal { src: R0, name: K4 }
+  @6 29: DupClosure { dst: R0, closure: K5 }
+  @7 29: SetGlobal { src: R0, name: K6 }
+  @8 33: DupClosure { dst: R0, closure: K7 }
+  @9 33: SetGlobal { src: R0, name: K8 }
+  @10 37: DupClosure { dst: R0, closure: K9 }
+  @11 37: SetGlobal { src: R0, name: K10 }
+  @12 41: DupClosure { dst: R0, closure: K11 }
+  @13 41: SetGlobal { src: R0, name: K12 }
+  @14 45: DupClosure { dst: R0, closure: K13 }
+  @15 45: SetGlobal { src: R0, name: K14 }
+  @16 49: DupClosure { dst: R0, closure: K15 }
+  @17 49: SetGlobal { src: R0, name: K16 }
+  @18 53: DupClosure { dst: R0, closure: K17 }
+  @19 53: SetGlobal { src: R0, name: K18 }
+  @20 57: DupClosure { dst: R0, closure: K19 }
+  @21 57: SetGlobal { src: R0, name: K20 }
+  @22 61: DupClosure { dst: R0, closure: K21 }
+  @23 61: SetGlobal { src: R0, name: K22 }
+  @24 70: DupClosure { dst: R0, closure: K23 }
+  @25 70: SetGlobal { src: R0, name: K24 }
+  @26 78: GetImport { dst: R0, path: K27 }
+  @27 78: LoadK { dst: R1, value: K28 }
+  @28 78: LoadN { dst: R2, value: 100 }
+  @29 78: Call { func: R0, args: 2, results: 1 }
+  @30 79: GetImport { dst: R2, path: K27 }
+  @31 79: LoadK { dst: R3, value: K29 }
+  @32 79: LoadN { dst: R4, value: 100 }
+  @33 79: Call { func: R2, args: 2, results: 1 }
+  @34 79: GetImport { dst: R3, path: K27 }
+  @35 79: LoadK { dst: R4, value: K28 }
+  @36 79: LoadN { dst: R5, value: 100 }
+  @37 79: Call { func: R3, args: 2, results: 1 }
+  @38 79: Concat { dst: R1, first: R2, last: R3 }
+  @39 81: DupClosure { dst: R2, closure: K30 }
+  @40 81: CaptureVal { src: R0 }
+  @41 81: CaptureVal { src: R1 }
+  @42 81: SetGlobal { src: R2, name: K31 }
+  @43 85: DupClosure { dst: R2, closure: K32 }
+  @44 85: CaptureVal { src: R0 }
+  @45 85: CaptureVal { src: R1 }
+  @46 85: SetGlobal { src: R2, name: K33 }
+  @47 89: DupClosure { dst: R2, closure: K34 }
+  @48 89: CaptureVal { src: R0 }
+  @49 89: CaptureVal { src: R1 }
+  @50 89: SetGlobal { src: R2, name: K35 }
+  @51 93: DupClosure { dst: R2, closure: K36 }
+  @52 93: CaptureVal { src: R0 }
+  @53 93: CaptureVal { src: R1 }
+  @54 93: SetGlobal { src: R2, name: K37 }
+  @55 98: DupClosure { dst: R2, closure: K38 }
+  @56 98: SetGlobal { src: R2, name: K39 }
+  @57 103: DupClosure { dst: R2, closure: K40 }
+  @58 103: SetGlobal { src: R2, name: K41 }
+  @59 114: DupClosure { dst: R2, closure: K42 }
+  @60 114: SetGlobal { src: R2, name: K43 }
+  @61 124: DupClosure { dst: R2, closure: K44 }
+  @62 124: CaptureVal { src: R0 }
+  @63 124: CaptureVal { src: R1 }
+  @64 124: SetGlobal { src: R2, name: K45 }
+  @65 132: LoadK { dst: R2, value: K46 }
+  @66 132: Return { from: R2, count: 1 }
+  K0 "print"
+  K1 import K0
+  K2 "testing interrupts"
+  K3 closure P3
+  K4 "test"
+  K5 closure P4
+  K6 "infloop1"
+  K7 closure P5
+  K8 "infloop2"
+  K9 closure P6
+  K10 "infloop3"
+  K11 closure P7
+  K12 "infloop4"
+  K13 closure P8
+  K14 "infloop5"
+  K15 closure P9
+  K16 "infloop6"
+  K17 closure P10
+  K18 "infloop7"
+  K19 closure P11
+  K20 "infloop8"
+  K21 closure P13
+  K22 "infloop9"
+  K23 closure P15
+  K24 "infloop10"
+  K25 "string"
+  K26 "rep"
+  K27 import K25 K26
+  K28 "x"
+  K29 "x?"
+  K30 closure P16
+  K31 "hang1"
+  K32 closure P17
+  K33 "hang2"
+  K34 closure P18
+  K35 "hang3"
+  K36 closure P19
+  K37 "hang4"
+  K38 closure P20
+  K39 "hang5"
+  K40 closure P22
+  K41 "hang6"
+  K42 closure P24
+  K43 "hang7"
+  K44 closure P25
+  K45 "hangpcall"
+  K46 "OK"

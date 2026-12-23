@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:53-5:9 { bar: (...string) -> () }
+2:18-4:15 (...string) -> ()
+3:16-3:29 nil
+3:16-3:21 <T...>(T...) -> ()
+3:22-3:28 string

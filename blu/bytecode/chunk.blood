@@ -1,0 +1,150 @@
+/// Compiled code.
+namespace blu.bytecode
+
+/// Everything that a source compiles to.
+pub struct Chunk {
+    /// Each comes after the functions inside it. The last is the source itself.
+    pub protos: std.arena.Arena<ProtoId, Proto>
+    /// The strings that constants name. Functions share them, so naming one again costs nothing.
+    pub texts: std.arena.Arena<TextId, Vec<u8>> = std.arena.Arena.new()
+}
+
+pub fn Chunk.proto(chunk: Chunk, id: ProtoId) -> view Proto { chunk.protos.at_view(id) }
+
+/// The function that runs the source.
+pub fn Chunk.main(chunk: Chunk) -> ProtoId { ProtoId.of(chunk.protos.len() - 1) }
+
+/// A compiled function.
+pub struct Proto {
+    /// What to call this function in messages. It's empty when the source gives no name.
+    pub debug_name: str = ""
+    pub line_defined: u32 = 0
+    pub num_params: u8 = 0
+    pub num_upvalues: u8 = 0
+    pub is_vararg: bool = false
+    /// How many registers the function needs.
+    pub max_stack_size: u8 = 0
+    pub code: Vec<Instr> = []
+    /// The line that each instruction comes from.
+    pub lines: Vec<u32> = []
+    pub constants: std.arena.Arena<ConstId, Constant> = std.arena.Arena.new()
+    /// The calls that turned into the code of their function. A call inside another comes before it.
+    pub inlined: Vec<Inlined> = []
+}
+
+/// Code that takes the place of a call, from the instruction `from` up to but not including `to`.
+@derive(Copy, Eq, Show)
+pub struct Inlined {
+    pub from: Pc
+    pub to: Pc
+    pub function: ProtoId
+    /// The line of the call.
+    pub line: u32
+    pub callee: Callee
+}
+
+/// Where the function is that would have been called.
+@derive(Copy, Eq, Show)
+pub enum Callee {
+    Register(Reg)
+    Upvalue(UpvalueId)
+}
+
+@derive(Eq, Ord, Show)
+pub enum Constant {
+    Nil
+    Bool(bool)
+    /// The bits of the number, so that equal constants are the same value.
+    Number(u64)
+    String(TextId)
+    /// A global, then the fields to follow from it: up to three strings.
+    Import(Vec<ConstId>)
+    /// A new table with these fields.
+    Template(Vec<TemplateField>)
+    Closure(ProtoId)
+}
+
+@derive(Copy, Eq, Ord, Show)
+pub struct TemplateField {
+    pub key: ConstId
+    /// `.None` when the code after it sets the field.
+    pub value: Option<ConstId>
+}
+
+// Text
+
+/// The chunk as text, one line for each function, instruction and constant. Tests compare it, and it's
+/// the quickest way to see what the compiler did.
+pub fn Chunk.listing(chunk: Chunk) -> str {
+    let out: str = ""
+    for i in 0..chunk.protos.len() {
+        out.push(chunk.proto_listing(ProtoId.of(i)))
+    }
+    out
+}
+
+pub fn Chunk.proto_listing(chunk: Chunk, id: ProtoId) -> str {
+    let p = chunk.proto(id)
+    let out: str = "$id "
+    push_quoted(mut out, p.debug_name)
+    out.push(" line ${p.line_defined}, params ${p.num_params}")
+    if p.is_vararg { out.push(" and ...") }
+    out.push(", upvalues ${p.num_upvalues}, stack ${p.max_stack_size}\n")
+    for i in 0..p.code.len() {
+        // Without the names of the enums, which say nothing here.
+        let instr = "${p.code[i]}".replace("Instr.", "").replace("Builtin.", "")
+        out.push("  @$i ${p.lines[i]}: $instr\n")
+    }
+    for i in p.inlined { out.push("  ${i.from}..${i.to} is ${i.function}, called at line ${i.line}\n") }
+    for i in 0..p.constants.len() {
+        out.push("  K$i ")
+        push_constant(mut out, chunk, p.constants.at_view(ConstId.of(i)))
+        out.push("\n")
+    }
+    out
+}
+
+/// Whole numbers that a float holds exactly go up to this.
+priv const MAX_EXACT: f64 = 9007199254740992.0
+
+priv fn push_constant(mut out: str, chunk: Chunk, k: Constant) {
+    match k {
+        .Nil => out.push("nil")
+        .Bool(value) => out.push("$value")
+        .Number(bits) => {
+            let value = std.f64.from_bits(bits)
+            if value.abs() <= MAX_EXACT && value == value.trunc() && bits != 0x8000_0000_0000_0000 {
+                out.push("${value.to_i64()}")
+            } else {
+                out.push("0x")
+                out.push_hex_u64(bits, 16)
+            }
+        }
+        .String(id) => push_quoted(mut out, chunk.texts.at_view(id).view_of())
+        .Import(path) => {
+            out.push("import")
+            for name in path { out.push(" $name") }
+        }
+        .Template(fields) => {
+            out.push("template")
+            for field in fields {
+                out.push(" ${field.key}")
+                if field.value is .Some(value) { out.push("=$value") }
+            }
+        }
+        .Closure(id) => out.push("closure $id")
+    }
+}
+
+priv fn push_quoted(mut out: str, bytes: [u8]) {
+    out.push("\"")
+    for b in bytes {
+        if b >= 32 && b < 127 && b != '\\' && b != '"' {
+            out.push_char(std.text.Char(b.to_u32()))
+        } else {
+            out.push("\\")
+            out.push_hex_u64(b.to_u64(), 2)
+        }
+    }
+    out.push("\"")
+}

@@ -1,0 +1,6 @@
+/// Lets a host's users look up the functions and types that its scripts can use.
+Package {
+    name: "blu_script_api"
+    deps: [Dep { name: "blu_syntax" }]
+    caps: []
+}

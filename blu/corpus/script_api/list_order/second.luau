@@ -1,0 +1,1 @@
+export type Module = { b: string, a: number }

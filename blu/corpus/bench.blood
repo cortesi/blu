@@ -1,0 +1,207 @@
+/// Benchmarks. Compare the instruction counts, which hold steady on a busy computer.
+namespace blu.corpus
+
+priv const SAMPLE: str = "export type Account = { balance: number, name: string? }
+local function deposit(self: Account, amount: number): number
+    if amount <= 0 then error(`bad amount {amount}`) elseif amount > 1e6 then return 0 end
+    self.balance += amount
+    for i, entry in ipairs(log) do log[i] = { kind = 'deposit', value = entry.value * 2 + (i - 1) % 3 } end
+    return self.balance
+end
+"
+
+/// A script of about 400 lines.
+priv fn sample() -> str {
+    let source: str = ""
+    for _ in 0..50 { source.push(SAMPLE) }
+    source
+}
+
+pub fn bench_lex(mut b: std.perf.Bencher) -> u64 {
+    let source = sample()
+    let tokens: u64 = 0
+    while b.step() {
+        tokens = 0
+        let lx = blu.syntax.Lexer.new(source)
+        while !(lx.next_token().kind is .Eof) { tokens += 1 }
+    }
+    tokens
+}
+
+pub fn bench_parse(mut b: std.perf.Bencher) -> u64 {
+    let source = sample()
+    let locals: u64 = 0
+    while b.step() { locals = blu.syntax.parse(source).ast.local_count() }
+    locals
+}
+
+pub fn bench_highlight(mut b: std.perf.Bencher) -> u64 {
+    let source = sample()
+    let spans: u64 = 0
+    while b.step() { spans = blu.highlight.highlight(source, .Luau).spans().len() }
+    spans
+}
+
+pub fn bench_compile(mut b: std.perf.Bencher) -> u64 {
+    let parsed = blu.syntax.parse(sample())
+    let functions: u64 = 0
+    while b.step() {
+        functions = try { blu.bytecode.compile(parsed, blu.bytecode.Config {})?.protos.len() } catch {
+            blu.bytecode.CompileError.Syntax(_) | blu.bytecode.CompileError.Refused { .. } | blu.bytecode.CompileError.TooLarge { .. }
+                | blu.bytecode.CompileError.TooComplex(_) => 0
+        }
+        assert functions > 0
+    }
+    functions
+}
+
+// The type checker
+
+/// Checks a script in strict mode, as a caller with just one script does.
+priv fn check_script_once(source: [u8], mut b: std.perf.Bencher) -> u64 {
+    let types: u64 = 0
+    while b.step() { types = blu.typecheck.check_source(source, blu.typecheck.Config {}).store.len() }
+    types
+}
+
+pub fn bench_check_nothing(mut b: std.perf.Bencher) -> u64 { check_script_once(b"", mut b) }
+/// What a check costs when the library has been read already.
+pub fn bench_check_nothing_more(mut b: std.perf.Bencher) -> u64 {
+    let environment = blu.typecheck.Environment.new([], [])
+    let types: u64 = 0
+    while b.step() { types = environment.check_source(b"", blu.typecheck.Config {}).store.len() }
+    types
+}
+
+pub fn bench_check_typical(mut b: std.perf.Bencher) -> u64 { check_script_once(BENCH_TYPICAL, mut b) }
+pub fn bench_check_typed(mut b: std.perf.Bencher) -> u64 { check_script_once(BENCH_TYPED, mut b) }
+pub fn bench_check_basic(mut b: std.perf.Bencher) -> u64 { check_script_once(BENCH_BASIC, mut b) }
+
+/// 142 scripts of a few lines each, as a caller with many scripts checks them.
+pub fn bench_check_small(mut b: std.perf.Bencher) -> u64 {
+    let scripts = small_scripts()
+    let environment = blu.typecheck.Environment.new([], [])
+    let errors: u64 = 0
+    while b.step() {
+        errors = 0
+        for s in scripts { errors += environment.check_source(s, blu.typecheck.Config {}).errors.len() }
+    }
+    errors
+}
+
+/// A program of 16 modules, checked from nothing.
+pub fn bench_check_modules(mut b: std.perf.Bencher) -> u64 {
+    let modules = bench_modules()
+    let errors: u64 = 0
+    while b.step() {
+        let checks = blu.typecheck.Checks.new(blu.typecheck.Config {})
+        for (name, source) in modules { checks.add(name, source) }
+        errors = if checks.check("main") is .Done && checks.checked("main") is .Some(checked) { checked.errors.len() } else { 1 }
+    }
+    errors
+}
+
+/// Runs a script again and again in one VM.
+priv fn run_script(source: str, mut b: std.perf.Bencher) -> u64 {
+    let finished: u64 = 0
+    try {
+        let vm = blu.lib.new_vm(blu.vm.Limits {}, blu.vm.Ambient {})?
+        let main = vm.load(blu.bytecode.compile_source(source)?, "=bench")
+        while b.step() {
+            vm.start(main, [])
+            assert vm.resume(100_000_000, blu.lib.call) is .Done(_)
+            finished = 1
+        }
+    } catch { _ => assert false }
+    finished
+}
+
+pub fn bench_run_calls(mut b: std.perf.Bencher) -> u64 {
+    run_script("local function fib(n) if n < 2 then return n end return fib(n - 1) + fib(n - 2) end return fib(18)", mut b)
+}
+
+pub fn bench_run_tables(mut b: std.perf.Bencher) -> u64 {
+    run_script("local t, p = {}, {x = 1, y = 2} for i = 1, 3000 do t[i] = i p.x = p.y + t[i] end return p.x", mut b)
+}
+
+pub fn bench_run_objects(mut b: std.perf.Bencher) -> u64 {
+    run_script("local P = {} P.__index = P function P:add(n) return setmetatable({n = self.n + n}, P) end
+        local a = setmetatable({n = 0}, P) for i = 1, 1000 do a = a:add(i) end return a.n", mut b)
+}
+
+pub fn bench_run_library(mut b: std.perf.Bencher) -> u64 {
+    run_script("local t = {} for i = 1, 300 do t[i] = string.format('%d:%s', i % 17, 'x') end
+        table.sort(t, function(a, b) return a < b end) return #table.concat(t):gsub('x', 'yy')", mut b)
+}
+
+// Whole programs, from `speed`
+
+pub fn bench_speed_events(mut b: std.perf.Bencher) -> u64 { run_script(SPEED_EVENTS, mut b) }
+pub fn bench_speed_inventory(mut b: std.perf.Bencher) -> u64 { run_script(SPEED_INVENTORY, mut b) }
+pub fn bench_speed_json(mut b: std.perf.Bencher) -> u64 { run_script(SPEED_JSON, mut b) }
+pub fn bench_speed_lexer(mut b: std.perf.Bencher) -> u64 { run_script(SPEED_LEXER, mut b) }
+pub fn bench_speed_life(mut b: std.perf.Bencher) -> u64 { run_script(SPEED_LIFE, mut b) }
+pub fn bench_speed_matrix(mut b: std.perf.Bencher) -> u64 { run_script(SPEED_MATRIX, mut b) }
+pub fn bench_speed_nbody(mut b: std.perf.Bencher) -> u64 { run_script(SPEED_NBODY, mut b) }
+pub fn bench_speed_numbers(mut b: std.perf.Bencher) -> u64 { run_script(SPEED_NUMBERS, mut b) }
+
+pub fn bench_open_library(mut b: std.perf.Bencher) -> u64 {
+    let opened: u64 = 0
+    while b.step() {
+        try { let vm = blu.lib.new_vm(blu.vm.Limits {}, blu.vm.Ambient {})?; opened = vm.heap.bytes_used() } catch { _ => assert false }
+    }
+    opened
+}
+
+// Calls to a host. Each script makes 1,000
+
+@derive(Copy, blu.vm.HostObject)
+priv struct Counter { id: u32 }
+
+@derive(blu.vm.HostFunctions)
+priv service Meter {
+    fn add(a: f64, b: f64) -> f64
+    fn counter() -> Counter
+    @blu.vm.HostFunctions(method: true)
+    fn next(counter: Counter, by: f64) -> f64
+}
+
+priv layer Meter.Plain: Meter {
+    fn add(a: f64, b: f64) -> f64 { a + b }
+    fn counter() -> Counter { Counter { id: 1 } }
+    fn next(counter: Counter, by: f64) -> f64 { counter.id.to_f64() + by }
+}
+
+priv fn run_with_host(source: str, mut b: std.perf.Bencher) -> u64 {
+    let finished: u64 = 0
+    try {
+        let session = blu.Session.new(blu.vm.Limits {}, blu.vm.Ambient {})?
+        Meter.install(1, .Globals, mut session.vm)?
+        session.modules.add("one", std.bytes.of_str("return 1"))
+        let main = session.vm.load(blu.bytecode.compile_source(source)?, "=bench")
+        provide { Meter.Plain } {
+            while b.step() {
+                let outcome = session.call(main, [], 100_000_000) { function, args, mut vm => Meter.answer(function.index, args, mut vm) }
+                assert outcome is .Done(_)
+                finished = 1
+            }
+        }
+    } catch { _ => assert false }
+    finished
+}
+
+pub fn bench_host_nothing(mut b: std.perf.Bencher) -> u64 {
+    run_with_host("local function add(a, b) return a + b end local x = 0 for i = 1, 1000 do x = add(x, i) end return x", mut b)
+}
+
+pub fn bench_host_call(mut b: std.perf.Bencher) -> u64 {
+    run_with_host("local add, x = add, 0 for i = 1, 1000 do x = add(x, i) end return x", mut b)
+}
+
+pub fn bench_host_method(mut b: std.perf.Bencher) -> u64 {
+    run_with_host("local c, x = counter(), 0 for i = 1, 1000 do x = c:next(i) end return x", mut b)
+}
+
+pub fn bench_host_require(mut b: std.perf.Bencher) -> u64 {
+    run_with_host("local x = 0 for i = 1, 1000 do x += require('one') end return x", mut b)
+}

@@ -1,0 +1,343 @@
+/// Comparisons, `and`, `or`, and jumps that depend on a condition.
+namespace blu.bytecode
+
+priv fn is_comparison(op: blu.syntax.BinaryOp) -> bool {
+    op is .CompareEq | .CompareNe | .CompareLt | .CompareLe | .CompareGt | .CompareGe
+}
+
+/// Jumps to `to` if `register` is as true as `when`.
+priv fn jump_on(mut c: Compiler, register: u32, when: bool, to: Label) {
+    let (cond, target) = (r(register), goal(to))
+    emit_code(mut c, if when { .JumpIf { cond, target } } else { .JumpIfNot { cond, target } })
+}
+
+priv fn jump(mut c: Compiler, to: Label) { emit_code(mut c, .Jump { target: goal(to) }) }
+
+/// Jumps to `to` if `condition` is as true as `when`, and runs on otherwise. `scratch` and the registers
+/// above it are free.
+priv fn jump_if(mut c: Compiler, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, when: bool, scratch: u32, to: Label) {
+    if truth_of(c, condition) is .Some(truth) {
+        if truth == when { jump(mut c, to) }
+        return
+    }
+    match ast.expr(condition).kind {
+        .Unary { op: .Not, expr } => jump_if(mut c, ast, expr, !when, scratch, to)
+        .Group(expr) => jump_if(mut c, ast, expr, when, scratch, to)
+        .TypeAssertion { expr, .. } => jump_if(mut c, ast, expr, when, scratch, to)
+        .Instantiate { expr, .. } => jump_if(mut c, ast, expr, when, scratch, to)
+        .Binary { op, left, right } => {
+            if op is .And | .Or {
+                jump_if_either(mut c, ast, op == .Or, left, right, when, scratch, to)
+            } else if is_comparison(op) {
+                jump_if_compares(mut c, ast, op, left, right, when, scratch, to)
+            } else {
+                compile_expr(mut c, ast, condition, scratch)
+                jump_on(mut c, scratch, when, to)
+            }
+        }
+        .Local(local) => {
+            let register = local_or_load(mut c, ast, local, scratch)
+            jump_on(mut c, register, when, to)
+        }
+        .Global(name) => {
+            load_global(mut c, name, scratch)
+            jump_on(mut c, scratch, when, to)
+        }
+        _ => {
+            compile_expr(mut c, ast, condition, scratch)
+            jump_on(mut c, scratch, when, to)
+        }
+    }
+}
+
+/// `jump_if` for `left or right`, or for `left and right` if not `is_or`. An `or` is true as soon as one
+/// side is, and an `and` is false as soon as one side is, so the two mirror each other.
+priv fn jump_if_either(
+    mut c: Compiler, ast: blu.syntax.Ast, is_or: bool, left: blu.syntax.ExprId, right: blu.syntax.ExprId, when: bool, scratch: u32, to: Label,
+) {
+    if when == is_or {
+        jump_if(mut c, ast, left, when, scratch, to)
+        // A right side that never decides adds nothing.
+        if truth_of(c, right) != .Some(!when) { jump_if(mut c, ast, right, when, scratch, to) }
+        return
+    }
+    if truth_of(c, right) == .Some(when) {
+        jump_if(mut c, ast, left, when, scratch, to)
+        return
+    }
+    let decided = new_label(mut c.code)
+    jump_if(mut c, ast, left, !when, scratch, decided)
+    if truth_of(c, right) is .None { jump_if(mut c, ast, right, when, scratch, to) }
+    place(mut c.code, decided)
+}
+
+priv fn jump_if_compares(
+    mut c: Compiler, ast: blu.syntax.Ast, op: blu.syntax.BinaryOp, left: blu.syntax.ExprId, right: blu.syntax.ExprId, when: bool, scratch: u32, to: Label,
+) {
+    if jump_if_equals_constant(mut c, ast, op, left, right, when, scratch, to) { return }
+    if c.level != .Basic && jump_if_ordered_constant(mut c, ast, op, left, right, when, scratch, to) { return }
+    let a = register_of_operand(mut c, ast, left, scratch)
+    let b = register_of_operand(mut c, ast, right, max_u32(scratch, a + 1))
+    let target = goal(to)
+    let (lhs, rhs) = if op is .CompareGt | .CompareGe { (r(b), r(a)) } else { (r(a), r(b)) }
+    emit_code(mut c, match op {
+        .CompareEq => if when { .JumpIfEq { lhs, rhs, target } } else { .JumpIfNotEq { lhs, rhs, target } }
+        .CompareNe => if when { .JumpIfNotEq { lhs, rhs, target } } else { .JumpIfEq { lhs, rhs, target } }
+        .CompareLt | .CompareGt => if when { .JumpIfLt { lhs, rhs, target } } else { .JumpIfNotLt { lhs, rhs, target } }
+        _ => if when { .JumpIfLe { lhs, rhs, target } } else { .JumpIfNotLe { lhs, rhs, target } }
+    })
+}
+
+/// Handles `==` and `~=` with a constant on one side, which don't need it in a register.
+priv fn jump_if_equals_constant(
+    mut c: Compiler, ast: blu.syntax.Ast, op: blu.syntax.BinaryOp, left: blu.syntax.ExprId, right: blu.syntax.ExprId, when: bool, scratch: u32, to: Label,
+) -> bool {
+    if !(op is .CompareEq | .CompareNe) { return false }
+    let (operand, constant) = match (value_of(c, left), value_of(c, right)) {
+        (.None, .Some(v)) => (left, v)
+        (.Some(v), .None) => (right, v)
+        _ => return false
+    }
+    let negate = (op == .CompareEq) != when
+    let lhs = r(register_of_operand(mut c, ast, operand, scratch))
+    let target = goal(to)
+    match constant {
+        .Nil => emit_code(mut c, .JumpIfEqNil { lhs, negate, target })
+        .Bool(value) => emit_code(mut c, .JumpIfEqB { lhs, negate, value, target })
+        .Number(n) => {
+            let .Some(value) = pool_number(mut c.code, n).near() else { return false }
+            emit_code(mut c, .JumpIfEqN { lhs, negate, value, target })
+        }
+        .Text(text) => {
+            let .Some(value) = pool_text(mut c.code, text).near() else { return false }
+            emit_code(mut c, .JumpIfEqS { lhs, negate, value, target })
+        }
+    }
+    true
+}
+
+/// Handles an order with a number on one side, which doesn't need it in a register.
+priv fn jump_if_ordered_constant(
+    mut c: Compiler, ast: blu.syntax.Ast, op: blu.syntax.BinaryOp, left: blu.syntax.ExprId, right: blu.syntax.ExprId, when: bool, scratch: u32, to: Label,
+) -> bool {
+    if op is .CompareEq | .CompareNe { return false }
+    let on_left = number_value(c, left)
+    let .Some(n) = (if on_left is .Some(_) { on_left } else { number_value(c, right) }) else { return false }
+    let .Some(value) = pool_number(mut c.code, n).near() else { return false }
+    if on_left is .Some(_) { set_constant_line(mut c, ast, left) }
+    let lhs = r(register_of_operand(mut c, ast, if on_left is .Some(_) { right } else { left }, scratch))
+    if on_left is .None { set_constant_line(mut c, ast, right) }
+    let (negate, target) = (!when, goal(to))
+    // `1 < x` asks the same as `x > 1`.
+    let less = (op is .CompareLt | .CompareLe) != (on_left is .Some(_))
+    emit_code(mut c, match (less, op is .CompareLt | .CompareGt) {
+        (true, true) => .JumpIfLtK { lhs, negate, value, target }
+        (true, false) => .JumpIfLeK { lhs, negate, value, target }
+        (false, true) => .JumpIfGtK { lhs, negate, value, target }
+        (false, false) => .JumpIfGeK { lhs, negate, value, target }
+    })
+    true
+}
+
+/// The register of a local, or `fallback` with the value of `id` in it.
+priv fn register_of_operand(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId, fallback: u32) -> u32 {
+    match ast.expr(id).kind {
+        .Local(local) => local_or_load(mut c, ast, local, fallback)
+        .Group(expr) => register_of_operand(mut c, ast, expr, fallback)
+        .TypeAssertion { expr, .. } => register_of_operand(mut c, ast, expr, fallback)
+        .Instantiate { expr, .. } => register_of_operand(mut c, ast, expr, fallback)
+        _ => {
+            compile_expr(mut c, ast, id, fallback)
+            fallback
+        }
+    }
+}
+
+priv fn compile_comparison(mut c: Compiler, ast: blu.syntax.Ast, op: blu.syntax.BinaryOp, left: blu.syntax.ExprId, right: blu.syntax.ExprId, target: u32) {
+    let yes = new_label(mut c.code)
+    let scratch = max_u32(c.next, target + 1)
+    jump_if_compares(mut c, ast, op, left, right, true, scratch, yes)
+    emit_code(mut c, .LoadB { dst: r(target), value: false, skip: true })
+    place(mut c.code, yes)
+    emit_code(mut c, .LoadB { dst: r(target), value: true, skip: false })
+}
+
+// `and` and `or` as values
+
+/// The truth of `condition`, if that's enough to leave some of `branches` out without a change to the line after them.
+priv fn truth_for(c: Compiler, condition: blu.syntax.ExprId, branches: [blu.syntax.ExprId]) -> Option<bool> {
+    if c.facts.values.at(condition) is .None && !branches.all(|id| is_on_this_line(c, c.ast.expr(id).location)) { return .None }
+    truth_of(c, condition)
+}
+
+priv fn compile_logical(mut c: Compiler, ast: blu.syntax.Ast, op: blu.syntax.BinaryOp, left: blu.syntax.ExprId, right: blu.syntax.ExprId, target: u32) {
+    if truth_for(c, left, [left, right]) is .Some(truth) {
+        compile_expr(mut c, ast, if truth == (op == .Or) { left } else { right }, target)
+        return
+    }
+    if !jumps_well(c, left) {
+        let dst = r(target)
+        if value_of(c, right) is .Some(v) {
+            let value = pool_value(mut c.code, v)
+            if value.index() <= MAX_NEAR_OPERAND {
+                let lhs = r(local_or_compile_above(mut c, ast, left, target + 1))
+                emit_code(mut c, if op == .Or { .OrK { dst, lhs, rhs: value } } else { .AndK { dst, lhs, rhs: value } })
+                return
+            }
+        }
+        if home_of(c, right) is .Some(register) {
+            let lhs = r(local_or_compile_above(mut c, ast, left, target + 1))
+            let rhs = r(register)
+            emit_code(mut c, if op == .Or { .Or { dst, lhs, rhs } } else { .And { dst, lhs, rhs } })
+            return
+        }
+    }
+    let line = c.code.line
+    compile_short_circuit(mut c, ast, op, left, right, target)
+    // Two locals make a single instruction, which has no line of its own, unless one is only known here.
+    if bare_local(ast, left) is .Some(a) && bare_local(ast, right) is .Some(b) && (known_local(c, a) is .Some(_) || known_local(c, b) is .Some(_)) { c.code.line = line }
+}
+
+/// Whether testing `id` gives a jump straight away, so its value needn't be stored.
+priv fn jumps_well(c: Compiler, id: blu.syntax.ExprId) -> bool {
+    if value_of(c, id) is .Some(_) { return true }
+    match c.ast.expr(bare(c.ast, id)).kind {
+        .Binary { op, .. } => op is .And | .Or || is_comparison(op)
+        _ => value_of(c, bare(c.ast, id)) is .Some(_)
+    }
+}
+
+priv fn compile_short_circuit(mut c: Compiler, ast: blu.syntax.Ast, op: blu.syntax.BinaryOp, left: blu.syntax.ExprId, right: blu.syntax.ExprId, target: u32) {
+    let when = op == .Or
+    let done = new_label(mut c.code)
+    // The right side may read a local in the target, so the result can't go there before it's complete.
+    let target_is_local = holds_visible_local(c, target)
+    let keeps_target = leaves_target_alone(c, left)
+    let result = if target_is_local || (target < c.next && !keeps_target) { scratch_from(c, target + 1) } else { target }
+    if result != target && !keeps_target {
+        compile_expr(mut c, ast, left, result)
+        if target_is_local {
+            jump_on(mut c, result, when, done)
+            compile_expr(mut c, ast, right, result)
+            place(mut c.code, done)
+            move_to(mut c, target, result)
+        } else {
+            move_to(mut c, target, result)
+            jump_on(mut c, target, when, done)
+            compile_expr(mut c, ast, right, result)
+            move_to(mut c, target, result)
+            place(mut c.code, done)
+        }
+        return
+    }
+    compile_test(mut c, ast, left, .Some(result), max_u32(c.next, result + 1), when, done)
+    compile_expr(mut c, ast, right, result)
+    place(mut c.code, done)
+    move_to(mut c, target, result)
+}
+
+/// Whether computing `id` in a register overwrites nothing else.
+priv fn leaves_target_alone(c: Compiler, id: blu.syntax.ExprId) -> bool {
+    if value_of(c, id) is .Some(_) { return true }
+    match c.ast.expr(bare(c.ast, id)).kind {
+        .Binary { op, .. } => op is .And | .Or || is_comparison(op)
+        .Unary { op, .. } => op == .Not
+        .Local(_) => true
+        .Call { func, is_self, .. } => !is_self && is_known_function(c, func)
+        _ => false
+    }
+}
+
+/// Whether `id` is a function whose code the compiler has.
+priv fn is_known_function(c: Compiler, id: blu.syntax.ExprId) -> bool {
+    match c.ast.expr(bare(c.ast, id)).kind {
+        .Function(_) => true
+        .Local(local) => {
+            let facts = c.facts.locals.at(local)
+            if facts.written { return false }
+            match facts.initial {
+                .Function(_) => true
+                .Expr(value) => c.ast.expr(value).kind is .Function(_)
+                _ => false
+            }
+        }
+        _ => false
+    }
+}
+
+/// Jumps to `to` if `condition` is as true as `when`, with its value in `target` if there is one. If it
+/// isn't, `target` may hold anything.
+priv fn compile_test(mut c: Compiler, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, target: Option<u32>, scratch: u32, when: bool, to: Label) {
+    if truth_of(c, condition) is .Some(truth) {
+        if truth == when {
+            if target is .Some(register) { compile_expr(mut c, ast, condition, register) }
+            jump(mut c, to)
+        }
+        return
+    }
+    let above = if target is .Some(register) { max_u32(scratch, register + 1) } else { scratch }
+    match ast.expr(condition).kind {
+        .Group(expr) => return compile_test(mut c, ast, expr, target, scratch, when, to)
+        .TypeAssertion { expr, .. } => return compile_test(mut c, ast, expr, target, scratch, when, to)
+        .Instantiate { expr, .. } => return compile_test(mut c, ast, expr, target, scratch, when, to)
+        .Unary { op: .Not, expr } => if target is .None { return compile_test(mut c, ast, expr, .None, scratch, !when, to) }
+        .Binary { op, left, right } => {
+            if op is .And | .Or {
+                if when == (op == .And) {
+                    let decided = new_label(mut c.code)
+                    compile_test(mut c, ast, left, .None, above, !when, decided)
+                    compile_test(mut c, ast, right, target, scratch, when, to)
+                    place(mut c.code, decided)
+                } else {
+                    compile_test(mut c, ast, left, target, scratch, when, to)
+                    compile_test(mut c, ast, right, target, scratch, when, to)
+                }
+                return
+            }
+            if is_comparison(op) {
+                if target is .Some(register) { emit_code(mut c, .LoadB { dst: r(register), value: when, skip: false }) }
+                jump_if_compares(mut c, ast, op, left, right, when, above, to)
+                return
+            }
+        }
+        _ => {}
+    }
+    if target is .Some(register) {
+        compile_expr(mut c, ast, condition, register)
+        jump_on(mut c, register, when, to)
+    } else {
+        let register = local_or_compile(mut c, ast, condition, scratch)
+        jump_on(mut c, register, when, to)
+    }
+}
+
+// If-else expressions
+
+/// `if a then a else b` is `a or b`, and `if a then b else a` is `a and b`.
+priv fn as_logical(
+    c: Compiler, condition: blu.syntax.ExprId, true_expr: blu.syntax.ExprId, false_expr: blu.syntax.ExprId,
+) -> Option<(blu.syntax.BinaryOp, blu.syntax.ExprId)> {
+    let .Some(local) = bare_local(c.ast, condition) else { return .None }
+    if bare_local(c.ast, true_expr) == .Some(local) { return .Some((.Or, false_expr)) }
+    if bare_local(c.ast, false_expr) == .Some(local) { return .Some((.And, true_expr)) }
+    .None
+}
+
+/// Puts the value of the branch that applies in `target`.
+priv fn compile_branches(
+    mut c: Compiler, ast: blu.syntax.Ast, condition: blu.syntax.ExprId, true_expr: blu.syntax.ExprId, false_expr: blu.syntax.ExprId, target: u32,
+) {
+    if truth_for(c, condition, [true_expr, false_expr]) is .Some(truth) {
+        compile_expr(mut c, ast, if truth { true_expr } else { false_expr }, target)
+        return
+    }
+    let otherwise = new_label(mut c.code)
+    let done = new_label(mut c.code)
+    let scratch = max_u32(c.next, target + 1)
+    jump_if(mut c, ast, condition, false, scratch, otherwise)
+    compile_expr(mut c, ast, true_expr, target)
+    jump(mut c, done)
+    place(mut c.code, otherwise)
+    compile_expr(mut c, ast, false_expr, target)
+    place(mut c.code, done)
+}

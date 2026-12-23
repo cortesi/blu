@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+3:8-5:11 () -> "East" | "North" | "South" | "West"
+4:19-4:26 "North"
+7:29-7:40 "East" | "North" | "South" | "West"
+7:29-7:38 () -> "East" | "North" | "South" | "West"

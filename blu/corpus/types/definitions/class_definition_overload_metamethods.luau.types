@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+1:21-1:32 CFrame
+1:21-1:30 () -> CFrame
+2:31-2:49 CFrame
+2:31-2:35 CFrame
+2:38-2:49 CFrame
+2:38-2:47 () -> CFrame
+3:31-3:50 Vector3
+3:31-3:35 CFrame
+3:38-3:50 Vector3
+3:38-3:48 () -> Vector3

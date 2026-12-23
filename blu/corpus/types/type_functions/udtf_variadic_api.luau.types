@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+11:0-11:93 ((number, ...string) -> (string, ...number)) -> (number, ...string) -> (string, ...number)
+11:86-11:89 (number, ...string) -> (string, ...number)

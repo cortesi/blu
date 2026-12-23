@@ -1,0 +1,60 @@
+mode strict
+errors
+5:22-5:32 type-mismatch Value of type 'string' cannot be used where 'number' is required
+16:20-16:29 type-mismatch Value of type '"x"' cannot be used where 'number' is required
+types
+0:14-0:30 { keep: <a>(a) -> { kept: a, others: {  } }, new: () -> { @metatable Queue, { items: {  }, shared: {  } } }, plain: () -> { items: {  } } }
+0:14-0:21 any
+0:22-0:29 "queue"
+1:10-1:23 { items: {string} }
+1:10-1:21 () -> { items: {  } }
+1:10-1:15 { keep: <a>(a) -> { kept: a, others: {  } }, new: () -> { @metatable Queue, { items: {  }, shared: {  } } }, plain: () -> { items: {  } } }
+2:0-2:10 "text"
+2:0-2:7 {string}
+2:0-2:1 { items: {string} }
+2:8-2:9 number
+2:13-2:19 "text"
+3:10-3:23 { items: {number} }
+3:10-3:21 () -> { items: {  } }
+3:10-3:15 { keep: <a>(a) -> { kept: a, others: {  } }, new: () -> { @metatable Queue, { items: {  }, shared: {  } } }, plain: () -> { items: {  } } }
+4:0-4:10 number
+4:0-4:7 {number}
+4:0-4:1 { items: {number} }
+4:8-4:9 number
+4:13-4:14 number
+5:22-5:32 string
+5:22-5:29 {string}
+5:22-5:23 { items: {string} }
+5:30-5:31 number
+6:22-6:32 number
+6:22-6:29 {number}
+6:22-6:23 { items: {number} }
+6:30-6:31 number
+7:0-10:3 () -> { @metatable Queue, { items: {  }, shared: {  } } }
+8:14-8:25 { @metatable Queue, { items: {  }, shared: {  } } }
+8:14-8:23 () -> { @metatable Queue, { items: {  }, shared: {  } } }
+8:14-8:19 { keep: <a>(a) -> { kept: a, others: {  } }, new: () -> { @metatable Queue, { items: {  }, shared: {  } } }, plain: () -> { items: {  } } }
+9:11-9:12 { @metatable Queue, { items: {  }, shared: {  } } }
+11:13-11:20 { @metatable Queue, { items: {string}, shared: {  } } }
+11:13-11:18 () -> { @metatable Queue, { items: {  }, shared: {  } } }
+11:22-11:29 { @metatable Queue, { items: {number}, shared: {  } } }
+11:22-11:27 () -> { @metatable Queue, { items: {  }, shared: {  } } }
+12:0-12:10 "text"
+12:0-12:7 {string}
+12:0-12:1 { @metatable Queue, { items: {string}, shared: {  } } }
+12:8-12:9 number
+12:13-12:19 "text"
+13:0-13:10 number
+13:0-13:7 {number}
+13:0-13:1 { @metatable Queue, { items: {number}, shared: {  } } }
+13:8-13:9 number
+13:13-13:14 number
+14:13-14:28 { kept: "x", others: {  } }
+14:13-14:23 <a>(a) -> { kept: a, others: {  } }
+14:13-14:18 { keep: <a>(a) -> { kept: a, others: {  } }, new: () -> { @metatable Queue, { items: {  }, shared: {  } } }, plain: () -> { items: {  } } }
+14:24-14:27 "x"
+15:21-15:30 "x"
+15:21-15:25 { kept: "x", others: {  } }
+16:20-16:29 "x"
+16:20-16:24 { kept: "x", others: {  } }
+17:7-17:10 nil

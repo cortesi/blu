@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+2:13-2:68 { f: () -> number, m: (T) -> () }
+2:19-2:42 () -> number
+2:37-2:38 number
+2:48-2:66 (T) -> ()
+3:7-3:8 T

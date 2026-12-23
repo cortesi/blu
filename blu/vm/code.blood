@@ -1,0 +1,197 @@
+/// Loaded code: bytecode with its constants turned into values.
+namespace blu.vm
+
+/// Who wrote some code. Positions and tracebacks leave out the part of the library that's in Luau.
+@derive(Copy, Eq)
+priv enum Origin { Script, Library }
+
+priv struct Code {
+    instrs: Vec<blu.bytecode.Instr>
+    lines: Vec<u32>
+    /// Calls that turned into code of this function.
+    inlined: Vec<blu.bytecode.Inlined>
+    /// Each constant as a value. Nil for one that isn't a plain value.
+    constants: Vec<Value>
+    /// The number of the chunk's first function.
+    first: u32
+    /// The chunk's place in `Heap.chunks`.
+    chunk: u32
+    /// For an import, its number in `Heap.imports`. For a template, its number in `templates`. For a function,
+    /// its number in the VM.
+    links: Vec<u32>
+    templates: Vec<Template>
+    name: str
+    /// The name of the chunk, as errors show it.
+    source: str
+    /// The name of the chunk that a script's own chunk came from: itself, unless `loadstring` made it.
+    home: str
+    line: u32
+    params: u32
+    upvalues: u32
+    is_vararg: bool
+    registers: u32
+    origin: Origin
+}
+
+/// The fields of a new table that are constant, and room for all of them.
+priv struct Template { fields: Vec<(StringId, Value)>, room: u64 }
+
+/// A path such as `math.floor`, and what it led to last time.
+priv struct Import {
+    path: Vec<StringId>
+    env: TableId
+    /// `Heap.imports_epoch` when the value was found, or 0.
+    epoch: u64 = 0
+    value: Value = Value.Nil
+}
+
+/// What the collector must know of a loaded chunk. Its code stays as long as a closure of any of its functions does.
+priv struct Loaded {
+    /// Its functions, by their numbers in the VM.
+    first: u32
+    count: u32
+    /// The strings that its code names.
+    texts: Vec<StringId>
+    /// Its places in `Heap.imports`.
+    imports: Vec<u32>
+    /// What it takes of the script's memory. That's nothing for code that the host loaded.
+    bytes: u64
+}
+
+/// Functions that are gone, whose numbers new ones can have.
+@derive(Copy)
+priv struct Gap { first: u32, count: u32 }
+
+/// About how much memory the code of a chunk takes.
+priv fn code_bytes(chunk: blu.bytecode.Chunk) -> u64 {
+    let bytes: u64 = 256
+    for p in chunk.protos.values_view() { bytes += 768 + p.code.len() * 16 + p.constants.len() * 64 + p.inlined.len() * 64 }
+    bytes
+}
+
+/// Finds numbers in a row for this many functions.
+priv fn find_place(mut codes: Vec<Code>, mut heap: Heap, count: u64) -> u64 {
+    for i in 0..heap.gaps.len() {
+        let gap: Gap = heap.gaps[i]
+        if gap.count.to_u64() < count { continue }
+        heap.spend(i)
+        heap.gaps[i] = Gap { first: gap.first + count.to_u32(), count: gap.count - count.to_u32() }
+        return gap.first.to_u64()
+    }
+    heap.spend(heap.gaps.len())
+    let first = codes.len()
+    for _ in 0..count { codes.push(no_code()) }
+    first
+}
+
+/// What's left in the place of a function that's gone.
+priv fn no_code() -> Code {
+    Code {
+        instrs: [], lines: [], inlined: [], constants: [], first: 0, chunk: 0, links: [], templates: [], name: "", source: "", home: ""
+        line: 0, params: 0, upvalues: 0, is_vararg: false, registers: 0, origin: .Script
+    }
+}
+
+/// Drops the code of each chunk that the collector didn't reach.
+priv fn free_code(mut codes: Vec<Code>, mut heap: Heap) {
+    let live: Vec<Gap> = []
+    let any = false
+    for i in 0..heap.chunks.items.len() {
+        let first = heap.chunks.items[i].first
+        let count = heap.chunks.items[i].count
+        if heap.chunks.marks[i] == .Free { continue }
+        if heap.chunks.marks[i] != .White { live.push(Gap { first, count }); continue }
+        any = true
+        for at in first..first + count { codes[at.to_u64()] = no_code() }
+        for at in std.mem.take(mut heap.chunks.items[i].imports) {
+            heap.imports[at.to_u64()] = Import { path: [], env: heap.known.globals }
+            heap.free_imports.push(at)
+        }
+    }
+    if !any { return }
+    live.sort_by(|a, b| a.first.cmp(b.first))
+    heap.spend(live.len() * 16)
+    heap.gaps = []
+    let end: u32 = 0
+    for l in live {
+        if l.first > end { heap.gaps.push(Gap { first: end, count: l.first - end }) }
+        end = l.first + l.count
+    }
+    codes.truncate(end.to_u64())
+}
+
+/// Adds the functions of a chunk, and gives its main one. `bytes` is what the script pays for it in memory.
+priv fn load_code(mut codes: Vec<Code>, mut heap: Heap, chunk: blu.bytecode.Chunk, source: str, home: str, origin: Origin, bytes: u64) -> FunctionId {
+    let count = chunk.protos.len()
+    let first = find_place(mut codes, mut heap, count)
+    let shown = chunk_id(source)
+    // Only a name counts for `require`. The source itself could be long.
+    let from = if home.starts_with("=") || home.starts_with("@") { home.clone() } else { "" }
+    let texts: Vec<StringId> = []
+    for text in chunk.texts.values_view() {
+        let id = heap.own_text(text)
+        // The library's code is never dropped.
+        if origin == .Library { heap.texts.marks[id.index()] = .Pinned }
+        texts.push(id)
+    }
+    let loaded = pool_put(mut heap.chunks, Loaded { first: first.to_u32(), count: count.to_u32(), texts: [], imports: [], bytes })
+    if origin == .Library { heap.chunks.marks[loaded] = .Pinned }
+    heap.used += bytes
+    let at = first
+    for p in chunk.protos.values_view() {
+        codes[at] = load_function(mut heap, p, texts, first, loaded, shown, from, origin)
+        at += 1
+    }
+    heap.chunks.items[loaded].texts = texts
+    FunctionId.of(first + count - 1)
+}
+
+priv fn load_function(mut heap: Heap, p: blu.bytecode.Proto, texts: Vec<StringId>, first: u64, chunk: u64, source: str, home: str, origin: Origin) -> Code {
+    let constants: Vec<Value> = []
+    let links: Vec<u32> = []
+    let templates: Vec<Template> = []
+    for c in p.constants.values_view() {
+        let value: Value = .Nil
+        let link: u64 = 0
+        match c {
+            .Nil => {}
+            .Bool(b) => value = .Bool(b)
+            .Number(bits) => value = .Number(std.f64.from_bits(bits))
+            .String(id) => value = .String(texts[id.index()])
+            .Import(path) => {
+                let names: Vec<StringId> = []
+                for k in path {
+                    if constants[k.index()] is .String(id) {
+                        heap.texts.items[id.index()].imported = true
+                        names.push(id)
+                    }
+                }
+                let import = Import { path: names, env: heap.known.globals }
+                if heap.free_imports.try_pop() is .Some(at) {
+                    heap.imports[at.to_u64()] = import
+                    link = at.to_u64()
+                } else {
+                    heap.imports.push(import)
+                    link = heap.imports.len() - 1
+                }
+                heap.chunks.items[chunk].imports.push(link.to_u32())
+            }
+            .Template(fields) => {
+                let found: Vec<(StringId, Value)> = []
+                for f in fields {
+                    if f.value is .Some(v) && constants[f.key.index()] is .String(key) { found.push((key, constants[v.index()])) }
+                }
+                templates.push(Template { fields: found, room: fields.len() })
+                link = templates.len() - 1
+            }
+            .Closure(id) => link = first + id.index()
+        }
+        constants.push(value)
+        links.push(link.to_u32())
+    }
+    Code {
+        instrs: p.code.clone(), lines: p.lines.clone(), inlined: p.inlined.clone(), constants, first: first.to_u32(), chunk: chunk.to_u32(), links, templates, name: p.debug_name.clone(), source: source.clone(), home: home.clone()
+        line: p.line_defined, params: p.num_params.to_u32(), upvalues: p.num_upvalues.to_u32(), is_vararg: p.is_vararg
+        registers: p.max_stack_size.to_u32(), origin
+    }
+}

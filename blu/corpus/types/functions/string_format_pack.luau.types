@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+1:8-3:11 () -> (string, string, string)
+2:19-2:21 ""
+2:23-2:25 ""
+2:27-2:29 ""
+4:8-4:47 nil
+4:8-4:13 <T...>(T...) -> ()
+4:14-4:46 string
+4:14-4:27 @checked (string, ...unknown) -> string
+4:14-4:20 typeof(string)
+4:28-4:38 "%s %s %s"
+4:40-4:45 string
+4:40-4:43 () -> (string, string, string)

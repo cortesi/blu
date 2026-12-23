@@ -1,0 +1,7 @@
+mode strict
+errors
+4:28-4:29 parse expected 'else'
+5:8-5:14 parse Expected ')' (to close '(' at line 5), got 'repeat'
+9:8-9:11 parse expected 'else'
+10:4-10:4 parse expected 'end'
+types

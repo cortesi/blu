@@ -1,0 +1,6 @@
+mode strict
+errors
+types
+3:28-3:33 "foo"
+4:28-4:29 "bar" | "foo"
+5:27-5:28 "bar" | "baz" | "foo"

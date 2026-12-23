@@ -1,0 +1,16 @@
+P0 "" line 1, params 0 and ..., upvalues 0, stack 3
+  @0 1: PrepVarargs { params: 0 }
+  @1 3: GetImport { dst: R0, path: K1 }
+  @2 3: LoadK { dst: R1, value: K2 }
+  @3 3: Call { func: R0, args: 1, results: 1 }
+  @4 4: GetImport { dst: R1, path: K1 }
+  @5 4: LoadK { dst: R2, value: K3 }
+  @6 4: Call { func: R1, args: 1, results: 1 }
+  @7 5: GetTableKs { dst: R2, table: R0, key: K4 }
+  @8 5: Call { func: R2, args: 0, results: 1 }
+  @9 6: Return { from: R2, count: 1 }
+  K0 "require"
+  K1 import K0
+  K2 "used"
+  K3 "unused"
+  K4 "make"

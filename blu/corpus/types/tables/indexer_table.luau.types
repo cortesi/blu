@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:22-1:33 clazz
+1:25-1:32 "hello"
+2:26-2:59 instanace
+2:26-2:38 any
+2:39-2:41 {  }
+2:43-2:58 { __index: clazz }
+2:52-2:57 clazz
+3:18-3:29 string
+3:18-3:27 instanace

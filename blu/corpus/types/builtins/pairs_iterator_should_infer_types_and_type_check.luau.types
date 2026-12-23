@@ -1,0 +1,13 @@
+mode strict
+errors
+types
+2:41-2:82 { [string]: number }
+2:44-2:49 "foo"
+2:53-2:54 number
+2:57-2:62 "bar"
+2:66-2:67 number
+2:70-2:75 "baz"
+2:79-2:80 number
+4:109-4:119 (Map<string, number>, nil | string) -> (nil | string, number)
+4:109-4:114 any
+4:115-4:118 Map<string, number>

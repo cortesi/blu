@@ -1,0 +1,10 @@
+mode strict
+definitions instances
+errors
+types
+1:8-5:11 (any, nil | { x: number }) -> ()
+2:15-2:21 boolean
+2:15-2:16 any
+2:20-2:21 nil | { x: number }
+3:33-3:34 any
+3:36-3:37 nil | { x: number }

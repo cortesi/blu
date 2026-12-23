@@ -1,0 +1,44 @@
+P0 "print" line 4, params 0, upvalues 0, stack 0
+  @0 4: Return { from: R0, count: 0 }
+P1 "" line 1, params 0 and ..., upvalues 0, stack 5
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: GetGlobal { dst: R0, name: K0 }
+  @2 1: GetTableKs { dst: R0, table: R0, key: K1 }
+  @3 2: DupTable { dst: R1, template: K2 }
+  @4 2: SetTableKs { src: R0, table: R1, key: K1 }
+  @5 2: SetGlobal { src: R1, name: K0 }
+  @6 2: LoadNil { dst: R1 }
+  @7 3: GetGlobal { dst: R1, name: K3 }
+  @8 3: GetGlobal { dst: R2, name: K0 }
+  @9 3: GetTableKs { dst: R2, table: R2, key: K1 }
+  @10 3: LoadK { dst: R3, value: K4 }
+  @11 3: Call { func: R2, args: 1, results: 1 }
+  @12 3: LoadK { dst: R4, value: K5 }
+  @13 3: FastCall1 { builtin: StringLen, arg: R4, skip: 1 }
+  @14 3: GetImport { dst: R3, path: K8 }
+  @15 3: Call { func: R3, args: 1, results: rest }
+  @16 3: Call { func: R1, args: rest, results: 0 }
+  @17 4: DupClosure { dst: R1, closure: K9 }
+  @18 4: SetGlobal { src: R1, name: K3 }
+  @19 5: GetGlobal { dst: R1, name: K3 }
+  @20 5: LoadN { dst: R2, value: 1 }
+  @21 5: Call { func: R1, args: 1, results: 0 }
+  @22 6: GetImport { dst: R1, path: K11 }
+  @23 6: GetTableKs { dst: R1, table: R1, key: K3 }
+  @24 6: Move { dst: R2, src: R0 }
+  @25 6: LoadK { dst: R3, value: K12 }
+  @26 6: Call { func: R2, args: 1, results: rest }
+  @27 6: Return { from: R1, count: rest }
+  K0 "math"
+  K1 "floor"
+  K2 template K1
+  K3 "print"
+  K4 0x3ff8000000000000
+  K5 "abc"
+  K6 "string"
+  K7 "len"
+  K8 import K6 K7
+  K9 closure P0
+  K10 "_G"
+  K11 import K10
+  K12 0x4004000000000000

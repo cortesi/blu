@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:40-5:9 { [any]: unknown }
+2:18-2:25 "sorry"
+3:12-3:15 "A"
+4:12-4:15 "B"

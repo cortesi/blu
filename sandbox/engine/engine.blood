@@ -1,0 +1,108 @@
+/// One playground. Only a running animation survives a request.
+namespace sandbox.engine
+
+pub struct Sandbox { priv animation: Option<Program> = Option.None }
+
+pub fn Sandbox.new() -> Sandbox { Sandbox {} }
+
+@derive(std.Json)
+struct Request {
+    op: str
+    @std.Json(default: true)
+    files: Vec<sandbox.analysis.File>
+    @std.Json(default: true)
+    entry: str
+    @std.Json(default: true)
+    file: str
+    @std.Json(default: true)
+    offset: u64
+    @std.Json(default: true)
+    optimization: u64
+    @std.Json(default: true)
+    gas: Option<u64>
+    @std.Json(default: true)
+    memory: Option<u64>
+    @std.Json(default: true)
+    time: f64
+    @std.Json(default: true)
+    delta: f64
+}
+
+@derive(std.Json)
+priv struct Analysis {
+    ok: bool
+    diagnostics: Vec<sandbox.analysis.Diagnostic>
+    spans: Vec<sandbox.analysis.Span>
+}
+
+fn failure(message: str) -> str { "{\"ok\":false,\"error\":${std.json.encode(message)}}" }
+
+priv fn declarations() -> str { "${sandbox.canvas.DECLARATION}\n$JSON_DECLARATION\n" }
+
+/// Resolves the active and entry names by the same rules as require.
+/// Preserve the supplied file names for diagnostics and line profiles.
+priv fn Request.indices(r: Request) -> Result<(u64, u64), str> {
+    if r.files.is_empty() || r.files.len() > 128 { return .Err("Expected 1 to 128 source files") }
+    if r.file.len() > 255 || r.entry.len() > 255 { return .Err("Module name too long") }
+    let seen: Map<str, u64> = Map.new()
+    let bytes: u64 = 0
+    for i in 0..r.files.len() {
+        let name = r.files[i].name
+        let key = blu.lib.module_name(name)
+        if name.len() > 255 || key == "" || key == "." || key.starts_with("/") || key.starts_with("../") || key == ".." ||
+            name.contains("\n") || name.contains("\r") || name.contains("\0") {
+            return .Err("Invalid module name '$name'")
+        }
+        if seen.contains(key) || key == "canvas" || key == "json" { return .Err("Duplicate or reserved module name '$name'") }
+        seen.insert(key, i)
+        bytes += r.files[i].source.len()
+        if bytes > 1_048_576 { return .Err("Project exceeds 1 MiB of source") }
+    }
+    let entry = if r.entry.is_empty() { 0 } else {
+        seen.get_cloned(blu.lib.module_name(r.entry)) ?? return .Err("Entry module '${r.entry}' not found")
+    }
+    let file = if r.file.is_empty() { entry } else {
+        seen.get_cloned(blu.lib.module_name(r.file)) ?? return .Err("Active module '${r.file}' not found")
+    }
+    .Ok((entry, file))
+}
+
+/// Accepts a UTF-8 JSON request. The result is always one JSON object.
+pub fn Sandbox.request(mut s: Sandbox, input: str) -> str {
+    if input.len() > 8_388_608 { return failure("Request exceeds 8 MiB") }
+    let r: Request = try { std.json.decode(input)? } catch { e => return failure(e.format()) }
+    match r.op {
+        "api" => return "{\"ok\":true,\"api\":${std.json.encode(declarations())}}"
+        "stop" => {
+            s.animation = .None
+            return "{\"ok\":true,\"animated\":false}"
+        }
+        "frame" => {
+            let program = std.mem.take(mut s.animation) ?? return failure("No active animation")
+            return s.play(program, r, .None)
+        }
+        "run" => s.animation = .None
+        "analyze" | "bytecode" | "hover" => {}
+        _ => return failure("Unknown operation '${r.op}'")
+    }
+    let (entry, file) = match r.indices() { .Ok(indices) => indices, .Err(message) => return failure(message) }
+    let active = r.files[file]
+    match r.op {
+        "analyze" => {
+            let a = sandbox.analysis.analyze(r.files, r.files[entry].name, active.name, declarations())
+            std.json.encode(Analysis { ok: true, diagnostics: move a.diagnostics, spans: move a.spans })
+        }
+        "bytecode" => match sandbox.analysis.bytecode(active.source, if r.optimization == 2 { 2 } else { 1 }) {
+            .Ok(text) => "{\"ok\":true,\"bytecode\":${std.json.encode(text)}}"
+            .Err(message) => failure(message)
+        }
+        "hover" => {
+            let text = sandbox.analysis.hover(r.files, active.name, r.offset, declarations())
+            "{\"ok\":true,\"hover\":${std.json.encode(text)}}"
+        }
+        _ => match Program.new(r) {
+            .Err(message) => failure(message)
+            .Ok(program) => s.play(program, r, .Some(entry))
+        }
+    }
+}

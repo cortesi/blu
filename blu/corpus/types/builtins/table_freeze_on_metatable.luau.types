@@ -1,0 +1,14 @@
+mode strict
+errors
+types
+2:21-6:9 meta
+3:22-5:15 () -> string
+4:23-4:28 "foo"
+8:24-8:46 myTable
+8:24-8:36 any
+8:37-8:39 {  }
+8:41-8:45 meta
+9:8-9:29 myTable
+9:8-9:20 <T>(T) -> T
+9:8-9:13 typeof(table)
+9:21-9:28 myTable

@@ -1,0 +1,19 @@
+mode strict
+errors
+6:19-6:23 type-mismatch Type '{  }' is missing property 'x'
+types
+1:21-1:30 data
+1:27-1:28 number
+2:19-2:55 t1
+2:19-2:31 any
+2:32-2:34 {  }
+2:36-2:54 { __index: data }
+2:48-2:52 data
+3:19-3:39 t2
+3:19-3:31 any
+3:32-3:34 {  }
+3:36-3:38 t1
+5:19-5:23 number
+5:19-5:21 t1
+6:19-6:23 free@0
+6:19-6:21 t2

@@ -1,0 +1,16 @@
+mode strict
+errors
+types
+1:14-1:16 Class
+2:0-2:13 Class
+2:0-2:5 Class
+2:16-2:21 Class
+4:0-6:3 (number) -> Class
+4:9-4:18 (number) -> Class
+4:9-4:14 Class
+5:7-5:37 { @metatable Class, { n: number } }
+5:7-5:19 any
+5:20-5:29 { n: number }
+5:26-5:27 number
+5:31-5:36 Class
+7:7-7:12 Class

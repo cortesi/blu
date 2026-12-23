@@ -1,0 +1,335 @@
+/// Random programs of a few modules, and the test that what `blu.deadcode` finds in them can go: the program still prints the
+/// same, and has no type errors.
+namespace blu.corpus
+
+@derive(Copy)
+priv struct Luck { state: u64 }
+
+@overflow(wrap)
+priv fn Luck.roll(mut l: Luck, sides: u64) -> u64 {
+    l.state += 0x9e37_79b9_7f4a_7c15
+    std.hash.wymix(l.state, 0xbf58_476d_1ce4_e5b9) % sides
+}
+
+/// What the code of a module can name so far. Every value is a number, or a function from one number to another.
+priv struct Names {
+    numbers: Vec<str> = []
+    functions: Vec<str> = []
+    /// Variables that hold a record.
+    records: Vec<Record> = []
+    types: Vec<Record> = []
+    /// The types that other modules can name.
+    exported_types: Vec<Record> = []
+    /// Functions from a record to a number, and from a number to a record.
+    takers: Vec<Record> = []
+    makers: Vec<Record> = []
+    /// Fields and functions of the module's own table.
+    exports: Vec<str> = []
+}
+
+/// Something with a type that has the first few `FIELDS`, all numbers, and maybe a function `go`.
+@derive(Eq)
+priv struct Record {
+    name: str
+    fields: u64
+    goes: bool
+}
+
+/// Whether a value of this type fits another.
+priv fn Record.fits(r: Record, other: Record) -> bool { r.fields >= other.fields && (r.goes || !other.goes) }
+
+priv fn Record.named(r: Record, name: str) -> Record { Record { name: name.clone(), fields: r.fields, goes: r.goes } }
+
+priv fn one_of(records: Vec<Record>, mut l: Luck) -> Option<Record> { if records.len() == 0 { .None } else { .Some(records[l.roll(records.len())].clone()) } }
+
+priv struct Draft {
+    out: str = ""
+    names: Names = Names {}
+    /// Numbers all names, so that no two are the same.
+    count: u64 = 0
+    depth: u64 = 0
+    /// The modules that come before this one, with what they give.
+    others: Vec<(str, Names)> = []
+}
+
+priv const FIELDS: [str; 6] = ["a", "b", "c", "d", "e", "f"]
+
+priv fn some_of(names: Vec<str>, mut t: Luck) -> Option<str> { if names.len() == 0 { .None } else { .Some(names[t.roll(names.len())].clone()) } }
+
+priv fn Draft.name(mut s: Draft, start: str) -> str {
+    s.count += 1
+    "$start${s.count}"
+}
+
+priv fn Draft.number(mut s: Draft, mut t: Luck) -> str {
+    s.depth += 1
+    let out = match if s.depth > 3 { t.roll(3) } else { t.roll(10) } {
+        0 => "${t.roll(9)}"
+        1 | 2 => some_of(s.names.numbers, mut t) ?? "1"
+        3 => "(${s.number(mut t)} + ${s.number(mut t)}) % 97"
+        4 | 5 => if some_of(s.names.functions, mut t) is .Some(f) { "$f(${s.number(mut t)})" } else { "2" }
+        6 => if one_of(s.names.records, mut t) is .Some(r) {
+            match t.roll(4) {
+                0 => if r.goes { "${r.name}.go(${s.number(mut t)})" } else { "${r.name}[\"a\"]" }
+                1 => if one_of(s.names.takers, mut t) is .Some(f) && r.fits(f) { "${f.name}(${r.name})" } else { "4" }
+                _ => "${r.name}.${FIELDS[t.roll(r.fields)]}"
+            }
+        } else { "3" }
+        7 => if one_of(s.names.makers, mut t) is .Some(m) { "${m.name}(${s.number(mut t)}).${FIELDS[t.roll(m.fields)]}" } else { "6" }
+        8 => "math.max(${s.number(mut t)}, 5)"
+        _ => "-${t.roll(5)}"
+    }
+    s.depth -= 1
+    out
+}
+
+/// A table that fits a type.
+priv fn Draft.record(mut s: Draft, r: Record, mut t: Luck) -> str {
+    let out = "{ "
+    for i in 0..r.fields { out.push("${FIELDS[i]} = ${s.number(mut t)}, ") }
+    if r.goes { out.push(if some_of(s.names.functions, mut t) is .Some(f) && t.roll(2) == 0 { "go = $f, " } else { "go = function(x: number): number return ${s.number(mut t)} end, " }) }
+    "$out}"
+}
+
+/// The inside of a function that has the parameter `x`.
+priv fn Draft.body(mut s: Draft, mut t: Luck) -> str {
+    let names = s.names.clone()
+    s.names.numbers.push("x")
+    s.depth += 1
+    let out = ""
+    while t.roll(3) == 0 {
+        match t.roll(5) {
+            0 => out.push("    print(${s.number(mut t)})\n")
+            1 => {
+                let v = s.name("v")
+                out.push("    local $v = ${s.number(mut t)}\n")
+                s.names.numbers.push(v)
+            }
+            2 => out.push("    if x > ${t.roll(9)} then\n        do return ${s.number(mut t)} end\n        print(${s.number(mut t)})\n    end\n")
+            3 => out.push("    for i = 1, 3 do\n        do break end\n        print(${s.number(mut t)})\n    end\n")
+            _ => if some_of(s.names.functions, mut t) is .Some(f) { out.push("    $f(${s.number(mut t)})\n") }
+        }
+    }
+    out.push("    return ${s.number(mut t)}\n")
+    s.depth -= 1
+    s.names = names
+    out
+}
+
+/// Adds a statement at the top of a module.
+priv fn Draft.statement(mut s: Draft, mut t: Luck) {
+    match t.roll(17) {
+        0 | 1 => {
+            let n = s.name("n")
+            s.out.push("local $n = ${s.number(mut t)}\n")
+            s.names.numbers.push(n)
+        }
+        2 | 3 => {
+            let f = s.name("f")
+            s.out.push("local function $f(x: number): number\n${s.body(mut t)}end\n")
+            s.names.functions.push(f)
+        }
+        4 => s.out.push("print(${s.number(mut t)})\n")
+        5 => {
+            let (table, f) = (s.name("t"), s.name("f"))
+            s.out.push("local $table = {}\nfunction $table.$f(x: number): number\n${s.body(mut t)}end\n")
+            s.names.functions.push("$table.$f")
+        }
+        6 => {
+            let g = s.name("g")
+            s.out.push("local $g: (number) -> number\n$g = function(x: number): number\n${s.body(mut t)}end\n")
+            s.names.functions.push(g)
+        }
+        7 | 8 => {
+            let f = s.name("f")
+            if t.roll(2) == 0 { s.out.push("function M.$f(x: number): number\n${s.body(mut t)}end\n") } else { s.out.push("M.$f = function(x: number): number\n${s.body(mut t)}end\n") }
+            s.names.functions.push("M.$f")
+            s.names.exports.push(f)
+        }
+        9 => if s.names.exports.len() > 0 {
+            // A method that uses the module's own table through `self`.
+            let (h, other) = (s.name("h"), some_of(s.names.exports, mut t) ?? "")
+            s.out.push("function M.$h(self: any, x: number): number return self.$other(x) end\nprint(M:$h(${s.number(mut t)}))\n")
+        }
+        10 => s.add_choice(mut t)
+        11 => s.add_module(mut t)
+        _ => s.add_record(mut t)
+    }
+}
+
+/// Adds a type, or something that has to do with one.
+priv fn Draft.add_record(mut s: Draft, mut t: Luck) {
+    let .Some(kind) = one_of(s.names.types, mut t) else { s.add_type(mut t); return }
+    match t.roll(9) {
+        0 => s.add_type(mut t)
+        1 | 2 => {
+            let r = s.name("r")
+            s.out.push("local $r: ${kind.name} = ${s.record(kind, mut t)}\n")
+            s.names.records.push(kind.named(r))
+        }
+        3 => {
+            let f = s.name("take")
+            s.out.push("local function $f(r: ${kind.name}): number\n    return ${if kind.goes { "r.go(3)" } else { "r.${FIELDS[t.roll(kind.fields)]}" }}\nend\n")
+            s.names.takers.push(kind.named(f))
+        }
+        4 => {
+            let f = s.name("make")
+            s.out.push("local function $f(x: number): ${kind.name}\n    return ${s.record(kind, mut t)}\nend\n")
+            s.names.makers.push(kind.named(f))
+        }
+        5 => if one_of(s.names.makers, mut t) is .Some(m) && m.fits(kind) {
+            let r = s.name("r")
+            s.out.push("local $r: ${kind.name} = ${m.name}(${s.number(mut t)})\n")
+            s.names.records.push(kind.named(r))
+        }
+        6 | 7 => if one_of(s.names.records, mut t) is .Some(r) {
+            s.out.push("${r.name}.${FIELDS[t.roll(r.fields)]} ${if t.roll(3) == 0 { "+=" } else { "=" }} ${s.number(mut t)}\n")
+        }
+        _ => if one_of(s.names.records, mut t) is .Some(r) {
+            let n = s.name("n")
+            let loop_over = ["pairs(${r.name})", "${r.name} :: any", "next, ${r.name}"][t.roll(3)].clone()
+            s.out.push("local $n = 0\nfor _, value: any in $loop_over do if type(value) == \"number\" then $n += value end end\n")
+            s.names.numbers.push(n)
+        }
+    }
+}
+
+priv fn Draft.add_type(mut s: Draft, mut t: Luck) {
+    let r = Record { name: s.name("T"), fields: 1 + t.roll(5), goes: t.roll(3) == 0 }
+    let fields = ["${FIELDS[i]}: number" for i in 0..r.fields]
+    if r.goes { fields.push("go: (number) -> number") }
+    let is_exported = t.roll(2) == 0
+    s.out.push("${if is_exported { "export " } else { "" }}type ${r.name} = { ${std.text.join(fields, ", ")} }\n")
+    if is_exported { s.names.exported_types.push(r.clone()) }
+    s.names.types.push(r)
+}
+
+/// Adds a function with a branch that the types rule out.
+priv fn Draft.add_choice(mut s: Draft, mut t: Luck) {
+    let (f, g) = (s.name("choose"), s.name("f"))
+    let names = s.names.clone()
+    s.names.numbers.push("x")
+    s.out.push("local function $f(way: \"a\" | \"b\", x: number): number\n    if way == \"a\" then\n        return ${s.number(mut t)}\n    ")
+    s.out.push("elseif way == \"b\" then\n        print(${s.number(mut t)})\n    else\n        print(way, ${s.number(mut t)})\n    end\n    return ${s.number(mut t)}\nend\n")
+    s.names = names
+    s.out.push("local function $g(x: number): number return $f(\"${if t.roll(2) == 0 { "a" } else { "b" }}\", x) end\n")
+    s.names.functions.push(g)
+}
+
+/// Requires another module, and takes over the names that it gives.
+priv fn Draft.add_module(mut s: Draft, mut t: Luck) {
+    if s.others.len() == 0 { return }
+    let (module, names) = s.others[t.roll(s.others.len())].clone()
+    let m = s.name("m")
+    s.out.push("local $m = require(\"./$module\")\n")
+    for e in names.exports { s.names.functions.push("$m.$e") }
+    for r in names.exported_types { s.names.types.push(r.named("$m.${r.name}")) }
+}
+
+/// Some modules. Each can require those before it, and the last is `main`.
+priv fn some_program(mut t: Luck) -> Vec<(str, Vec<u8>)> {
+    let others: Vec<(str, Names)> = []
+    let files: Vec<(str, Vec<u8>)> = []
+    let count = 1 + t.roll(4)
+    for i in 0..count {
+        let name = if i + 1 == count { "main" } else { "part$i" }
+        let s = Draft { out: "local M = {}\n", others: others.clone() }
+        s.add_module(mut t)
+        while s.out.len() < 3_000 && t.roll(14) > 0 { s.statement(mut t) }
+        s.out.push("return M\n")
+        others.push((name.clone(), s.names.clone()))
+        files.push((name, std.bytes.of_str(s.out)))
+    }
+    files
+}
+
+// Taking out what's found
+
+/// The program without what was found. Each piece leaves its line breaks behind.
+priv fn without_unused(files: Vec<(str, Vec<u8>)>, checks: blu.typecheck.Checks, report: blu.deadcode.Report) -> Vec<(str, Vec<u8>)> {
+    let out: Vec<(str, Vec<u8>)> = []
+    for (name, source) in files {
+        let bytes = source.clone()
+        let is_there = true
+        for f in report.findings {
+            if f.kind == .UnreachableModule && f.module == name { is_there = false }
+            if f.kind is .UnreachableModule | .TestOnlyModule | .TestOnlyExport { continue }
+            if f.module == name { blank(mut bytes, source, f.location) }
+            for place in f.others { if place.module == name { blank(mut bytes, source, place.location) } }
+        }
+        if is_there { out.push((name.clone(), bytes)) }
+    }
+    out
+}
+
+priv fn blank(mut bytes: Vec<u8>, source: Vec<u8>, place: blu.syntax.Location) {
+    let .Some(range) = place.byte_range(source, blu.syntax.source_line_starts(source)) else { return }
+    for i in range.begin..range.end { if bytes[i] != '\n' { bytes[i] = ' ' } }
+    // An item of a table goes with its comma.
+    let at = range.end
+    while at < source.len() && (source[at] == ' ' || source[at] == '\n') { at += 1 }
+    if at < source.len() && source[at] == ',' { bytes[at] = ' ' }
+}
+
+priv fn program_output(files: Vec<(str, Vec<u8>)>) -> str {
+    let modules = blu.lib.Modules.new()
+    for (name, source) in files { modules.add(name, source) }
+    let main = try { blu.bytecode.compile_bytes_with_config(b"require('./main')", blu.bytecode.Config {})? } catch { e => return blu.vm.describe("=start", e) }
+    let out: Vec<u8> = []
+    try {
+        let vm = blu.lib.new_vm(blu.vm.Limits {}, blu.vm.Ambient {})?
+        blu.lib.open_modules(mut vm)?
+        let function = vm.load(main, "=start")
+        vm.start(function, [])
+        if !run_modules(mut vm, modules, 100_000, 100, mut out) { out.push_str("error: still running\n") }
+    } catch {
+        blu.vm.Raise.Message(m) => out.push_str("error: $m\n")
+        blu.vm.Raise.Text { .. } | blu.vm.Raise.Thrown(_) | blu.vm.Raise.Memory => out.push_str("error: the library doesn't open\n")
+    }
+    std.text.from_utf8_lossy(out)
+}
+
+priv fn type_errors(mut checks: blu.typecheck.Checks, files: Vec<(str, Vec<u8>)>) -> str {
+    let out = ""
+    for (name, _) in files {
+        while checks.check(name) is .Wants(names) { for n in names { checks.add_missing(n) } }
+        let .Some(checked) = checks.checked(name) else { continue }
+        for e in checked.errors { out.push("$name:${e.location.begin.line + 1}: ${checked.message(e)}\n") }
+    }
+    out
+}
+
+priv fn all_sources(files: Vec<(str, Vec<u8>)>) -> str {
+    std.text.join(["-- $name\n${std.text.from_utf8_lossy(source)}" for (name, source) in files], "")
+}
+
+/// A program with what's found in it, and what it prints.
+pub fn show_unused(seed: u64) -> str {
+    let t = Luck { state: seed }
+    let files = some_program(mut t)
+    let checks = blu.typecheck.Checks.new(blu.typecheck.Config { mode: .Strict })
+    for (name, source) in files { checks.add(name, source) }
+    let report = unused_in(mut checks, program_of([n.clone() for (n, _) in files], "entry main"))
+    "${all_sources(files)}\n${std.text.join([f.text() for f in report.findings], "\n")}\n\nprints\n${program_output(files)}"
+}
+
+/// What's wrong with what was found in a program, if anything is.
+pub fn problem_with_unused(seed: u64) -> str {
+    let t = Luck { state: seed }
+    let files = some_program(mut t)
+    let config = blu.typecheck.Config { mode: .Strict }
+    let checks = blu.typecheck.Checks.new(config.clone())
+    for (name, source) in files { checks.add(name, source) }
+    let before = type_errors(mut checks, files)
+    if before != "" { return "${all_sources(files)}\nis made with errors:\n$before" }
+    let report = unused_in(mut checks, program_of([n.clone() for (n, _) in files], "entry main"))
+    let left = without_unused(files, checks, report)
+    let fresh = blu.typecheck.Checks.new(config)
+    for (name, source) in left { fresh.add(name, source) }
+    let after = type_errors(mut fresh, left)
+    let (want, got) = (program_output(files), program_output(left))
+    let found = std.text.join([f.text() for f in report.findings], "\n")
+    if after != "" { return "${all_sources(files)}\n$found\n\nleaves\n${all_sources(left)}\nwith errors:\n$after" }
+    if want != got { return "${all_sources(files)}\n$found\n\nleaves\n${all_sources(left)}\nwhich prints\n$got\nand not\n$want" }
+    ""
+}

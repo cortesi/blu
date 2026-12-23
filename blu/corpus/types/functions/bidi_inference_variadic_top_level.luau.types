@@ -1,0 +1,25 @@
+mode strict
+errors
+types
+1:24-1:26 Context
+2:8-2:23 Context
+2:8-2:15 Context
+2:26-2:33 Context
+5:8-7:11 (Context, string) -> string
+5:17-5:29 (Context, string) -> string
+5:17-5:24 Context
+6:19-6:23 string
+9:8-10:11 (string, (Context) -> string, ...(Context) -> string) -> ()
+11:8-19:9 nil
+11:8-11:12 (string, (Context) -> string, ...(Context) -> string) -> ()
+12:12-12:23 "/validate"
+13:12-15:15 (Context) -> string
+14:23-14:35 string
+14:23-14:29 (Context, string) -> string
+14:23-14:24 Context
+14:30-14:34 "ok"
+16:12-18:15 (Context) -> string
+17:23-17:39 string
+17:23-17:29 (Context, string) -> string
+17:23-17:24 Context
+17:30-17:38 "not ok"

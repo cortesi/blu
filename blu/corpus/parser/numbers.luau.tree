@@ -1,0 +1,7 @@
+options declare export classes
+ {0:0-1:0 end
+  (assign 0:0-0:235 [ (global 0:0-0:1 'x')] [ (table 0:2-0:235 (number 0:3-0:4 0) (number 0:5-0:10 #7ff0000000000000) (error 0:11-0:13 0) (error 0:14-0:16 1) (error 0:17-0:20 2) (number 0:21-0:41 #43f0000000000000) (number 0:42-0:60 #43f0000000000000) (number 0:61-0:66 1000) (number 0:67-0:70 1) (number 0:71-0:73 #3fe0000000000000) (number 0:74-0:76 5) (number 0:77-0:80 100000) (number 0:81-0:87 0) (error 0:88-0:93 3) (number 0:94-0:110 #4340000000000000) (number 0:111-0:178 #43f0000000000000) (number 0:179-0:201 #7fefffffffffffff) (number 0:202-0:210 #0000000000000001) (number 0:211-0:234 #000fffffffffffff))])}
+! MalformedSyntax 0:11-0:13 Malformed number
+! MalformedSyntax 0:14-0:16 Malformed number
+! MalformedSyntax 0:17-0:20 Malformed number
+! MalformedSyntax 0:88-0:93 Malformed number

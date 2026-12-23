@@ -1,0 +1,4 @@
+options declare classes
+ {0:0-3:4 end
+  (let 1:8-1:24 ['class'#0 1:14-1:19 0] [ (number 1:22-1:24 42)])
+  (expr 2:8-2:20 (call 2:8-2:20 2:14-2:20 (global 2:8-2:13 'print') [ (local 2:14-2:19 'class'#0)]))}

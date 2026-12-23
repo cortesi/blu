@@ -1,0 +1,6 @@
+mode strict
+errors
+5:23-5:26 generic Type function failed: the function declares the type parameter 'T' twice
+types
+5:0-5:51 (*error-type*) -> false
+5:44-5:47 *error-type*

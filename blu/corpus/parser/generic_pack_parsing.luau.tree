@@ -1,0 +1,4 @@
+options declare
+ {0:0-5:4 end
+  (func 1:8-2:11 (global 1:17-1:18 'f') (function 1:8-2:11 1 'f' (genericpack 1:19-1:20 'a') ...1:25-1:28 (packname 1:30-1:34 'a') {1:35-2:8 end}))
+  (typealias 4:8-4:31 'A' (functype 4:17-4:31 [ ... (packname 4:18-4:22 'a')] -> (packname 4:27-4:31 'b')))}

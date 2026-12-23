@@ -1,0 +1,26 @@
+mode nonstrict
+definitions checked
+errors
+1:0-1:31 call Function 'optionalArgsAtTheEnd2' requires 3 arguments, so the call with 2 causes a runtime error
+1:27-1:30 call Function 'optionalArgsAtTheEnd2' requires 'nil | number' as argument 2, so the '"a"' value causes a runtime error
+4:27-4:30 call Function 'optionalArgsAtTheEnd2' requires 'nil | number' as argument 2, so the '"b"' value causes a runtime error
+types
+1:0-1:31 number
+1:0-1:21 @checked (string, nil | number, string) -> number
+1:22-1:25 "a"
+1:27-1:30 "a"
+2:0-2:36 number
+2:0-2:21 @checked (string, nil | number, string) -> number
+2:22-2:25 "a"
+2:27-2:30 nil
+2:32-2:35 "b"
+3:0-3:34 number
+3:0-3:21 @checked (string, nil | number, string) -> number
+3:22-3:25 "a"
+3:27-3:28 number
+3:30-3:33 "b"
+4:0-4:36 number
+4:0-4:21 @checked (string, nil | number, string) -> number
+4:22-4:25 "a"
+4:27-4:30 "b"
+4:32-4:35 "c"

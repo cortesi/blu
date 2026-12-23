@@ -1,0 +1,7 @@
+mode nonstrict
+errors
+types
+2:19-2:22 nil
+3:18-3:24 number
+3:18-3:19 nil | number
+3:23-3:24 number

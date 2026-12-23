@@ -1,0 +1,9 @@
+mode strict
+errors
+0:24-0:25 type-mismatch Expected type 'string', got 'number'
+types
+0:10-0:26 string
+0:10-0:23 @checked (string, ...unknown) -> string
+0:10-0:16 "%s"
+0:11-0:15 "%s"
+0:24-0:25 number

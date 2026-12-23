@@ -1,0 +1,14 @@
+mode strict
+definitions classes
+errors
+3:18-3:23 operator Operator '+' could not be applied to operands of types BaseClass and BaseClass; there is no corresponding overload for __add
+types
+1:18-1:33 BaseClass
+1:18-1:31 () -> BaseClass
+1:18-1:27 typeof(BaseClass)
+2:18-2:33 BaseClass
+2:18-2:31 () -> BaseClass
+2:18-2:27 typeof(BaseClass)
+3:18-3:23 number
+3:18-3:19 BaseClass
+3:22-3:23 BaseClass

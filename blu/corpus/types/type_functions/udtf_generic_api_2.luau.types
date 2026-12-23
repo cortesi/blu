@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+13:0-13:67 (<T>(T, T) -> T) -> <T>(T, T) -> T
+13:60-13:63 <T>(T, T) -> T

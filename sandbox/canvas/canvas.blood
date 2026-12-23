@@ -1,0 +1,141 @@
+namespace sandbox.canvas
+
+pub const SERVICE: u16 = 11
+priv const MAX_COMMANDS: u64 = 20_000
+priv const MAX_POINTS: u64 = 100_000
+priv const MAX_TEXT: u64 = 1_048_576
+priv const FOREGROUND: str = "#eaedf3"
+priv const OPS: [str; 10] = ["clear", "line", "rect", "circle", "ring", "polyline", "polygon", "text", "hsl", "animate"]
+
+pub struct Canvas {
+    priv registry: Option<blu.vm.TableId> = .None
+    priv commands: Vec<std.json.Value> = []
+    priv points: u64 = 0
+    priv bytes: u64 = 0
+}
+
+pub fn Canvas.new() -> Canvas { Canvas {} }
+
+pub fn describe(mut d: blu.vm.Declarations) { d.add_global("canvas", TYPE) }
+
+pub fn install(mut vm: blu.vm.Vm) -> () fails { blu.vm.Raise } {
+    let table = vm.heap.new_table(0, OPS.len() + 2)?
+    for i in 0..OPS.len() {
+        let slot = blu.vm.HostFunction { service: SERVICE, index: i.to_u16() }
+        let id = vm.heap.new_function(OPS[i], .Host(slot))
+        vm.heap.set(table, .String(vm.heap.name(OPS[i])), .Function(id))?
+    }
+    vm.heap.set(table, .String(vm.heap.name("width")), .Number(480.0))?
+    vm.heap.set(table, .String(vm.heap.name("height")), .Number(360.0))?
+    vm.heap.freeze(table)
+    let globals = vm.globals()
+    vm.heap.set(globals, .String(vm.heap.name("canvas")), .Table(table))?
+    vm.give_module("canvas", .Table(table))?
+    blu.vm.install_service(SERVICE, .Globals, mut vm, [], describe)?
+}
+
+pub fn Canvas.callback(c: Canvas, vm: blu.vm.Vm) -> Option<blu.vm.Value> {
+    let registry = c.registry ?? return .None
+    let value = vm.heap.get(registry, .Number(SERVICE.to_f64()))
+    if value is .Function(_) { .Some(value) } else { .None }
+}
+
+pub fn Canvas.snapshot(c: Canvas) -> std.json.Value {
+    let items = std.buf.new<std.json.Value>()
+    for item in c.commands { items.push(item.clone()) }
+    .List { items }
+}
+
+pub fn Canvas.call(mut c: Canvas, mut vm: blu.vm.Vm, function: blu.vm.HostFunction, args: [blu.vm.Value]) -> Vec<blu.vm.Value> fails { blu.vm.Raise } {
+    if function.service != SERVICE || function.index.to_u64() >= OPS.len() { fail blu.vm.no_function() }
+    if function.index == 9 {
+        if args.len() != 1 || !(args[0] is .Function(_)) { fail .Message("canvas.animate takes one argument, a function") }
+        // The host module registry is a GC root. Module names are strings,
+        // so require cannot retrieve or replace this numeric callback slot.
+        let registry = vm.given_modules()?
+        vm.heap.set(registry, .Number(SERVICE.to_f64()), args[0])?
+        c.registry = .Some(registry)
+        return []
+    }
+    let op = OPS[function.index.to_u64()]
+    let arity: u64 = match op {
+        "clear" => 1
+        "line" => 6
+        "polyline" => 3
+        "polygon" => 2
+        "circle" | "hsl" => 4
+        _ => 5
+    }
+    blu.vm.check_count(args, arity, 0, "canvas.$op")?
+    if op == "hsl" {
+        let alpha = if argument(args, 3) is .Nil { 1.0 } else { numeric(args, 3, "alpha")? }
+        let text = hsl(numeric(args, 0, "hue")?, numeric(args, 1, "saturation")?, numeric(args, 2, "lightness")?, alpha)
+        return [blu.vm.name_value(mut vm.heap, text)?]
+    }
+    c.draw(vm.heap, op, args)?
+    []
+}
+
+/// Append only after all arguments have been checked. A failed call caught
+/// by pcall must leave the accumulated image and its limits unchanged.
+priv fn Canvas.draw(mut c: Canvas, heap: blu.vm.Heap, op: str, args: [blu.vm.Value]) -> () fails { blu.vm.Raise } {
+    if op != "clear" && c.commands.len() >= MAX_COMMANDS { fail .Message("canvas holds at most $MAX_COMMANDS drawing commands") }
+    let items = std.buf.new<std.json.Value>()
+    items.push(string(op))
+    let count: u64 = 1
+    let bytes: u64 = 0
+    match op {
+        "clear" => {
+            items.push(ink(heap, argument(args, 0), "#0c0e14")?)
+            c.commands = []
+            c.points = 0
+            c.bytes = 0
+        }
+        "line" => {
+            items.push(coordinate(args, 0, "x1")?)
+            items.push(coordinate(args, 1, "y1")?)
+            items.push(coordinate(args, 2, "x2")?)
+            items.push(coordinate(args, 3, "y2")?)
+            items.push(ink(heap, argument(args, 4), FOREGROUND)?)
+            items.push(positive(args, 5, "width", 1.5)?)
+        }
+        "rect" => {
+            items.push(coordinate(args, 0, "x")?)
+            items.push(coordinate(args, 1, "y")?)
+            items.push(coordinate(args, 2, "width")?)
+            items.push(coordinate(args, 3, "height")?)
+            items.push(ink(heap, argument(args, 4), FOREGROUND)?)
+        }
+        "circle" | "ring" => {
+            items.push(coordinate(args, 0, "x")?)
+            items.push(coordinate(args, 1, "y")?)
+            items.push(coordinate(args, 2, "radius")?)
+            items.push(ink(heap, argument(args, 3), FOREGROUND)?)
+            if op == "ring" { items.push(positive(args, 4, "width", 1.5)?) }
+        }
+        "polyline" | "polygon" => {
+            let least: u64 = if op == "polygon" { 3 } else { 2 }
+            let (path, n) = coordinates(heap, argument(args, 0), least, MAX_POINTS - c.points)?
+            count = n
+            items.push(path)
+            items.push(ink(heap, argument(args, 1), FOREGROUND)?)
+            if op == "polyline" { items.push(positive(args, 2, "width", 1.5)?) }
+        }
+        "text" => {
+            items.push(coordinate(args, 0, "x")?)
+            items.push(coordinate(args, 1, "y")?)
+            let .String(id) = argument(args, 2) else { fail .Message("canvas argument 'text' must be a string") }
+            bytes = heap.bytes(id).len()
+            if bytes > MAX_TEXT - c.bytes { fail .Message("canvas holds at most 1 MiB of text") }
+            let value = heap.bytes(id).to_str() ?? fail .Message("canvas text must be UTF-8")
+            items.push(.Str { value })
+            items.push(ink(heap, argument(args, 3), FOREGROUND)?)
+            items.push(positive(args, 4, "size", 14.0)?)
+        }
+        _ => fail blu.vm.no_function()
+    }
+    if c.points + count > MAX_POINTS { fail .Message("canvas holds at most $MAX_POINTS points") }
+    c.points += count
+    c.bytes += bytes
+    c.commands.push(.List { items })
+}

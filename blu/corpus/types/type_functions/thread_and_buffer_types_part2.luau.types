@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+8:8-8:74 (buffer) -> buffer
+8:67-8:70 buffer

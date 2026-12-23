@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+2:26-2:47 number
+2:26-2:42 nil | number
+2:26-2:34 <T>(T, nil | number) -> nil | number
+2:35-2:41 "asdf"
+2:46-2:47 number

@@ -1,0 +1,9 @@
+mode strict
+errors
+2:8-2:14 type-mismatch Value of type 'number' cannot be used where 'never' is required
+types
+1:43-1:45 { read [string]: number }
+2:8-2:14 number
+2:8-2:9 { read [string]: number }
+2:10-2:13 string
+2:17-2:18 number

@@ -1,0 +1,14 @@
+options 
+ {0:0-18:8 end
+  (localfunc 1:0-7:3 ['ItemCheck'#0 1:15-1:24 0] (function 1:0-7:3 1 'ItemCheck' ['tree'#1 1:25-1:29 1] {1:30-7:0 end
+   (if 2:2-6:9 then (indexexpr 2:5-2:12 (local 2:5-2:9 'tree'#1) (number 2:10-2:11 2)) {2:17-4:2 end
+    (return 3:4-3:60 [ (binary 3:11-3:60 Sub (binary 3:11-3:39 Add (indexexpr 3:11-3:18 (local 3:11-3:15 'tree'#1) (number 3:16-3:17 1)) (call 3:21-3:39 3:31-3:39 (local 3:21-3:30 'ItemCheck'#0) [ (indexexpr 3:31-3:38 (local 3:31-3:35 'tree'#1) (number 3:36-3:37 2))])) (call 3:42-3:60 3:52-3:60 (local 3:42-3:51 'ItemCheck'#0) [ (indexexpr 3:52-3:59 (local 3:52-3:56 'tree'#1) (number 3:57-3:58 3))]))])} else {4:6-6:6 end
+    (return 5:4-5:18 [ (indexexpr 5:11-5:18 (local 5:11-5:15 'tree'#1) (number 5:16-5:17 1))])})}))
+  (localfunc 9:0-18:8 ['BottomUpTree'#2 9:15-9:27 0] (function 9:0-18:8 1 'BottomUpTree' ['item'#3 9:28-9:32 1] ['depth'#4 9:34-9:39 1] {9:40-18:8
+   (if 10:2-17:5 then (binary 10:5-10:14 CompareGt (local 10:5-10:10 'depth'#4) (number 10:13-10:14 0)) {10:19-15:2 end
+    (let 11:4-11:25 ['i'#5 11:10-11:11 1] [ (binary 11:14-11:25 Add (local 11:14-11:18 'item'#3) (local 11:21-11:25 'item'#3))])
+    (assign 12:4-12:21 [ (local 12:4-12:9 'depth'#4)] [ (binary 12:12-12:21 Sub (local 12:12-12:17 'depth'#4) (number 12:20-12:21 1))])
+    (let 13:4-13:72 ['left'#6 13:10-13:14 1] ['right'#7 13:16-13:21 1] [ (call 13:24-13:48 13:37-13:48 (local 13:24-13:36 'BottomUpTree'#2) [ (binary 13:37-13:40 Sub (local 13:37-13:38 'i'#5) (number 13:39-13:40 1)) (local 13:42-13:47 'depth'#4)]) (call 13:50-13:72 13:63-13:72 (local 13:50-13:62 'BottomUpTree'#2) [ (local 13:63-13:64 'i'#5) (local 13:66-13:71 'depth'#4)])])
+    (return 14:4-14:32 [ (table 14:11-14:32 (local 14:13-14:17 'item'#3) (local 14:19-14:23 'left'#6) (local 14:25-14:30 'right'#7))])} else {15:6-17:2 end
+    (return 16:4-16:19 [ (table 16:11-16:19 (local 16:13-16:17 'item'#3))])})}))}
+! ExpectedToken 18:8-18:8 Expected 'end' (to close 'function' at line 10), got <eof>

@@ -1,0 +1,10 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source app
+description app API.
+require app
+declaration app.luau
+query app.run
+query app
+list
+query A

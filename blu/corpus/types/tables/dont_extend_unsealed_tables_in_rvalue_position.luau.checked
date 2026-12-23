@@ -1,0 +1,13 @@
+mode strict
+errors
+9:14-9:32 type-mismatch Type 'testDictionary' is missing property ''
+types
+1:31-5:9 testDictionary
+2:24-2:31 "Lemon"
+3:25-3:33 "Yellow"
+4:19-4:23 true
+9:8-9:33 any
+9:8-9:13 any
+9:14-9:32 any
+9:14-9:28 testDictionary
+9:29-9:31 ""

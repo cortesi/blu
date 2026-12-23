@@ -1,0 +1,6 @@
+init:10: local `dead_helper` is unreachable from live code [dead_local, 3]
+init:22: local `extra_fn` is unreachable from live code [dead_local, 3]
+init:2: exported type `UnusedT` is never referenced [unused_export_type, 1]
+init:4: type `HelperOnlyForUnused` is never referenced [unused_type, 1]
+init:32: export `extra_fn` is never referenced [unused_export, 1]
+init:33: export `test_only_extra_fn` is referenced only by tests [test_only_export, 1]

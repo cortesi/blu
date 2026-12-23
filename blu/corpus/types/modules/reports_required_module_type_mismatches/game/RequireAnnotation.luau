@@ -1,0 +1,1 @@
+local tbl: string = require("game/A")

@@ -1,0 +1,17 @@
+mode strict
+errors
+types
+2:8-2:23 free@0
+2:8-2:20 <V>(number, V | nil) -> {V}
+2:8-2:13 typeof(table)
+2:21-2:22 number
+4:8-10:11 () -> string
+5:15-5:19 true
+6:16-6:31 free@0
+6:16-6:28 <V>(number, V | nil) -> {V}
+6:16-6:21 typeof(table)
+6:29-6:30 number
+9:19-9:35 string
+9:19-9:31 <V>({V}, nil | string, nil | number, nil | number) -> string
+9:19-9:24 typeof(table)
+9:32-9:34 {'V}

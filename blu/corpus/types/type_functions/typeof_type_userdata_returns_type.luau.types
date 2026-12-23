@@ -1,0 +1,4 @@
+mode strict
+errors
+2:4-2:20 generic Type function failed during evaluation: print
+types

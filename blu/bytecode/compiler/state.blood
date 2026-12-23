@@ -1,0 +1,358 @@
+/// The state of the compiler, its registers, and the scopes of locals.
+///
+/// Registers are plain numbers here, and a function may ask for more than exist. `Code` counts what the
+/// instructions need, and the function is refused at its end if that's too much. So nothing in between
+/// has to check.
+namespace blu.bytecode
+
+priv struct Compiler {
+    ast: view blu.syntax.Ast
+    facts: view Facts
+    level: OptimizationLevel
+    texts: Texts
+    /// Where each string is in the chunk, once a function has named it.
+    shared: std.arena.Arena<TextId, Option<TextId>> = std.arena.Arena.new()
+    chunk: Chunk
+    budget: blu.syntax.Budget
+    /// The first thing that went wrong.
+    error: Option<CompileError> = .None
+    /// The functions compiled so far, which are always the ones inside the current one.
+    compiled: std.arena.Arena<blu.syntax.FunctionId, Compiled>
+
+    // The function being compiled.
+    location: blu.syntax.Location
+    code: Code
+    depth: u32 = 0
+    /// The line of the function's end.
+    end_line: u32 = 1
+    /// The lowest register that isn't taken.
+    next: u32 = 0
+    /// The locals that code here could use, in the order they were declared.
+    active: Vec<ActiveLocal> = []
+    /// How many locals each register holds, up to the highest that holds any.
+    held: Vec<Held> = []
+    /// The active locals that have to be detached at the end of their scope, by their place in `active`.
+    detachable: Vec<u64> = []
+    /// How many instructions have been counted as work.
+    counted: u64 = 0
+    /// The register of each active local.
+    homes: std.arena.Arena<blu.syntax.LocalId, Option<u32>>
+    /// The control registers of the loops around this code. They hold no local.
+    reserved: Vec<Range> = []
+    loops: Vec<Loop> = []
+    /// The outer locals that the code uses, in the order of their upvalue ids.
+    upvalues: Vec<blu.syntax.LocalId> = []
+    /// The calls around this code that it takes the place of, from the outside in.
+    inlining: Vec<Inlining> = []
+    known: Vec<Known> = []
+    /// How much code has taken the place of calls so far.
+    copied: u64 = 0
+    /// Whether the function calls anything but the library.
+    calls_strangers: bool = false
+    /// The table of what the module exports.
+    exports: Option<u32> = .None
+}
+
+priv struct Compiled {
+    proto: Option<ProtoId> = .None
+    upvalues: Vec<blu.syntax.LocalId> = []
+    inlinable: Option<Inlinable> = .None
+    /// Whether every closure of the function captures the same values, so that one closure is enough.
+    is_shareable: bool = false
+    captures_itself: bool = false
+}
+
+@derive(Copy)
+priv struct ActiveLocal {
+    local: blu.syntax.LocalId
+    register: u32
+    /// Whether code can read it. A `local` statement takes the registers before it compiles the values,
+    /// which can't read the new locals.
+    visible: bool = true
+}
+
+/// The locals in a register: all, and those that code can read.
+@derive(Copy)
+priv struct Held {
+    all: u32 = 0
+    visible: u32 = 0
+}
+
+/// Registers from `low` up to but not including `high`.
+@derive(Copy)
+priv struct Range {
+    low: u32
+    high: u32
+}
+
+@derive(Copy)
+priv struct Loop {
+    break_to: Label
+    continue_to: Label
+    /// Where `continue` can jump back to, in a loop that tests first.
+    start: Option<Label> = .None
+    /// The first local that `break` leaves, and the first that `continue` does.
+    first_local: u64
+    first_continued: u64
+    continued: bool = false
+    /// Whether `continue` ends the loop, as in `repeat … until true`.
+    runs_once: bool = false
+    /// Whether nothing follows the loop, so that `break` can return.
+    returns: bool = false
+}
+
+/// Fails to say so twice: the first error stays.
+priv fn refuse(mut c: Compiler, location: blu.syntax.Location, move message: str) {
+    if c.error is .None { c.error = .Some(.Refused { location, message }) }
+}
+
+// Units of work, as measured: a unit is 200 to 300 instructions of a computer.
+
+/// For all that happens before any code is made, for each statement and expression, and for each different name.
+priv const NODE_WORK: u64 = 5
+priv const NAME_WORK: u64 = 16
+/// For making code from a statement or an expression, and for each instruction that comes out.
+priv const VISIT_WORK: u64 = 3
+priv const CODE_WORK: u64 = 2
+
+/// Counts the work for one expression or statement. Whether to go on: there's no need once something is wrong.
+/// If not, call `stop`.
+@inline(always)
+priv fn may_go_on(mut c: Compiler) -> bool {
+    c.budget.spend(VISIT_WORK)
+    !c.budget.is_spent() && c.error is .None && c.code.stack <= MAX_REGISTER
+}
+
+/// Says why the compiler can't go on at `at`.
+@inline(never)
+priv fn stop(mut c: Compiler, at: blu.syntax.Location) {
+    if c.budget.is_spent() && c.error is .None { c.error = .Some(.TooComplex(at)) }
+    check_size(mut c)
+}
+
+/// Refuses the function if it needs too much of something.
+priv fn check_size(mut c: Compiler) {
+    if c.code.stack > MAX_REGISTER { too_large(mut c, "registers") }
+    if c.upvalues.len() > MAX_UPVALUES { too_large(mut c, "upvalues") }
+}
+
+/// Counts the instructions since the last time.
+priv fn count_code(mut c: Compiler) {
+    let now = c.code.instrs.len()
+    if now > c.counted { c.budget.spend((now - c.counted) * CODE_WORK) }
+    c.counted = now
+}
+
+priv fn emit_code(mut c: Compiler, instr: Instr) { emit(mut c.code, instr) }
+
+priv fn r(register: u32) -> Reg { Reg { raw: if register < 255 { register.to_u8() } else { 255 } } }
+
+priv fn exactly(count: u64) -> Count { .Exactly(if count < 255 { count.to_u8() } else { 255 }) }
+
+priv const ONE: Count = .Exactly(1)
+
+priv const NONE: Count = .Exactly(0)
+
+// Lines
+
+priv fn set_line(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId) { c.code.line = ast.expr(id).location.begin.line + 1 }
+
+/// Sets the line that loading a constant would, for an instruction that has the constant inside.
+priv fn set_constant_line(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId) {
+    let inner = bare(ast, id)
+    if !(ast.expr(inner).kind is .Local(_)) { set_line(mut c, ast, inner) }
+}
+
+priv fn set_end_line(mut c: Compiler, ast: blu.syntax.Ast, id: blu.syntax.ExprId) { c.code.line = ast.expr(id).location.end.line + 1 }
+
+// Registers
+
+/// Takes `count` registers in a row and returns the first.
+priv fn reserve(mut c: Compiler, count: u32) -> u32 {
+    let first = first_free(c)
+    c.next = first + count
+    first
+}
+
+/// The first register above everything in use.
+priv fn first_free(c: Compiler) -> u32 {
+    let first = max_u32(c.next, c.held.len().to_u32())
+    for range in c.reserved { first = max_u32(first, range.high) }
+    first
+}
+
+priv fn is_reserved(c: Compiler, low: u32, high: u32) -> bool {
+    for range in c.reserved {
+        if low < range.high && range.low < high { return true }
+    }
+    false
+}
+
+priv fn holds_local(c: Compiler, register: u32) -> bool { register.to_u64() < c.held.len() && c.held[register].all > 0 }
+
+priv fn holds_visible_local(c: Compiler, register: u32) -> bool { register.to_u64() < c.held.len() && c.held[register].visible > 0 }
+
+/// The first register from `register` up that holds nothing.
+priv fn scratch_from(c: Compiler, register: u32) -> u32 {
+    let scratch = max_u32(register, c.next)
+    while holds_local(c, scratch) || is_reserved(c, scratch, scratch + 1) { scratch += 1 }
+    scratch
+}
+
+/// Whether a value that's built in the registers from `register` up to `end` has to be built on top of
+/// the stack instead. It does if its parts can read a local in `register`, or if it would overwrite
+/// something above that.
+priv fn must_build_on_top(c: Compiler, register: u32, end: u32) -> bool {
+    if is_reserved(c, register + 1, end) || holds_visible_local(c, register) { return true }
+    for i in register + 1..std.num.min(end, c.held.len().to_u32()) {
+        if c.held[i].visible > 0 { return true }
+    }
+    false
+}
+
+/// Clears what temporary values leave behind, so that it doesn't keep objects alive.
+priv fn clear_scratch(mut c: Compiler, low: u32, high: u32) {
+    for register in low..high {
+        if !holds_local(c, register) { emit_code(mut c, .LoadNil { dst: r(register) }) }
+    }
+}
+
+/// Copies `src` to `dst`, unless they're the same register.
+priv fn move_to(mut c: Compiler, dst: u32, src: u32) {
+    if dst != src { emit_code(mut c, .Move { dst: r(dst), src: r(src) }) }
+}
+
+// Locals
+
+/// The locals and registers in use at some point. It has to be given back, so none leaks.
+priv linear struct Scope {
+    first_local: u64
+    next: u32
+}
+
+priv fn open_scope(c: Compiler) -> Scope { Scope { first_local: c.active.len(), next: c.next } }
+
+priv fn close_scope(mut c: Compiler, move scope: Scope) {
+    let Scope { first_local, next } = move scope
+    drop_locals(mut c, first_local)
+    c.next = next
+}
+
+/// Closes a scope that code can run past the end of.
+priv fn leave_scope(mut c: Compiler, move scope: Scope) {
+    if !ends(c.code) {
+        detach_locals(mut c, scope.first_local)
+        clear_locals(mut c, scope.first_local)
+    }
+    close_scope(mut c, move scope)
+}
+
+priv fn drop_locals(mut c: Compiler, first: u64) {
+    for i in first..c.active.len() {
+        let a = c.active[i]
+        c.homes.set_at(a.local, .None)
+        c.held[a.register].all -= 1
+        if a.visible { c.held[a.register].visible -= 1 }
+    }
+    c.active.truncate(first)
+    while c.held.len() > 0 && c.held[c.held.len() - 1].all == 0 { c.held.truncate(c.held.len() - 1) }
+    while c.detachable.len() > 0 && c.detachable[c.detachable.len() - 1] >= first { c.detachable.truncate(c.detachable.len() - 1) }
+}
+
+priv fn declare(mut c: Compiler, local: blu.syntax.LocalId, register: u32) {
+    let facts = c.facts.locals.at(local)
+    c.homes.set_at(local, .Some(register))
+    if facts.captured && facts.written { c.detachable.push(c.active.len()) }
+    c.active.push(ActiveLocal { local, register })
+    while c.held.len() <= register.to_u64() { c.held.push(Held {}) }
+    c.held[register].all += 1
+    c.held[register].visible += 1
+}
+
+@derive(Copy, Eq)
+priv enum Shown { Hidden, Visible }
+
+priv fn show_locals(mut c: Compiler, first: u64, shown: Shown) {
+    let is_visible = shown == .Visible
+    for i in first..c.active.len() {
+        let a = c.active[i]
+        if a.visible == is_visible { continue }
+        c.active[i].visible = is_visible
+        if is_visible { c.held[a.register].visible += 1 } else { c.held[a.register].visible -= 1 }
+    }
+}
+
+/// The lowest register of a captured local, from the local `first` on.
+priv fn first_captured(c: Compiler, first: u64) -> Option<u32> {
+    let lowest: Option<u32> = .None
+    let i = c.detachable.len()
+    while i > 0 && c.detachable[i - 1] >= first {
+        i -= 1
+        let register = c.active[c.detachable[i]].register
+        if lowest is .None || register < (lowest ?? 0) { lowest = .Some(register) }
+    }
+    lowest
+}
+
+/// Detaches the captured locals from `first` on, so that closures keep their own copies.
+priv fn detach_locals(mut c: Compiler, first: u64) {
+    if first_captured(c, first) is .Some(register) { emit_code(mut c, .CloseUpvals { from: r(register) }) }
+}
+
+/// Clears the registers of the locals from `first` on, except where an outer local shares one.
+priv fn clear_locals(mut c: Compiler, first: u64) { clear_all(mut c, dead_registers(c, first)) }
+
+priv fn dead_registers(c: Compiler, first: u64) -> Vec<u32> {
+    let registers = [a.register for a in c.active[first..]]
+    registers.sort()
+    let dead: Vec<u32> = []
+    let start: u64 = 0
+    for i in 0..registers.len() {
+        if i + 1 < registers.len() && registers[i + 1] == registers[i] { continue }
+        // Locals from outside share the register if there are more in it than these.
+        if (i + 1 - start).to_u32() == c.held[registers[i]].all { dead.push(registers[i]) }
+        start = i + 1
+    }
+    dead
+}
+
+priv fn clear_all(mut c: Compiler, registers: Vec<u32>) {
+    for register in registers { emit_code(mut c, .LoadNil { dst: r(register) }) }
+}
+
+priv fn upvalue_of(mut c: Compiler, local: blu.syntax.LocalId) -> UpvalueId {
+    for i in 0..c.upvalues.len() {
+        if c.upvalues[i] == local { return UpvalueId { raw: small(i) } }
+    }
+    c.upvalues.push(local)
+    if c.upvalues.len() > MAX_UPVALUES { check_size(mut c) }
+    UpvalueId { raw: small(c.upvalues.len() - 1) }
+}
+
+/// `n` for an operand of one byte. The caller refuses a larger one before anybody runs the code.
+priv fn small(n: u64) -> u8 { if n < 255 { n.to_u8() } else { 255 } }
+
+priv fn is_outer(c: Compiler, local: blu.syntax.LocalId) -> bool { c.ast.local(local).function_depth < c.depth }
+
+// Known values
+
+@inline(always)
+priv fn value_of(c: Compiler, id: blu.syntax.ExprId) -> Option<Value> {
+    let value = c.facts.values.at(id)
+    if value is .Some(_) || c.known.len() == 0 { return value }
+    let patience = VALUE_PATIENCE
+    value_here(c, id, mut patience)
+}
+
+priv fn truth_of(c: Compiler, id: blu.syntax.ExprId) -> Option<bool> {
+    if value_of(c, id) is .Some(v) { .Some(truthy(v)) } else { .None }
+}
+
+priv fn number_value(c: Compiler, id: blu.syntax.ExprId) -> Option<f64> {
+    if value_of(c, id) is .Some(.Number(n)) { .Some(n) } else { .None }
+}
+
+priv fn local_value(c: Compiler, local: blu.syntax.LocalId) -> Option<Value> {
+    let value = initial_value(c.facts.locals.at(local), c.facts.values)
+    if value is .None { known_local(c, local) } else { value }
+}

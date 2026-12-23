@@ -1,0 +1,12 @@
+mode strict
+errors
+4:15-4:16 call Expected 1 value, got 0
+types
+1:27-1:28 number
+2:18-2:19 nil | number
+3:8-3:67 (number, nil | number, nil | number) -> number
+3:17-3:18 (number, nil | number, nil | number) -> number
+3:61-3:63 number
+3:62-3:63 number
+4:15-4:18 number
+4:15-4:16 (number, nil | number, nil | number) -> number

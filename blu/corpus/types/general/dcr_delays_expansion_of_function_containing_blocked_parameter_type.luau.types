@@ -1,0 +1,21 @@
+mode strict
+errors
+types
+3:8-9:11 ({free@0}) -> ()
+3:17-3:18 ({free@0}) -> ()
+4:22-4:34 any | string
+4:22-4:26 any
+4:22-4:23 any
+4:24-4:25 number
+4:30-4:34 "Cn"
+5:22-5:26 free@0
+5:22-5:23 {free@0}
+5:24-5:25 number
+7:15-7:32 boolean
+7:15-7:27 any
+7:15-7:20 any
+7:15-7:16 any | string
+7:21-7:22 number
+7:24-7:26 number
+7:25-7:26 free@0
+7:31-7:32 free@0

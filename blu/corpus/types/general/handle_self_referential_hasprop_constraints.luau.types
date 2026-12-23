@@ -1,0 +1,36 @@
+mode strict
+errors
+12:17-12:32 unknown-symbol Unknown symbol 'TopBarContainer'
+types
+1:8-2:11 (free@0) -> ()
+3:8-10:11 ({- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -}) -> ()
+5:15-5:32 {- read opaque: {- read name: free@0 -} -}
+5:15-5:20 {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -}
+6:36-6:65 free@0
+6:36-6:60 {- read name: free@0 -}
+6:36-6:53 {- read opaque: {- read name: free@0 -} -}
+6:36-6:41 {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -}
+8:36-8:52 free@0
+8:36-8:41 {- read avatarRoute: nil, read opaquePage: free@0 -}
+12:8-22:11 ({- read props: {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -} -}, free@0, free@0) -> ()
+12:17-12:51 any
+12:17-12:32 *error-type*
+13:12-13:45 nil
+13:12-13:33 (free@0) -> ()
+13:34-13:44 {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -}
+13:34-13:38 {- read props: {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -} -}
+14:12-14:33 nil
+14:12-14:21 ({- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -}) -> ()
+14:22-14:32 {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -}
+14:22-14:26 {- read props: {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -} -}
+16:15-16:37 {- read opaque: {- read name: free@0 -} -}
+16:15-16:25 {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -}
+16:15-16:19 {- read props: {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -} -}
+17:36-17:70 free@0
+17:36-17:65 {- read name: free@0 -}
+17:36-17:58 {- read opaque: {- read name: free@0 -} -}
+17:36-17:46 {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -}
+17:36-17:40 {- read props: {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -} -}
+20:36-20:57 free@0
+20:36-20:46 {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -}
+20:36-20:40 {- read props: {- read avatarRoute: {- read opaque: {- read name: free@0 -} -}, read opaquePage: free@0 -} -}

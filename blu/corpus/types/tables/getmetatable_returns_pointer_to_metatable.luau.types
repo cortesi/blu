@@ -1,0 +1,15 @@
+mode strict
+errors
+types
+1:18-1:25 t
+1:23-1:24 number
+2:19-2:38 mt
+2:30-2:37 { y: number }
+2:35-2:36 number
+3:8-3:27 { @metatable mt, t }
+3:8-3:20 any
+3:21-3:22 t
+3:24-3:26 mt
+5:27-5:42 mt
+5:27-5:39 any
+5:40-5:41 { @metatable mt, t }

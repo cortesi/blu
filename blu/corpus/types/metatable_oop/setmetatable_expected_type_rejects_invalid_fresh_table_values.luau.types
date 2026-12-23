@@ -1,0 +1,9 @@
+mode strict
+errors
+4:47-4:49 type-mismatch Value of type 'number' cannot be used where 'DateTime | nil' is required
+types
+4:21-4:52 { @metatable { test: DateTime | nil }, {  } }
+4:21-4:33 any
+4:34-4:36 {  }
+4:38-4:51 { test: DateTime | nil }
+4:47-4:49 number

@@ -1,0 +1,32 @@
+mode strict
+definitions classes
+errors
+6:10-6:11 type-mismatch Property has incompatible read and write types (expected 'BaseClass', got 'ChildClass'). Annotate the table literal or local with the expected type
+13:10-13:12 type-mismatch Property has incompatible read and write types (expected 'ChildClass', got 'BaseClass'). Annotate the table literal or local with the expected type
+types
+1:8-3:11 ({BaseClass}) -> ()
+1:17-1:18 ({BaseClass}) -> ()
+2:12-2:16 AnotherChild
+2:12-2:13 {BaseClass}
+2:14-2:15 number
+2:19-2:37 AnotherChild
+2:19-2:35 () -> AnotherChild
+2:19-2:31 typeof(AnotherChild)
+6:8-6:12 nil
+6:8-6:9 ({BaseClass}) -> ()
+6:10-6:11 {ChildClass}
+8:8-9:11 ({ChildClass}) -> ()
+8:17-8:18 ({ChildClass}) -> ()
+11:42-11:59 {BaseClass}
+11:43-11:58 BaseClass
+11:43-11:56 () -> BaseClass
+11:43-11:52 typeof(BaseClass)
+12:8-12:13 AnotherChild
+12:8-12:10 {BaseClass}
+12:11-12:12 number
+12:16-12:34 AnotherChild
+12:16-12:32 () -> AnotherChild
+12:16-12:28 typeof(AnotherChild)
+13:8-13:13 nil
+13:8-13:9 ({ChildClass}) -> ()
+13:10-13:12 {BaseClass}

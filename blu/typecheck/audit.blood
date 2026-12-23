@@ -1,0 +1,149 @@
+/// Looks for damage in what a check leaves behind. The tests ask for this, and so can a host that suspects something.
+namespace blu.typecheck
+
+/// Says what's wrong with the types of a check, if anything is: one that refers to nothing, or a result that isn't decided.
+pub fn Checked.audit(c: Checked) -> Option<str> {
+    if c.store.audit() is .Some(problem) { return .Some(problem) }
+    let results: Vec<TypeId> = []
+    for t in c.expr_types { if t is .Some(id) { results.push(id) } }
+    for t in c.function_types { if t is .Some(id) { results.push(id) } }
+    for (_, t) in c.wanted_tables.entries_cloned() { if !c.store.has(t) { return .Some("a table is meant to have type ${t.index()}, which doesn't exist") } }
+    for e in c.errors { for t in e.problem.types() { results.push(t) } }
+    for t in results { if t.index() >= c.store.len() { return .Some("a result is type ${t.index()}, which doesn't exist") } }
+    c.store.undecided(results)
+}
+
+/// Says which part of the store refers to something that isn't there, if any does.
+pub fn Store.audit(s: Store) -> Option<str> {
+    if s.trials > 0 || s.log.len() > 0 { return .Some("a trial is still open") }
+    for id in s.types.ids() { if !s.is_whole(s.types.at(id)) { return .Some("type ${id.index()} refers to something that doesn't exist") } }
+    for id in s.packs.ids() {
+        let whole = match s.packs.at(id) {
+            .List { types, tail } => s.has_list(types) && s.has_packs(tail)
+            .Variadic(t) => s.has(t)
+            .Generic(name) => s.has_name(name)
+            .Bound(p) => s.has_packs(.Some(p))
+            .Free | .Error => true
+        }
+        if !whole { return .Some("pack ${id.index()} refers to something that doesn't exist") }
+    }
+    for t in s.members { if !s.has(t) { return .Some("a list holds a type that doesn't exist") } }
+    for id in s.frees.ids() {
+        let f = s.free(id)
+        if !s.may_have(f.lower) || !s.may_have(f.upper) { return .Some("a bound of free type ${id.index()} doesn't exist") }
+    }
+    for id in s.tables.ids() { if !s.is_whole_table(id) { return .Some("table ${id.index()} refers to something that doesn't exist") } }
+    for id in s.functions.ids() { if !s.is_whole_function(id) { return .Some("function ${id.index()} refers to something that doesn't exist") } }
+    for id in s.classes.ids() {
+        let class = s.class(id)
+        if !s.has_name(class.name) || !s.may_have(class.parent) || !s.has_fields(class.props, class.indexer) {
+            return .Some("class ${id.index()} refers to something that doesn't exist")
+        }
+    }
+    s.endless()
+}
+
+fn Store.has(s: Store, id: TypeId) -> bool { s.types.contains(id) }
+fn Store.may_have(s: Store, id: Option<TypeId>) -> bool { if id is .Some(t) { s.has(t) } else { true } }
+fn Store.has_packs(s: Store, id: Option<PackId>) -> bool { if id is .Some(p) { s.packs.contains(p) } else { true } }
+fn Store.has_name(s: Store, name: blu.syntax.Name) -> bool { name.index() < s.names.len() }
+fn Store.has_list(s: Store, t: Types) -> bool { t.start.to_u64() + t.len() <= s.members.len() }
+
+fn Store.has_fields(s: Store, props: std.BTreeMap<blu.syntax.Name, Property>, indexer: Option<Indexer>) -> bool {
+    if indexer is .Some(i) && !(s.has(i.key) && s.has(i.value)) { return false }
+    props.entries_cloned().all(|e| s.has_name(e.0) && s.may_have(e.1.read) && s.may_have(e.1.write))
+}
+
+fn Store.is_whole(s: Store, t: Type) -> bool {
+    match t {
+        .Function(f) => s.functions.contains(f)
+        .Table(id) => s.tables.contains(id)
+        .Class(k) => s.classes.contains(k)
+        .Metatable { table, metatable, name } => s.has(table) && s.has(metatable) && (if name is .Some(n) { s.has_name(n) } else { true })
+        .Union(types) | .Intersection(types) => s.has_list(types)
+        .Reduction { name, args, .. } => s.has_name(name) && s.has_list(args)
+        .Negation(id) | .Bound(id) => s.has(id)
+        .Free(f) => s.frees.contains(f)
+        .Text(name) | .Generic(name) => s.has_name(name)
+        .Primitive(_) | .Bool(_) | .AnyFunction | .Blocked | .Error | .Unknown | .Never | .Any => true
+    }
+}
+
+fn Store.is_whole_table(s: Store, id: TableId) -> bool {
+    let t = s.table(id)
+    s.has_fields(t.props, t.indexer) && (if t.name is .Some(n) { s.has_name(n) } else { true })
+        && t.type_args.all(|a| s.has(a)) && t.pack_args.all(|p| s.packs.contains(p))
+}
+
+fn Store.is_whole_function(s: Store, id: FunctionId) -> bool {
+    let f = s.function(id)
+    f.generics.all(|t| s.has(t)) && f.open.all(|t| s.has(t)) && f.demands.all(|d| s.has(d.0) && (if d.1 is .OrderWith(other) { s.has(other) } else { true })) && f.generic_packs.all(|p| s.packs.contains(p)) && f.open_packs.all(|p| s.packs.contains(p))
+        && s.packs.contains(f.args) && s.packs.contains(f.returns)
+        && f.arg_names.all(|n| if n is .Some(name) { s.has_name(name) } else { true })
+}
+
+/// Following a type or a pack must end somewhere.
+fn Store.endless(s: Store) -> Option<str> {
+    for id in s.types.ids() {
+        let at = id
+        let steps: u64 = 0
+        while s.types.at(at) is .Bound(next) {
+            at = next
+            steps += 1
+            if steps > s.types.len() { return .Some("type ${id.index()} is bound to itself") }
+        }
+    }
+    for id in s.packs.ids() {
+        let at = id
+        let steps: u64 = 0
+        loop {
+            at = match s.packs.at(at) {
+                .Bound(next) => next
+                .List { tail: .Some(next), .. } => next
+                _ => break
+            }
+            steps += 1
+            if steps > s.packs.len() { return .Some("pack ${id.index()} ends in itself") }
+        }
+    }
+    .None
+}
+
+/// Says which type in these results is still undecided. What a function leaves open is fine: each call decides it.
+priv fn Store.undecided(s: Store, results: [TypeId]) -> Option<str> {
+    let (open, open_packs) = s.left_open()
+    let walk = Walk {}
+    for t in results { walk.add(s, t) }
+    while walk.next() is .Some(step) {
+        match step {
+            .Type(t) => {
+                if s.get(t) is .Blocked { return .Some("type ${t.index()} was never filled in") }
+                if s.get(t) is .Free(f) && !open.contains(t) { return .Some("type ${t.index()} is free, with level ${s.free(f).level}") }
+                walk.add_parts(s, t)
+            }
+            .Pack(p) => {
+                if s.pack(p) is .Free && !open_packs.contains(p) { return .Some("pack ${p.index()} is free") }
+                walk.add_pack_parts(s, p)
+            }
+        }
+    }
+    .None
+}
+
+/// The types that a problem names.
+fn Problem.types(p: Problem) -> Vec<TypeId> {
+    match p {
+        .Mismatch { expected, actual } | .PropertyMismatch { expected, actual, .. } | .CheckedArgument { expected, actual, .. } => [expected, actual]
+        .NoIndexer { owner, key } => [owner, key]
+        .MissingProperty { owner, .. } | .NilRead { owner, .. } | .ExtraProperty { owner, .. } => [owner]
+        .NotCallable(ty) => [ty]
+        .NoOverload { candidates } | .Overloads(candidates) => candidates.clone()
+        .BinaryOperator { left, right, .. } => [left, right]
+        .UnaryOperator { operand, .. } => [operand]
+        .ParameterNeeds { needs, .. } => [needs]
+        .Parse(_) | .UnknownSymbol(_) | .UnknownType(_) | .ReadOnly(_) | .WriteOnly(_) | .ArgumentCount { .. } | .ValueCount { .. } => []
+        .AmbiguousOverload { .. } => []
+        .PackMismatch | .MissingReturn | .Generics(_) | .Resolver(_) | .TypeFunction(_) | .Printed(_) | .Uninhabited(_) | .BadCall(_) => []
+        .FormatCount { .. } | .CheckedCount { .. } | .AlwaysFails { .. } | .ParameterConflict(_) | .EmptyLoop | .Constraint(_) | .Other(_, _) => []
+    }
+}

@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+0:7-0:18 { def: number }
+0:15-0:16 number

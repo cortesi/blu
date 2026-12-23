@@ -1,0 +1,6 @@
+mode strict
+errors
+1:7-1:20 unknown-symbol Unknown symbol 'unfortunately'
+types
+1:7-1:22 *error-type*
+1:7-1:20 *error-type*

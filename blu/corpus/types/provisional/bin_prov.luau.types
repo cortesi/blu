@@ -1,0 +1,36 @@
+mode strict
+errors
+types
+1:20-1:22 Bin
+3:8-6:11 ({ head: { item: free@0 } }, free@0) -> free@0
+3:17-3:24 ({ head: { item: free@0 } }, free@0) -> free@0
+3:17-3:20 Bin
+4:12-4:21 { item: free@0 }
+4:12-4:16 { head: { item: free@0 } }
+4:24-4:38 { item: free@0 }
+4:33-4:37 free@0
+5:19-5:23 free@0
+8:8-17:11 ({ head: t1 }) -> () where t1 = {- read item: free@0, read next: t1 -}
+8:17-8:28 ({ head: t1 }) -> () where t1 = {- read item: free@0, read next: t1 -}
+8:17-8:20 Bin
+9:18-9:27 t1 where t1 = {- read item: free@0, read next: t1 -}
+9:18-9:22 { head: t1 } where t1 = {- read item: free@0, read next: t1 -}
+10:29-10:43 free@0
+10:29-10:38 t1 where t1 = {- read item: free@0, read next: t1 -}
+10:29-10:33 { head: t1 } where t1 = {- read item: free@0, read next: t1 -}
+11:19-11:43 boolean
+11:19-11:29 string
+11:19-11:23 <T>(T) -> string
+11:24-11:28 free@0
+11:33-11:43 "function"
+12:20-12:26 free@0
+12:20-12:24 free@0 & function
+13:23-13:42 boolean
+13:23-13:35 any
+13:23-13:27 (boolean | buffer | nil | number | string | table | thread | vector) & free@0
+13:39-13:42 nil
+15:16-15:25 t1 where t1 = {- read item: free@0, read next: t1 -}
+15:16-15:20 { head: t1 } where t1 = {- read item: free@0, read next: t1 -}
+15:28-15:42 t1 where t1 = {- read item: free@0, read next: t1 -}
+15:28-15:37 t1 where t1 = {- read item: free@0, read next: t1 -}
+15:28-15:32 { head: t1 } where t1 = {- read item: free@0, read next: t1 -}

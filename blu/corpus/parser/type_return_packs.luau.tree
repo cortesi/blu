@@ -1,0 +1,18 @@
+options declare export classes
+ {0:0-10:0 end
+  (typealias 0:0-0:32 'A' (union 0:9-0:32 (functype 0:9-0:31 [] -> (pack 0:15-0:31 [ (ref 0:16-0:22 'number'@0:16-0:22) (ref 0:24-0:30 'string'@0:24-0:30)])) (optional 0:31-0:32)))
+  (typealias 1:0-1:23 'B' (functype 1:9-1:23 [] -> (pack 1:15-1:23 [ (union 1:15-1:24 (grouptype 1:15-1:23 (ref 1:16-1:22 'number'@1:16-1:22)) (optional 1:23-1:24))])))
+  (typealias 2:0-2:23 'C' (functype 2:9-2:23 [] -> (pack 2:15-2:23 [ (union 2:15-2:32 (grouptype 2:15-2:23 (ref 2:16-2:22 'number'@2:16-2:22)) (ref 2:26-2:32 'string'@2:26-2:32))])))
+  (typealias 3:0-3:32 'D' (functype 3:9-3:32 [] -> (pack 3:15-3:32 [ (intersection 3:15-3:42 (grouptype 3:15-3:32 (union 3:16-3:31 (ref 3:16-3:22 'number'@3:16-3:22) (ref 3:25-3:31 'string'@3:25-3:31))) (ref 3:35-3:42 'boolean'@3:35-3:42))])))
+  (typealias 4:0-5:0 'E' (functype 4:9-5:0 [ (ref 4:10-4:16 'number'@4:10-4:16) (ref 4:18-4:24 'string'@4:18-4:24)] -> (pack 5:0-5:0 [ (errortype 5:0-5:0 0)])))
+  (typealias 5:0-5:50 'F' (functype 5:9-5:50 [ (ref 5:13-5:19 'number'@5:13-5:19) (ref 5:21-5:27 'string'@5:21-5:27) (ref 5:32-5:35 'any'@5:32-5:35) ... (variadic 5:37-5:43 (ref 5:40-5:43 'any'@5:40-5:43))] 'a'@5:10-5:11 _ 'b'@5:29-5:30 -> (pack 5:48-5:50 [])))
+  (typealias 6:0-6:24 'G' (functype 6:9-6:24 [ (ref 6:10-6:16 'number'@6:10-6:16)] -> (pack 6:22-6:24 [])))
+  (typealias 7:0-7:25 'H' (functype 7:9-7:25 [ (ref 7:10-7:16 'number'@7:10-7:16)] -> (pack 7:19-7:25 [ (ref 7:19-7:25 'string'@7:19-7:25)])))
+  (typealias 8:0-8:29 'I' (functype 8:9-8:29 (generic 8:10-8:11 'T') [ (ref 8:13-8:14 'T'@8:13-8:14) ... (packname 8:16-8:20 'T')] -> (packname 8:25-8:29 'T')))
+  (typealias 9:0-9:16 'J' (functype 9:9-9:16 (generic 9:10-9:11 'T') [ (errortype 9:11-9:12 4)] -> (pack 9:15-9:16 [ (ref 9:15-9:16 'T'@9:15-9:16)])))}
+! ExpectedToken 5:0-5:4 Expected '->' when parsing function type, got 'type'
+! ExpectedToken 6:17-6:18 Expected type after ',' but got ')' instead
+! MalformedSyntax 7:17-7:18 Return types in function type annotations are written after '->' instead of ':'
+! ExpectedToken 9:12-9:14 Expected '(' when parsing function parameters, got '->'
+! ExpectedToken 9:11-9:14 Expected type, got '->'
+! ExpectedToken 9:12-9:14 Expected ')' (to close '->' at line 10), got '->'

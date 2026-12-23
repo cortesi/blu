@@ -1,0 +1,95 @@
+/// Which modules a script requires.
+namespace blu.typecheck
+
+/// A `require` whose module can be told from the script.
+priv struct Require {
+    /// The call's first argument, which stands for the call.
+    argument: blu.syntax.ExprId
+    /// The call.
+    location: blu.syntax.Location
+    name: str
+    needs: Needs
+}
+
+/// What a script wants of a module.
+@derive(Copy, Eq, Show)
+priv enum Needs { Value, Types }
+
+/// Finds each `require` of a text, or of a variable that only ever holds one text. `require(x) :: any` isn't among them: it says
+/// that the script doesn't care for the type, which also gets it out of a cycle.
+priv fn find_requires(ast: blu.syntax.Ast, config: Config) -> Vec<Require> {
+    let out: Vec<Require> = []
+    if replaces_require(ast) { return out }
+    let texts = constant_locals(ast)
+    let for_types: std.BTreeSet<blu.syntax.ExprId> = std.BTreeSet.new()
+    if config.type_only_requires {
+        for id in blu.bytecode.type_only_requires(ast).to_vec_cloned() {
+            if ast.stat(id).kind is .Local { values, .. } && ast.expr(values[0]).kind is .Call { args, .. } { let _ = for_types.insert(args[0]) }
+        }
+    }
+    let ignored: std.BTreeSet<blu.syntax.ExprId> = std.BTreeSet.new()
+    for i in 0..ast.expr_count() {
+        let .TypeAssertion { expr, annotation } = ast.expr(blu.syntax.ExprId.of(i)).kind else { continue }
+        let .Reference { prefix: .None, name, .. } = ast.type_node(annotation).kind else { continue }
+        if ast.names.text(name) == "any" { let _ = ignored.insert(without_groups(ast, expr)) }
+    }
+    for i in 0..ast.expr_count() {
+        let id = blu.syntax.ExprId.of(i)
+        let .Call { func, args, is_self: false, .. } = ast.expr(id).kind else { continue }
+        if args.len() == 0 || library_name(ast, func) != "require" || ignored.contains(id) { continue }
+        let .Some(name) = text_of_expr(ast, texts, args[0]) else { continue }
+        let needs: Needs = if for_types.contains(args[0]) { .Types } else { .Value }
+        out.push(Require { argument: args[0], location: ast.expr(id).location, name, needs })
+    }
+    out.sort_by(|a, b| a.location.begin.cmp(b.location.begin))
+    out
+}
+
+/// Whether the script has a `require` of its own.
+priv fn replaces_require(ast: blu.syntax.Ast) -> bool {
+    for i in 0..ast.stat_count() {
+        match ast.stat(blu.syntax.StatId.of(i)).kind {
+            .Function { name, .. } => if library_name(ast, name) == "require" { return true }
+            .Assign { vars, .. } => for v in vars { if library_name(ast, v) == "require" { return true } }
+            _ => {}
+        }
+    }
+    false
+}
+
+priv fn without_groups(ast: blu.syntax.Ast, id: blu.syntax.ExprId) -> blu.syntax.ExprId {
+    let at = id
+    while ast.expr(at).kind is .Group(inner) { at = inner }
+    at
+}
+
+/// The first value of each variable that never gets another.
+priv fn constant_locals(ast: blu.syntax.Ast) -> std.BTreeMap<blu.syntax.LocalId, blu.syntax.ExprId> {
+    let out: std.BTreeMap<blu.syntax.LocalId, blu.syntax.ExprId> = std.BTreeMap.new()
+    let changed: Vec<blu.syntax.ExprId> = []
+    for i in 0..ast.stat_count() {
+        match ast.stat(blu.syntax.StatId.of(i)).kind {
+            .Local { vars, values, .. } => for n in 0..std.num.min(vars.len(), values.len()) { out.insert(vars[n], values[n]) }
+            .Assign { vars, .. } => for v in vars { changed.push(v) }
+            .CompoundAssign { var, .. } => changed.push(var)
+            .Function { name, .. } => changed.push(name)
+            _ => {}
+        }
+    }
+    for e in changed { if ast.expr(e).kind is .Local(l) { let _ = out.remove(l) } }
+    out
+}
+
+/// The text that an expression stands for, if that's plain to see.
+priv fn text_of_expr(ast: blu.syntax.Ast, values: std.BTreeMap<blu.syntax.LocalId, blu.syntax.ExprId>, id: blu.syntax.ExprId) -> Option<str> {
+    let at = id
+    // A variable can only be made from one before it, so this ends.
+    loop {
+        match ast.expr(at).kind {
+            .Group(inner) => at = inner
+            .Local(l) => at = values.get_cloned(l) ?? return .None
+            .String(bytes) => return .Some(std.text.from_utf8_lossy(bytes))
+            _ => return .None
+        }
+    }
+}

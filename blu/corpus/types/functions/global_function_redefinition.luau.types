@@ -1,0 +1,20 @@
+mode strict
+errors
+5:15-5:20 type-mismatch Value of type '"huh"' cannot be used where '(number) -> any | number' is required
+types
+1:8-3:11 (number) -> any | number
+1:17-1:21 (number) -> any | number
+2:19-2:55 any | number
+2:22-2:27 boolean
+2:22-2:23 number
+2:26-2:27 number
+2:33-2:34 number
+2:40-2:55 any
+2:40-2:41 number
+2:44-2:55 *error-type*
+2:44-2:48 (number) -> any | number
+2:49-2:54 number
+2:49-2:50 number
+2:53-2:54 number
+5:8-5:12 (number) -> any | number
+5:15-5:20 "huh"

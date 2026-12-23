@@ -1,0 +1,23 @@
+mode strict
+errors
+types
+2:23-2:25 Option
+3:8-3:22 Option
+3:8-3:14 Option
+3:25-3:31 Option
+5:8-7:11 (free@0) -> boolean
+5:17-5:26 (free@0) -> boolean
+5:17-5:23 Option
+6:19-6:73 boolean
+6:20-6:72 boolean
+6:20-6:40 boolean
+6:20-6:29 string
+6:20-6:24 <T>(T) -> string
+6:25-6:28 free@0
+6:33-6:40 "table"
+6:45-6:72 boolean
+6:45-6:62 any
+6:45-6:57 any
+6:58-6:61 free@0 & table
+6:66-6:72 Option
+9:15-9:21 Option

@@ -1,0 +1,8 @@
+mode strict
+errors
+2:32-2:36 type-mismatch Value of type 'true' cannot be used where 'string' is required
+types
+1:8-3:11 (number) -> { x: number, y: string }
+2:19-2:38 { x: number, y: string }
+2:25-2:26 number
+2:32-2:36 true

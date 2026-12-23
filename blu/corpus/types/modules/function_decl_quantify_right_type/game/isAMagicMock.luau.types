@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+2:7-4:3 (free@0) -> boolean
+3:11-3:16 false

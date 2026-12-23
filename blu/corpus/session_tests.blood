@@ -1,0 +1,339 @@
+/// Hosts that use the package `blu`, as most programs will. The first six do what the examples of Ruau with the same names do.
+namespace blu.corpus
+
+priv const PLENTY: u64 = 1_000_000
+
+priv fn new_session() -> blu.Session fails { blu.vm.Raise } { blu.Session.new(blu.vm.Limits { max_memory_bytes: 4_000_000 }, blu.vm.Ambient {})? }
+
+/// The results of a run that should succeed.
+priv fn done(outcome: blu.Outcome) -> Vec<blu.vm.Value> needs { std.test.Asserts } {
+    match outcome {
+        .Done(values) => return values.clone()
+        .Failed(e) => std.test.fail_msg(e.message)
+        .OutOfSteps => std.test.fail_msg("out of steps")
+    }
+    []
+}
+
+priv fn failed(outcome: blu.Outcome) -> str {
+    match outcome {
+        .Done(_) => "it didn't fail"
+        .Failed(e) => "${e.message}\n${e.traceback}"
+        .OutOfSteps => "out of steps"
+    }
+}
+
+// call_context, isolated_users: what belongs to a run is in the layer that the host provides for it
+
+@derive(blu.vm.HostFunctions)
+priv service Identity { fn whoami() -> str }
+
+priv layer Identity.User(move name: str): Identity { fn whoami() -> str { name.clone() } }
+
+test "session call_context" {
+    let session = new_session()?
+    let _ = done(session.eval(SESSION_CALL_CONTEXT, "=request", PLENTY, blu.no_calls))
+    std.test.assert_eq("printed", session.take_printed(), "request\n")
+    std.test.assert_eq("taken", session.take_printed(), "")
+}
+
+test "session isolated_users" {
+    for user in ["alice", "bob"] {
+        let session = new_session()?
+        Identity.install(1, .Globals, mut session.vm)?
+        provide { Identity.User(user.clone()) } {
+            let values = done(session.eval(SESSION_ISOLATED_USERS, "=submission", PLENTY) { function, args, mut vm =>
+                Identity.answer(function.index, args, mut vm)
+            })
+            let name: str = session.result(values, 0)?
+            std.test.assert_eq("user", name, user)
+        }
+    }
+}
+
+// retained_host
+
+@derive(blu.vm.IntoLua)
+priv struct Args { name: str, visits: f64 }
+
+@derive(blu.vm.FromLua)
+priv struct Greeting { greeting: str, next: u32 }
+
+test "session retained_host" {
+    let session = new_session()?
+    for (name, visits) in [("Ada", 2u32), ("Bob", 9)] {
+        session.set_global("args", Args { name: name.clone(), visits: visits.to_f64() })?
+        let values = done(session.eval(SESSION_RETAINED_HOST, "=retained_host", PLENTY, blu.no_calls))
+        let got: Greeting = session.result(values, 0)?
+        std.test.assert_eq("greeting", got.greeting, "hello $name")
+        std.test.assert_eq("next", got.next, visits + 1)
+        std.test.assert_eq("printed", session.take_printed(), "running $name\n")
+    }
+}
+
+// native_module, embedding_stack, modules
+
+@derive(blu.vm.HostFunctions)
+priv service MathHost {
+    fn label() -> str
+    fn add(left: f64, right: f64) -> f64
+    fn kind(value: blu.vm.Value) -> str
+    fn scale(value: f64) -> f64
+}
+
+priv layer MathHost.Times(factor: f64): MathHost {
+    fn label() -> str { "a host" }
+    fn add(left: f64, right: f64) -> f64 { left + right }
+    fn kind(value: blu.vm.Value) -> str { value.type_name().clone() }
+    fn scale(value: f64) -> f64 { value * factor }
+}
+
+test "session native_module" {
+    let session = new_session()?
+    MathHost.install(1, .Library("math_host"), mut session.vm)?
+    provide { MathHost.Times(1.0) } {
+        let values = done(session.eval(SESSION_NATIVE_MODULE, "=native_module", PLENTY) { function, args, mut vm =>
+            MathHost.answer(function.index, args, mut vm)
+        })
+        let got = (session.result<str>(values, 0)?, session.result<f64>(values, 1)?, session.result<str>(values, 2)?, session.result<str>(values, 3)?)
+        assert got == ("a host", 42.0, "table", "string")
+    }
+}
+
+test "session embedding_stack" {
+    let session = new_session()?
+    session.modules.add("app/lib/dep", std.bytes.of_str(SESSION_LIB_DEP))
+    session.modules.add("shared/base", std.bytes.of_str(SESSION_LIB_BASE))
+    session.modules.add_alias("@shared/base", "shared/base")
+    MathHost.install(1, .Library("host"), mut session.vm)?
+    provide { MathHost.Times(2.0) } {
+        let values = done(session.eval(SESSION_EMBEDDING_STACK, "=app/main", PLENTY) { function, args, mut vm =>
+            MathHost.answer(function.index, args, mut vm)
+        })
+        let got: f64 = session.result(values, 0)?
+        std.test.assert_eq("scaled", got, 42.0)
+    }
+    std.test.assert_eq("printed", session.take_printed(), "running\n")
+}
+
+test "a host can fetch the modules that a session doesn't have" {
+    let session = new_session()?
+    session.asks_for_modules = true
+    session.modules.add("lib/dep", std.bytes.of_str(SESSION_LIB_DEP))
+    MathHost.install(1, .Library("host"), mut session.vm)?
+    provide { MathHost.Times(1.0) } {
+        let values = done(session.eval(SESSION_EMBEDDING_STACK, "=main", PLENTY) { function, args, mut vm =>
+            if function == blu.lib.READ {
+                blu.lib.give_module(mut vm, "@shared/base", .Some(std.bytes.of_str(SESSION_LIB_BASE)))
+            } else { MathHost.answer(function.index, args, mut vm) }
+        })
+        let got: f64 = session.result(values, 0)?
+        std.test.assert_eq("scaled", got, 21.0)
+    }
+}
+
+// How runs end
+
+test "a session keeps a function between runs, and goes on after an error" {
+    let session = new_session()?
+    let kept = session.vm.heap.keep(done(session.eval(SESSION_COUNTER, "=counter", PLENTY, blu.no_calls))[0])
+    let seen: Vec<str> = []
+    for by in [4.0f64, 5.0, 6.0, -10.0] {
+        session.vm.collect_garbage()
+        let count = session.vm.heap.kept_value(kept)
+        match session.call(count, [.Number(by)], PLENTY, blu.no_calls) {
+            .Done(values) => {
+                let count: Option<i64> = (try session.result(values, 0)).ok()
+                seen.push("${count ?? -1}")
+            }
+            .Failed(e) => seen.push(e.message)
+            .OutOfSteps => seen.push("out of steps")
+        }
+    }
+    session.vm.heap.release(move kept)
+    std.test.assert_eq("seen", seen, ["4", "9", "counter:5: too many: 15", "5"])
+}
+
+test "an error says where it was, and what was running" {
+    let session = new_session()?
+    std.test.assert_eq("fails", failed(session.eval(SESSION_FAILS, "=fails", PLENTY, blu.no_calls))
+        "fails:2: attempt to index nil with 'field'\nfails:2 function inner\nfails:6 function outer\nfails:9\n")
+    std.test.assert_eq("throws", failed(session.eval(SESSION_THROWS, "=throws", PLENTY, blu.no_calls)), "the error is a table\nthrows:1\n")
+    std.test.assert_eq("broken", failed(session.eval(SESSION_BROKEN, "=broken", PLENTY, blu.no_calls))
+        "broken:1: Expected identifier when parsing expression, got '='\n")
+    std.test.assert_eq("a call without a service", failed(session.call(.Nil, [], PLENTY, blu.no_calls)), "attempt to call a nil value\n")
+}
+
+test "a host can stop a script for a while, or for good" {
+    let session = new_session()?
+    let slices: u64 = 1
+    let outcome = session.eval(SESSION_LONG, "=long", 10_000, blu.no_calls)
+    while outcome is .OutOfSteps { slices += 1; outcome = session.go_on(10_000, blu.no_calls) }
+    let sum: f64 = session.result(done(outcome), 0)?
+    std.test.assert_eq("sum", sum, 5_000_050_000.0)
+    assert slices > 5
+    assert session.eval(SESSION_LONG, "=long", 10_000, blu.no_calls) is .OutOfSteps
+    let _ = done(session.eval(SESSION_CALL_CONTEXT, "=next", PLENTY, blu.no_calls))
+}
+
+test "a script can't print without end" {
+    let session = new_session()?
+    session.max_printed_bytes = 5_000
+    std.test.assert_eq("error", failed(session.eval(SESSION_CHATTY, "=chatty", PLENTY, blu.no_calls)), "chatty:1: output limit exceeded\nchatty:1\n")
+    std.test.assert_eq("printed", session.printed.len(), 5_000)
+}
+
+// Many users at once. Copying a session that's ready is much cheaper than making one, and the copies share nothing
+
+priv fn run_user(ready: blu.Session, n: u64) -> str {
+    let session = ready.clone()
+    let outcome = blu.Outcome.OutOfSteps
+    provide { Identity.User("user$n") } {
+        outcome = session.eval(SESSION_MANY_USERS, "=many", 9_000_000) { function, args, mut vm => Identity.answer(function.index, args, mut vm) }
+    }
+    match outcome {
+        .Done(values) => {
+            let name: Option<str> = (try session.result(values, 0)).ok()
+            let runs: Option<u64> = (try session.result(values, 1)).ok()
+            let total: Option<u64> = (try session.result(values, 2)).ok()
+            "${name ?? "?"} ${runs ?? 0} ${total ?? 0}"
+        }
+        .Failed(e) => e.message.clone()
+        .OutOfSteps => "stopped"
+    }
+}
+
+test "session many_users" {
+    let ready = new_session()?
+    Identity.install(1, .Globals, mut ready.vm)?
+    provide { std.tasks.PoolTasks } {
+        let got = std.tasks.for_n_bounded(40, 4, { n => run_user(ready, n) })
+        for n in 0..got.len() {
+            let want = match n % 10 {
+                3 => "stopped"
+                5 => "memory limit exceeded"
+                7 => "many:6: no luck for user$n"
+                _ => "user$n 1 ${(1_000 + n) * (1_001 + n) / 2}"
+            }
+            std.test.assert_eq("user $n", got[n], want)
+        }
+    }
+}
+
+test "each run has only its own steps" {
+    let session = new_session()?
+    let _ = done(session.eval(SESSION_CALL_CONTEXT, "=cheap", PLENTY, blu.no_calls))
+    let used = PLENTY - session.vm.steps_left()
+    assert used > 0 && used < 1_000
+    assert session.eval(SESSION_LONG, "=long", 10_000, blu.no_calls) is .OutOfSteps
+}
+
+test "taking back unused steps preserves the cost of the run" {
+    let vm = blu.lib.new_vm(blu.vm.Limits {}, blu.vm.Ambient {})?
+    let main = vm.load(blu.bytecode.compile_bytes_with_config(SESSION_CALL_CONTEXT, blu.bytecode.Config {})?, "=request")
+    vm.start(main, [])
+    assert vm.resume(PLENTY, blu.lib.call) is .HostCall { .. }
+    let used = vm.steps_used()
+    assert used > 0 && used < PLENTY
+    let left = vm.take_steps()
+    assert left == PLENTY - used && vm.steps_left() == 0
+    assert vm.steps_used() == used
+    vm.answer([])
+    assert vm.resume(left, blu.lib.call) is .Done(_)
+    assert vm.steps_used() == PLENTY - vm.steps_left()
+}
+
+/// What a script printed and the steps that it took, in slices of this size.
+priv struct Sliced { printed: str, slices: u64, used: u64 }
+
+/// Runs until the end, or for as many slices as it may get.
+priv fn run_sliced(mut session: blu.Session, source: str, slice: u64, most: u64) -> Sliced needs { std.test.Asserts } {
+    let slices: u64 = 1
+    let end = session.eval(source, "=main", slice, blu.no_calls)
+    while end is .OutOfSteps && slices < most {
+        slices += 1
+        end = session.go_on(slice, blu.no_calls)
+    }
+    if end is .Failed(e) { std.test.fail_msg(e.message) }
+    Sliced { printed: session.take_printed(), slices, used: session.vm.steps_used() }
+}
+
+priv fn compiling_session(rounds: f64, max_work: u64) -> blu.Session fails { blu.vm.Raise } {
+    let session = new_session()?
+    session.set_global("rounds", rounds)?
+    session.modules.add("long", std.bytes.of_str(SESSION_LONG_MODULE))
+    session.vm.load_config.max_work = max_work
+    session
+}
+
+test "a script pays for what it compiles, and takes as many steps however they come" {
+    let whole = run_sliced(mut compiling_session(3.0, PLENTY)?, SESSION_COMPILES, 100 * PLENTY, 1)
+    std.test.assert_eq("printed", whole.printed, "compiled\ncompiled\ncompiled\n")
+    // It has 20,000 bytes.
+    assert whole.used > 3 * 20_000
+    let sliced = run_sliced(mut compiling_session(3.0, PLENTY)?, SESSION_COMPILES, 1_000, 1_000)
+    std.test.assert_eq("in slices", sliced.printed, whole.printed)
+    assert sliced.used == whole.used && sliced.slices == (whole.used + 999) / 1_000
+}
+
+test "a script that compiles too much pays for each try" {
+    let run = run_sliced(mut compiling_session(5.0, 10_000)?, SESSION_COMPILES, 1_000, 1_000)
+    let error = "[string \"x = y + 1...\"]:300: ${blu.syntax.TOO_COMPLEX}\n"
+    std.test.assert_eq("printed", run.printed, error.repeat(5))
+    assert run.used > 5 * 10_000 && run.slices >= 50
+}
+
+test "a script without the steps for what it compiles stops, and can't catch that" {
+    for (name, source) in [("loadstring", SESSION_COMPILES), ("require", SESSION_REQUIRES)] {
+        let session = compiling_session(1.0, PLENTY)?
+        session.vm.steps_to_come = 0
+        let run = run_sliced(mut session, source, 10_000, 1)
+        std.test.assert_eq(name, run.printed, "")
+        // It did no more than it was given.
+        assert run.used == 10_001
+        // The host may think better of it. Then the script does the same again.
+        assert session.go_on(PLENTY, blu.no_calls) is .Done(_)
+        std.test.assert_eq(name, session.take_printed(), if name == "require" { "true\t2\n" } else { "compiled\n" })
+    }
+}
+
+test "each source that a script compiles has a price, however short it is" {
+    let run = run_sliced(mut new_session()?, SESSION_LOADS_LITTLE, PLENTY, 1)
+    assert run.used > 2_000 * 60
+}
+
+test "a script pays for long strings while it runs, not only at the end" {
+    let session = new_session()?
+    let run = run_sliced(mut session, SESSION_JOINS_AGAIN, 100_000, 1)
+    // It owes what's left of the last string at most.
+    assert run.used < 100_000 + 200_000 / 16 + 100
+}
+
+priv fn shown(vm: blu.vm.Vm, v: blu.vm.Value) -> str {
+    let out: Vec<u8> = []
+    blu.vm.push_text(mut out, vm.heap, v)
+    std.text.from_utf8_lossy(out)
+}
+
+test "code that a script loads takes its memory, until nothing can call it" {
+    for stops in [Stops.None, Stops.Collecting] {
+        let vm = blu.lib.new_vm(blu.vm.Limits { max_memory_bytes: 2_000_000 }, blu.vm.Ambient {})?
+        let main = vm.load(blu.bytecode.compile_bytes_with_config(SESSION_LOADS_AND_DROPS, blu.bytecode.Config {})?, "=main")
+        vm.start(main, [])
+        let turn: u64 = 0
+        loop {
+            let slice: u64 = if stops == .None { PLENTY } else { 5_000 }
+            match vm.resume(slice, blu.lib.call) {
+                .Done(values) => { std.test.assert_eq("result", shown(vm, values[0]), "OK"); break }
+                .Failed(e) => std.test.fail_msg(shown(vm, e))
+                .HostCall { .. } => std.test.fail_msg("it calls the host")
+                .OutOfSteps => {}
+            }
+            vm.collect_garbage()
+            assert vm.audit() is .None
+            turn += 1
+        }
+        vm.collect_garbage()
+        assert vm.audit() is .None && vm.heap.bytes_used() < 1_000_000
+    }
+}

@@ -1,0 +1,5 @@
+mode strict
+errors
+6:8-9:11 resolver Redefinition of type 't6'
+7:17-7:18 unknown-symbol Unknown symbol '_'
+types

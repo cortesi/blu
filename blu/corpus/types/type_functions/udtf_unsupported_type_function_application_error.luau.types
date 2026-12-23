@@ -1,0 +1,11 @@
+mode strict
+errors
+5:18-5:22 generic Type function failed during evaluation: unsupported-type
+types
+1:0-3:3 <D, L>(D & {  }, "Test" | L) -> index<D, L>
+2:11-2:22 *error-type*
+2:11-2:15 D & {  }
+2:16-2:21 "Test" | L
+5:13-5:33 never
+5:13-5:14 <D, L>(D & {  }, "Test" | L) -> index<D, L>
+5:30-5:31 <D, L>(D & {  }, "Test" | L) -> index<D, L>

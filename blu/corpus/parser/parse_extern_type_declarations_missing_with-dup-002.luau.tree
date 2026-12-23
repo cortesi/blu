@@ -1,0 +1,6 @@
+options declare
+ {0:0-9:4 end
+  (declareclass 1:28-4:11 'Foo' (prop 2:12-2:24 'prop'@2:12-2:16 (ref 2:18-2:24 'number'@2:18-2:24)) (method 3:12-3:54 'method'@3:21-3:27 (functype 3:12-3:54 [ (ref 3:39-3:45 'number'@3:39-3:45)] 'foo'@3:34-3:37 -> (pack 3:48-3:54 [ (ref 3:48-3:54 'string'@3:48-3:54)]))))
+  (declareclass 6:28-8:11 'Bar' extends 'Foo' (prop 7:12-7:25 'prop2'@7:12-7:17 (ref 7:19-7:25 'string'@7:19-7:25)))}
+! ExpectedToken 2:12-2:16 Expected `with` keyword before listing properties of the external type, but got prop instead
+! ExpectedToken 7:12-7:17 Expected `with` keyword before listing properties of the external type, but got prop2 instead

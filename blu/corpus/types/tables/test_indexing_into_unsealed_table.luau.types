@@ -1,0 +1,12 @@
+mode strict
+errors
+4:24-4:28 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+2:20-2:22 tbl
+3:8-3:17 number
+3:8-3:11 tbl
+3:12-3:16 string
+3:20-3:22 number
+4:20-4:29 free@0
+4:20-4:23 tbl
+4:24-4:28 number

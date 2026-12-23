@@ -1,0 +1,22 @@
+mode nonstrict
+errors
+types
+2:0-4:3 (...any) -> boolean & boolean & boolean & boolean
+2:9-2:10 (...any) -> boolean & boolean & boolean & boolean
+2:25-2:30 boolean
+2:29-2:30 (...any) -> boolean & boolean & boolean & boolean
+2:41-2:46 boolean
+2:45-2:46 (...any) -> boolean & boolean & boolean & boolean
+2:59-2:64 boolean
+2:63-2:64 (...any) -> boolean & boolean & boolean & boolean
+2:75-2:80 boolean
+2:79-2:80 (...any) -> boolean & boolean & boolean & boolean
+6:0-6:26 free@0
+6:0-6:24 free@0
+6:0-6:21 *error-type*
+6:0-6:6 boolean & boolean & boolean & boolean
+6:0-6:1 (...any) -> boolean & boolean & boolean & boolean
+6:2-6:5 any
+6:7-6:10 any
+6:11-6:18 <T..., R...>(((T...) -> (R...)) | number, { [string]: any }) -> ((T...) -> (R...))?
+6:19-6:20 (...any) -> boolean & boolean & boolean & boolean

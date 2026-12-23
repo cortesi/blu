@@ -1,0 +1,34 @@
+false	nil
+false	nil
+false	catching:1: x
+false	5
+false	y
+false	catching:2: one
+false	zero
+false	two
+false	catching:3: deep
+false	catching:5: deep
+false	catching:5: 12.5
+false	true
+false	true	5
+true	false	z
+3
+true	1	2	3
+false	handled catching:8: a
+true	7	8
+false	error in error handling
+false	catching:9: attempt to call a nil value
+false	missing argument #2 to 'xpcall' (function expected)
+false	missing argument #2 to 'xpcall' (function expected)
+false	missing value to 'pcall'
+false	assertion failed!
+false	why
+false	12
+false	invalid argument #2 to 'assert' (string expected, got table)
+1	2	3
+false	missing argument #1
+false	catching:11: stack overflow
+false	catching:12: bottom
+5
+2	3
+error: catching:14: the end

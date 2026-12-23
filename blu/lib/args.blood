@@ -1,0 +1,85 @@
+/// Reading the arguments of a library function, with the errors that scripts see when one is wrong.
+namespace blu.lib
+
+/// Where whole numbers of 63 and 64 bits end.
+priv const TWO_TO_63: f64 = 9223372036854775808.0
+priv const TWO_TO_64: f64 = 18446744073709551616.0
+
+priv fn arg(args: [blu.vm.Value], at: u64) -> blu.vm.Value { if at < args.len() { args[at] } else { .Nil } }
+
+priv fn wrong_type(args: [blu.vm.Value], at: u64, name: str, expected: str) -> blu.vm.Raise {
+    let to = if name == "" { "" } else { " to '$name'" }
+    if at >= args.len() { return .Message("missing argument #${at + 1}$to ($expected expected)") }
+    .Message("invalid argument #${at + 1}$to ($expected expected, got ${args[at].type_name()})")
+}
+
+priv fn wrong_value(at: u64, name: str, reason: str) -> blu.vm.Raise { .Message("invalid argument #${at + 1} to '$name' ($reason)") }
+
+/// An argument of any type, which must be there.
+priv fn any_arg(args: [blu.vm.Value], at: u64) -> blu.vm.Value fails { blu.vm.Raise } {
+    if at >= args.len() { fail .Message("missing argument #${at + 1}") }
+    args[at]
+}
+
+@inline
+priv fn number_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str) -> f64 fails { blu.vm.Raise } {
+    if at < args.len() {
+        if args[at] is .Number(n) { return n }
+        if heap.to_number(args[at]) is .Some(n) { return n }
+    }
+    fail wrong_type(args, at, name, "number")
+}
+
+priv fn optional_number(mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str, default: f64) -> f64 fails { blu.vm.Raise } {
+    if arg(args, at).is_nil() { default } else { number_arg(mut heap, args, at, name)? }
+}
+
+/// A number without its fraction.
+priv fn int_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str) -> i64 fails { blu.vm.Raise } {
+    number_arg(mut heap, args, at, name)?.to_i64()
+}
+
+priv fn optional_int(mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str, default: i64) -> i64 fails { blu.vm.Raise } {
+    if arg(args, at).is_nil() { default } else { int_arg(mut heap, args, at, name)? }
+}
+
+priv fn table_arg(args: [blu.vm.Value], at: u64, name: str) -> blu.vm.TableId fails { blu.vm.Raise } {
+    if at < args.len() && args[at] is .Table(id) { return id }
+    fail wrong_type(args, at, name, "table")
+}
+
+/// The bytes of a string, or of a number's text.
+priv fn string_arg(heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str) -> Vec<u8> fails { blu.vm.Raise } {
+    if at < args.len() {
+        if args[at] is .String(id) { return heap.bytes(id).to_vec() }
+        if args[at] is .Number(n) { return std.bytes.of_str(blu.vm.number_text(n)) }
+    }
+    fail wrong_type(args, at, name, "string")
+}
+
+/// A string, or a number's text as one.
+@inline
+priv fn text_arg(mut heap: blu.vm.Heap, args: [blu.vm.Value], at: u64, name: str) -> blu.vm.StringId fails { blu.vm.Raise } {
+    if at < args.len() {
+        if args[at] is .String(id) { return id }
+        if args[at] is .Number(n) { return heap.text(std.bytes.of_str(blu.vm.number_text(n)))? }
+    }
+    fail wrong_type(args, at, name, "string")
+}
+
+/// Adds a new string to the results.
+priv fn push_string(mut heap: blu.vm.Heap, mut out: Vec<blu.vm.Value>, bytes: [u8], what: str) -> () fails { blu.vm.Raise } {
+    if bytes.len() > heap.limits.max_string_bytes { fail .Message("$what result too large") }
+    heap.spend(bytes.len())
+    out.push(.String(heap.text(bytes)?))
+}
+
+priv fn push_name(mut heap: blu.vm.Heap, mut out: Vec<blu.vm.Value>, text: str) -> () fails { blu.vm.Raise } {
+    out.push(.String(heap.text(std.bytes.of_str(text))?))
+}
+
+/// A position in a string: negative ones count from the end.
+priv fn from_end(at: i64, len: u64) -> i64 {
+    if at >= 0 { return at }
+    std.num.max(len.to_i64() + std.num.max(at, -9_000_000_000_000_000) + 1, 0)
+}

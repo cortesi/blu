@@ -1,0 +1,12 @@
+mode strict
+errors
+2:24-2:27 type-mismatch Value of type 'nil' cannot be used where 'T' is required; guard the optional value before use
+types
+1:8-3:11 <T>(({ prop: T }) -> ()) -> ()
+2:12-2:30 nil
+2:12-2:14 ({ prop: T }) -> ()
+2:15-2:29 { prop: T }
+2:24-2:27 nil
+5:8-6:12 nil
+5:8-5:12 <T>(({ prop: T }) -> ()) -> ()
+5:13-6:11 ({ prop: number }) -> ()

@@ -1,0 +1,20 @@
+mode strict
+errors
+types
+1:18-1:39 a
+1:19-1:24 { x: number }
+1:22-1:23 number
+1:26-1:31 { x: number }
+1:29-1:30 number
+1:33-1:38 { x: number }
+1:36-1:37 number
+2:8-2:58 nil
+2:8-2:18 <V>({V}, ((V, V) -> boolean)?) -> ()
+2:8-2:13 typeof(table)
+2:19-2:20 a
+2:22-2:57 ({ x: number }, { x: number }) -> boolean
+2:44-2:53 boolean
+2:44-2:47 number
+2:44-2:45 { x: number }
+2:50-2:53 number
+2:50-2:51 { x: number }

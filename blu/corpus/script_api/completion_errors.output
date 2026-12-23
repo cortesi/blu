@@ -1,0 +1,10 @@
+> complete broken.luau bad
+error invalid_input: bad declaration is invalid: 1:23: Expected '}' (to close '{' at column 22), got <eof>
+error invalid_input: bad declaration is invalid: 1:23: Expected '}' (to close '{' at column 22), got <eof>
+> complete target.luau target
+error invalid_input: script API path belongs to more than one source: shared.run
+error invalid_input: script API path belongs to more than one source: shared.run
+> complete existing.luau limited
+error limit: complete script API content is 136 bytes; limit is 10 bytes
+  remediation Use list mode and request one exact source or symbol.
+  bytes 136 of 10

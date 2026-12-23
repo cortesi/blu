@@ -1,0 +1,93 @@
+mode strict
+errors
+types
+2:0-2:71 (Point, "x" | "y") -> number
+2:61-2:67 number
+2:61-2:62 Point
+2:63-2:66 "x" | "y"
+3:0-3:82 (Point, "x" | "y", number) -> ()
+3:56-3:62 number
+3:56-3:57 Point
+3:58-3:61 "x" | "y"
+3:65-3:66 number
+3:67-3:73 number
+3:67-3:68 Point
+3:69-3:72 "x" | "y"
+3:77-3:78 number
+4:0-4:84 (Point, "name" | "x") -> number | string
+4:74-4:80 number | string
+4:74-4:75 Point
+4:76-4:79 "name" | "x"
+5:0-5:85 (Point, "name" | "tag") -> string
+5:65-5:81 string
+5:65-5:71 nil | string
+5:65-5:66 Point
+5:67-5:70 "name" | "tag"
+5:75-5:81 "none"
+6:0-6:90 (Point | nil, "x" | "y") -> number
+6:63-6:86 number
+6:66-6:67 Point | nil
+6:73-6:79 number
+6:73-6:74 Point
+6:75-6:78 "x" | "y"
+6:85-6:86 number
+8:0-8:73 ({ kind: "a", x: number, y: number } | { kind: "b", x: number, y: number }, "x" | "y") -> number
+8:63-8:69 number
+8:63-8:64 { kind: "a", x: number, y: number } | { kind: "b", x: number, y: number }
+8:65-8:68 "x" | "y"
+9:10-9:26 t
+9:16-9:17 number
+9:23-9:24 number
+10:23-10:60 "a" | "b"
+10:26-10:42 boolean
+10:26-10:38 number
+10:27-10:38 string
+10:27-10:35 <T>(T) -> string
+10:36-10:37 t
+10:41-10:42 number
+10:48-10:51 "a"
+10:57-10:60 "b"
+11:18-11:24 number
+11:18-11:19 t
+11:20-11:23 "a" | "b"
+12:0-12:6 number
+12:0-12:1 t
+12:2-12:5 "a" | "b"
+12:9-12:10 number
+13:36-13:38 { [string]: number }
+14:0-14:10 number
+14:0-14:5 { [string]: number }
+14:6-14:9 "a" | "b"
+14:13-14:14 number
+15:18-15:28 number
+15:18-15:23 { [string]: number }
+15:24-15:27 "a" | "b"
+16:14-16:69 class
+16:14-16:26 any
+16:27-16:43 { q: number, r: number }
+16:33-16:34 number
+16:40-16:41 number
+16:45-16:68 { __index: { s: number } }
+16:57-16:66 { s: number }
+16:63-16:64 number
+17:18-17:77 number
+17:18-17:23 class
+17:24-17:76 "q" | "s"
+17:27-17:32 boolean
+17:27-17:28 number
+17:31-17:32 number
+17:38-17:54 "q" | "s"
+17:38-17:41 "q"
+17:60-17:76 "q" | "s"
+17:60-17:63 "s"
+18:0-18:11 nil
+18:0-18:5 <T...>(T...) -> ()
+18:6-18:7 number
+18:9-18:10 number
+19:7-19:47 {((Point | nil, "x" | "y") -> number) | ((Point, "name" | "tag") -> string) | ((Point, "name" | "x") -> number | string) | ((Point, "x" | "y") -> number) | ((Point, "x" | "y", number) -> ()) | (({ kind: "a", x: number, y: number } | { kind: "b", x: number, y: number }, "x" | "y") -> number)}
+19:9-19:13 (Point, "x" | "y") -> number
+19:15-19:18 (Point, "x" | "y", number) -> ()
+19:20-19:25 (Point, "name" | "x") -> number | string
+19:27-19:30 (Point, "name" | "tag") -> string
+19:32-19:37 (Point | nil, "x" | "y") -> number
+19:39-19:45 ({ kind: "a", x: number, y: number } | { kind: "b", x: number, y: number }, "x" | "y") -> number

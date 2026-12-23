@@ -1,0 +1,40 @@
+errors
+1:0-1:1 unknown-symbol Unknown symbol 'v'
+3:4-3:7 type-mismatch Value of type 'nil | { n: number }' could be nil when reading 'n'
+6:0-6:9 operator Operator '+' could not be applied to operands of types "a" and true
+8:13-8:17 unknown-symbol Unknown type 'Nope'
+11:0-11:3 type-mismatch Type '{ a: number }' is missing property 'b'
+13:0-13:4 type-mismatch Value of type 'number' is not a table
+16:0-16:9 type-mismatch Value of type 'boolean' cannot be used where 'number' is required
+18:0-18:3 type-mismatch Cannot write to property 'x' because it is read-only
+types
+1:0-1:1 *error-type*
+1:5-1:6 number
+2:0-4:3 (nil | { n: number }) -> ()
+3:4-3:7 number
+3:4-3:5 nil | { n: number }
+3:11-3:12 number
+5:10-5:13 "a"
+6:0-6:1 "a"
+6:5-6:9 true
+7:8-7:9 number
+7:11-7:12 number
+10:23-10:30 { a: number }
+10:28-10:29 number
+11:0-11:3 any
+11:0-11:1 { a: number }
+11:7-11:8 number
+12:10-12:11 number
+13:0-13:4 *error-type*
+13:0-13:1 number
+13:2-13:3 number
+13:8-13:9 number
+14:21-14:25 true
+15:20-15:25 false
+16:0-16:3 boolean
+16:7-16:9 boolean
+17:28-17:35 { x: number }
+17:33-17:34 number
+18:0-18:3 number
+18:0-18:1 { read x: number }
+18:7-18:8 number

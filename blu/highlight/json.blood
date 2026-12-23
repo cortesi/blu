@@ -1,0 +1,101 @@
+/// Classes for JSON. What isn't JSON gets one invalid span, and nothing after it has any, so a value that was cut short
+/// keeps its classes up to the cut.
+namespace blu.highlight
+
+priv struct JsonScanner {
+    bytes: [u8]
+    offset: u64 = 0
+    spans: Vec<Span> = []
+}
+
+/// Whether to go on after a token.
+@derive(Copy, Eq)
+priv enum Scan { GoOn, Stop }
+
+priv fn classify_json(source: str) -> Vec<Span> {
+    let s = JsonScanner { bytes: source }
+    loop {
+        s.offset = json_space_end(s, s.offset)
+        if s.offset >= s.bytes.len() || scan_json_token(mut s) is .Stop { break }
+    }
+    let JsonScanner { spans, .. } = move s
+    spans
+}
+
+/// The byte at `at`, or 0 past the end, which no token of JSON has.
+priv fn json_byte(s: JsonScanner, at: u64) -> u8 { if at < s.bytes.len() { s.bytes[at] } else { 0 } }
+
+priv fn json_space_end(s: JsonScanner, from: u64) -> u64 {
+    let at = from
+    while json_byte(s, at) is ' ' | '\t' | '\n' | '\r' { at += 1 }
+    at
+}
+
+priv fn json_digits_end(s: JsonScanner, from: u64) -> u64 {
+    let at = from
+    while is_json_digit(json_byte(s, at)) { at += 1 }
+    at
+}
+
+priv fn is_json_digit(b: u8) -> bool { b >= '0' && b <= '9' }
+
+/// Adds a span from here to `end`, and moves there.
+priv fn add_json(mut s: JsonScanner, end: u64, class: Class) -> Scan {
+    s.spans.push(Span { range: blu.syntax.Span { begin: s.offset, end }, class })
+    s.offset = end
+    .GoOn
+}
+
+priv fn scan_json_token(mut s: JsonScanner) -> Scan {
+    let b = json_byte(s, s.offset)
+    let next = s.offset + 1
+    match b {
+        '{' | '}' | '[' | ']' | ':' | ',' => add_json(mut s, next, .Punctuation)
+        '"' => scan_json_string(mut s)
+        't' => scan_json_word(mut s, "true")
+        'f' => scan_json_word(mut s, "false")
+        'n' => scan_json_word(mut s, "null")
+        _ => if b == '-' || is_json_digit(b) { scan_json_number(mut s) } else { scan_json_invalid(mut s) }
+    }
+}
+
+priv fn scan_json_word(mut s: JsonScanner, word: view str) -> Scan {
+    let letters: [u8] = word
+    let end = s.offset + letters.len()
+    if end > s.bytes.len() || s.bytes[s.offset..end] != letters { return scan_json_invalid(mut s) }
+    add_json(mut s, end, .Literal)
+}
+
+priv fn scan_json_string(mut s: JsonScanner) -> Scan {
+    let len = s.bytes.len()
+    let at = s.offset + 1
+    while at < len && s.bytes[at] != '"' { at += if s.bytes[at] == '\\' { 2 } else { 1 } }
+    if at >= len {
+        add_json(mut s, len, .String)
+        return .Stop
+    }
+    let end = at + 1
+    let is_key = json_byte(s, json_space_end(s, end)) == ':'
+    add_json(mut s, end, if is_key { .Key } else { .String })
+}
+
+/// Reads as much as is a number: in `1.x`, that's the `1`.
+priv fn scan_json_number(mut s: JsonScanner) -> Scan {
+    let begin = if json_byte(s, s.offset) == '-' { s.offset + 1 } else { s.offset }
+    let end = json_digits_end(s, begin)
+    if end == begin { return scan_json_invalid(mut s) }
+    if json_byte(s, end) == '.' && is_json_digit(json_byte(s, end + 1)) { end = json_digits_end(s, end + 1) }
+    if json_byte(s, end) is 'e' | 'E' {
+        let digits = if json_byte(s, end + 1) is '+' | '-' { end + 2 } else { end + 1 }
+        if is_json_digit(json_byte(s, digits)) { end = json_digits_end(s, digits) }
+    }
+    add_json(mut s, end, .Number)
+}
+
+/// Marks one character, and stops.
+priv fn scan_json_invalid(mut s: JsonScanner) -> Scan {
+    let end = s.offset + 1
+    while json_byte(s, end) & 0xc0 == 0x80 { end += 1 }
+    add_json(mut s, end, .Invalid)
+    .Stop
+}

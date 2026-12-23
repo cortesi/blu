@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+2:18-2:25 @checked (string) -> string
+2:18-2:19 string
+3:18-3:22 string
+3:18-3:19 @checked (string) -> string
+3:20-3:21 string

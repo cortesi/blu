@@ -1,0 +1,29 @@
+P0 "" line 1, params 0 and ..., upvalues 0, stack 8
+  @0 1: PrepVarargs { params: 0 }
+  @1 3: GetImport { dst: R0, path: K1 }
+  @2 3: LoadN { dst: R1, value: 24 }
+  @3 3: LoadN { dst: R2, value: 1 }
+  @4 3: LoadN { dst: R3, value: 1 }
+  @5 3: LoadB { dst: R4, value: true, skip: false }
+  @6 3: LoadK { dst: R6, value: K2 }
+  @7 3: LoadK { dst: R7, value: K3 }
+  @8 3: JumpIfLt { lhs: R6, rhs: R7, target: @10 }
+  @9 3: LoadB { dst: R5, value: false, skip: true }
+  @10 3: LoadB { dst: R5, value: true, skip: false }
+  @11 3: LoadB { dst: R6, value: false, skip: false }
+  @12 3: LoadB { dst: R7, value: true, skip: false }
+  @13 3: Call { func: R0, args: 7, results: 0 }
+  @14 4: DupTable { dst: R0, template: K8 }
+  @15 5: LoadN { dst: R1, value: 1 }
+  @16 5: LoadN { dst: R2, value: 9 }
+  @17 5: LoadN { dst: R3, value: 8 }
+  @18 5: Return { from: R1, count: 3 }
+  K0 "print"
+  K1 import K0
+  K2 "a"
+  K3 "b"
+  K4 "low"
+  K5 1
+  K6 "high"
+  K7 9
+  K8 template K4=K5 K6=K7

@@ -1,0 +1,9 @@
+mode strict
+errors
+6:12-6:15 type-mismatch Type 'X & Y' is missing property 'z'
+types
+5:8-7:11 (X & Y) -> ()
+5:17-5:18 (X & Y) -> ()
+6:12-6:15 number
+6:12-6:13 X & Y
+6:18-6:20 number

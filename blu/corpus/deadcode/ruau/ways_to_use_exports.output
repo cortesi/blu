@@ -1,0 +1,2 @@
+direct:1: export `unpicked` is never referenced [unused_export, 1]
+m:1: export `dead` is never referenced [unused_export, 1]

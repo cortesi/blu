@@ -1,0 +1,19 @@
+mode strict
+errors
+3:36-3:43 unknown-symbol Unknown symbol 'entries'
+types
+1:18-1:20 m
+2:8-6:11 () -> ()
+2:17-2:22 () -> ()
+2:17-2:18 m
+3:24-3:58 { _caches: {  }, entries: *error-type* }
+3:36-3:43 *error-type*
+3:55-3:57 {  }
+4:24-4:46 { @metatable {  }, { _caches: {  }, entries: *error-type* } }
+4:24-4:36 any
+4:37-4:41 { _caches: {  }, entries: *error-type* }
+4:43-4:45 {  }
+5:11-5:29 { @metatable {  }, { read _caches: {  }, read entries: *error-type* } }
+5:11-5:23 <T>(T) -> T
+5:11-5:16 typeof(table)
+5:24-5:28 { @metatable {  }, { _caches: {  }, entries: *error-type* } }

@@ -1,0 +1,6 @@
+/// A catalog of the host in `host.blood`, made from the declarations that its VM writes.
+namespace blu.corpus
+
+test "a catalog of a host comes from its declarations" {
+    compare_output("host", SCRIPT_API_HOST, host_catalog_text()?)
+}

@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+7:26-7:41 { tag: ~~"str" }
+7:34-7:39 "str"

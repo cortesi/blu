@@ -1,0 +1,29 @@
+mode strict
+errors
+30:28-30:30 type-mismatch Value of type 'number' cannot be used where '"not a number"' is required
+types
+3:8-3:41 ("not a number") -> "not a number"
+3:36-3:37 "not a number"
+4:26-4:34 "hi"
+4:26-4:28 ("not a number") -> "not a number"
+4:29-4:33 "hi"
+5:26-5:32 number
+5:26-5:28 ("not a number") -> "not a number"
+5:29-5:31 number
+14:8-22:11 () -> ("not a number") -> "not a number"
+16:10-20:13 (free@0) -> (any & ~(false?)) | any
+16:19-16:21 (free@0) -> (any & ~(false?)) | any
+18:15-18:21 boolean
+18:18-18:21 nil
+18:19-18:20 nil
+18:31-18:32 free@0
+19:19-19:20 (any & ~(false?)) | any
+21:17-21:19 (free@0) -> (any & ~(false?)) | any
+25:22-25:30 ("not a number") -> "not a number"
+25:22-25:28 () -> ("not a number") -> "not a number"
+28:26-28:43 "not a number"
+28:26-28:27 ("not a number") -> "not a number"
+28:28-28:42 "not a number"
+30:26-30:31 "not a number"
+30:26-30:27 ("not a number") -> "not a number"
+30:28-30:30 number

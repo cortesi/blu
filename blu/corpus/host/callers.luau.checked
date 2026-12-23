@@ -1,0 +1,2 @@
+# This works. But `loadstring` may give nil, and the script calls the result without looking.
+callers:6: Value of type '(() -> any)?' cannot be used where 'function' is required; guard the optional value before use

@@ -1,0 +1,7 @@
+mode strict
+errors
+4:12-4:21 type-pack Function returns 1 value, but the annotation expects 2
+types
+3:8-5:11 () -> (number, string)
+3:17-3:18 () -> (number, string)
+4:19-4:21 number

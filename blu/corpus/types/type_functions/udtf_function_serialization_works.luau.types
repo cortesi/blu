@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+5:8-5:123 ((boolean, number, nil) -> (...string)) -> (boolean, number, nil) -> (...string)
+5:116-5:119 (boolean, number, nil) -> (...string)

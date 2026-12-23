@@ -1,0 +1,10 @@
+mode strict
+errors
+2:16-2:21 type-mismatch Value of type '"bar"' cannot be used where '"foo"' is required
+types
+1:8-1:41 (true, "foo") -> ()
+1:17-1:18 (true, "foo") -> ()
+2:8-2:22 nil
+2:8-2:9 (true, "foo") -> ()
+2:10-2:14 true
+2:16-2:21 "bar"

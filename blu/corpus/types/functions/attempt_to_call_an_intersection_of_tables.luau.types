@@ -1,0 +1,7 @@
+mode strict
+errors
+2:12-2:13 call Value is not callable
+types
+1:8-3:11 ({ x: number } & { y: string }) -> ()
+2:12-2:15 free@0
+2:12-2:13 { x: number } & { y: string }

@@ -1,0 +1,61 @@
+P0 "f" line 1, params 2, upvalues 1, stack 10
+  @0 2: GetTableKs { dst: R2, table: R0, key: K0 }
+  @1 2: GetTableN { dst: R3, table: R0, index: 1 }
+  @2 2: GetTable { dst: R4, table: R0, key: R1 }
+  @3 2: GetTableKs { dst: R5, table: R0, key: K1 }
+  @4 3: LoadN { dst: R6, value: 1 }
+  @5 3: LoadN { dst: R7, value: 2 }
+  @6 3: LoadN { dst: R8, value: 3 }
+  @7 3: SetTableKs { src: R6, table: R0, key: K0 }
+  @8 3: SetTableN { src: R7, table: R0, index: 1 }
+  @9 3: SetTable { src: R8, table: R0, key: R1 }
+  @10 3: LoadNil { dst: R6 }
+  @11 3: LoadNil { dst: R7 }
+  @12 3: LoadNil { dst: R8 }
+  @13 4: LoadN { dst: R6, value: 257 }
+  @14 4: LoadN { dst: R7, value: 0 }
+  @15 4: SetTableN { src: R2, table: R0, index: 256 }
+  @16 4: SetTable { src: R3, table: R0, key: R6 }
+  @17 4: SetTable { src: R4, table: R0, key: R7 }
+  @18 4: LoadNil { dst: R6 }
+  @19 4: LoadNil { dst: R7 }
+  @20 5: GetTableKs { dst: R6, table: R0, key: K2 }
+  @21 5: GetTableKs { dst: R6, table: R6, key: K3 }
+  @22 5: GetTableKs { dst: R7, table: R0, key: K4 }
+  @23 5: GetTableKs { dst: R7, table: R7, key: K5 }
+  @24 5: SetTableKs { src: R7, table: R6, key: K6 }
+  @25 5: LoadNil { dst: R6 }
+  @26 5: LoadNil { dst: R7 }
+  @27 6: AddK { dst: R7, lhs: R1, rhs: K7 }
+  @28 6: GetTable { dst: R6, table: R0, key: R7 }
+  @29 6: GetUpval { dst: R7, upvalue: U0 }
+  @30 6: Move { dst: R8, src: R0 }
+  @31 6: Call { func: R7, args: 1, results: 1 }
+  @32 6: GetTableKs { dst: R7, table: R7, key: K0 }
+  @33 6: SetTable { src: R7, table: R6, key: R1 }
+  @34 6: LoadNil { dst: R6 }
+  @35 6: LoadNil { dst: R7 }
+  @36 7: Move { dst: R6, src: R0 }
+  @37 7: Call { func: R6, args: 0, results: 1 }
+  @38 7: GetTableKs { dst: R6, table: R6, key: K0 }
+  @39 7: Move { dst: R8, src: R0 }
+  @40 7: Call { func: R8, args: 0, results: 1 }
+  @41 7: GetTable { dst: R7, table: R8, key: R1 }
+  @42 7: AddK { dst: R9, lhs: R1, rhs: K7 }
+  @43 7: GetTable { dst: R8, table: R0, key: R9 }
+  @44 7: GetTableN { dst: R8, table: R8, index: 2 }
+  @45 7: Return { from: R6, count: 3 }
+  K0 "x"
+  K1 "y"
+  K2 "a"
+  K3 "b"
+  K4 "d"
+  K5 "e"
+  K6 "c"
+  K7 1
+P1 "" line 1, params 0 and ..., upvalues 0, stack 1
+  @0 1: PrepVarargs { params: 0 }
+  @1 1: DupClosure { dst: R0, closure: K0 }
+  @2 1: CaptureVal { src: R0 }
+  @3 9: Return { from: R0, count: 0 }
+  K0 closure P0

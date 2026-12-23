@@ -1,0 +1,17 @@
+mode strict
+errors
+5:25-5:29 type-pack This call needs a value, but the function returns nothing
+types
+1:8-8:11 <a, b>({- [a]: b -}) -> ()
+2:24-2:26 { [free]: free }
+4:24-4:25 {- [free]: free -}
+5:16-5:22 free
+5:16-5:19 { [free]: free }
+5:20-5:21 free
+5:25-5:29 any
+5:25-5:26 (free) -> (free, ...unknown)
+5:27-5:28 free
+6:16-6:22 free
+6:16-6:19 { [free]: free }
+6:20-6:21 free
+6:25-6:26 free

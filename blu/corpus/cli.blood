@@ -1,0 +1,88 @@
+/// Runs command lines of `blu` over the folders in `corpus/cli`.
+namespace blu.corpus
+
+/// Where each project is, as the command sees it.
+priv const PROJECT: str = "/project"
+
+/// The files of a project, by their paths in it. Nothing is a link. It holds only the project's number, because Blood
+/// reruns a test every time if its layer holds a list.
+priv layer blu.cli.Files.Project(project: u64): blu.cli.Files {
+    fn find(path: str) -> Option<blu.cli.Entry> fails { blu.cli.FileError } {
+        if path == PROJECT { return .Some(blu.cli.Entry { path: path.clone(), is_file: false }) }
+        for (name, _) in cli_files(project) {
+            if path == "$PROJECT/$name" { return .Some(blu.cli.Entry { path: path.clone(), is_file: true }) }
+        }
+        .None
+    }
+
+    fn read(path: str) -> Vec<u8> fails { blu.cli.FileError } {
+        for (name, source) in cli_files(project) { if path == "$PROJECT/$name" { return source.clone() } }
+        fail blu.cli.FileError { message: "no such file" }
+    }
+}
+
+/// Runs each line of `saved` that starts with `$$ blu `, and compares all that they print. Lines of standard error start with
+/// `! `.
+priv fn check_cli(name: str, project: u64, saved: str) needs { std.test.Asserts } {
+    provide { blu.cli.Files.Project(project) } {
+        let out = ""
+        for line in saved.lines() {
+            if !line.starts_with("$$ blu ") { continue }
+            out.push("$line\n${transcript(line[6..].clone(), project)}")
+        }
+        compare_output(name, saved, out)
+    }
+}
+
+priv fn transcript(line: str, project: u64) -> str needs { blu.cli.Files } {
+    let report = try { report_of(words_of(line), project)? } catch { e => blu.cli.usage_failure(e) }
+    let out = report.out.clone()
+    for text in report.err.lines() { out.push("! $text\n") }
+    out.push("exit ${report.status}\n")
+    out
+}
+
+priv fn report_of(args: Vec<str>, project: u64) -> blu.cli.Report needs { blu.cli.Files } fails { blu.cli.Usage } {
+    let request = blu.cli.request_of(args)?
+    let blu.cli.Request.Do { command, input } = request else { fail blu.cli.Usage { message: "not a command" } }
+    let source: str = match input {
+        .Snippet(text) => text.clone()
+        .Stdin => ""
+        .File(path) => {
+            let found: Option<str> = .None
+            let wanted = blu.cli.place_of(PROJECT, path).script.clone()
+            for (name, bytes) in cli_files(project) { if name == wanted { found = .Some(std.text.from_utf8_lossy(bytes).clone()) } }
+            // Unlike wrong arguments, this comes without advice about them.
+            let .Some(text) = found else { return blu.cli.failure("reading $path: no such file") }
+            text
+        }
+    }
+    let printed: Vec<u8> = []
+    let report = blu.cli.perform(command, source, input, blu.cli.Outside { cwd: PROJECT, ambient: blu.vm.Ambient {} }) { bytes => printed.push_bytes(bytes) } catch {
+        e => return blu.cli.failure(e.message)
+    }
+    blu.cli.Report { out: "${std.text.from_utf8_lossy(printed)}${report.out}", err: report.err.clone(), status: report.status }
+}
+
+/// The words of a command line, where `'` keeps spaces in one.
+priv fn words_of(line: str) -> Vec<str> {
+    let words: Vec<str> = []
+    let word: Vec<u8> = []
+    let quoted = false
+    let begun = false
+    for b in std.bytes.of_str(line) {
+        if b == '\'' { quoted = !quoted; begun = true }
+        else if b == ' ' && !quoted {
+            if begun {
+                let done = std.mem.take(mut word)
+                words.push(std.text.from_utf8_lossy(done).clone())
+            }
+            begun = false
+        } else {
+            word.push(b)
+            begun = true
+        }
+    }
+    if begun { words.push(std.text.from_utf8_lossy(word).clone()) }
+    words
+}

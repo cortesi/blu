@@ -1,0 +1,11 @@
+mode strict
+errors
+types
+2:25-2:27 TopLevel
+5:16-5:17 number
+5:19-5:21 number
+6:29-6:40 {number}
+6:31-6:32 number
+6:34-6:35 number
+6:37-6:38 number
+7:18-7:26 {number}

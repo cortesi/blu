@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+5:8-5:88 (nil) -> nil
+5:81-5:84 nil

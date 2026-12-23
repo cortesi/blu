@@ -1,0 +1,12 @@
+mode strict
+errors
+types
+1:11-1:13 mt
+2:0-2:10 mt
+2:0-2:2 mt
+2:13-2:15 mt
+3:7-3:34 { @metatable mt, { x: number } }
+3:7-3:19 any
+3:20-3:29 { x: number }
+3:26-3:27 number
+3:31-3:33 mt

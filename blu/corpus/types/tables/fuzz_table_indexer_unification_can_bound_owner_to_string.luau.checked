@@ -1,0 +1,29 @@
+mode strict
+errors
+1:0-1:3 unknown-symbol Unknown symbol 'sin'
+1:4-1:5 unknown-symbol Unknown symbol '_'
+2:4-2:12 type-mismatch Value of type 'nil' is not a table; guard the optional value before use
+2:6-2:11 type-mismatch Value of type 'nil' is not a table; guard the optional value before use
+2:13-2:16 type-mismatch Value of type 'nil' is not a table; guard the optional value before use
+3:0-3:4 type-mismatch Value of type 'nil' is not a table; guard the optional value before use
+types
+1:0-1:3 nil
+1:4-1:5 nil
+1:8-1:11 nil
+2:0-2:1 *error-type*
+2:4-2:25 *error-type*
+2:4-2:23 *error-type*
+2:4-2:20 *error-type*
+2:4-2:17 *error-type*
+2:4-2:12 *error-type*
+2:4-2:5 nil
+2:6-2:11 *error-type*
+2:6-2:7 nil
+2:13-2:16 *error-type*
+2:13-2:14 nil
+2:18-2:19 nil
+2:21-2:22 nil
+3:0-3:4 nil
+3:0-3:1 nil
+3:2-3:3 nil
+3:7-3:8 nil

@@ -1,0 +1,57 @@
+add	m	2
+add	2	m
+mul	m	3
+mul	3	m
+sub	m	4
+sub	4	m
+div	m	5
+div	5	m
+add	add	mul	mul	sub	sub	div	div
+false	constants:8: attempt to compare string < number
+false	constants:9: attempt to compare number < string
+false	constants:10: attempt to compare string <= number
+false	constants:11: attempt to compare string <= number
+false	constants:12: attempt to compare number < string
+false	constants:13: attempt to compare string < number
+false	constants:14: attempt to perform arithmetic (mul) on number and string
+false	constants:14: attempt to perform arithmetic (add) on number and string
+false	constants:8: attempt to compare string < number
+false	constants:9: attempt to compare number < string
+false	constants:10: attempt to compare string <= number
+false	constants:11: attempt to compare string <= number
+false	constants:12: attempt to compare number < string
+false	constants:13: attempt to compare string < number
+true	14
+true	9
+false	constants:8: attempt to compare boolean < number
+false	constants:9: attempt to compare number < boolean
+false	constants:10: attempt to compare boolean <= number
+false	constants:11: attempt to compare boolean <= number
+false	constants:12: attempt to compare number < boolean
+false	constants:13: attempt to compare boolean < number
+false	constants:14: attempt to perform arithmetic (mul) on number and boolean
+false	constants:14: attempt to perform arithmetic (add) on number and boolean
+false	constants:8: attempt to compare table < number
+false	constants:9: attempt to compare number < table
+false	constants:10: attempt to compare table <= number
+false	constants:11: attempt to compare table <= number
+false	constants:12: attempt to compare number < table
+false	constants:13: attempt to compare table < number
+false	constants:8: attempt to compare function < number
+false	constants:9: attempt to compare number < function
+false	constants:10: attempt to compare function <= number
+false	constants:11: attempt to compare function <= number
+false	constants:12: attempt to compare number < function
+false	constants:13: attempt to compare function < number
+false	constants:14: attempt to perform arithmetic (mul) on number and function
+false	constants:14: attempt to perform arithmetic (add) on number and function
+false	constants:16: attempt to compare nil < number
+false	constants:16: attempt to perform arithmetic (add) on number and nil
+lt le not gt not ge true true
+le ge not lt not gt false true
+gt ge not lt not le false false
+not lt not le not gt not ge false false
+lt le not gt not ge true true
+gt ge not lt not le false false
+-inf	-inf	true
+-inf	inf	-inf

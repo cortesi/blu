@@ -1,0 +1,3 @@
+options type
+ (errortype 0:0-0:8 0)
+! MalformedSyntax 0:0-0:8 Using 'function' as a type annotation is not supported, consider replacing with a function type annotation e.g. '(...any) -> ...any'

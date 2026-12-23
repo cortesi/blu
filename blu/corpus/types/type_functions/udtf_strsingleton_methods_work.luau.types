@@ -1,0 +1,5 @@
+mode strict
+errors
+types
+9:8-9:80 ("hungry hippo") -> "hungry hippo"
+9:73-9:76 "hungry hippo"

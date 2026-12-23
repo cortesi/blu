@@ -1,0 +1,43 @@
+mode strict
+errors
+1:0-1:1 unknown-symbol Unknown symbol '_'
+1:4-1:8 unknown-symbol Unknown symbol 'n255'
+2:0-5:3 generic Function exits without returning the annotated values
+3:0-3:12 call Invalid call
+3:16-3:48 type-mismatch Value of type 'setmetatable<() -> (R1...), unknown>' cannot be used where '{ [*error-type*]: *error-type* }' is required
+3:18-3:47 type-mismatch Value of type '() -> (R1...)' cannot be used where '{ [boolean]: *error-type* }' is required
+3:27-3:46 type-mismatch Value of type '{ @metatable *error-type*, () -> (R1...) }' cannot be used where '('E) -> (R2...)' is required
+4:13-4:14 type-mismatch Value of type '() -> (R1...)' cannot be used where '{ [() -> (R1...)]: *error-type* }' is required
+types
+1:0-1:1 *error-type*
+1:4-1:8 *error-type*
+2:0-5:3 () -> (R1...)
+2:9-2:10 () -> (R1...)
+3:0-3:49 *error-type*
+3:0-3:15 setmetatable<() -> (R1...), unknown>
+3:0-3:12 any
+3:13-3:14 () -> (R1...)
+3:16-3:48 *error-type*
+3:16-3:17 () -> (R1...)
+3:18-3:47 boolean
+3:18-3:24 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+3:25-3:26 () -> (R1...)
+3:27-3:46 { @metatable *error-type*, () -> (R1...) }
+3:27-3:39 any
+3:40-3:41 () -> (R1...)
+3:42-3:45 *error-type*
+3:42-3:43 () -> (R1...)
+3:53-3:64 boolean
+3:53-3:59 <E, A..., R1..., R2...>((A...) -> (R1...), (E) -> (R2...), A...) -> (boolean, R1...)
+3:60-3:61 () -> (R1...)
+3:62-3:63 () -> (R1...)
+4:0-4:16 free@0
+4:0-4:10 any
+4:0-4:5 *error-type*
+4:0-4:1 () -> (R1...)
+4:6-4:7 () -> (R1...)
+4:8-4:9 () -> (R1...)
+4:11-4:15 *error-type*
+4:11-4:12 () -> (R1...)
+4:13-4:14 () -> (R1...)
+4:20-4:21 () -> (R1...)

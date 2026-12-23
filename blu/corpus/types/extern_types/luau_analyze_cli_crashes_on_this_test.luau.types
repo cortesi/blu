@@ -1,0 +1,39 @@
+mode strict
+definitions classes
+errors
+22:34-22:45 type-mismatch Property 'nextNode' has incompatible read and write types (expected 't1 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }', got 't1 where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }'). Annotate the table literal or local with the expected type
+types
+1:30-1:32 CircularQueue
+2:0-2:21 CircularQueue
+2:0-2:13 CircularQueue
+2:24-2:37 CircularQueue
+4:0-11:3 (free@0) -> { @metatable CircularQueue, { head: nil } }
+4:9-4:26 (free@0) -> { @metatable CircularQueue, { head: nil } }
+4:9-4:22 CircularQueue
+5:26-7:2 { head: nil }
+6:9-6:12 nil
+8:1-8:46 { @metatable CircularQueue, { head: nil } }
+8:1-8:13 any
+8:14-8:30 { head: nil }
+8:32-8:45 CircularQueue
+10:8-10:24 { @metatable CircularQueue, { head: nil } }
+13:0-24:3 ({- read head: t1 -}) -> () where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }
+13:9-13:27 ({- read head: t1 -}) -> () where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }
+13:9-13:22 CircularQueue
+16:4-16:13 t1 where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }
+16:4-16:8 {- read head: t1 -} where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }
+17:16-20:3 t1 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }
+18:14-18:32 t2 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }
+18:14-18:23 t1 where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }
+18:14-18:18 {- read head: t1 -} where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }
+19:14-19:23 t1 where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }
+19:14-19:18 {- read head: t1 -} where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }
+21:2-21:31 t1 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }
+21:2-21:22 t2 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }
+21:2-21:13 t1 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }
+21:34-21:45 t1 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }
+22:2-22:31 t1 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }
+22:2-22:22 t1 where t1 = { prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t3 } ; t3 = { nextNode: t2, prevNode: t3 }
+22:2-22:13 t1 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }
+22:34-22:45 t1 where t1 = { nextNode: { prevNode: t1 }, prevNode: t2 } ; t2 = { nextNode: t1, prevNode: t2 }
+26:7-26:20 CircularQueue

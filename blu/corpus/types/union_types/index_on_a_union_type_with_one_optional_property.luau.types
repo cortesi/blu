@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+4:8-6:11 (A | B) -> nil | number
+4:17-4:18 (A | B) -> nil | number
+5:19-5:22 nil | number
+5:19-5:20 A | B

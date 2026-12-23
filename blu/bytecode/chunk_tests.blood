@@ -1,0 +1,34 @@
+namespace blu.bytecode
+
+test "a listing shows each constant and instruction" {
+    let texts: std.arena.Arena<TextId, Vec<u8>> = std.arena.Arena.new()
+    let constants: std.arena.Arena<ConstId, Constant> = std.arena.Arena.new()
+    let name = constants.alloc(.String(texts.alloc(b"a\n".to_vec())))
+    constants.alloc(.Number((2.0f64).to_bits()))
+    constants.alloc(.Number((-0.0f64).to_bits()))
+    constants.alloc(.Number((0.5f64).to_bits()))
+    constants.alloc(.Import([name]))
+    constants.alloc(.Template([TemplateField { key: name, value: .Some(name) }, TemplateField { key: name, value: .None }]))
+    let r = Reg.of(1)
+    let code: Vec<Instr> = [
+        .FastCall2K { builtin: .MathAbs, arg: r, arg2: name, skip: 3 }
+        .Call { func: r, args: .Rest, results: .Exactly(2) }
+        .Jump { target: Pc.of(0) }
+    ]
+    let protos: std.arena.Arena<ProtoId, Proto> = std.arena.Arena.new()
+    protos.alloc(Proto {
+        debug_name: "f", line_defined: 3, num_params: 1, num_upvalues: 0, is_vararg: true, max_stack_size: 4
+        code, lines: [3, 4, 4], constants
+    })
+    std.test.assert_eq("listing", Chunk { protos, texts }.listing(), "P0 \"f\" line 3, params 1 and ..., upvalues 0, stack 4
+  @0 3: FastCall2K { builtin: MathAbs, arg: R1, skip: 3, arg2: K0 }
+  @1 4: Call { func: R1, args: rest, results: 2 }
+  @2 4: Jump { target: @0 }
+  K0 \"a\\0a\"
+  K1 2
+  K2 0x8000000000000000
+  K3 0x3fe0000000000000
+  K4 import K0
+  K5 template K0=K0 K0
+")
+}

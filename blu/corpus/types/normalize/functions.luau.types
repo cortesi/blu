@@ -1,0 +1,16 @@
+mode strict
+errors
+4:46-4:47 type-mismatch Value of type 'nil | number' cannot be used where 'number' is required; guard the optional value before use
+types
+1:8-1:50 (number) -> number
+1:17-1:18 (number) -> number
+1:45-1:46 number
+2:8-2:50 (number) -> number
+2:17-2:18 (number) -> number
+2:45-2:46 number
+4:8-4:51 (nil | number) -> number
+4:17-4:18 (nil | number) -> number
+4:46-4:47 nil | number
+5:8-5:51 (number) -> nil | number
+5:17-5:18 (number) -> nil | number
+5:46-5:47 number

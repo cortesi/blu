@@ -1,0 +1,83 @@
+/// The JSON that Ruau's hosts send and receive. Nothing else here knows of it.
+namespace blu.script_api
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields: true)
+priv struct WireQuery {
+    @std.Json(default: true)
+    list: bool
+    @std.Json(default: true)
+    filter: Option<str>
+}
+
+@derive(std.Json)
+priv enum WireLoad {
+    @std.Json(rename: "global")
+    Global { roots: Vec<str> }
+    @std.Json(rename: "require")
+    Require { path: str }
+}
+
+@derive(std.Json)
+priv struct WireEntry {
+    path: str
+    source: str
+    load: Option<WireLoad>
+    availability: str
+}
+
+@derive(std.Json)
+priv struct WireResponse {
+    mode: str
+    query: Option<str>
+    complete: bool
+    content: str
+    entries: Vec<WireEntry>
+    candidates: Vec<str>
+}
+
+@derive(std.Json)
+priv struct WireError {
+    kind: str
+    message: str
+    candidates: Vec<str>
+    remediation: Option<str>
+    actual_bytes: Option<u64>
+    limit_bytes: Option<u64>
+}
+
+/// Reads `{"list":bool,"filter":string}`, where either may be left out.
+pub fn ScriptApiQuery.from_json(text: str) -> ScriptApiQuery fails { ScriptApiError } {
+    let wire: WireQuery = try { std.json.decode(text)? } catch {
+        e => fail invalid("script API query is not valid: ${e.format()}")
+    }
+    ScriptApiQuery { list: wire.list, filter: wire.filter.clone() }
+}
+
+priv fn wire_load(load: ScriptApiLoad) -> WireLoad {
+    match load {
+        .Global { roots } => .Global { roots: roots.clone() }
+        .Require { path } => .Require { path: path.clone() }
+    }
+}
+
+priv fn wire_entry(e: ScriptApiEntry) -> WireEntry {
+    let load: Option<WireLoad> = if e.load is .Some(load) { .Some(wire_load(load)) } else { .None }
+    let availability = availability_name(e.availability)
+    WireEntry { path: e.path.clone(), source: e.source.clone(), load, availability }
+}
+
+pub fn ScriptApiResponse.to_json(r: ScriptApiResponse) -> str {
+    let mode: str = match r.mode { .Overview => "overview", .List => "list", .Detail => "detail" }
+    std.json.encode(WireResponse {
+        mode, query: r.query.clone(), complete: r.complete, content: r.content.clone(),
+        entries: [wire_entry(e) for e in r.entries], candidates: r.candidates.clone()
+    })
+}
+
+pub fn ScriptApiError.to_json(e: ScriptApiError) -> str {
+    std.json.encode(WireError {
+        kind: e.kind.code(), message: e.message.clone(), candidates: e.candidates.clone(), remediation: e.remediation.clone(),
+        actual_bytes: e.actual_bytes, limit_bytes: e.limit_bytes
+    })
+}

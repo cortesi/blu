@@ -1,0 +1,19 @@
+mode strict
+definitions instances
+errors
+8:18-8:34 type-mismatch Value of type '{ Player: {  } }?' could be nil when reading 'Player'
+types
+1:70-1:80 any
+1:70-1:73 nil
+3:26-3:51 nil | { Player: {  } }
+3:26-3:39 (unknown, boolean) -> nil | { Player: {  } }
+3:40-3:43 nil
+3:45-3:50 false
+4:11-4:24 boolean
+4:15-4:24 nil | { Player: {  } }
+5:24-5:48 nil | { Player: {  } }
+5:24-5:37 (unknown, boolean) -> nil | { Player: {  } }
+5:38-5:41 nil
+5:43-5:47 true
+8:18-8:34 {  }
+8:18-8:27 nil | { Player: {  } }

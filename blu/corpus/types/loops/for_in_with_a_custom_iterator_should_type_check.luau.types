@@ -1,0 +1,14 @@
+mode strict
+errors
+7:12-7:13 type-mismatch Value of type 'number' cannot be used where 'string' is required
+types
+1:8-5:11 (number, free@0) -> () -> number
+2:19-4:15 () -> number
+3:23-3:24 number
+7:25-7:37 () -> number
+7:25-7:30 (number, free@0) -> () -> number
+7:31-7:32 number
+7:34-7:36 number
+8:12-8:20 nil
+8:12-8:17 <T...>(T...) -> ()
+8:18-8:19 string

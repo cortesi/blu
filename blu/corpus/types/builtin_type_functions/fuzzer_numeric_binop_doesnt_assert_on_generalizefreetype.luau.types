@@ -1,0 +1,6 @@
+mode strict
+errors
+1:0-2:0 parse Expected '(', '{' or <string> when parsing function call, got 'local'
+2:0-2:5 parse Expected identifier when parsing method name, got 'local'
+6:0-6:1 parse Ambiguous syntax: this looks like an argument list for a function call, but could also be a start of new statement; use ';' to separate statements
+types

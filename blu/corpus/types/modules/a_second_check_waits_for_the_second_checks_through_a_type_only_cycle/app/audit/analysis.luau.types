@@ -1,0 +1,15 @@
+mode strict
+types only
+errors
+types
+0:14-0:34 any
+0:14-0:21 any
+0:22-0:33 "app/audit"
+1:16-1:37 any
+1:16-1:23 any
+1:24-1:36 "app/report"
+2:0-4:3 (Analysis, Summary | nil) -> string
+3:11-3:22 string
+3:11-3:19 Analysis
+5:7-5:20 { run: (Analysis, Summary | nil) -> string }
+5:15-5:18 (Analysis, Summary | nil) -> string

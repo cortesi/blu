@@ -1,0 +1,8 @@
+mode strict
+errors
+types
+1:18-1:30 <T>(T) -> T
+1:18-1:23 typeof(table)
+2:8-2:16 typeof(table)
+2:8-2:9 <T>(T) -> T
+2:10-2:15 typeof(table)

@@ -1,0 +1,10 @@
+mode nonstrict
+definitions classes
+errors
+types
+3:8-5:11 (BaseClass, string) -> ()
+4:12-4:31 free@0
+4:12-4:17 <T...>(T...) -> ()
+4:18-4:30 any
+4:18-4:24 BaseClass
+4:25-4:29 string

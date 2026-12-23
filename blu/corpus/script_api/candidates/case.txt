@@ -1,0 +1,39 @@
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+limits 4096 4096 4096 2
+source first
+description first API.
+require one/common
+availability materializable
+source second
+description second API.
+require two/common
+availability materializable
+source third
+description third API.
+require three/zeta
+availability materializable
+query missing
+query common
+json {"filter":"missing"}
+json {"filter":"common"}
+reset
+guide Discover the checked API before you write a script.
+task Network: Request network.capture, then load browser/network.
+source one
+description one API.
+global Alpha
+availability materializable
+source two
+description two API.
+global betaMATCH
+availability materializable
+source three
+description three API.
+global GammaMatch
+availability materializable
+source four
+description four API.
+global aardvark
+availability materializable
+query mAtCh

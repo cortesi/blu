@@ -1,0 +1,6 @@
+options declare classes
+ {0:0-6:4 end
+  (do 1:8-4:11 {1:8-4:11 end
+   (class 2:18-2:28 local ['Foo'#0 2:24-2:27 0 const])
+   (expr 3:12-3:22 (call 3:12-3:22 3:18-3:22 (global 3:12-3:17 'print') [ (local 3:18-3:21 'Foo'#0)]))})
+  (expr 5:8-5:18 (call 5:8-5:18 5:14-5:18 (global 5:8-5:13 'print') [ (global 5:14-5:17 'Foo')]))}

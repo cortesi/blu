@@ -1,0 +1,18 @@
+mistyped:5: invalid argument #1 to 'save': at .isGift: expected boolean, got nil
+mistyped:6: invalid argument #1 to 'save': at .id: expected integer, got string
+mistyped:7: invalid argument #1 to 'save': at .status: expected one of "Open", "on its way", got "Lost"
+mistyped:8: invalid argument #1 to 'save': at .lines: at [1]: at .count: expected integer, got nil
+mistyped:9: invalid argument #1 to 'save': at .note: expected string, got number
+mistyped:10: invalid argument #1 to 'save': at .isGift: expected boolean, got string
+mistyped:11: invalid argument #1 to 'save': at .status: expected one of "Open", "on its way", got number
+mistyped:12: invalid argument #1 to 'save': at .lines: at [1]: at .sku: expected string, got number
+mistyped:13: invalid argument #1 to 'find': expected integer, got nil
+mistyped:14: invalid argument #1 to 'sum': at .second: expected number, got string
+mistyped:15: invalid argument #1 to 'count': at .children: at [1]: at .children: expected table, got nil
+mistyped:16: invalid argument #1 to 'stockOf': at map pair 1 value: expected number, got string
+mistyped:17: attempt to index nil with 'id'
+mistyped:18: invalid argument #1 to 'fits': expected Key, got Door
+mistyped:19: invalid argument #1 to 'knock': expected integer, got string
+mistyped:20: attempt to call missing method 'slam' of userdata
+mistyped:21: attempt to call a nil value
+mistyped:22: invalid argument #1 to 'find': expected integer, got string

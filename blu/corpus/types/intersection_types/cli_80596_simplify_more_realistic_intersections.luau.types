@@ -1,0 +1,9 @@
+mode strict
+errors
+types
+13:8-15:11 (A & B) -> number
+13:17-13:18 (A & B) -> number
+14:19-14:29 number
+14:19-14:24 nil | number
+14:19-14:22 A & B
+14:28-14:29 number

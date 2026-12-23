@@ -1,0 +1,7 @@
+mode strict
+errors
+types
+1:18-1:28 string
+1:18-1:21 "a"
+1:25-1:28 "b"
+2:25-2:26 string

@@ -1,0 +1,1 @@
+type t10<x> = typeof(table)
