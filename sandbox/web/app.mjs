@@ -127,7 +127,7 @@ async function compile() {
 }
 
 function show(id) {
-  if (id !== 'output' && engine.playing) {
+  if (id !== 'output' && engine.active) {
     const tab = tabs.find(t => t.getAttribute('aria-controls') === id)
     engine.pause('Paused when you opened ' + tab.firstChild.textContent + '.')
   }
@@ -162,14 +162,14 @@ $('#level').onchange = () => {
   analyze()
 }
 
-function run(previewReason = '') {
+function run() {
   if (dirty) persist()
   dirty = false
   show('output')
-  engine.run(current, previewReason)
+  engine.run(current)
 }
 
-function loadProject(data, mode = 'manual') {
+function loadProject(data) {
   const next = project(data)
   clearTimeout(analysisTimer)
   current = next
@@ -180,14 +180,14 @@ function loadProject(data, mode = 'manual') {
   $('#saved').textContent = ''
   show('output')
   selectFile(current.entry, true)
-  // Never auto-run shared, imported, or locally restored code.
-  if (mode !== 'manual' && data.expect === 'Runs') {
-    // Reduced motion suppresses automatic playback, never an explicit Run.
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    run(reduced ? 'Reduced motion is on. Press Play to animate.'
-      : mode === 'preview' ? 'Still preview. Press Play to animate.' : '')
-  } else if (mode !== 'manual' && data.expect === 'CheckErrors') show('problems')
-  else $('#stdout').textContent = 'Press Run to execute this project.'
+  $('#stdout').textContent = 'Press Run to execute this project.'
+}
+
+// Only the built-in catalog may start a script without an explicit Run.
+function loadExample(example) {
+  loadProject(example)
+  if (example.expect === 'Runs') run()
+  else if (example.expect === 'CheckErrors') show('problems')
 }
 
 function catalog() {
@@ -204,7 +204,7 @@ function catalog() {
       if (!replaceProject()) return
       $('#picker').close()
       history.replaceState(null, '', '#' + item.slug)
-      loadProject(item, 'play')
+      loadExample(item)
     }
     list.append(button)
   }
@@ -215,7 +215,7 @@ function replaceProject() {
   return (!dirty && !$('#saved').textContent) || confirm('Replace the current project? Export JSON in Settings to keep a copy.')
 }
 $('#examples').onclick = () => {
-  if (engine.playing) engine.pause('Paused when you opened Examples.')
+  if (engine.active) engine.pause('Paused when you opened Examples.')
   $('#filter').value = ''
   catalog()
   $('#picker').showModal()
@@ -271,7 +271,7 @@ $('#manage').onclick = () => fileDialog(true)
 $('#find').onclick = () => editor.find()
 
 $('#settings').onclick = () => {
-  if (engine.playing) engine.pause('Paused when you opened Project settings.')
+  if (engine.active) engine.pause('Paused when you opened Project settings.')
   $('#entry').replaceChildren(...current.files.map(f => new Option(f.name, f.name)))
   $('#entry').value = current.entry
   $('#budget').value = current.gas
@@ -331,7 +331,7 @@ function start() {
     const example = examples.find(e => e.slug === slug)
     if (example) {
       const tab = tabs.find(t => t.getAttribute('aria-controls') === panel)
-      loadProject(example, tab && panel !== 'output' ? 'preview' : 'play')
+      loadExample(example)
       if (tab) show(panel)
       return
     }
@@ -342,7 +342,7 @@ function start() {
       return
     }
   } catch (error) { toast('Cannot load project. ' + error.message) }
-  loadProject(examples[0], 'preview')
+  loadExample(examples[0])
 }
 window.addEventListener('hashchange', () => { if (replaceProject()) start() })
 window.addEventListener('pagehide', () => { if (dirty) persist() })

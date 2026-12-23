@@ -90,7 +90,7 @@ test('the static playground runs in Chromium', async t => {
   t.after(() => browser.close())
 
   async function open(t, href = url, viewport) {
-    const page = await browser.newPage({ viewport, serviceWorkers: 'block', reducedMotion: 'no-preference' })
+    const page = await browser.newPage({ viewport, serviceWorkers: 'block' })
     const errors = []
     t.after(async () => {
       await page.close()
@@ -122,19 +122,23 @@ test('the static playground runs in Chromium', async t => {
     await page.goto(url + '#welcome')
     await page.locator('#stdout', { hasText: 'drew 700 seeds' }).waitFor()
     await page.getByRole('tab', { name: 'Output', selected: true }).waitFor()
+    await page.goto(url + '#fireworks/gas')
+    await page.locator('#gas button').first().waitFor()
+    await page.getByRole('tab', { name: 'Output' }).click()
+    await shows(page, '#reason', 'Paused when you opened Gas.')
+    await page.getByRole('button', { name: 'Play animation' }).click()
+    await shows(page, '#state', 'Playing')
   })
 
   await t.test('Welcome draws, plays, pauses, steps and exposes host declarations', async t => {
     const page = await open(t)
     await shows(page, '#status', 'No problems')
-    await shows(page, '#state', 'Paused')
-    await shows(page, '#reason', 'Still preview. Press Play to animate.')
+    await shows(page, '#state', 'Playing')
     assert.match(await page.textContent('#stdout'), /drew 700 seeds/)
     const image = () => page.locator('canvas').evaluate(el => el.toDataURL())
     const initial = await image()
-    await page.getByRole('button', { name: 'Play animation' }).click()
-    await shows(page, '#state', 'Playing')
-    await page.waitForFunction(() => parseFloat(document.querySelector('#time').textContent) > 0.04)
+    const start = parseFloat(await page.textContent('#time'))
+    await page.waitForFunction(t => parseFloat(document.querySelector('#time').textContent) > t + 0.04, start)
     await page.getByRole('button', { name: 'Pause animation' }).click()
     await shows(page, '#state', 'Paused')
     await shows(page, '#reason', 'Paused manually.')
@@ -149,14 +153,11 @@ test('the static playground runs in Chromium', async t => {
     assert.match(await page.textContent('#api pre'), /declare json/)
   })
 
-  await t.test('reduced motion holds the Fireworks preview but Run and Restart play it', async t => {
+  await t.test('Fireworks plays automatically and on Run even when the browser requests reduced motion', async t => {
     const page = await open(t)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(url + '#fireworks')
-    await shows(page, '#reason', 'Reduced motion is on. Press Play to animate.')
-    await shows(page, '#state', 'Paused')
-    await shows(page, '#time', '0.00 s')
-    await page.getByRole('button', { name: /^Run / }).click()
+    await shows(page, '#title', 'Fireworks')
     await shows(page, '#state', 'Playing')
     await page.waitForFunction(() => parseFloat(document.querySelector('#time').textContent) > 0.1)
     assert.equal(await page.textContent('#reason'), '')
@@ -173,6 +174,11 @@ test('the static playground runs in Chromium', async t => {
     await page.getByRole('tab', { name: 'Gas' }).click()
     await page.getByRole('tab', { name: 'Output' }).click()
     await shows(page, '#reason', 'Paused when you opened Gas.')
+    await page.click('#settings')
+    await page.click('#config button.primary')
+    await page.getByRole('button', { name: /^Run / }).click()
+    await shows(page, '#state', 'Playing')
+    await page.click('#play')
     await page.keyboard.press('Control+Enter')
     await shows(page, '#state', 'Playing')
   })
@@ -234,7 +240,7 @@ test('the static playground runs in Chromium', async t => {
 
   await t.test('a callback that waits for frame two still gets controls and a clean canvas', async t => {
     const page = await open(t)
-    await shows(page, '#state', 'Paused')
+    await shows(page, '#state', 'Playing')
     await setHidden(page, true)
     await replaceSource(page, `canvas.animate(function(t, dt)
         if t > dt then canvas.circle(240, 180, 90, "#ffcc00") end
@@ -252,7 +258,7 @@ test('the static playground runs in Chromium', async t => {
     assert.ok(await hasPicture(page))
   })
 
-  await t.test('every drawing example shows a still from the picker with reduced motion', async t => {
+  await t.test('every drawing example renders from the picker and animations play immediately', async t => {
     const page = await open(t)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     for (const item of examples.filter(e => e.expect === 'Runs' && e.files.some(f => f.source.includes('canvas.')))) {
@@ -261,11 +267,11 @@ test('the static playground runs in Chromium', async t => {
       await page.locator('#catalog button').filter({ hasText: item.description }).click()
       await shows(page, '#title', item.name)
       const animated = item.files.some(f => f.source.includes('canvas.animate'))
-      await shows(page, '#state', animated ? 'Paused' : 'Finished')
+      await shows(page, '#state', animated ? 'Playing' : 'Finished')
       assert.ok(await page.locator('canvas').isVisible(), item.name)
       assert.ok(await hasPicture(page), item.name)
       if (animated) {
-        assert.ok(await page.getByRole('button', { name: 'Play animation' }).isVisible(), item.name)
+        assert.ok(await page.getByRole('button', { name: 'Pause animation' }).isVisible(), item.name)
       }
     }
   })
@@ -344,7 +350,7 @@ test('the static playground runs in Chromium', async t => {
 
   await t.test('long profiles reveal additional rows without dropping costs', async t => {
     const page = await open(t)
-    await shows(page, '#state', 'Paused')
+    await shows(page, '#state', 'Playing')
     await replaceSource(page, 'local n = 0\n' + 'n += 1\n'.repeat(300) + 'return n')
     await page.click('#run')
     await shows(page, '#state', 'Finished')
@@ -421,7 +427,7 @@ test('the static playground runs in Chromium', async t => {
 
   await t.test('a portrait pane recovers from syntax and runtime failures after editing', async t => {
     const page = await open(t, url, { width: 390, height: 844 })
-    await shows(page, '#state', 'Paused')
+    await shows(page, '#state', 'Playing')
     const editor = await page.locator('#editor').boundingBox()
     const canvas = await page.locator('canvas').boundingBox()
     assert.ok(editor.height > 100 && canvas.height > 100 && editor.y + editor.height <= canvas.y)

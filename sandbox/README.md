@@ -23,9 +23,8 @@ are build products ignored by Git.
 
 ## Try the examples
 
-Selecting an animated example or opening its link starts playback. With
-reduced motion enabled, the playground shows a still and explains why.
-The initial Welcome screen always opens paused. **Run** and **Restart**
+Built-in animations start playing when you open them, including Welcome
+on a fresh visit. **Run** and **Restart**
 start the script from the beginning and play the animation. Use **Pause**
 and **Resume** under the canvas to keep your place. A link ending in `#welcome`
 opens the sunflower example even if the browser has a saved draft. Append

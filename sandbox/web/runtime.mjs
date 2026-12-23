@@ -184,11 +184,10 @@ export function runtime({ openLine, updateGutter, restart }) {
     schedule()
   }
 
-  async function run(project, previewReason) {
+  async function run(project) {
     clear()
     const token = epoch
     running = true
-    pauseReason = previewReason
     budget = remaining = project.gas
     perFrame = project.gasScope === 'frame'
     buttons()
@@ -247,5 +246,7 @@ export function runtime({ openLine, updateGutter, restart }) {
     last = 0
     schedule()
   })
-  return { run, clear, pause, profile, stop, get playing() { return playing } }
+  // An inspector can open before the first worker reply. Honor that pause
+  // before scheduling the first animation frame.
+  return { run, clear, pause, profile, stop, get active() { return running || playing } }
 }
