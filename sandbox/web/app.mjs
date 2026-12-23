@@ -1,13 +1,15 @@
 import { createEditor } from './editor.mjs'
 import { examples } from './examples.mjs'
 import { Bridge } from './bridge.mjs'
-import { project, load, save, checkName, linkTo, fromLink } from './project.mjs'
+import { project, loadDrafts, saveDraft, checkName, linkTo, fromLink } from './project.mjs'
 import { runtime } from './runtime.mjs'
 import { $, el, icon, toast, download, setupUI } from './ui.mjs'
 
 setupUI()
 const compiler = new Bridge()
 const tabs = Array.from(document.querySelectorAll('[role=tab]'))
+const drafts = loadDrafts()
+let draft, browsingDrafts = false
 let current, active, revision = 0, analysisTimer, dirty = false, size = 14
 let view = 'output'
 const editor = createEditor($('#editor'), {
@@ -40,16 +42,21 @@ function request(op) {
   return { op, files, entry, file: active.name, optimization }
 }
 
-function persist() {
-  try {
-    save(current)
-    // Reopening the edited example should recover the draft, not its starting source.
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search)
-    $('#saved').textContent = 'Saved locally'
-  } catch (error) {
-    $('#saved').textContent = 'Unsaved'
-    toast(error.message)
-  }
+function draftLocation() {
+  history.replaceState({ draft: draft.id }, '', location.pathname + location.search)
+}
+
+function draftStatus() {
+  return draft.stored ? 'Saved in My drafts' : 'This tab only'
+}
+
+function persist(updateLocation = true) {
+  const warn = draft?.stored !== false
+  draft = saveDraft(drafts, draft, current)
+  dirty = false
+  if (updateLocation) draftLocation()
+  $('#saved').textContent = draftStatus()
+  if (!draft.stored && warn) toast('Storage unavailable. Export this draft before closing the tab.')
 }
 
 function changed() {
@@ -61,7 +68,7 @@ function changed() {
   $('#status').className = 'quiet'
   clearTimeout(analysisTimer)
   analysisTimer = setTimeout(() => {
-    persist()
+    if (dirty) persist()
     analyze()
   }, 180)
 }
@@ -164,20 +171,21 @@ $('#level').onchange = () => {
 
 function run() {
   if (dirty) persist()
-  dirty = false
   show('output')
   engine.run(current)
 }
 
-function loadProject(data) {
-  const next = project(data)
+function loadProject(data, saved = null) {
+  // Keeping the draft's file objects also keeps its in-tab editor history.
+  const next = saved ? saved.data : project(data)
   clearTimeout(analysisTimer)
+  draft = saved
   current = next
   dirty = false
   engine.clear()
   $('#title').textContent = current.name
   $('#level').value = String(current.optimization)
-  $('#saved').textContent = ''
+  $('#saved').textContent = draft ? draftStatus() : ''
   show('output')
   selectFile(current.entry, true)
   $('#stdout').textContent = 'Press Run to execute this project.'
@@ -194,6 +202,7 @@ function catalog() {
   const query = $('#filter').value.trim().toLowerCase()
   const list = $('#catalog')
   list.replaceChildren()
+  if (browsingDrafts) return draftCatalog(list, query)
   let group
   for (const item of examples) {
     if (![item.name, item.group, item.description].join(' ').toLowerCase().includes(query)) continue
@@ -201,9 +210,8 @@ function catalog() {
     const button = el('button', item.name)
     button.append(el('small', item.description))
     button.onclick = () => {
-      if (!replaceProject()) return
       $('#picker').close()
-      history.replaceState(null, '', '#' + item.slug)
+      history.pushState(null, '', '#' + item.slug)
       loadExample(item)
     }
     list.append(button)
@@ -211,18 +219,73 @@ function catalog() {
   if (!list.childElementCount) list.append(el('p', 'No matching examples.', 'empty'))
 }
 
-function replaceProject() {
-  return (!dirty && !$('#saved').textContent) || confirm('Replace the current project? Export JSON in Settings to keep a copy.')
+function recentDrafts() {
+  return [...drafts.values()].sort((a, b) => b.updated - a.updated)
 }
-$('#examples').onclick = () => {
-  if (engine.active) engine.pause('Paused when you opened Examples.')
-  $('#filter').value = ''
+
+function draftCatalog(list, query) {
+  for (const saved of recentDrafts()) {
+    const { name, files, entry } = saved.data
+    if (![name, ...files.map(f => f.name)].join(' ').toLowerCase().includes(query)) continue
+    const row = el('div', '', 'row')
+    const button = el('button', name)
+    const date = saved.updated ? new Date(saved.updated).toLocaleString() : 'Saved locally'
+    button.append(el('small', [entry, saved.stored ? date : 'This tab only'].join(' · ')))
+    button.onclick = () => {
+      $('#picker').close()
+      history.pushState({ draft: saved.id }, '', location.pathname + location.search)
+      loadProject(saved.data, saved)
+    }
+    const remove = el('button', '', 'deleteDraft')
+    remove.title = 'Delete draft ' + name
+    remove.setAttribute('aria-label', remove.title)
+    remove.append(icon('trash'))
+    remove.onclick = () => {
+      if (!confirm('Delete the draft “' + name + '”?')) return
+      try { localStorage.removeItem(saved.id) } catch {
+        if (saved.stored) return toast('Could not delete this draft.')
+      }
+      drafts.delete(saved.id)
+      if (draft === saved) {
+        draft = null
+        history.replaceState(null, '', location.pathname + location.search)
+        $('#saved').textContent = 'Draft deleted'
+      }
+      browse(true)
+    }
+    row.append(button, remove)
+    list.append(row)
+  }
+  if (!list.childElementCount) list.append(el('p', query ? 'No matching drafts.' :
+    'Edit an example or import a project to save a draft here.', 'empty'))
+}
+
+function browse(showDrafts) {
+  browsingDrafts = showDrafts
+  $('#browseExamples').setAttribute('aria-pressed', String(!showDrafts))
+  $('#browseDrafts').setAttribute('aria-pressed', String(showDrafts))
+  $('#draftCount').textContent = drafts.size || ''
+  const filter = $('#filter')
+  filter.placeholder = showDrafts ? 'Filter drafts…' : 'Filter examples…'
+  filter.setAttribute('aria-label', showDrafts ? 'Filter drafts' : 'Filter examples')
+  filter.value = ''
   catalog()
+  $('#catalog').scrollTop = 0
+  filter.focus()
+}
+$('#browseExamples').onclick = () => browse(false)
+$('#browseDrafts').onclick = () => browse(true)
+$('#examples').onclick = () => {
+  if (dirty) persist()
+  if (engine.active) engine.pause('Paused when you opened Examples.')
   $('#picker').showModal()
-  $('#filter').focus()
+  browse(false)
 }
 $('#filter').oninput = catalog
 $('#filter').onkeydown = e => {
+  // Closing the dialog restores focus to its launcher. Don't let the same
+  // Enter key activate it again and immediately pause the selected example.
+  if (e.key === 'Enter' || e.key === 'ArrowDown') e.preventDefault()
   if (e.key === 'Enter') $('#catalog button')?.click()
   if (e.key === 'ArrowDown') $('#catalog button')?.focus()
 }
@@ -284,11 +347,13 @@ $('#config form').onsubmit = e => {
   e.preventDefault()
   size = Number($('#size').value)
   editor.setFontSize(size)
-  current.entry = $('#entry').value
-  current.gas = Number($('#budget').value)
-  current.gasScope = $('#gasScope').value
-  current.memory = Number($('#limit').value)
+  const settings = {
+    entry: $('#entry').value, gas: Number($('#budget').value),
+    gasScope: $('#gasScope').value, memory: Number($('#limit').value),
+  }
   $('#config').close()
+  if (Object.keys(settings).every(key => current[key] === settings[key])) return
+  Object.assign(current, settings)
   changed()
   selectFile(active.name, true)
 }
@@ -305,7 +370,7 @@ $('#upload').onchange = async () => {
     const text = await file.text()
     const incoming = project(/\.luau?$/.test(file.name)
       ? { name: file.name, files: [{ name: file.name, source: text }] } : JSON.parse(text))
-    if (!replaceProject()) return
+    if (dirty) persist()
     $('#config').close()
     loadProject(incoming)
     persist()
@@ -335,16 +400,20 @@ function start() {
       if (tab) show(panel)
       return
     }
-    const saved = load()
+    const saved = drafts.get(history.state?.draft) ?? recentDrafts()[0]
     if (saved) {
-      loadProject(saved)
-      $('#saved').textContent = 'Restored locally'
+      loadProject(saved.data, saved)
+      draftLocation()
       return
     }
   } catch (error) { toast('Cannot load project. ' + error.message) }
   loadExample(examples[0])
 }
-window.addEventListener('hashchange', () => { if (replaceProject()) start() })
+// Drafts share a URL, so Back and Forward can change history state alone.
+window.addEventListener('popstate', () => {
+  if (dirty) persist(false)
+  start()
+})
 window.addEventListener('pagehide', () => { if (dirty) persist() })
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.defaultPrevented && !$('dialog[open]')) {

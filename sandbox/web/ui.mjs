@@ -10,6 +10,7 @@ const paths = {
   reset: 'M4 4v6h6M4 10a8 8 0 1 1 1 7',
   plus: 'M5 12h14M12 5v14',
   close: 'm6 6 12 12M6 18 18 6',
+  trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   find: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   file: 'M4 4v16h16V4zm4 4h8v8H8z',

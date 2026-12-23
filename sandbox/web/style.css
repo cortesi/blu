@@ -124,10 +124,17 @@ dialog form .row { margin-top: 6px }
 .row { justify-content: space-between }
 h2 { font-size: 18px; font-weight: 600 }
 #picker { width: min(530px, 94vw); overflow: hidden }
+#picker [role=group] { padding: 3px; border-radius: 9px; background: var(--base) }
+#picker [aria-pressed] { padding: 6px 12px }
+#picker [aria-pressed=true] { background: #29364c; color: var(--ink) }
+#draftCount { font-size: 12px; color: var(--blue) }
+#draftCount:empty { display: none }
 #filter { width: 100%; margin: 12px 0 }
 #catalog { overflow: auto; height: min(56dvh, 600px) }
 #catalog h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--blue); margin: 12px 8px 5px }
-#catalog button { display: block; white-space: normal; text-align: left; font-size: 15px; width: 100%; color: var(--ink) }
+#catalog button { display: block; white-space: normal; overflow-wrap: anywhere; text-align: left; font-size: 15px; width: 100%; color: var(--ink) }
+#catalog .deleteDraft { width: auto; color: var(--mid) }
+#catalog .deleteDraft:hover { color: var(--pink) }
 #catalog small { display: block; font-size: 13px; color: var(--mid); font-weight: 400; margin-top: 4px }
 #toast { position: fixed; inset: auto 50% 45px auto; transform: translateX(50%); z-index: 20; padding: 10px 15px; background: #303c53; color: white; border-radius: 7px; box-shadow: 0 5px 24px #02051066 }
 @media (max-width: 960px) {

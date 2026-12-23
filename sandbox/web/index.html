@@ -80,8 +80,14 @@
     <span id="saved"></span><div class="expand"></div>
     <span id="cursor">Ln 1, Col 1</span><span>Luau</span><span id="runtime">blu · Wasm</span>
   </footer>
-  <dialog id="picker">
-    <div class="row"><h2>Examples</h2><button class="dismiss" aria-label="Close"><i data-icon="close"></i></button></div>
+  <dialog id="picker" aria-label="Examples and drafts">
+    <div class="row">
+      <div class="row" role="group" aria-label="Browse projects">
+        <button id="browseExamples" aria-pressed="true">Examples</button>
+        <button id="browseDrafts" aria-pressed="false">My drafts<span id="draftCount"></span></button>
+      </div>
+      <button class="dismiss" aria-label="Close"><i data-icon="close"></i></button>
+    </div>
     <input type="search" id="filter" aria-label="Filter examples" placeholder="Filter examples…" autofocus>
     <div id="catalog"></div>
   </dialog>

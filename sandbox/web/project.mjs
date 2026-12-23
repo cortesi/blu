@@ -58,11 +58,35 @@ export function fromLink(hash) {
   return project(JSON.parse(decoder.decode(bytes)))
 }
 
-export function save(data) {
-  localStorage.setItem(key, JSON.stringify(project(data)))
+// Keep the original single draft under its existing key. Each new draft
+// gets its own key so saving one never replaces an unrelated project.
+export function loadDrafts() {
+  const drafts = new Map()
+  let keys
+  try { keys = Object.keys(localStorage) } catch { return drafts }
+  for (const id of keys) {
+    if (id !== key && !id.startsWith(key + '.')) continue
+    try {
+      const data = JSON.parse(localStorage.getItem(id))
+      drafts.set(id, { id, data: project(data), updated: data.updated || 0, stored: true })
+    } catch { /* An unreadable draft must not hide the others. */ }
+  }
+  return drafts
 }
 
-export function load() {
-  const text = localStorage.getItem(key)
-  return text ? project(JSON.parse(text)) : null
+export function saveDraft(drafts, draft, data) {
+  if (!draft) {
+    const id = key + '.' + crypto.getRandomValues(new Uint32Array(4)).join('-')
+    draft = { id, data }
+    drafts.set(id, draft)
+  }
+  draft.updated = Date.now()
+  try {
+    localStorage.setItem(draft.id, JSON.stringify({ ...project(data), updated: draft.updated }))
+    draft.stored = true
+  } catch {
+    // Storage can be disabled or full. Keep the live project in this tab.
+    draft.stored = false
+  }
+  return draft
 }

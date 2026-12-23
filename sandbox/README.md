@@ -61,8 +61,12 @@ The VM shares 32 MiB across frames by default. Settings allow up to 500 million 
 These limits apply to the VM and worker requests. Browser memory for the
 editor, compiler and canvas is separate.
 
-Edits save to one local draft per origin. Export JSON in Project settings
-to keep multiple projects. Import accepts a JSON project or a Luau file.
+Switch examples freely. Edits and imports save to **My drafts** in the
+example picker. Each example opens with its original source, and each
+draft keeps its own files and settings. If browser storage is unavailable,
+drafts stay in the current tab until you reload or close it. Use **Export JSON**
+in Project settings to keep a separate copy. Import accepts a JSON project
+or a Luau file.
 Share copies a URL containing the source in its fragment. Anyone with the
 link can read it. Shared, imported and restored projects wait for Run.
 
