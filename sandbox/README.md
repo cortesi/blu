@@ -24,8 +24,10 @@ are build products ignored by Git.
 ## Try the examples
 
 Selecting an animated example or opening its link starts playback. With
-reduced motion enabled, the playground shows a still and waits for Play.
-The initial Welcome screen always opens paused. A link ending in `#welcome`
+reduced motion enabled, the playground shows a still and explains why.
+The initial Welcome screen always opens paused. **Run** and **Restart**
+start the script from the beginning and play the animation. Use **Pause**
+and **Resume** under the canvas to keep your place. A link ending in `#welcome`
 opens the sunflower example even if the browser has a saved draft. Append
 a panel name to open it directly, as in `#gas-profile/gas`.
 
@@ -43,14 +45,19 @@ a panel name to open it directly, as in `#gas-profile/gas`.
   toward the last project line executed. Each run or animation frame
   reports up to 16,384 lines with costs. The total includes any remaining
   work, which the profile shows separately. The memory reading
-  shows bytes currently charged to the VM. **Gas budget** runs out of gas
-  between frames. Use **Add gas** to continue it.
+  shows bytes currently charged to the VM. **Gas budget** deliberately shares
+  a small allowance across frames. Use **Add gas** to continue it.
 - **Bytecode** shows the active file at O1 or O2. **Host API** lists the
   declarations for `canvas` and `json`.
 
 The [22 examples](examples/) include two deliberate runtime failures.
-By default, a run has 50 million VM steps and 32 MiB of VM memory. Frames
-draw from the same step budget. Settings allow up to 500 million steps and
+By default, the script and each animation frame get 50 million VM steps
+apiece. An animation can keep playing as long as each frame finishes within
+its limit. The gas counter shows total work since Run. Select **Whole run**
+under **Project settings → Animation budget** to share one allowance across
+all frames. Switching away from the browser tab suspends playback until you return.
+
+The VM shares 32 MiB across frames by default. Settings allow up to 500 million steps and
 128 MiB. The browser also stops a worker after a 15-second request timeout.
 These limits apply to the VM and worker requests. Browser memory for the
 editor, compiler and canvas is separate.

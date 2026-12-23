@@ -17,6 +17,8 @@ export function runtime({ openLine, updateGutter, restart }) {
   let epoch = 0, timer = 0, last = 0, time = 0, frame = 0
   let running = false, waiting = false, animated = false, playing = false
   let spent = 0, other = 0, budget = 0, remaining = 0, drawing = []
+  let perFrame = true
+  let started = false, pauseReason = ''
 
   function state(text, mode = '') {
     $('#state').textContent = text
@@ -24,15 +26,19 @@ export function runtime({ openLine, updateGutter, restart }) {
   }
 
   function buttons() {
-    $('#run').replaceChildren(icon(running ? 'stop' : 'run'), running ? 'Stop' : 'Run')
+    const replay = animated && started
+    const action = running ? 'Stop' : replay ? 'Restart' : 'Run'
+    $('#run').replaceChildren(icon(running ? 'stop' : replay ? 'reset' : 'run'), action)
+    $('#run').title = running ? 'Stop project' : 'Run from the beginning (Ctrl or ⌘ + Enter)'
     $('#run').classList.toggle('busy', running)
     if (!running) $('#run').append(shortcut)
-    $('#play').replaceChildren(icon(playing ? 'pause' : 'run'))
-    $('#play').title = playing ? 'Pause animation' : 'Play animation'
+    const label = playing ? 'Pause' : started ? 'Resume' : 'Play'
+    $('#play').replaceChildren(icon(playing ? 'pause' : 'run'), label)
+    $('#play').title = label + ' animation'
     $('#play').setAttribute('aria-label', $('#play').title)
-    $('#play').hidden = $('#step').hidden = !animated
-    $('#play').disabled = $('#step').disabled = !remaining
+    $('#play').hidden = $('#step').hidden = !animated || !remaining
     $('#refill').hidden = !animated || remaining > 0
+    $('#reason').textContent = animated && !playing ? pauseReason : ''
   }
 
   function profile() {
@@ -66,9 +72,10 @@ export function runtime({ openLine, updateGutter, restart }) {
     }
   }
 
-  function pause() {
+  function pause(reason) {
     cancelAnimationFrame(timer)
     playing = false
+    pauseReason = reason
     if (animated && remaining) state('Paused', 'quiet')
     buttons()
     profile()
@@ -79,6 +86,8 @@ export function runtime({ openLine, updateGutter, restart }) {
     cancelAnimationFrame(timer)
     bridge.stop()
     playing = animated = waiting = running = false
+    started = false
+    pauseReason = ''
     state(message, 'quiet')
     buttons()
   }
@@ -100,7 +109,11 @@ export function runtime({ openLine, updateGutter, restart }) {
     animated = Boolean(reply.animated)
     spent += reply.gas || 0
     other += reply.other_gas || 0
-    remaining = reply.out_of_gas ? 0 : Math.max(0, remaining - (reply.gas || 0))
+    // Keep the profile cumulative. Only a completed callback earns a fresh
+    // budget, so a runaway frame still stops and requires user action.
+    if (reply.out_of_gas) remaining = 0
+    else if (animated && perFrame) remaining = budget
+    else remaining = Math.max(0, remaining - (reply.gas || 0))
     for (const line of reply.lines ?? []) {
       const key = line.file + ':' + line.line
       const prev = lines.get(key)
@@ -124,14 +137,17 @@ export function runtime({ openLine, updateGutter, restart }) {
       out.textContent = 'Completed without output.'
     $('#error').textContent = reply.error ?? ''
     $('#cost').textContent = fmt(spent) + ' gas'
-    $('#cost').title = fmt(remaining) + ' gas remaining'
+    $('#cost').title = animated && perFrame && remaining
+      ? fmt(budget) + ' gas per frame' : fmt(remaining) + ' gas remaining'
     $('#heap').textContent = reply.memory ? scale(reply.memory) : ''
     $('#time').textContent = animated || frame ? time.toFixed(2) + ' s' : ''
     if (first && animated && remaining && !drawing.length) return
     if (!reply.ok || !animated || !remaining) {
       playing = false
-      if (reply.out_of_gas || animated && !remaining) state('Out of gas', 'fault')
-      else if (!reply.ok) state('Failed', 'fault')
+      if (reply.out_of_gas || animated && !remaining) {
+        pauseReason = perFrame ? 'Frame exceeded its gas limit.' : 'Whole run used its gas budget.'
+        state('Out of gas', 'fault')
+      } else if (!reply.ok) state('Failed', 'fault')
       else state('Finished')
       buttons()
     } else if (playing) state('Playing')
@@ -151,23 +167,30 @@ export function runtime({ openLine, updateGutter, restart }) {
     if (epoch !== token) return
     waiting = false
     report(reply, false)
-    if (playing) timer = requestAnimationFrame(next)
+    schedule()
+  }
+
+  function schedule() {
+    if (playing && !waiting && !document.hidden) timer = requestAnimationFrame(next)
   }
 
   function play() {
     if (!animated || !remaining) return
-    playing = true
+    playing = started = true
+    pauseReason = ''
     last = 0
     state('Playing')
     buttons()
-    timer = requestAnimationFrame(next)
+    schedule()
   }
 
-  async function run(project, autoplay = true) {
+  async function run(project, previewReason) {
     clear()
     const token = epoch
     running = true
+    pauseReason = previewReason
     budget = remaining = project.gas
+    perFrame = project.gasScope === 'frame'
     buttons()
     state('Running…')
     const reply = await bridge.send({
@@ -183,8 +206,8 @@ export function runtime({ openLine, updateGutter, restart }) {
       if (epoch !== token) return
     }
     running = false
-    buttons()
-    if (autoplay && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) play()
+    if (animated && remaining && !pauseReason) play()
+    else buttons()
   }
 
   function paint() {
@@ -207,15 +230,22 @@ export function runtime({ openLine, updateGutter, restart }) {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('#stage').classList.contains('large')) $('#zoom').click()
   })
-  $('#play').onclick = () => playing ? pause() : play()
-  $('#step').onclick = () => { pause(); next(performance.now(), true) }
+  $('#play').onclick = () => playing ? pause('Paused manually.') : play()
+  $('#step').onclick = () => {
+    started = true
+    pause('Stepped one frame.')
+    next(performance.now(), true)
+  }
   $('#refill').onclick = () => { remaining = budget; $('#error').textContent = ''; play() }
   $('#reset').onclick = restart
   $('#run').onclick = () => running ? stop() : restart()
   new ResizeObserver(paint).observe(canvas)
   window.addEventListener('resize', paint)
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && playing) pause()
+    // Suspend the clock without losing the user's play/pause choice.
+    cancelAnimationFrame(timer)
+    last = 0
+    schedule()
   })
   return { run, clear, pause, profile, stop, get playing() { return playing } }
 }

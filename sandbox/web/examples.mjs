@@ -282,6 +282,7 @@ export const examples = [
     "description": "An animation that spends a small gas budget, and plays on with more.",
     "expect": "Runs",
     "gas": 600000,
+    "gasScope": "run",
     "entry": "main.luau",
     "files": [
       {

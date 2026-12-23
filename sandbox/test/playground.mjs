@@ -48,6 +48,14 @@ async function replaceSource(page, text) {
   await page.keyboard.insertText(text)
 }
 
+// Headless Chromium keeps every page visible even when another tab opens.
+async function setHidden(page, hidden) {
+  await page.evaluate(hidden => {
+    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+}
+
 // A visible canvas can still be empty, or contain only the clear color.
 // Look for contrasting pixels inside the drawing, excluding letterboxing.
 async function hasPicture(page) {
@@ -82,7 +90,7 @@ test('the static playground runs in Chromium', async t => {
   t.after(() => browser.close())
 
   async function open(t, href = url, viewport) {
-    const page = await browser.newPage({ viewport, serviceWorkers: 'block' })
+    const page = await browser.newPage({ viewport, serviceWorkers: 'block', reducedMotion: 'no-preference' })
     const errors = []
     t.after(async () => {
       await page.close()
@@ -120,6 +128,7 @@ test('the static playground runs in Chromium', async t => {
     const page = await open(t)
     await shows(page, '#status', 'No problems')
     await shows(page, '#state', 'Paused')
+    await shows(page, '#reason', 'Still preview. Press Play to animate.')
     assert.match(await page.textContent('#stdout'), /drew 700 seeds/)
     const image = () => page.locator('canvas').evaluate(el => el.toDataURL())
     const initial = await image()
@@ -128,14 +137,87 @@ test('the static playground runs in Chromium', async t => {
     await page.waitForFunction(() => parseFloat(document.querySelector('#time').textContent) > 0.04)
     await page.getByRole('button', { name: 'Pause animation' }).click()
     await shows(page, '#state', 'Paused')
+    await shows(page, '#reason', 'Paused manually.')
     assert.ok(await image() !== initial, 'The picture should change when playing')
     const paused = await page.textContent('#time')
     await page.click('#step')
     await page.waitForFunction(old => document.querySelector('#time').textContent !== old, paused)
     await shows(page, '#state', 'Paused')
+    await shows(page, '#reason', 'Stepped one frame.')
     await page.getByRole('tab', { name: 'Host API' }).click()
     await page.locator('#api pre', { hasText: 'declare canvas' }).waitFor()
     assert.match(await page.textContent('#api pre'), /declare json/)
+  })
+
+  await t.test('reduced motion holds the Fireworks preview but Run and Restart play it', async t => {
+    const page = await open(t)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(url + '#fireworks')
+    await shows(page, '#reason', 'Reduced motion is on. Press Play to animate.')
+    await shows(page, '#state', 'Paused')
+    await shows(page, '#time', '0.00 s')
+    await page.getByRole('button', { name: /^Run / }).click()
+    await shows(page, '#state', 'Playing')
+    await page.waitForFunction(() => parseFloat(document.querySelector('#time').textContent) > 0.1)
+    assert.equal(await page.textContent('#reason'), '')
+    await page.click('#play')
+    await shows(page, '#reason', 'Paused manually.')
+    const paused = await page.textContent('#time')
+    await page.getByRole('button', { name: 'Resume animation' }).click()
+    await page.waitForFunction(t => parseFloat(document.querySelector('#time').textContent) > t, parseFloat(paused))
+    await page.click('#settings')
+    await page.click('#config .dismiss')
+    await shows(page, '#reason', 'Paused when you opened Project settings.')
+    await page.getByRole('button', { name: /^Restart / }).click()
+    await shows(page, '#state', 'Playing')
+    await page.getByRole('tab', { name: 'Gas' }).click()
+    await page.getByRole('tab', { name: 'Output' }).click()
+    await shows(page, '#reason', 'Paused when you opened Gas.')
+    await page.keyboard.press('Control+Enter')
+    await shows(page, '#state', 'Playing')
+  })
+
+  await t.test('Fireworks renews the frame budget and resumes after a hidden tab', async t => {
+    const page = await open(t, url + '#fireworks')
+    await shows(page, '#state', 'Playing')
+    await page.click('#settings')
+    assert.equal(await page.inputValue('#gasScope'), 'frame')
+    await page.fill('#budget', '100000')
+    await page.click('#config button.primary')
+    await page.click('#run')
+    await page.waitForFunction(() => parseInt(document.querySelector('#cost').textContent.replaceAll(',', '')) > 300000)
+    await shows(page, '#state', 'Playing')
+    await setHidden(page, true)
+    await setHidden(page, false)
+    const before = await page.textContent('#time')
+    await page.waitForFunction(t => document.querySelector('#time').textContent !== t, before)
+    await page.click('#play')
+    await setHidden(page, true)
+    await setHidden(page, false)
+    await shows(page, '#state', 'Paused')
+    assert.ok(await hasPicture(page))
+  })
+
+  await t.test('a runaway frame stops, and a shared budget still supports Add gas', async t => {
+    const page = await open(t, url + '#gas-budget')
+    await page.click('#settings')
+    assert.equal(await page.inputValue('#gasScope'), 'run')
+    await page.fill('#budget', '30000')
+    await page.click('#config button.primary')
+    await page.click('#run')
+    await shows(page, '#state', 'Out of gas')
+    await shows(page, '#reason', 'Whole run used its gas budget.')
+    const before = await page.textContent('#time')
+    await page.click('#refill')
+    await page.waitForFunction(t => document.querySelector('#time').textContent !== t, before)
+    await page.click('#settings')
+    await page.selectOption('#gasScope', 'frame')
+    await page.click('#config button.primary')
+    await replaceSource(page, 'canvas.animate(function() while true do end end)')
+    await page.click('#run')
+    await shows(page, '#state', 'Out of gas')
+    await shows(page, '#reason', 'Frame exceeded its gas limit.')
+    await shows(page, '#time', '0.02 s')
   })
 
   await t.test('Fireworks starts playing from its link and can pause and step', async t => {
@@ -153,11 +235,14 @@ test('the static playground runs in Chromium', async t => {
   await t.test('a callback that waits for frame two still gets controls and a clean canvas', async t => {
     const page = await open(t)
     await shows(page, '#state', 'Paused')
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await setHidden(page, true)
     await replaceSource(page, `canvas.animate(function(t, dt)
         if t > dt then canvas.circle(240, 180, 90, "#ffcc00") end
     end)`)
     await page.click('#run')
+    await shows(page, '#state', 'Playing')
+    await page.click('#play')
+    await setHidden(page, false)
     await shows(page, '#state', 'Paused')
     await shows(page, '#time', '0.02 s')
     assert.equal(await hasPicture(page), false)

@@ -55,7 +55,7 @@
             <button id="step" title="Step one frame" aria-label="Step one frame"><i data-icon="step"></i></button>
             <button id="reset" title="Restart" aria-label="Restart"><i data-icon="reset"></i></button>
             <span id="time"></span><button id="refill" hidden>Add gas</button>
-            <div class="expand"></div>
+            <span id="reason" role="status"></span>
             <button id="saveImage" title="Save PNG" aria-label="Save PNG"><i data-icon="download"></i></button>
             <button id="zoom" title="Expand canvas" aria-label="Expand canvas"><i data-icon="zoom"></i></button>
           </div>
@@ -89,7 +89,11 @@
     <form>
       <h2>Project settings</h2>
       <label>Entry module<select id="entry"></select></label>
-      <label>Gas per run<input type="number" id="budget" min="1" max="500000000" required></label>
+      <label>Gas limit<input type="number" id="budget" min="1" max="500000000" required></label>
+      <label>Animation budget<select id="gasScope">
+        <option value="frame">Per frame</option>
+        <option value="run">Whole run</option>
+      </select></label>
       <label>Memory (MiB)<input type="number" id="limit" min="1" max="128" required></label>
       <label>Editor size (px)<input type="number" id="size" min="10" max="28" required></label>
       <div class="row"><button id="export" type="button">Export JSON</button><button id="import" type="button">Import</button>

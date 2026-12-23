@@ -9,7 +9,8 @@ Luau sees a frozen `canvas` table, also available through
 After the script runs, `canvas.callback(vm)` returns the most recently
 registered animation function, if any. Call it with elapsed seconds and
 seconds since the last frame. The VM keeps the closure alive during
-collection. Use the same VM and gas budget across frames.
+collection. Reuse the VM across frames. The playground normally gives
+each frame a fresh gas budget and keeps a cumulative profile.
 
 `canvas.snapshot()` returns a JSON array for the renderer. Each command is
 an array with the operation name followed by its arguments in

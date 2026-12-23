@@ -127,7 +127,10 @@ async function compile() {
 }
 
 function show(id) {
-  if (id !== 'output' && engine.playing) engine.pause()
+  if (id !== 'output' && engine.playing) {
+    const tab = tabs.find(t => t.getAttribute('aria-controls') === id)
+    engine.pause('Paused when you opened ' + tab.firstChild.textContent + '.')
+  }
   view = id
   for (const tab of tabs) {
     const name = tab.getAttribute('aria-controls')
@@ -159,11 +162,11 @@ $('#level').onchange = () => {
   analyze()
 }
 
-function run(autoplay = true) {
+function run(previewReason = '') {
   if (dirty) persist()
   dirty = false
   show('output')
-  engine.run(current, autoplay)
+  engine.run(current, previewReason)
 }
 
 function loadProject(data, mode = 'manual') {
@@ -178,8 +181,12 @@ function loadProject(data, mode = 'manual') {
   show('output')
   selectFile(current.entry, true)
   // Never auto-run shared, imported, or locally restored code.
-  if (mode !== 'manual' && data.expect === 'Runs') run(mode === 'play')
-  else if (mode !== 'manual' && data.expect === 'CheckErrors') show('problems')
+  if (mode !== 'manual' && data.expect === 'Runs') {
+    // Reduced motion suppresses automatic playback, never an explicit Run.
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    run(reduced ? 'Reduced motion is on. Press Play to animate.'
+      : mode === 'preview' ? 'Still preview. Press Play to animate.' : '')
+  } else if (mode !== 'manual' && data.expect === 'CheckErrors') show('problems')
   else $('#stdout').textContent = 'Press Run to execute this project.'
 }
 
@@ -208,7 +215,7 @@ function replaceProject() {
   return (!dirty && !$('#saved').textContent) || confirm('Replace the current project? Export JSON in Settings to keep a copy.')
 }
 $('#examples').onclick = () => {
-  if (engine.playing) engine.pause()
+  if (engine.playing) engine.pause('Paused when you opened Examples.')
   $('#filter').value = ''
   catalog()
   $('#picker').showModal()
@@ -264,10 +271,11 @@ $('#manage').onclick = () => fileDialog(true)
 $('#find').onclick = () => editor.find()
 
 $('#settings').onclick = () => {
-  if (engine.playing) engine.pause()
+  if (engine.playing) engine.pause('Paused when you opened Project settings.')
   $('#entry').replaceChildren(...current.files.map(f => new Option(f.name, f.name)))
   $('#entry').value = current.entry
   $('#budget').value = current.gas
+  $('#gasScope').value = current.gasScope
   $('#limit').value = current.memory
   $('#size').value = size
   $('#config').showModal()
@@ -278,6 +286,7 @@ $('#config form').onsubmit = e => {
   editor.setFontSize(size)
   current.entry = $('#entry').value
   current.gas = Number($('#budget').value)
+  current.gasScope = $('#gasScope').value
   current.memory = Number($('#limit').value)
   $('#config').close()
   changed()

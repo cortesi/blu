@@ -35,6 +35,7 @@ export function project(data) {
   return {
     name: typeof data.name === 'string' ? data.name.slice(0, 100) : 'Untitled',
     entry, files, gas: integer(data.gas, 500_000_000, 50_000_000),
+    gasScope: data.gasScope === 'run' ? 'run' : 'frame',
     memory: integer(data.memory, 128, 32), optimization: data.optimization === 2 ? 2 : 1,
   }
 }

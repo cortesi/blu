@@ -138,7 +138,8 @@
     "group": "Metered VM",
     "description": "An animation that spends a small gas budget, and plays on with more.",
     "expect": "Runs",
-    "gas": 600000
+    "gas": 600000,
+    "gasScope": "run"
   },
   {
     "slug": "gas-profile",
