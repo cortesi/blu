@@ -3,7 +3,49 @@
 A typed, sandboxed [Luau](https://luau.org) runtime for [Blood](https://github.com/anomalyco/blood)
 programs. It is a port of [Ruau](https://github.com/cortesi/ruau), which does the same for Rust.
 
-It checks and runs untrusted scripts under limits that the host sets: on memory, on the steps of a run, and on the work before it.
+The host sets limits on memory, VM steps and the work it takes to compile and check a script.
+
+## Quickstart
+
+With [Blood 0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20) installed in
+`~/.blood` and Git available, paste this into a shell outside any Blood workspace.
+It creates a new Blood program, runs Luau and reads the result back as a Blood integer.
+The last line of output should be `42`.
+
+```sh
+(
+  set -e
+  ~/.blood/bin/blood new hello_blu
+  cd hello_blu
+  ~/.blood/bin/blood pkg add https://github.com/cortesi/blu.git --branch=main --name=blu --path=blu/host
+  cat > main.blood <<'BLOOD'
+namespace hello_blu
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, blu.vm.Raise } {
+    let session = blu.Session.new(blu.vm.Limits { max_memory_bytes: 16_000_000 }, blu.vm.Ambient {})?
+    let outcome = session.eval("return 6 * 7", "=hello", 1_000_000, blu.no_calls)
+    match outcome {
+        .Done(values) => {
+            let answer: u32 = session.result(values, 0)?
+            std.sys.Stdio.write_out("$answer\n")?
+        }
+        .Failed(error) => std.sys.Stdio.eprintln(error.message)
+        .OutOfSteps => std.sys.Stdio.eprintln("Out of steps")
+    }
+}
+BLOOD
+  ~/.blood/bin/blood run
+)
+```
+
+To add blu to an existing package, run just the `pkg add` command from that package.
+Commit `package.lock` to keep the exact revision. The host package lives in `blu/host`
+and brings in the VM, compiler, type checker and standard library.
+
+## Calling Blood from Luau
+
+To expose a host function, define a service and provide a layer that implements it.
+This sketch assumes you have a `MyShop` layer and a script in `source`.
 
 ```blood
 @derive(blu.vm.HostFunctions)

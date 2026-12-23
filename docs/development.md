@@ -23,6 +23,11 @@ For a quick build without tests, use `./check.sh --prepare` followed by
 `.blood` directory between runs so Blood can reuse its build and test caches.
 After changing a Luau fixture, rerun the preparation step before using Blood directly.
 
+To try the [embedding quickstart](../blu/README.md#quickstart) as an external user,
+run `python3 tools/test_quickstart.py --local` after committing. It fetches the current
+commit from your checkout into a fresh Blood project and checks that Luau returns
+`42`. CI runs the same example against that commit on GitHub.
+
 ## Playground
 
 Install Node.js with npm and [a WebAssembly linker](../sandbox/wasm/README.md).

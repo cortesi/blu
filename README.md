@@ -4,7 +4,7 @@ Embed [Luau](https://luau.org/) in [Blood](https://github.com/anomalyco/blood).
 blu is a port of [Ruau](https://github.com/cortesi/ruau) with a type checker, bytecode compiler
 and virtual machine. The same code runs natively and in the browser through WebAssembly.
 
-**[Open the playground](https://cortesi.github.io/blu/#welcome)** · [Embed blu](blu/README.md) · [Use the CLI](blu/README.md#the-command-line-tool) · [Build from source](docs/development.md)
+**[Open the playground](https://cortesi.github.io/blu/#welcome)** · [Embed blu](blu/README.md#quickstart) · [Use the CLI](blu/README.md#the-command-line-tool) · [Build from source](docs/development.md)
 
 [![Open the sunflower example in the blu playground. Luau source on the left draws 700 colored seeds on the right.](docs/images/playground.png)](https://cortesi.github.io/blu/#welcome)
 

@@ -33,6 +33,8 @@ jobs:
           echo "84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7  $archive" | sha256sum -c -
           mkdir -p "$HOME/.blood/bin"
           tar -xzf "$archive" -C "$HOME/.blood/bin"
+      - name: Run the embedding quickstart in a fresh Blood package
+        run: python3 tools/test_quickstart.py
       - name: Build and test the optimized playground
         run: ./sandbox/play.sh test --release
       - uses: actions/upload-pages-artifact@v5
