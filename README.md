@@ -1,5 +1,7 @@
 # <img src="sandbox/web/mark.svg" width="32" alt=""> blu
 
+[![Awesome Blood](https://img.shields.io/badge/Awesome-Blood-7a1f2b)](https://ngmisl.github.io/awesome-blood/)
+
 Embed [Luau](https://luau.org/) in [Blood](https://github.com/anomalyco/blood).
 blu is a port of [Ruau](https://github.com/cortesi/ruau) with a type checker, bytecode compiler
 and virtual machine. The same code runs natively and in the browser through WebAssembly.
